@@ -30,6 +30,5 @@ playwright-report/
 .agent/*
 
 .history
-screenshots
 coverage
 .hermes/plan_old
