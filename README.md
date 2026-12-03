@@ -179,4 +179,5 @@ MIT License - see [LICENSE](LICENSE) for details.
 - [Web Crypto API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Crypto_API)
 - [Dexie.js Documentation](https://dexie.org/)
 - [GLOSSARY.md](docs/GLOSSARY.md) — 프로젝트 캐노니컬 용어 사전
-- [STRATEGY.md](STRATEGY.md) — KIYO 제품 전략 및 설계 경계
+- [STRATEGY.md](docs/STRATEGY.md) — KIYO 제품 전략 및 설계 경계
+- [개인정보처리방침](https://chansoo1280.github.io/KIYO/privacy/) — 원본: `site/privacy/index.html`
