@@ -62,6 +62,9 @@ if [ "$status" -ne 0 ]; then
   echo "----- logcat (e2e tags, last 400)"
   grep -E "AUTOFILL_E2E|BIOMETRIC_E2E|AUTOSAVE_E2E|E2E|TestRunner" "$OUT/logcat.txt" \
     | grep -v -E "Click failed|SyntaxError|Atom evaluation" | tail -n 400 || true
+  echo "----- logcat (app autofill/keystore tags, last 250)"
+  grep -E "KiyoAutofillService|FillResponseBuilder|DatasetFactory|DatabaseKeyManager|KeystoreManager|AutofillRepository|AutofillAuthActivity|SecureKeyManager|AutofillManager" "$OUT/logcat.txt" \
+    | tail -n 250 || true
   echo "::endgroup::"
 fi
 
