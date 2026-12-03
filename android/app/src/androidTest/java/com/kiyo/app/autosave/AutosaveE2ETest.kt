@@ -27,10 +27,12 @@ import org.junit.runner.RunWith
  *
  * 검증 범위:
  *  1. Settings > Data > "자동 백업" 섹션의 "켜기" 토글 클릭
+ *     → 자동백업 비밀번호 설정 다이얼로그(현재 PIN + 비밀번호 + 확인)
  *  2. 폴더 선택 확인 다이얼로그 → "폴더 선택" 클릭 → SAF OpenDocumentTree picker 표시
  *  3. 호스트 협력으로 SAF picker에서 폴더 선택 + "이 폴더 사용" 확정
  *  4. 토글 OFF → ON 전환: 상태 텍스트가 "자동 백업: 켜짐 (...)"로 변경되고
  *     success 메시지("자동 백업 위치가 설정되고 첫 백업이 완료되었습니다.") 표시
+ *  4-1. "자동백업 비밀번호 보기" → PIN 재확인 → 설정한 비밀번호가 보이는지 확인
  *  5. "해제" 토글 클릭 → 상태 OFF 전환(URI도 함께 비워짐)
  *
  * ⚠️ 실행 방식: BiometricUnlockE2ETest처럼 호스트-기기 협력이 필요하므로 전용 ps1
@@ -56,6 +58,8 @@ class AutosaveE2ETest {
     companion object {
         private const val TAG = "AutosaveE2E"
         private const val MARKER_TAG = "AUTOSAVE_E2E"
+        /** 자동백업 비밀번호 (ASCII만: sendStringSync 제약) */
+        private const val BACKUP_PASSWORD = "Kiyo-Backup-2026!"
     }
 
     // 테스트 실패 시 스크린샷/계층 덤프 자동 캡처
@@ -180,7 +184,7 @@ class AutosaveE2ETest {
             Log.i(TAG, "$scenario: Settings > Data rendered, '자동 백업' status visible")
 
             // 토글 활성화 (instrumentation 내부에서 SAF picker 자동 운전)
-            settingsPage.enableAutoBackup(device)
+            settingsPage.enableAutoBackup(device, TestDataFactory.TEST_PIN, BACKUP_PASSWORD)
 
             // best-effort: 첫 백업 success 메시지
             val sawFirstBackupMsg = helper.waitForText(
@@ -198,6 +202,10 @@ class AutosaveE2ETest {
             }
             assertTrue(sawFirstBackupMsg || sawUriOnlyMsg)
             Log.i(TAG, "$scenario: enableAutoBackup success — PASS")
+
+            // 설정한 자동백업 비밀번호가 저장됐는지: "보기" → PIN 재확인 → 같은 값 표시
+            settingsPage.revealAutoBackupPassword(TestDataFactory.TEST_PIN, BACKUP_PASSWORD)
+            Log.i(TAG, "$scenario: auto-backup password stored and revealed — PASS")
 
             // ===== 추가: 자동백업 활성화 후 계정리스트로 이동 → 계정 생성 → 자동백업 호출 로그 확인 =====
             // Settings 탭에서 계정 리스트(List) 탭으로 이동 (BottomTabs aria-label="List")
