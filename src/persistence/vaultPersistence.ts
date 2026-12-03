@@ -38,6 +38,7 @@ import {
   clearBackupKeyCache,
   ensureBackupKeyWithPin,
   getBackupKey,
+  moveBackupKey,
   rotateBackupKeyForNewPin,
 } from "@/persistence/backupSecrets";
 
@@ -452,6 +453,38 @@ export const changePin = async (
     );
   }
   await saveStoresToFile();
+};
+
+/**
+ * 현재 열린 볼트의 이름(fileName)을 바꾼다. PIN은 묻지 않는다(이미 잠금 해제 상태).
+ *
+ * 순서: db 행 이동 → 세션 이름 갱신 → 자동백업 키 이동 → 다시 저장.
+ * db 행 이동이 성공하면 데이터는 새 이름 행에 온전히 있으므로, 뒤 단계가 실패해도 데이터는 잃지 않는다.
+ * 다시 저장하면 볼트 안의 fileName이 새 이름이 되고, 자동백업이 켜져 있으면 새 이름으로 백업 파일이 생긴다.
+ * 자동백업 폴더의 옛 이름 파일은 그대로 둔다.
+ *
+ * @returns 정규화된 새 파일 이름 (예: "new-name.json")
+ */
+export const renameVault = async (newName: string): Promise<string> => {
+  const oldFileName = useSessionStore.getState().activeFileName;
+  if (!oldFileName) {
+    throw new Error("활성 데이터 파일이 없습니다.");
+  }
+  const newFileName = normalizeDataFileName(newName);
+  if (newFileName === oldFileName) return oldFileName;
+
+  await fileTable.renameFileRecord(oldFileName, newFileName);
+  await setupVaultSession({ fileName: newFileName });
+  try {
+    await moveBackupKey(oldFileName, newFileName);
+  } catch (error) {
+    console.warn(
+      "[autoBackup] backup key move failed:",
+      error instanceof Error ? error.message : String(error)
+    );
+  }
+  await saveStoresToFile();
+  return newFileName;
 };
 
 /**

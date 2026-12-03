@@ -3,12 +3,13 @@ import type { AutoLockTimeout } from "@/store/settingsStore";
 import { useSettingsStore } from "@/store/settingsStore";
 import { useSessionStore } from "@/store/sessionStore";
 import { fileTable } from "@/database/fileTable";
-import { changePin } from "@/persistence/vaultPersistence";
+import { changePin, renameVault } from "@/persistence/vaultPersistence";
 import Button from "@/components/Button";
 import { Input } from "@/components/inputs";
 import { SettingsSection } from "@/components/SettingsSection";
 import { SettingsRow } from "@/components/SettingsRow";
 import { PinChangeDialog } from "./PinChangeDialog";
+import { VaultRenameDialog } from "./VaultRenameDialog";
 import { SecureKey } from "@/plugins/kiyosecurekey";
 import { exportKey } from "@/crypto/encryption";
 import { toBase64 } from "@/crypto/crypto.utils";
@@ -16,15 +17,27 @@ import { toBase64 } from "@/crypto/crypto.utils";
 export function SecuritySection() {
   const [securityMessage, setSecurityMessage] = useState("");
   const [showPinChangeDialog, setShowPinChangeDialog] = useState(false);
+  const [showRenameDialog, setShowRenameDialog] = useState(false);
   const [showBiometricSetupDialog, setShowBiometricSetupDialog] = useState(false);
   const [biometricKeyExists, setBiometricKeyExists] = useState(false);
-  const { cryptoKey } = useSessionStore();
+  const { cryptoKey, activeFileName } = useSessionStore();
   const { autoLockTimeout, setAutoLockTimeout } = useSettingsStore();
   const isEncrypted = !!cryptoKey;
 
   const handlePinChangeClick = () => {
     setSecurityMessage("");
     setShowPinChangeDialog(true);
+  };
+
+  const handleRenameClick = () => {
+    setSecurityMessage("");
+    setShowRenameDialog(true);
+  };
+
+  const handleRenameConfirm = async (newName: string) => {
+    await renameVault(newName);
+    setShowRenameDialog(false);
+    setSecurityMessage("파일 이름이 변경되었습니다.");
   };
 
   const handleAutoLockChange = useCallback((value: string) => {
@@ -160,6 +173,14 @@ export function SecuritySection() {
 
   return (
     <SettingsSection title="Security">
+      <SettingsRow label="파일 이름 변경">
+        <Button
+          variant="primary"
+          onClick={handleRenameClick}
+          label="변경"
+          data-testid="settings-rename-vault"
+        />
+      </SettingsRow>
       <SettingsRow label="PIN">
         <Button
           variant="primary"
@@ -204,6 +225,15 @@ export function SecuritySection() {
           />
         </SettingsRow>
       </div>
+
+      {showRenameDialog && (
+        <VaultRenameDialog
+          open
+          currentFileName={activeFileName ?? ""}
+          onClose={() => setShowRenameDialog(false)}
+          onConfirm={handleRenameConfirm}
+        />
+      )}
 
       <PinChangeDialog
         open={showPinChangeDialog}

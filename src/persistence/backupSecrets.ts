@@ -125,3 +125,19 @@ export async function rotateBackupKeyForNewPin(fileName: string, newPin: string)
   }
   await createBackupKey(fileName, newPin, password);
 }
+
+/**
+ * 볼트 이름을 바꿨을 때: 이 볼트의 자동백업 키를 새 이름으로 옮긴다.
+ * 키는 PIN + 비밀번호 + salt로 만든 것이라 이름과 무관하므로 PIN 없이 그대로 옮길 수 있다.
+ * 옛 키가 없으면 아무것도 하지 않는다(다음 PIN 잠금 해제 때 ensureBackupKeyWithPin이 만든다).
+ */
+export async function moveBackupKey(oldFileName: string, newFileName: string): Promise<void> {
+  if (oldFileName === newFileName) return;
+  const { value } = await KiyoBackupSecret.get({ name: keyName(oldFileName) });
+  const cached = keyCache.get(oldFileName);
+  keyCache.delete(oldFileName);
+  if (!value) return;
+  await KiyoBackupSecret.set({ name: keyName(newFileName), value });
+  if (cached) keyCache.set(newFileName, cached);
+  await KiyoBackupSecret.remove({ name: keyName(oldFileName) });
+}

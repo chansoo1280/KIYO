@@ -33,7 +33,9 @@ import {
   clearBackupSecrets,
   ensureBackupKeyWithPin,
   getBackupPassword,
+  getBackupKey,
   hasBackupKey,
+  moveBackupKey,
   rotateBackupKeyForNewPin,
   setBackupPassword,
 } from "./backupSecrets";
@@ -88,5 +90,25 @@ describe("backupSecrets", () => {
     expect(await getBackupPassword()).toBeNull();
     expect(await hasBackupKey("a.json")).toBe(false);
     expect(store.size).toBe(0);
+  });
+
+  it("이름을 바꾸면 키를 PIN 없이 새 이름으로 옮기고 옛 이름 키는 지운다", async () => {
+    await setBackupPassword("old.json", "1111", "pw");
+    const original = await getBackupKey("old.json");
+    deriveMock.mockClear();
+
+    await moveBackupKey("old.json", "new.json");
+    clearBackupKeyCache();
+
+    expect(deriveMock).not.toHaveBeenCalled();
+    expect(await hasBackupKey("old.json")).toBe(false);
+    const moved = await getBackupKey("new.json");
+    expect(Array.from(moved!.keyBytes)).toEqual(Array.from(original!.keyBytes));
+    expect(Array.from(moved!.salt)).toEqual(Array.from(original!.salt));
+  });
+
+  it("옛 이름 키가 없으면 아무것도 만들지 않는다", async () => {
+    await moveBackupKey("none.json", "new.json");
+    expect(await hasBackupKey("new.json")).toBe(false);
   });
 });
