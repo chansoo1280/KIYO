@@ -44,6 +44,11 @@ vi.mock("@/store/settingsStore", () => ({
     selector(mockSettingsState),
 }));
 
+// 자동백업 안내는 AutoBackupNotice.test.tsx에서 따로 검증한다.
+vi.mock("@/components/AutoBackupNotice", () => ({
+  AutoBackupNotice: () => null,
+}));
+
 vi.mock("@/hooks/useClipboard", () => ({
   useClipboard: () => ({ copy: vi.fn() }),
 }));

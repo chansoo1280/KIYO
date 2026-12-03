@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import FileOpenDialog from "@/components/dialogs/FileOpenDialog";
 import FileCreateDialog from "@/components/dialogs/FileCreateDialog";
 
@@ -35,6 +35,70 @@ describe("FileOpenDialog - Component Tests", () => {
     render(<FileOpenDialog open={true} onConfirm={vi.fn()} onClose={onClose} />);
     fireEvent.click(screen.getByLabelText("닫기"));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("FileOpenDialog - 파일 형식 판정 (docs/specs/auto-backup.md 미결 이슈 6, 10)", () => {
+  const pick = (container: HTMLElement, name: string, json: unknown) => {
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    const file = new File([typeof json === "string" ? json : JSON.stringify(json)], name, {
+      type: "application/json",
+    });
+    fireEvent.change(input, { target: { files: [file] } });
+  };
+
+  const autoBackupFile = {
+    version: 2,
+    encrypted: true,
+    protection: "pin+backup-password",
+    kdf: { name: "PBKDF2", hash: "SHA-256", iterations: 600000 },
+    salt: "c2FsdA==",
+    iv: "aXY=",
+    ciphertext: "Y3Q=",
+    passwordSetAt: new Date(2026, 11, 1, 12).getTime(),
+  };
+
+  it("자동백업 파일(protection)이면 비밀번호 입력란과 비밀번호를 정한 날짜를 보여 준다", async () => {
+    const { container } = render(<FileOpenDialog open={true} onConfirm={vi.fn()} onClose={vi.fn()} />);
+    pick(container, "v.json", autoBackupFile);
+    expect(await screen.findByTestId("restore-backup-password")).toBeInTheDocument();
+    expect(screen.getByTestId("restore-backup-password-hint")).toHaveTextContent("2026-12-01");
+  });
+
+  it("version 2라도 자동백업 형식이 아니면 지원하지 않는 형식으로 막는다", async () => {
+    const { container } = render(<FileOpenDialog open={true} onConfirm={vi.fn()} onClose={vi.fn()} />);
+    pick(container, "v.json", { version: 2, encrypted: true, salt: "a", iv: "b", ciphertext: "c" });
+    expect(await screen.findByTestId("restore-file-error")).toBeInTheDocument();
+    expect(screen.queryByTestId("restore-backup-password")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "열기" })).toBeDisabled();
+  });
+
+  it("JSON이 아니면 지원하지 않는 형식으로 막는다", async () => {
+    const { container } = render(<FileOpenDialog open={true} onConfirm={vi.fn()} onClose={vi.fn()} />);
+    pick(container, "v.json", "not json");
+    expect(await screen.findByTestId("restore-file-error")).toBeInTheDocument();
+  });
+
+  it("일반 암호화 볼트는 PIN만 받는다", async () => {
+    const { container } = render(<FileOpenDialog open={true} onConfirm={vi.fn()} onClose={vi.fn()} />);
+    pick(container, "v.json", { version: 1, encrypted: true, salt: "a", iv: "b", ciphertext: "c" });
+    await waitFor(() => expect(screen.getByText("PIN 번호")).toBeInTheDocument());
+    expect(screen.queryByTestId("restore-backup-password")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("restore-file-error")).not.toBeInTheDocument();
+  });
+
+  it("평문 볼트는 아무것도 묻지 않고 바로 열 수 있다", async () => {
+    const { container } = render(<FileOpenDialog open={true} onConfirm={vi.fn()} onClose={vi.fn()} />);
+    pick(container, "v.json", {
+      version: 1,
+      fileName: "v.json",
+      updatedAt: 1,
+      accounts: [],
+      templates: [],
+      metadata: [],
+    });
+    await waitFor(() => expect(screen.getByRole("button", { name: "열기" })).toBeEnabled());
+    expect(screen.queryByText("PIN 번호")).not.toBeInTheDocument();
   });
 });
 

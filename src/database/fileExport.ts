@@ -125,7 +125,8 @@ export const exportBackupFile = async (
 export const writeBackupToUri = async (
   uri: string,
   data: EncryptedKiyoBackupData | EncryptedKiyoVaultData | KiyoVaultData,
-  fileName?: string
+  fileName?: string,
+  options: { rotate?: boolean } = {}
 ): Promise<{ success: boolean; errorCode?: string; errorMessage?: string }> => {
   if (!isNativeFileStorageAvailable()) {
     // Web: no persistent URI support
@@ -137,6 +138,7 @@ export const writeBackupToUri = async (
       uri,
       data: JSON.stringify(data, null, 2),
       fileName,
+      rotate: options.rotate ?? false,
     });
     return {
       success: result.success,
@@ -168,8 +170,14 @@ export const readBackupFromUri = async (uri: string): Promise<string | null> => 
 
 /**
  * Pick backup folder via SAF (for auto-backup setup)
+ * cancelled: 사용자가 취소. errorCode PERSIST_FAILED: 폴더는 골랐지만 영구 권한을 받지 못함.
  */
-export const pickBackupFolder = async (): Promise<{ success: boolean; uri?: string }> => {
+export const pickBackupFolder = async (): Promise<{
+  success: boolean;
+  uri?: string;
+  cancelled?: boolean;
+  errorCode?: string;
+}> => {
   if (!isNativeFileStorageAvailable()) {
     return { success: false };
   }
@@ -177,11 +185,45 @@ export const pickBackupFolder = async (): Promise<{ success: boolean; uri?: stri
   try {
     const result = await KiyoFile.pickBackupFolder();
     if (result.cancelled) {
-      return { success: false };
+      return { success: false, cancelled: true };
     }
-    return { success: result.success, uri: result.uri };
+    return { success: result.success, uri: result.uri, errorCode: result.errorCode };
   } catch (error) {
     console.error("pickBackupFolder failed", error instanceof Error ? error.message : String(error));
     return { success: false };
+  }
+};
+
+export type BackupFolderCheck =
+  /** 영구 권한이 있고 폴더도 쓸 수 있다 */
+  | "ok"
+  /** 영구 권한 기록이 없다. 다시 고르기 전에는 쓸 수 없다 */
+  | "noPermission"
+  /** 권한은 있지만 폴더를 확인하지 못했다(지워졌거나 클라우드 폴더가 일시적으로 안 됨) */
+  | "folderUnavailable";
+
+/**
+ * 자동백업 폴더 권한 확인 (docs/specs/auto-backup.md 미결 이슈 5).
+ * 확인 자체가 실패하면 "folderUnavailable"로 본다. 자동백업을 끄는 건 "noPermission"일 때만이다.
+ */
+export const checkBackupFolder = async (uri: string): Promise<BackupFolderCheck> => {
+  if (!isNativeFileStorageAvailable()) return "noPermission";
+  try {
+    const { hasPermission, folderAccessible } = await KiyoFile.checkUriPermission({ uri });
+    if (!hasPermission) return "noPermission";
+    return folderAccessible === true ? "ok" : "folderUnavailable";
+  } catch (error) {
+    console.warn("checkBackupFolder failed", error instanceof Error ? error.message : String(error));
+    return "folderUnavailable";
+  }
+};
+
+/** 자동백업을 끄거나 폴더를 바꿀 때 옛 폴더의 영구 권한을 반납한다. 실패해도 무시한다. */
+export const releaseBackupFolder = async (uri: string | null | undefined): Promise<void> => {
+  if (!uri || !isNativeFileStorageAvailable()) return;
+  try {
+    await KiyoFile.releaseUriPermission({ uri });
+  } catch (error) {
+    console.warn("releaseBackupFolder failed", error instanceof Error ? error.message : String(error));
   }
 };

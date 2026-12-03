@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "encrypted": true,
+  "protection": "pin+backup-password",
+  "kdf": {
+    "name": "PBKDF2",
+    "hash": "SHA-256",
+    "iterations": 600000
+  },
+  "salt": "JKMjvD4OMhUUPTassFq8rg==",
+  "iv": "HCxccn47aEuj3xS3",
+  "ciphertext": "He1/FZy9mY5x2F83bfyi+7SCbtM46Y6OQw4ZjXT1pxBugdLuws9hJw2g4HrMdh0x/foxpAajG6jz/WxXbWNS+d1mg52tpfZESV2nPVMkdGTOb5umFrt7ku52YT/pJIpbKTVdzWvgT1vWgtBjJpF2Mob+L4H1he3HGMX5Df5mTkgW2dHIjVNYeo6e9i/Zb82MbwvCnqyeFbQ0zTpYfZYNaGtnjhyyAb7l3RGUk4/Hw/u+fnShbi9iecbDfCfes07IDyXswa4ZnhwctyxIuje7zBo+3FQXAN1i6vnAS2Je8WPDrVJPSPEckOpgpma3AmqB73G0uipKenMMSA8Z0S7ubOC3EtKbcmgliYDyHCvc1OTIaaIsQPOn3iZmWk/inhS8GSsmLNiSjgYnu7YZcpzh2ii8qcP+j28T74HAVj53Y1VnmDqNIZ7duwZsH+BolC+JHMDJW7UxFNM01cU+3NY47R6oWgaJpDhshAvMwLH07mmbn01C4i39da4MuMpSWfqcsmj2kaWG4+jb0FDq5uKBv1FTfi9+17dygeJf1HTRwC65+QvB8JvJ3+Y5YPyaUOYnHiZjHTA5j1z7iWt+0+0cGl39j2jSK0H4gi6TqO1aXtnNNxoak0hdRsVeU74nIVIu0Bfqd0O/V0W9cLpp6T4SXzG+eAMRwARWbwB+KybYEw5s916XxBFifxEV3IJ32z06Xr+h8kid65VN5ISUmEYpclRr/yFiZKahzj0Iy/XJrf34OnH/0hRn3tAJPfchcmWrTq9d8dN38uXXaxx7tEFbR0XLPx/rzt5rU96qz8i7DarhEtyD0ySsLDrIkNARX1KSMHpdQjIufkF+FOPxuIDrL9EG8m+hQk7rtzz98ozV80zLuqCxEFS5jt+8lYc0Pcui+8Faist8nQX39ciR3NDDvrmS1oUHZbbnxZyuVIKrGUn/CZKlHaRzHT39gloUt+IkKRA9gy8eFt/NRXtAKq2ledvMug3pr2DF5wg/iF1COLsjW1XxEItVbDkG9BW68P33WklK/ctRwhajNePYBDlXwmyewJ8TBO6PYQ+KRYLhJKeIJMP1fq17RZTc+M6+bmSlol6mTNxpQq8cEHhxqKCjDakseXAlXaiJO4pI1+uK1ZIVFI05Frm77ynb3s2HT/MRHo2I/Bl0Boaj+M5gelOHDa4+yOs7xNKw4qEPPvnEz901T1Q2yiw3kUoq95Wr/7uXREycfyve6MTluvZMHCEV/mXvEv9D58OCArhi5qATEBM0UIlJTY6737G6SQMDps9twubEITtqNBBBEw==",
+  "passwordSetAt": 1796094000000
+}

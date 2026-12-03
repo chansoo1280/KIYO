@@ -23,6 +23,8 @@ export interface EncryptedKiyoBackupData {
   salt: string;
   iv: string;
   ciphertext: string;
+  /** 자동백업 비밀번호를 정한 시각(ms). 비밀이 아니다. 어떤 비밀번호로 만든 파일인지 안내하는 데만 쓴다. */
+  passwordSetAt?: number;
 }
 
 export const isEncryptedKiyoBackupData = (
@@ -40,7 +42,8 @@ export const isEncryptedKiyoBackupData = (
     typeof file.kdf.iterations === "number" &&
     typeof file.salt === "string" &&
     typeof file.iv === "string" &&
-    typeof file.ciphertext === "string"
+    typeof file.ciphertext === "string" &&
+    (file.passwordSetAt === undefined || typeof file.passwordSetAt === "number")
   );
 };
 
@@ -82,6 +85,7 @@ export async function encryptBackupData(
   keyBytes: Uint8Array,
   salt: Uint8Array,
   iterations: number = BACKUP_KDF_ITERATIONS,
+  passwordSetAt?: number | null,
 ): Promise<EncryptedKiyoBackupData> {
   assertCryptoAvailable();
   const key = await importAesKey(keyBytes);
@@ -99,6 +103,7 @@ export async function encryptBackupData(
     salt: toBase64(salt),
     iv: toBase64(iv),
     ciphertext: toBase64(new Uint8Array(ciphertext)),
+    ...(typeof passwordSetAt === "number" ? { passwordSetAt } : {}),
   };
 }
 

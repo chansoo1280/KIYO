@@ -7,7 +7,7 @@ import { SettingsSection } from "@/components/SettingsSection";
 import { SettingsRow } from "@/components/SettingsRow";
 import { isKiyoFile } from "@/database/fileStorage";
 import { backupDataFile, openImportedDataFile, saveStoresToFile } from "@/persistence/vaultPersistence";
-import { pickBackupFolder } from "@/database/fileExport";
+import { checkBackupFolder, pickBackupFolder, releaseBackupFolder } from "@/database/fileExport";
 import FileCreateDialog from "@/components/dialogs/FileCreateDialog";
 import FileOpenDialog from "@/components/dialogs/FileOpenDialog";
 import { isNativeFileStorageAvailable } from "@/database/fileExport";
@@ -19,6 +19,15 @@ import {
   getBackupPassword,
   setBackupPassword,
 } from "@/persistence/backupSecrets";
+import {
+  checkAutoBackupPassword,
+  disableAutoBackup,
+  verifyAutoBackupFolder,
+} from "@/persistence/autoBackup";
+import {
+  AUTO_BACKUP_STATUS_TEXT,
+  useAutoBackupStatusStore,
+} from "@/store/autoBackupStatusStore";
 import AutoBackupPasswordDialog from "./AutoBackupPasswordDialog";
 import PinConfirmDialog from "./PinConfirmDialog";
 
@@ -45,6 +54,13 @@ export function DataSection() {
   const [showRevealDialog, setShowRevealDialog] = useState(false);
   const [revealedPassword, setRevealedPassword] = useState<string | null>(null);
   const [hasBiometricKey, setHasBiometricKey] = useState(false);
+  const backupStatus = useAutoBackupStatusStore((state) => state.status);
+
+  // 설정에 들어올 때 폴더 권한과 비밀번호가 아직 있는지 확인한다(스펙 미결 이슈 5, 8).
+  useEffect(() => {
+    if (!autoBackupEnabled) return;
+    void verifyAutoBackupFolder().then(() => checkAutoBackupPassword());
+  }, [autoBackupEnabled]);
 
   useEffect(() => {
     SecureKey.hasKey()
@@ -133,16 +149,21 @@ export function DataSection() {
       setDataMessage("");
       setPasswordDialogMode("set");
     } else {
-      // 해제 시 URI와 비밀번호, 볼트별 백업 키도 함께 지운다.
-      await setAutoBackupUri(null);
-      await setAutoBackupEnabled(false);
-      await clearBackupSecrets();
+      // 해제 시 URI와 비밀번호, 볼트별 백업 키도 함께 지우고 폴더 권한을 반납한다.
+      await disableAutoBackup("user");
       setRevealedPassword(null);
     }
   };
 
   const continueAutoBackupSetup = async () => {
-    if (!autoBackupUri) {
+    // URI가 남아 있어도 그 폴더에 쓸 수 있는지부터 확인한다(스펙 미결 이슈 5).
+    const uri = useSettingsStore.getState().autoBackupUri;
+    const folder = uri ? await checkBackupFolder(uri) : null;
+    if (folder !== "ok") {
+      if (uri) {
+        await setAutoBackupUri(null);
+        await releaseBackupFolder(uri);
+      }
       // 폴더 선택 다이얼로그 표시
       setShowAutoBackupFolderDialog(true);
     } else {
@@ -160,8 +181,12 @@ export function DataSection() {
   };
 
   const handlePickFolderConfirm = async () => {
+    const previousUri = useSettingsStore.getState().autoBackupUri;
     const result = await pickBackupFolder();
     if (result.success && result.uri) {
+      if (previousUri && previousUri !== result.uri) {
+        await releaseBackupFolder(previousUri);
+      }
       await setAutoBackupUri(result.uri);
       await setAutoBackupEnabled(true);
       setDataMessage("자동 백업 위치가 설정되었습니다.");
@@ -176,9 +201,12 @@ export function DataSection() {
         console.warn("Initial auto-backup failed:", e);
       }
     } else {
-      // 사용자 취소 시 토글도 false로, 방금 만든 비밀번호/키도 지운다
+      // 사용자 취소(또는 영구 권한을 못 받음) 시 토글도 false로, 방금 만든 비밀번호/키도 지운다
       await setAutoBackupEnabled(false);
       await clearBackupSecrets();
+      if (result.errorCode === "PERSIST_FAILED") {
+        setDataMessage("이 폴더에는 계속 쓸 수 있는 권한을 받지 못했어요. 다른 폴더를 골라 주세요.");
+      }
     }
     setShowAutoBackupFolderDialog(false);
   };
@@ -193,6 +221,7 @@ export function DataSection() {
   const handlePasswordConfirm = async ({ pin, password }: { pin: string; password: string }) => {
     const activeFileName = await assertActivePin(pin);
     await setBackupPassword(activeFileName, pin, password);
+    useAutoBackupStatusStore.getState().setStatus("idle");
     setRevealedPassword(null);
     if (passwordDialogMode === "set") {
       setPasswordDialogMode(null);
@@ -290,6 +319,22 @@ export function DataSection() {
                 />
               </div>
             </SettingsRow>
+            {backupStatus !== "idle" && backupStatus !== "ok" && (
+              <div
+                className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--color-border)] px-4 py-4 text-sm text-[var(--color-error)]"
+                data-testid="auto-backup-status-warning"
+                role="status"
+              >
+                <span className="min-w-0 break-words">{AUTO_BACKUP_STATUS_TEXT[backupStatus]}</span>
+                {backupStatus === "passwordMissing" && (
+                  <Button
+                    variant="primary"
+                    onClick={() => setPasswordDialogMode("set")}
+                    label="다시 설정"
+                  />
+                )}
+              </div>
+            )}
             {revealedPassword && (
               <div
                 className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-code-bg)] px-4 py-3 text-sm"
