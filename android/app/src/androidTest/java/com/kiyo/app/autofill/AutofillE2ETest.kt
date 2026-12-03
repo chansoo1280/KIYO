@@ -58,6 +58,13 @@ class AutofillE2ETest {
         }
     }
 
+    private companion object {
+        /** authResync에서 쓰는 디버그 전용 인증 유효시간(초). 릴리스 빌드는 30분 그대로. */
+        const val AUTH_VALIDITY_SECONDS = 40
+        /** 인증 만료를 확실히 하려고 유효시간보다 조금 더 기다린다. */
+        const val AUTH_EXPIRY_WAIT_MS = (AUTH_VALIDITY_SECONDS + 8) * 1000L
+    }
+
     private lateinit var device: UiDevice
     private lateinit var context: Context
     private lateinit var autofillManager: AutofillManager
@@ -157,91 +164,102 @@ class AutofillE2ETest {
     }
 
     /**
-     * auth-required 재래핑 검증 (구 2단계).
+     * auth-required 재래핑 + 인증 만료 후 채우기 검증 (구 2단계).
+     *
+     * 테스트는 앱과 같은 프로세스에서 돌아 앱 프로세스를 죽일 수 없다. 그래서 "인증 만료"는
+     * 디버그 전용 짧은 인증 유효시간([AUTH_VALIDITY_SECONDS])과 실제 시간 경과로 만든다.
      *
      * 흐름:
      * 1. 최초 sync (비암호화, 기기 잠금 없음)
-     * 2. 기기 PIN 설정 → 30초 대기 (재sync에서 auth 프롬프트 유발)
-     * 3. 재동기화 (BiometricPrompt PIN 인증으로 재래핑 유발)
-     * 4. 즉시 testHost → fill 검증 (캐시 유효, 인증 없음)
-     * 5. 프로세스 kill (캐시 만료) → testHost → auth dataset → PIN 입력 → fill 검증
+     * 2. 기기 PIN 설정 → 유효시간보다 오래 대기 (setPin의 인증 효과 만료)
+     * 3. 재동기화 → 인증 요구 → PIN → 재래핑. 인증 요구가 실제로 일어났는지 로그로 확인
+     * 4. 즉시 testHost → fill (방금 인증해서 인증 없이 채워져야 함)
+     * 5. 유효시간보다 오래 대기 → testHost → 인증 항목이 반드시 떠야 함 → PIN → fill
      */
     @Test
     fun authResync() {
         Log.e("DEBUG", "=== authResync: START ===")
         val env = ensureEnvironment()
         var pinWasSetByThisTest = false
+        com.kiyo.app.security.KeystoreManager.debugAuthValiditySecondsOverride = AUTH_VALIDITY_SECONDS
         try {
             // 1. 최초 sync — 비암호화, 기기 잠금 없음 (멱등)
             env.settingsPage.navigateToSettings()
             env.settingsPage.clickSyncAccounts()
 
-            // 2. 기기 PIN 설정 → 30초 대기 (setPin의 인증 효과 가라앉기 + 캐시 만료)
+            // 2. 기기 PIN 설정 → 유효시간 경과 대기
+            //    setPin 직후에는 크리덴셜 등록 자체가 인증으로 인정된다 (검증됨 2026-08).
             if (!isDeviceSecure()) {
                 DeviceOpsHelper.setPin(context, testPin)
                 pinWasSetByThisTest = true
             }
             DeviceOpsHelper.bringAppToForeground(device)
             env.helper.waitForWebViewReady()
+            Log.e("DEBUG", "=== authResync: waiting ${AUTH_EXPIRY_WAIT_MS / 1000}s for auth expiry before re-sync ===")
+            Thread.sleep(AUTH_EXPIRY_WAIT_MS)
 
-            // 재sync에서 auth 프롬프트를 유발하려면 Keystore 인증 상태가 만료되어야 한다.
-            // setPin 직후에는 크리덴셜 등록 자체가 인증으로 인정되므로 시간 경과가 필요 (검증됨 2026-08).
-            Log.e("DEBUG", "=== authResync: waiting 30s for auth cache expiry before re-sync ===")
-            Thread.sleep(30_000)
-
-            // 3. 재동기화 — BiometricPrompt PIN 인증으로 재래핑 유발
+            // 3. 재동기화 — 인증 요구 → PIN → 재래핑
+            val resyncMarker = DeviceOpsHelper.logcatMarker("authResync-resync")
             env.settingsPage.navigateToSettings()
             env.settingsPage.clickSyncAccountsWithPinAuth(testPin)
             assertTrue(
                 "KIYO account count should be preserved",
                 env.helper.waitForText("KIYO 앱"),
             )
+            val resyncLog = DeviceOpsHelper.logcatSince(resyncMarker)
+            assertTrue(
+                "Re-sync should have required user authentication (PIN prompt)",
+                resyncLog.contains("User authentication required for sync"),
+            )
+            assertTrue(
+                "DB_KEY should be re-wrapped with an auth-required master key",
+                resyncLog.contains("DB_KEY re-wrapped with upgraded master key"),
+            )
             E2EEnv.markRewrapped()
 
-            // 4. 즉시 testHost → fill 검증 (캐시 유효, 인증 없음)
-            Log.e("DEBUG", "=== authResync: verifying immediate fill (cache valid) ===")
+            // 4. 즉시 testHost → fill 검증 (방금 인증 — 인증 없이 채워져야 함)
+            Log.e("DEBUG", "=== authResync: verifying immediate fill (auth still valid) ===")
             env.autofillLogin.launch(env.account.domain)
             env.autofillLogin.clickUsernameField(env.account.username) // 드롭다운 표시 유발
             env.autofillLogin.selectAutofillSuggestion(env.account.username)
             assertTrue(
-                "Password should be autofilled immediately after re-wrap (cache valid)",
+                "Password should be autofilled immediately after re-wrap (auth still valid)",
                 env.autofillLogin.verifyPasswordFilled(env.account.password),
             )
 
-            // 5. 프로세스 kill (캐시 만료) → testHost → auth dataset → PIN 입력 → fill 검증
-            Log.e("DEBUG", "=== authResync: killing process to expire auth cache ===")
-            DeviceOpsHelper.killProcess()
-            Thread.sleep(2000) // 프로세스 종료 완료 대기 (kill은 비동기 — 너무 빠른 재시작 시 불안정, 검증됨)
-            DeviceOpsHelper.bringAppToForeground(device)
-            Thread.sleep(2000) // 재시작 후 초기 렌더링 안정화
-
-            Log.e("DEBUG", "=== authResync: verifying autofill in test host with auth ===")
+            // 5. 인증 만료 → testHost → 인증 항목 → PIN → fill
+            Log.e("DEBUG", "=== authResync: waiting ${AUTH_EXPIRY_WAIT_MS / 1000}s for auth expiry before fill ===")
+            Thread.sleep(AUTH_EXPIRY_WAIT_MS)
+            val fillMarker = DeviceOpsHelper.logcatMarker("authResync-authfill")
             env.autofillLogin.launch(env.account.domain)
-            env.autofillLogin.clickUsernameField(env.account.username) // 드롭다운 표시 유발
-            if (!env.autofillLogin.isDropdownVisible(env.account.username)) {
-                val authDatasetText = "잠금 해제하여 자동완성을 사용하세요"
-                val authTapped = env.helper.clickByTextContains(authDatasetText, "auth dataset") ||
-                    run {
-                        Log.w("AUTOFILL_E2E", "Auth dataset not found, retrying after 3s (save UI delay)")
-                        Thread.sleep(3000)
-                        env.helper.clickByTextContains(authDatasetText, "auth dataset retry")
-                    }
-                assertTrue("Neither autofill dropdown nor auth dataset appeared after re-wrap+expiry", authTapped)
+            env.autofillLogin.clickUsernameField(env.account.username) // 인증 항목 표시 유발
+            val authDatasetText = "잠금 해제하여 자동완성을 사용하세요"
+            val authTapped = env.helper.clickByTextContains(authDatasetText, "auth dataset") ||
+                run {
+                    Log.w("AUTOFILL_E2E", "Auth dataset not found, retrying after 3s")
+                    Thread.sleep(3000)
+                    env.helper.clickByTextContains(authDatasetText, "auth dataset retry")
+                }
+            assertTrue("Auth dataset should appear after the auth validity expired", authTapped)
+            assertTrue(
+                "Autofill service should have hit UserNotAuthenticated after expiry",
+                DeviceOpsHelper.logcatSince(fillMarker).contains("User authentication required for DB_KEY access"),
+            )
 
-                Thread.sleep(2500)
-                val pinEntered = env.nativeAuth.inputPinViaKeyEvents(testPin)
-                assertTrue("Failed to input PIN via key events", pinEntered)
-                Thread.sleep(2000)
-            }
+            Thread.sleep(2500)
+            val pinEntered = env.nativeAuth.inputPinViaKeyEvents(testPin)
+            assertTrue("Failed to input PIN via key events", pinEntered)
+            Thread.sleep(2000)
 
             Log.d("AUTOFILL_E2E", "Waiting up to 30s for authenticated dataset dropdown...")
             env.autofillLogin.selectAutofillSuggestion(env.account.username)
             assertTrue(
-                "Password should be autofilled after re-wrap and user auth",
+                "Password should be autofilled after auth expiry and user auth",
                 env.autofillLogin.verifyPasswordFilled(env.account.password),
             )
             Log.e("DEBUG", "=== authResync: PASS ===")
         } finally {
+            com.kiyo.app.security.KeystoreManager.debugAuthValiditySecondsOverride = null
             // 자기완결 정리 (규칙 4): 성공/실패 무관 PIN 해제
             if (pinWasSetByThisTest || isDeviceSecure()) {
                 DeviceOpsHelper.clearPin(context, testPin)
@@ -275,6 +293,7 @@ class AutofillE2ETest {
             assertTrue("Initial resync should preserve account count", env.helper.waitForText("KIYO 앱"))
             E2EEnv.markRewrapped()
 
+            val downgradeMarker = DeviceOpsHelper.logcatMarker("downgradeReset")
             // 3. 잠금화면 제거 (auth-required 키 vs 잠금화면 없음 = 다운그레이드 상태)
             DeviceOpsHelper.clearPin(context, testPin)
             Thread.sleep(2000) // credential 변경 반영 대기 (동기 — 기록된 검증사항)
@@ -287,7 +306,7 @@ class AutofillE2ETest {
 
             // 5. 관찰: 다운그레이드 로그 (instrumentation이 같은 기기의 logcat을 읽음)
             Thread.sleep(3000)
-            val logcat = DeviceOpsHelper.readLogcat(500)
+            val logcat = DeviceOpsHelper.logcatSince(downgradeMarker)
             val sawDowngrade = logcat.contains("Security downgrade detected")
             val sawReset = logcat.contains("Resetting autofill security state")
             Log.i("AUTOFILL_E2E", "downgrade log: detected=$sawDowngrade reset=$sawReset")
