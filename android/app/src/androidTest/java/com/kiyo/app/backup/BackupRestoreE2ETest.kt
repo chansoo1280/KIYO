@@ -1,0 +1,233 @@
+package com.kiyo.app.backup
+
+import android.content.Context
+import android.util.Log
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.UiDevice
+import com.kiyo.app.e2e.pageobjects.BackupPage
+import com.kiyo.app.e2e.pageobjects.SettingsPage
+import com.kiyo.app.e2e.testutil.DeviceOpsHelper
+import com.kiyo.app.e2e.testutil.E2EEnv
+import com.kiyo.app.e2e.testutil.NativeAuthPromptHandler
+import com.kiyo.app.e2e.testutil.TestDataFactory
+import com.kiyo.app.e2e.testutil.WebViewTestHelper
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
+import org.junit.runner.RunWith
+
+/**
+ * 백업 저장/복원 E2E (e2e 확장 계획 2, 3, 5번).
+ *
+ *  - 수동 백업: 설정 > 백업 "저장"(시스템 파일 만들기) → 파일이 암호화돼 있는지 확인 → "불러오기"로 복원
+ *  - 자동백업 파일: 비밀번호 변경(틀린 PIN 거부 포함) → 파일이 v2 형식이고 다시 써졌는지 →
+ *    옛 비밀번호로 복원 실패, 새 비밀번호로 성공 → 자동백업 끄기 후 비밀번호 행이 사라지고 다시 켜면 설정부터
+ *  - PIN 변경: 자동백업 파일이 새 PIN으로 다시 써지고, 옛 PIN으로는 복원 실패, 새 PIN으로 성공
+ *
+ * 파일 화면(DocumentsUI)은 테스트 안에서 UiAutomator로 조작한다([com.kiyo.app.e2e.testutil.DocumentsUiDriver]).
+ * 파일 내용은 shell 권한으로 공유 저장소에서 직접 읽어 확인한다.
+ * 각 테스트는 고유한 이름의 새 암호화 볼트를 만들어 서로 영향을 주지 않는다.
+ *
+ * 실행: run-autosave-e2e.ps1 -TestClass com.kiyo.app.backup.BackupRestoreE2ETest
+ */
+@RunWith(AndroidJUnit4::class)
+class BackupRestoreE2ETest {
+
+    companion object {
+        private const val TAG = "BackupRestoreE2E"
+        private const val PASSWORD_1 = "Kiyo-Backup-2026!"
+        private const val PASSWORD_2 = "Kiyo-Changed-2027#"
+        private const val NEW_PIN = "2468"
+        private const val WRONG_PIN = "9999"
+    }
+
+    @get:Rule
+    val failureWatcher = object : TestWatcher() {
+        override fun failed(e: Throwable, description: Description) {
+            Log.e(TAG, ">>> TEST FAILED: ${description.methodName} - ${e.message}")
+            runCatching { helper.dumpViewHierarchy("FAILURE_${description.methodName}") }
+            runCatching { helper.captureScreen("FAILURE_${description.methodName}") }
+        }
+    }
+
+    private lateinit var device: UiDevice
+    private lateinit var context: Context
+    private lateinit var helper: WebViewTestHelper
+    private lateinit var settingsPage: SettingsPage
+    private lateinit var backupPage: BackupPage
+
+    @Before
+    fun setup() {
+        device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        context = ApplicationProvider.getApplicationContext()
+        helper = WebViewTestHelper(TAG)
+        settingsPage = SettingsPage(helper, NativeAuthPromptHandler(device))
+        backupPage = BackupPage(helper, device)
+    }
+
+    /** 고유한 새 암호화 볼트(+계정 1개)를 만들고 설정 화면으로 간다. */
+    private fun freshVault(prefix: String): Pair<String, TestDataFactory.AccountInfo> {
+        val vaultName = "e2e-$prefix-${System.currentTimeMillis() % 1_000_000}"
+        val account = TestDataFactory.accountForVault(vaultName)
+        E2EEnv.ensureBaseEnvironment(
+            vaultName = vaultName,
+            account = account,
+            device = device,
+            context = context,
+            helper = helper,
+            nativeAuth = NativeAuthPromptHandler(device),
+            encrypted = true,
+        )
+        settingsPage.navigateToSettings()
+        Log.i(TAG, "fresh vault ready: $vaultName")
+        return vaultName to account
+    }
+
+    private fun requireSharedFile(fileName: String): String {
+        val path = DeviceOpsHelper.findSharedFile(fileName)
+        assertNotNull("File '$fileName' not found in shared storage", path)
+        Log.i(TAG, "file '$fileName' at $path")
+        return path!!
+    }
+
+    private fun waitForAutoBackupWrite(marker: String, timeoutMs: Long = 20000) {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            if (DeviceOpsHelper.logcatSince(marker).contains("writeToUri succeeded")) return
+            Thread.sleep(500)
+        }
+        throw AssertionError("Auto-backup file was not rewritten (no 'writeToUri succeeded' after $marker)")
+    }
+
+    private fun assertAutoBackupFormat(content: String, username: String) {
+        assertTrue("Auto-backup file is not v2 format: ${content.take(200)}", content.contains("\"version\": 2"))
+        assertTrue("Auto-backup file is not encrypted", content.contains("\"encrypted\": true"))
+        assertFalse("Auto-backup file leaks the account username in plain text", content.contains(username))
+    }
+
+    private fun disableAutoBackupQuietly() {
+        try {
+            settingsPage.navigateToSettings()
+            settingsPage.disableAutoBackupBestEffort()
+        } catch (e: Throwable) {
+            Log.w(TAG, "auto-backup cleanup failed (best effort): ${e.message}")
+        }
+    }
+
+    /** 2a, 2b: 수동 백업 저장 → 파일이 암호화돼 있음 → 불러오기로 복원. */
+    @Test
+    fun manualBackup_saveAndRestore() {
+        val (_, account) = freshVault("bkm")
+        val fileName = backupPage.saveBackup("e2e-manual-${System.currentTimeMillis() % 1_000_000}", TestDataFactory.TEST_PIN)
+
+        val path = requireSharedFile(fileName)
+        val content = DeviceOpsHelper.readSharedFile(path)
+        assertTrue("Manual backup is not encrypted: ${content.take(200)}", content.contains("\"encrypted\": true"))
+        assertFalse("Manual backup leaks the account username in plain text", content.contains(account.username))
+
+        backupPage.openRestoreDialogAndPick(fileName, path)
+        backupPage.submitRestore(TestDataFactory.TEST_PIN)
+        backupPage.expectRestoredWithAccount(account.title)
+        Log.i(TAG, "manualBackup_saveAndRestore PASS")
+    }
+
+    /** 2c, 3: 자동백업 비밀번호 변경 → 새 비밀번호로만 복원 → 끄면 비밀번호 행이 사라지고 다시 켜면 설정부터. */
+    @Test
+    fun autoBackupFile_passwordChangeAndRestore() {
+        val (vaultName, account) = freshVault("bka")
+        try {
+            settingsPage.enableAutoBackup(device, TestDataFactory.TEST_PIN, PASSWORD_1)
+            val fileName = "$vaultName.json"
+            val path = requireSharedFile(fileName)
+            val before = DeviceOpsHelper.readSharedFile(path)
+            assertAutoBackupFormat(before, account.username)
+
+            // 틀린 PIN으로는 바꿀 수 없다
+            backupPage.submitAutoBackupPasswordChange(WRONG_PIN, PASSWORD_2)
+            if (!helper.waitForText("PIN이 올바르지 않습니다.", 20000)) {
+                throw AssertionError("Password change with a wrong PIN was not rejected")
+            }
+            backupPage.cancelDialog()
+
+            val marker = DeviceOpsHelper.logcatMarker("backup-password-change")
+            backupPage.changeAutoBackupPassword(TestDataFactory.TEST_PIN, PASSWORD_2)
+            waitForAutoBackupWrite(marker)
+            settingsPage.revealAutoBackupPassword(TestDataFactory.TEST_PIN, PASSWORD_2)
+
+            val after = DeviceOpsHelper.readSharedFile(path)
+            assertAutoBackupFormat(after, account.username)
+            assertNotEquals("Auto-backup file was not re-encrypted after password change", before, after)
+
+            backupPage.openRestoreDialogAndPick(fileName, path)
+            backupPage.submitRestore(TestDataFactory.TEST_PIN, PASSWORD_1)
+            backupPage.expectRestoreError(BackupPage.RESTORE_ERROR_CREDENTIALS)
+            backupPage.submitRestore(TestDataFactory.TEST_PIN, PASSWORD_2)
+            backupPage.expectRestoredWithAccount(account.title)
+
+            // 3. 끄기: 비밀번호 행이 사라지고, 다시 켜면 비밀번호 설정부터 시작
+            settingsPage.navigateToSettings()
+            assertTrue("Could not turn auto-backup off", settingsPage.disableAutoBackupBestEffort())
+            if (!helper.waitForText(SettingsPage.AUTO_BACKUP_OFF_TEXT, 5000)) {
+                throw AssertionError("Auto-backup state did not become OFF")
+            }
+            assertFalse(
+                "Auto-backup password row still visible after turning off",
+                helper.isTextPresent(SettingsPage.AUTO_BACKUP_PASSWORD_ROW),
+            )
+            if (!helper.clickByText(SettingsPage.AUTO_BACKUP_TOGGLE_ON, "auto-backup on")) {
+                throw AssertionError("Could not click '켜기'")
+            }
+            if (!helper.waitForText(SettingsPage.AUTO_BACKUP_PASSWORD_DIALOG_TITLE, 5000)) {
+                throw AssertionError("Turning auto-backup on again did not start with the password setup")
+            }
+            backupPage.cancelDialog()
+            assertTrue(
+                "Auto-backup turned on after cancelling password setup",
+                helper.waitForText(SettingsPage.AUTO_BACKUP_OFF_TEXT, 5000),
+            )
+            Log.i(TAG, "autoBackupFile_passwordChangeAndRestore PASS")
+        } finally {
+            disableAutoBackupQuietly()
+        }
+    }
+
+    /** 5: PIN 변경 → 자동백업 파일이 새 PIN으로 다시 써짐 → 옛 PIN으로 복원 실패, 새 PIN으로 성공. */
+    @Test
+    fun pinChange_rotatesAutoBackupKey() {
+        val (vaultName, account) = freshVault("bkp")
+        try {
+            settingsPage.enableAutoBackup(device, TestDataFactory.TEST_PIN, PASSWORD_1)
+            val fileName = "$vaultName.json"
+            val path = requireSharedFile(fileName)
+            val before = DeviceOpsHelper.readSharedFile(path)
+            assertAutoBackupFormat(before, account.username)
+
+            val marker = DeviceOpsHelper.logcatMarker("pin-change")
+            backupPage.changePin(TestDataFactory.TEST_PIN, NEW_PIN)
+            waitForAutoBackupWrite(marker)
+            val logs = DeviceOpsHelper.logcatSince(marker)
+            assertFalse("Backup key rotation failed after PIN change", logs.contains("backup key rotation failed"))
+
+            val after = DeviceOpsHelper.readSharedFile(path)
+            assertAutoBackupFormat(after, account.username)
+            assertNotEquals("Auto-backup file was not re-encrypted after PIN change", before, after)
+
+            backupPage.openRestoreDialogAndPick(fileName, path)
+            backupPage.submitRestore(TestDataFactory.TEST_PIN, PASSWORD_1)
+            backupPage.expectRestoreError(BackupPage.RESTORE_ERROR_CREDENTIALS)
+            backupPage.submitRestore(NEW_PIN, PASSWORD_1)
+            backupPage.expectRestoredWithAccount(account.title)
+            Log.i(TAG, "pinChange_rotatesAutoBackupKey PASS")
+        } finally {
+            disableAutoBackupQuietly()
+        }
+    }
+}

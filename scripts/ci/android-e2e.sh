@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # CI(에뮬레이터)에서 안드로이드 e2e를 실행한다.
-# 자동완성 → 생체인증 → 자동저장 순서로 돌리고, 하나가 실패해도 나머지는 실행한 뒤
+# E2E_GROUP(a/b)에 맞는 테스트를 돌리고, 하나가 실패해도 나머지는 실행한 뒤
 # logcat과 앱 캐시(실패 스크린샷/뷰 덤프)를 결과 폴더에 모은다.
 # 자동저장 e2e는 테스트 안에서 UiAutomator로 SAF 폴더 선택 화면을 직접 조작한다.
 set -u
@@ -66,15 +66,23 @@ run() {
 $ADB shell settings put secure autofill_service com.kiyo.app/com.kiyo.app.autofill.service.KiyoAutofillService
 echo "autofill_service=$($ADB shell settings get secure autofill_service)"
 
-if [ -n "${E2E_DEBUG_AUTOFILL_METHOD:-}" ]; then
-  run "autofill" android/run-autofill-e2e.ps1 -SkipBuild -TestMethod "$E2E_DEBUG_AUTOFILL_METHOD"
-  E2E_SKIP_OTHERS=1
-else
-  run "autofill" android/run-autofill-e2e.ps1 -SkipBuild
+# E2E_GROUP으로 잡을 나눈다(워크플로가 두 에뮬레이터에서 동시에 돌림).
+#   a: 기기 PIN/지문을 쓰는 테스트(자동완성, 생체인증)
+#   b: 파일 화면을 쓰는 테스트(자동저장, 백업/복원)
+#   비우면 전부
+GROUP="${E2E_GROUP:-all}"
+echo "E2E group: $GROUP"
+if [ "$GROUP" = "a" ] || [ "$GROUP" = "all" ]; then
+  if [ -n "${E2E_DEBUG_AUTOFILL_METHOD:-}" ]; then
+    run "autofill" android/run-autofill-e2e.ps1 -SkipBuild -TestMethod "$E2E_DEBUG_AUTOFILL_METHOD"
+  else
+    run "autofill" android/run-autofill-e2e.ps1 -SkipBuild
+    run "biometric" android/run-biometric-e2e.ps1 -SkipBuild
+  fi
 fi
-if [ -z "${E2E_SKIP_OTHERS:-}" ]; then
-  run "biometric" android/run-biometric-e2e.ps1 -SkipBuild
+if [ "$GROUP" = "b" ] || [ "$GROUP" = "all" ]; then
   run "autosave" android/run-autosave-e2e.ps1 -SkipBuild
+  run "backup" android/run-autosave-e2e.ps1 -SkipBuild -TestClass com.kiyo.app.backup.BackupRestoreE2ETest
 fi
 
 $ADB exec-out run-as com.kiyo.app tar -cf - -C cache . > "$OUT/app-cache.tar" 2>/dev/null || true
@@ -91,8 +99,8 @@ if [ "$status" -ne 0 ]; then
     echo "----- $(basename "$f")"; cat "$f"
   done
   echo "----- logcat (e2e tags, last 400)"
-  grep -E "AUTOFILL_E2E|BIOMETRIC_E2E|AUTOSAVE_E2E|E2E|TestRunner" "$OUT/logcat.txt" \
-    | grep -v -E "Click failed|SyntaxError|Atom evaluation" | tail -n 400 || true
+  grep -E "AUTOFILL_E2E|BIOMETRIC_E2E|AUTOSAVE_E2E|E2E|TestRunner|KiyoFilePlugin|Capacitor/Console" "$OUT/logcat.txt" \
+    | grep -v -E "Click failed|SyntaxError|Atom evaluation|Msg: \[object Object\]|Msg: undefined|Msg: \{\}" | tail -n 800 || true
   echo "----- logcat (app autofill/keystore tags, last 600)"
   grep -E "KiyoAutofillService|FillResponseBuilder|DatasetFactory|DatabaseKeyManager|KeystoreManager|AutofillRepository|AutofillAuthActivity|SecureKeyManager|AutofillManager| DEBUG +:|SettingsPage|NativeAuth" "$OUT/logcat.txt" \
     | grep -v -E "Master key loaded|notifyViewEnteredForFillDialog|Click failed|SyntaxError|Atom evaluation" | tail -n 600 || true

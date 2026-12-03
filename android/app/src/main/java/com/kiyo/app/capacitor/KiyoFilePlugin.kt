@@ -286,20 +286,23 @@ class KiyoFilePlugin : Plugin() {
                         val treeDocId = DocumentsContract.getTreeDocumentId(uri)
                         val parentDocUri = DocumentsContract.buildDocumentUriUsingTree(uri, treeDocId)
 
-                        // Query for existing document in the tree
-                        val projection = arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
-                        val selection = "${DocumentsContract.Document.COLUMN_DISPLAY_NAME} = ? AND ${DocumentsContract.Document.COLUMN_MIME_TYPE} = ?"
-                        val selectionArgs = arrayOf(displayName, mimeType)
-
+                        // 같은 이름의 기존 파일을 찾는다. DocumentsProvider는 query의 selection을
+                        // 무시하고 폴더의 모든 항목을 돌려주므로, 이름과 형식은 직접 비교해야 한다.
+                        // (selection에 기대면 폴더의 첫 파일, 예를 들어 다른 볼트의 백업을 덮어쓴다.)
+                        val projection = arrayOf(
+                            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                            DocumentsContract.Document.COLUMN_MIME_TYPE,
+                        )
                         val childUri = DocumentsContract.buildChildDocumentsUriUsingTree(uri, treeDocId)
-                        val existingDocId = contentResolver.query(
-                            childUri,
-                            projection,
-                            selection,
-                            selectionArgs,
-                            null
-                        )?.use { cursor ->
-                            if (cursor.moveToFirst()) cursor.getString(0) else null
+                        val existingDocId = contentResolver.query(childUri, projection, null, null, null)?.use { cursor ->
+                            var found: String? = null
+                            while (found == null && cursor.moveToNext()) {
+                                if (cursor.getString(1) == displayName && cursor.getString(2) != DocumentsContract.Document.MIME_TYPE_DIR) {
+                                    found = cursor.getString(0)
+                                }
+                            }
+                            found
                         }
 
                         val existingUri = existingDocId?.let { DocumentsContract.buildDocumentUriUsingTree(uri, it) }
@@ -314,11 +317,12 @@ class KiyoFilePlugin : Plugin() {
                         targetUri = uri
                     }
 
-                    contentResolver.openOutputStream(targetUri)?.use { outputStream: OutputStream ->
+                    // "wt": 기존 파일을 비우고 쓴다. "w"는 일부 provider에서 잘리지 않아 이전 내용 꼬리가 남을 수 있다.
+                    contentResolver.openOutputStream(targetUri, "wt")?.use { outputStream: OutputStream ->
                         outputStream.write(data.toByteArray())
                     }
 
-                    Log.i(TAG, "writeToUri succeeded: $uriString")
+                    Log.i(TAG, "writeToUri succeeded: $uriString target=$targetUri")
                     call.resolve(JSObject().apply {
                         put("success", true)
                     })
