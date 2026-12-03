@@ -29,6 +29,7 @@ import { devAccounts } from "@/constants/devAccounts";
 import { BUILTIN_TEMPLATES } from "@/constants/builtinTemplates";
 import { KiyoAutofill } from "@/plugins/kiyautofill";
 import { SecureKey } from "@/plugins/kiyosecurekey";
+import { KiyoClipboard } from "@/plugins/kiyoclipboard";
 
 /**
  * Vault Persistence Coordinator (실제 구현)
@@ -133,6 +134,12 @@ export async function loadVault(
  */
 export async function lockVault(): Promise<void> {
   await useSessionStore.getState().clearCryptoKey();
+  // 잠금 시 KIYO가 복사해 둔 값이 클립보드에 남아 있으면 바로 지운다.
+  try {
+    await KiyoClipboard.clear();
+  } catch {
+    // 플러그인이 없거나 클립보드 접근이 막혀도 잠금은 계속 진행한다.
+  }
 }
 
 /**
