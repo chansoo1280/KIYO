@@ -185,6 +185,7 @@ keyBytes = PBKDF2-SHA256(
 설정 > Data > 복원 > 불러오기(`FileOpenDialog`).
 
 1. 파일을 고르면 JSON을 읽어 `version === 2 && encrypted === true`이면 자동백업 파일로 보고 "자동백업 비밀번호" 입력란을 보여 준다.
+   - 이 판정은 `openImportedDataFile`이 쓰는 `isEncryptedKiyoBackupData`(`protection`, `kdf`, `salt`, `iv`, `ciphertext`까지 확인)와 다르다(미결 이슈 6).
 2. `openImportedDataFile(data, pin, file.name, backupPassword)`
    - 비밀번호가 없으면 `BACKUP_PASSWORD_REQUIRED`.
    - 파일에 적힌 salt와 반복 횟수로 PIN + 비밀번호에서 키를 **다시 유도**해 복호화한다. 틀리면 `BACKUP_CREDENTIALS_MISMATCH`("PIN 또는 자동백업 비밀번호 불일치").
@@ -235,3 +236,11 @@ keyBytes = PBKDF2-SHA256(
 - 현상: 켜기 흐름 5번(5.1)은 `autoBackupUri`가 있으면 폴더를 다시 고르지 않고 바로 켠다. 그 URI에 대한 영구 권한(`takePersistableUriPermission`)이 아직 있는지는 보지 않는다.
 - 영향: 사용자가 폴더를 지웠거나, 다른 앱/시스템이 권한을 거뒀거나, 앱 데이터만 복원된 경우에도 "켜짐"으로 보이지만 백업은 써지지 않는다. 미결 이슈 3 때문에 실패도 드러나지 않는다.
 - 제안: URI 존재 여부 대신 권한 여부로 분기한다. 네이티브에 `contentResolver.persistedUriPermissions`에서 해당 URI의 쓰기 권한을 확인하는 메서드(예: `KiyoFile.hasUriPermission`)를 추가하고, 권한이 없으면 URI를 지우고 폴더 선택으로 보낸다. 같은 확인을 앱 시작 시나 설정 화면 진입 시에도 하면 상태 표시가 실제와 맞는다.
+
+### 6) 복원 다이얼로그의 자동백업 파일 판정이 실제 복원 판정과 다름
+
+- 현상: `FileOpenDialog`는 `version === 2 && encrypted === true`만 보고 자동백업 파일로 판단해 비밀번호 입력란을 띄운다. 실제 복원(`openImportedDataFile`)은 `isEncryptedKiyoBackupData`로 `protection === "pin+backup-password"`, `kdf`(PBKDF2/SHA-256/반복 횟수), `salt`, `iv`, `ciphertext`를 모두 확인한다.
+- 영향
+  - 두 판정이 어긋나는 파일(예: `version: 2, encrypted: true`인데 `protection`이나 `kdf`가 없는 파일)은 다이얼로그에서 비밀번호를 받은 뒤, 복원 단계에서 자동백업 파일로 인정되지 않고 일반 볼트 판정으로 넘어가 "is not KiyoFile"로 실패한다. 사용자는 비밀번호가 틀렸는지 파일이 잘못됐는지 알 수 없다.
+  - 형식을 `version` 숫자로 구분하므로, 나중에 일반 볼트 형식이 `version: 2`가 되면 일반 볼트를 자동백업 파일로 오인한다. 자동백업 파일을 구분하는 필드는 `protection`이다.
+- 제안: 다이얼로그도 `isEncryptedKiyoBackupData`를 그대로 써서 한 곳에서 판정한다. 일반 암호화 볼트도 `isEncryptedKiyoVaultData`로 판정하고, 둘 다 아니고 `isKiyoFile`도 아니면 파일을 고른 시점에 "지원하지 않는 형식"을 보여 준다.
