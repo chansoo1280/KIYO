@@ -100,7 +100,7 @@ if [ "$status" -ne 0 ]; then
   done
   echo "----- logcat (e2e tags, last 400)"
   grep -E "AUTOFILL_E2E|BIOMETRIC_E2E|AUTOSAVE_E2E|E2E|TestRunner|KiyoFilePlugin|Capacitor/Console" "$OUT/logcat.txt" \
-    | grep -v -E "Click failed|SyntaxError|Atom evaluation" | tail -n 400 || true
+    | grep -v -E "Click failed|SyntaxError|Atom evaluation|Msg: \[object Object\]|Msg: undefined|Msg: \{\}" | tail -n 800 || true
   echo "----- logcat (app autofill/keystore tags, last 600)"
   grep -E "KiyoAutofillService|FillResponseBuilder|DatasetFactory|DatabaseKeyManager|KeystoreManager|AutofillRepository|AutofillAuthActivity|SecureKeyManager|AutofillManager| DEBUG +:|SettingsPage|NativeAuth" "$OUT/logcat.txt" \
     | grep -v -E "Master key loaded|notifyViewEnteredForFillDialog|Click failed|SyntaxError|Atom evaluation" | tail -n 600 || true

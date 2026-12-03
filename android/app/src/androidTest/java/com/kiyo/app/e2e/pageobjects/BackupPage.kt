@@ -81,7 +81,9 @@ class BackupPage(helper: WebViewTestHelper, device: UiDevice) : BasePage(helper)
             helper.captureScreen("restore_pick_file_failed")
             throw AssertionError("Could not pick '$fileName' in the system file screen")
         }
-        if (!helper.waitForText(fileName, 10000)) {
+        // 파일명은 "<span>파일명:</span> {file.name}"으로 그려져 text()의 첫 텍스트 노드가 공백이라,
+        // 행 전체 문자열(.)로 비교한다.
+        if (!helper.waitForElement("//div[span[contains(text(), '파일명')] and contains(., '$fileName')]", 10000)) {
             throw AssertionError("Picked file name '$fileName' not shown in restore dialog")
         }
     }
