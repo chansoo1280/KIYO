@@ -2,7 +2,7 @@
 
 - Date: 2026-12-04
 - Base: `origin/dev` (316215a)
-- 상태: 초안. 아래 "결정사항"을 하나씩 확정하며 갱신한다.
+- 상태: 결정사항 확정 (2026-12-03). 구현 대기.
 
 ---
 
@@ -38,12 +38,12 @@ KIYO에는 별도의 "표시 이름"이 없다. **볼트명 = `fileName`** (예:
 
 - **Q1. 같은 이름의 볼트가 이미 있을 때** — ✅ 결정(2026-12-03): 저장 버튼을 막고 "이미 같은 이름의 볼트가 있습니다" 표시. (생성 때처럼 `(1)`을 자동으로 붙이면 사용자가 입력한 이름과 다른 이름이 돼서 혼란스러움.) 현재 이름과 같으면 변경 없음으로 처리.
 - **Q2. 이름 변경에 PIN 재확인이 필요한가** — ✅ 결정(2026-12-03): 필요 없음. 잠금 해제된 상태에서 이름 입력 후 바로 저장.
-- **Q3. 자동백업 폴더에 남는 옛 이름 백업 파일** — 질문 중. 추천: 옛 백업 파일 이름도 함께 바꾸기(SAF `DocumentsContract.renameDocument`, `KiyoFilePlugin`에 `renameInUri` 추가). 폴더에 오래된 백업이 남아 복원 때 헷갈리는 일을 막음. 파일이 없거나 실패하면 건너뛰고 새 이름으로 새로 씀.
-- **Q4. (필요 시) 기타** — 위 답에 따라 추가
+- **Q3. 자동백업 폴더에 남는 옛 이름 백업 파일** — ✅ 결정(2026-12-03): 그대로 둔다. 이름 변경 직후 저장에서 새 이름 백업 파일이 따로 생기고, 옛 파일은 변경 시점 백업으로 남는다. 네이티브(`KiyoFilePlugin`) 변경 없음. 옛 파일도 같은 PIN + 자동백업 비밀번호로 복원 가능.
+- 결정사항 모두 확정. 구현 착수 가능.
 
 ---
 
-# 구현 계획 (결정 전 기본안)
+# 구현 계획
 
 ## 1. 저장 계층 — `fileTable.renameFileRecord(oldName, newName)`
 - `db.transaction("rw", db.files, …)` 안에서: 옛 행 조회 → 없으면 `FILE_NOT_FOUND` → 새 이름 행이 있으면 `FILE_ALREADY_EXISTS`(새 에러 코드) → `{...old, id: newName, fileName: newName, updatedAt: now}` put → 옛 행 delete. `createdAt` 유지.
@@ -64,5 +64,5 @@ KIYO에는 별도의 "표시 이름"이 없다. **볼트명 = `fileName`** (예:
 ## 4. 테스트
 - 단위: `fileTable.renameFileRecord` (성공, 중복, 없는 파일, createdAt 유지), `renameVault` (세션 갱신, blob 안 fileName 갱신, 암호화 볼트가 같은 PIN으로 다시 열림, 백업 키 이동), `moveBackupKey`, `VaultRenameDialog` 검증 메시지.
 - 웹 e2e (Playwright, `e2e/14-rename-vault.spec.ts`): 이름 변경 → Home 목록에 새 이름만 있음 → 잠금 후 같은 PIN으로 열림 → 새로고침 후에도 유지 → 중복/금지문자 입력 시 막힘.
-- Android e2e (`androidTest`): 자동백업 켠 상태에서 이름 변경 → 새 이름 백업 파일 생성 확인, 그 파일로 복원 가능 (`BackupRestoreE2ETest` 패턴 재사용).
+- Android e2e (`androidTest`): 자동백업 켠 상태에서 이름 변경 → 새 이름 백업 파일 생성 + 옛 이름 파일은 그대로 남아 있음 확인, 새 파일로 복원 가능 (`BackupRestoreE2ETest` 패턴 재사용).
 - CI: typecheck, 단위 테스트, 웹 e2e, Android e2e.
