@@ -4,7 +4,7 @@
 
 .DESCRIPTION
     This script:
-    1. Builds & installs app + test APKs (skipped with -SkipBuild)
+    1. Builds & installs app + test APKs + autofill test host (skipped with -SkipBuild)
     2. Wakes/unlocks the device
     3. Runs the E2E tests via "adb shell am instrument"
     4. Cleans up (clears PIN as a safety net)
@@ -60,6 +60,15 @@ function Write-ErrorLog($message) {
 
 function Write-Success($message) {
     Write-Host "[$(Get-Date -Format 'HH:mm:ss')] $message" -ForegroundColor Green
+}
+
+function Assert-InstrumentationPassed([string[]]$Lines, [string]$Target) {
+    # am instrument -w는 테스트가 실패하거나 프로세스가 죽어도 종료 코드 0을 돌려준다.
+    # 그래서 출력 마지막의 "OK (N tests)" 요약으로 성공을 판정한다.
+    $text = ($Lines | Out-String)
+    if ($text -notmatch '(?m)^OK \(\d+ tests?\)') {
+        throw "Instrumentation did not report success ($Target)"
+    }
 }
 
 # Find adb
@@ -119,7 +128,7 @@ if (-not $SkipBuild) {
     Write-Log "Building and installing app + test APKs..."
     Push-Location $androidDir
     try {
-        & $gradlew :app:installDebug :app:installDebugAndroidTest --console=plain
+        & $gradlew :app:installDebug :app:installDebugAndroidTest :autofill-test-host:installDebug --console=plain
         if ($LASTEXITCODE -ne 0) {
             Write-ErrorLog "Build/install failed"
             exit 1
@@ -159,10 +168,11 @@ try {
             Write-Log "Running E2E: $classArg $($extraArgs -join ' ')"
             & $adb -s emulator-5554 shell am instrument -w @extraArgs `
                 -e class $classArg `
-                "$TestPackage/$Runner"
+                "$TestPackage/$Runner" | Tee-Object -Variable instLines | Out-Host
             if ($LASTEXITCODE -ne 0) {
                 throw "am instrument exited with code $LASTEXITCODE ($classArg)"
             }
+            Assert-InstrumentationPassed $instLines $classArg
             Write-Success "E2E completed: $classArg"
         }
     Write-Success "All E2E runs finished successfully"

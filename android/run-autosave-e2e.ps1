@@ -44,6 +44,15 @@ function Write-Log($message) { Write-Host "[$(Get-Date -Format 'HH:mm:ss')] $mes
 function Write-ErrorLog($message) { Write-Host "[$(Get-Date -Format 'HH:mm:ss')] ERROR: $message" -ForegroundColor Red }
 function Write-Success($message) { Write-Host "[$(Get-Date -Format 'HH:mm:ss')] $message" -ForegroundColor Green }
 
+function Assert-InstrumentationPassed([string[]]$Lines, [string]$Target) {
+    # am instrument -w는 테스트가 실패하거나 프로세스가 죽어도 종료 코드 0을 돌려준다.
+    # 그래서 출력 마지막의 "OK (N tests)" 요약으로 성공을 판정한다.
+    $text = ($Lines | Out-String)
+    if ($text -notmatch '(?m)^OK \(\d+ tests?\)') {
+        throw "Instrumentation did not report success ($Target)"
+    }
+}
+
 # Find adb (Windows / macOS / Linux)
 $onWindows = ($env:OS -eq "Windows_NT")
 $adbName = if ($onWindows) { "adb.exe" } else { "adb" }
@@ -122,10 +131,11 @@ try {
         # -eDebug 옵션으로 background instrumentation을 시작하지 않음.
         & $adb -s emulator-5554 shell am instrument -w @extraArgs `
             -e class $classArg `
-            "$TestPackage/$Runner"
+            "$TestPackage/$Runner" | Tee-Object -Variable instLines | Out-Host
         if ($LASTEXITCODE -ne 0) {
             throw "am instrument exited with code $LASTEXITCODE ($classArg)"
         }
+        Assert-InstrumentationPassed $instLines $classArg
         Write-Success "E2E completed: $classArg"
     }
 

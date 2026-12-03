@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# CI(에뮬레이터)에서 안드로이드 e2e를 실행한다.
+# 자동완성 → 생체인증 → 자동저장 순서로 돌리고, 하나가 실패해도 나머지는 실행한 뒤
+# logcat과 앱 캐시(실패 스크린샷/뷰 덤프)를 결과 폴더에 모은다.
+# 자동저장 e2e는 테스트 안에서 UiAutomator로 SAF 폴더 선택 화면을 직접 조작한다.
+set -u
+
+OUT="${E2E_OUT:-$PWD/android-e2e-results}"
+mkdir -p "$OUT"
+ADB="adb -s emulator-5554"
+
+$ADB wait-for-device
+# 부팅 직후 CI 에뮬레이터는 느려서 런처 ANR("isn't responding") 창이 자주 뜬다.
+# 오류/ANR 창을 숨기고, 시스템이 가라앉을 시간을 준다.
+$ADB shell settings put global hide_error_dialogs 1 || true
+$ADB shell settings put secure anr_show_background 0 || true
+sleep 30
+
+dismiss_anr() {
+  # 그래도 ANR 창이 떠 있으면 "Wait"을 눌러 닫는다.
+  local dump
+  dump=$($ADB exec-out uiautomator dump /dev/tty 2>/dev/null || true)
+  if echo "$dump" | grep -q "isn't responding"; then
+    echo "ANR dialog detected; tapping Wait"
+    local b
+    b=$(echo "$dump" | grep -o 'text="Wait"[^>]*bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1)
+    if [ -n "$b" ]; then
+      set -- $(echo "$b" | sed 's/\]\[/,/' | tr -d '[]' | tr ',' ' ')
+      $ADB shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
+    else
+      $ADB shell input keyevent KEYCODE_BACK || true
+    fi
+    sleep 2
+  fi
+}
+# 화면이 꺼지면 가상 지문 HAL이 터치를 무시하므로 화면을 켜 둔다.
+$ADB shell svc power stayon true || true
+$ADB shell settings put system screen_off_timeout 1800000 || true
+$ADB shell input keyevent KEYCODE_WAKEUP || true
+$ADB shell wm dismiss-keyguard || true
+
+$ADB logcat -c || true
+$ADB logcat -v threadtime > "$OUT/logcat.txt" 2>&1 &
+LOGCAT_PID=$!
+
+status=0
+run() {
+  local name="$1"; shift
+  echo "::group::$name"
+  dismiss_anr
+  if pwsh -NoProfile -File "$@"; then
+    echo "$name: PASS" >> "$OUT/summary.txt"
+  else
+    echo "$name: FAIL" >> "$OUT/summary.txt"
+    echo "::error::$name e2e failed"
+    status=1
+  fi
+  echo "::endgroup::"
+}
+
+# 앱/테스트/테스트 호스트 APK 설치(빌드는 앞 단계에서 끝나 있음).
+(cd android && ./gradlew :app:installDebug :app:installDebugAndroidTest :autofill-test-host:installDebug --console=plain) || exit 1
+
+# KIYO를 기본 자동완성 서비스로 미리 지정한다. 시스템 서비스 선택 화면은
+# 안드로이드 버전마다 달라 CI 에뮬레이터(API 34)에서 UI로 고르기가 불안정하다.
+$ADB shell settings put secure autofill_service com.kiyo.app/com.kiyo.app.autofill.service.KiyoAutofillService
+echo "autofill_service=$($ADB shell settings get secure autofill_service)"
+
+if [ -n "${E2E_DEBUG_AUTOFILL_METHOD:-}" ]; then
+  run "autofill" android/run-autofill-e2e.ps1 -SkipBuild -TestMethod "$E2E_DEBUG_AUTOFILL_METHOD"
+  E2E_SKIP_OTHERS=1
+else
+  run "autofill" android/run-autofill-e2e.ps1 -SkipBuild
+fi
+if [ -z "${E2E_SKIP_OTHERS:-}" ]; then
+  run "biometric" android/run-biometric-e2e.ps1 -SkipBuild
+  run "autosave" android/run-autosave-e2e.ps1 -SkipBuild
+fi
+
+$ADB exec-out run-as com.kiyo.app tar -cf - -C cache . > "$OUT/app-cache.tar" 2>/dev/null || true
+$ADB exec-out screencap -p > "$OUT/final-screen.png" 2>/dev/null || true
+kill "$LOGCAT_PID" 2>/dev/null || true
+
+# 아티팩트를 받기 어려운 환경을 위해 실패 진단을 로그에도 남긴다.
+if [ "$status" -ne 0 ]; then
+  echo "::group::failure diagnostics"
+  mkdir -p "$OUT/cache"
+  tar -xf "$OUT/app-cache.tar" -C "$OUT/cache" 2>/dev/null || true
+  for f in "$OUT"/cache/*_summary.txt; do
+    [ -f "$f" ] || continue
+    echo "----- $(basename "$f")"; cat "$f"
+  done
+  echo "----- logcat (e2e tags, last 400)"
+  grep -E "AUTOFILL_E2E|BIOMETRIC_E2E|AUTOSAVE_E2E|E2E|TestRunner" "$OUT/logcat.txt" \
+    | grep -v -E "Click failed|SyntaxError|Atom evaluation" | tail -n 400 || true
+  echo "----- logcat (app autofill/keystore tags, last 600)"
+  grep -E "KiyoAutofillService|FillResponseBuilder|DatasetFactory|DatabaseKeyManager|KeystoreManager|AutofillRepository|AutofillAuthActivity|SecureKeyManager|AutofillManager| DEBUG +:|SettingsPage|NativeAuth" "$OUT/logcat.txt" \
+    | grep -v -E "Master key loaded|notifyViewEnteredForFillDialog|Click failed|SyntaxError|Atom evaluation" | tail -n 600 || true
+  echo "::endgroup::"
+fi
+
+cat "$OUT/summary.txt"
+exit $status
