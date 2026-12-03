@@ -12,6 +12,7 @@ import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
+import com.kiyo.app.BuildConfig
 import java.util.UUID
 
 /**
@@ -31,6 +32,14 @@ class KiyoClipboardPlugin : Plugin() {
         // API 33 미만에서도 일부 기기/키보드가 인식하는 키 (ClipDescription.EXTRA_IS_SENSITIVE와 같은 값)
         private const val EXTRA_IS_SENSITIVE_COMPAT = "android.content.extra.IS_SENSITIVE"
         private const val MAX_CLEAR_AFTER_SECONDS = 600
+
+        /**
+         * 디버그 빌드에서만 e2e 테스트가 삭제 시간을 줄일 때 쓴다(릴리스는 앱이 정한 값 그대로).
+         * null이면 앱이 보낸 clearAfterSeconds를 쓴다.
+         */
+        @Volatile
+        @JvmStatic
+        var debugClearAfterSecondsOverride: Int? = null
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -44,7 +53,9 @@ class KiyoClipboardPlugin : Plugin() {
     fun copy(call: PluginCall) {
         val text = call.getString("text") ?: return call.reject("text is required")
         val sensitive = call.getBoolean("sensitive", true) ?: true
-        val clearAfterSeconds = (call.getInt("clearAfterSeconds", 0) ?: 0)
+        val requested = call.getInt("clearAfterSeconds", 0) ?: 0
+        val override = if (BuildConfig.DEBUG) debugClearAfterSecondsOverride else null
+        val clearAfterSeconds = (if (requested > 0 && override != null) override else requested)
             .coerceIn(0, MAX_CLEAR_AFTER_SECONDS)
 
         val label = LABEL_PREFIX + UUID.randomUUID().toString()

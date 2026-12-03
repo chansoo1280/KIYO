@@ -58,6 +58,20 @@ run() {
   echo "::endgroup::"
 }
 
+# pwsh 스크립트가 아닌 셸 명령으로 하는 확인
+run_cmd() {
+  local name="$1"; shift
+  echo "::group::$name"
+  if "$@"; then
+    echo "$name: PASS" >> "$OUT/summary.txt"
+  else
+    echo "$name: FAIL" >> "$OUT/summary.txt"
+    echo "::error::$name check failed"
+    status=1
+  fi
+  echo "::endgroup::"
+}
+
 # 앱/테스트/테스트 호스트 APK 설치(빌드는 앞 단계에서 끝나 있음).
 (cd android && ./gradlew :app:installDebug :app:installDebugAndroidTest :autofill-test-host:installDebug --console=plain) || exit 1
 
@@ -68,7 +82,7 @@ echo "autofill_service=$($ADB shell settings get secure autofill_service)"
 
 # E2E_GROUP으로 잡을 나눈다(워크플로가 두 에뮬레이터에서 동시에 돌림).
 #   a: 기기 PIN/지문을 쓰는 테스트(자동완성, 생체인증)
-#   b: 파일 화면을 쓰는 테스트(자동저장, 백업/복원)
+#   b: 그 밖의 테스트(자동저장, 백업/복원, 클립보드, 화면 캡처 차단)
 #   비우면 전부
 GROUP="${E2E_GROUP:-all}"
 echo "E2E group: $GROUP"
@@ -83,6 +97,8 @@ fi
 if [ "$GROUP" = "b" ] || [ "$GROUP" = "all" ]; then
   run "autosave" android/run-autosave-e2e.ps1 -SkipBuild
   run "backup" android/run-autosave-e2e.ps1 -SkipBuild -TestClass com.kiyo.app.backup.BackupRestoreE2ETest
+  run "clipboard" android/run-autosave-e2e.ps1 -SkipBuild -TestClass com.kiyo.app.clipboard.ClipboardE2ETest
+  run_cmd "flag-secure" ./scripts/ci/check-flag-secure.sh
 fi
 
 $ADB exec-out run-as com.kiyo.app tar -cf - -C cache . > "$OUT/app-cache.tar" 2>/dev/null || true
