@@ -148,10 +148,11 @@ class KiyoAutofillService : AutofillService() {
                 if (BuildConfig.DEBUG) {
                     ViewNodeTraversal.dumpViewNodeTree(rootViewNode, 0)
                 }
-                val focusedNode = FieldDetector.findFocusedNode(rootViewNode)
-                if (focusedNode == null) {
-                    handler.post { callback.onSuccess(null) }
-                    return@launch
+                // Android 14+는 화면이 뜨자마자(포커스 전) fill dialog용 선제 요청을 보낸다.
+                // 이때 null을 돌려주면 같은 세션에서 필드를 눌러도 다시 요청하지 않아 자동완성이
+                // 아예 안 뜬다. 포커스가 없어도 필드 탐지 결과로 응답한다.
+                if (FieldDetector.findFocusedNode(rootViewNode) == null) {
+                    Log.d(TAG, "No focused node (pre-emptive request?) - continuing with field detection")
                 }
 
                 // Find best username and password field candidates using unified detection logic

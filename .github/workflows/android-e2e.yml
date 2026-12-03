@@ -20,7 +20,6 @@ env:
   TARGET: google_apis
   ARCH: x86_64
   PROFILE: pixel_6
-  E2E_DEBUG_AUTOFILL_METHOD: authResync
 
 jobs:
   e2e:
