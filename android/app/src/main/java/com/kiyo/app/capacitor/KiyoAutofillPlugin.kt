@@ -557,6 +557,7 @@ class KiyoAutofillPlugin : Plugin() {
             // Authentication succeeded - retry sync via policy layer
             Log.d(TAG, "Authentication succeeded - retrying sync")
             syncManager.handleAuthResult(
+                context = context,
                 resultCode = result.resultCode,
                 accountsJson = accountsJson,
                 onSuccess = { syncResult ->
