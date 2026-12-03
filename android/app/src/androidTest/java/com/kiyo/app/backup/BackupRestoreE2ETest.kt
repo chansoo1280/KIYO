@@ -15,6 +15,7 @@ import com.kiyo.app.e2e.testutil.TestDataFactory
 import com.kiyo.app.e2e.testutil.WebViewTestHelper
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -31,6 +32,7 @@ import org.junit.runner.RunWith
  *  - 자동백업 파일: 비밀번호 변경(틀린 PIN 거부 포함) → 파일이 v2 형식이고 다시 써졌는지 →
  *    옛 비밀번호로 복원 실패, 새 비밀번호로 성공 → 자동백업 끄기 후 비밀번호 행이 사라지고 다시 켜면 설정부터
  *  - PIN 변경: 자동백업 파일이 새 PIN으로 다시 써지고, 옛 PIN으로는 복원 실패, 새 PIN으로 성공
+ *  - 파일 이름 변경: 새 이름으로 자동백업 파일이 생기고(PIN 없이 키 이동), 옛 이름 파일은 그대로 남으며, 새 파일로 복원 가능
  *
  * 파일 화면(DocumentsUI)은 테스트 안에서 UiAutomator로 조작한다([com.kiyo.app.e2e.testutil.DocumentsUiDriver]).
  * 파일 내용은 shell 권한으로 공유 저장소에서 직접 읽어 확인한다.
@@ -226,6 +228,49 @@ class BackupRestoreE2ETest {
             backupPage.submitRestore(NEW_PIN, PASSWORD_1)
             backupPage.expectRestoredWithAccount(account.title)
             Log.i(TAG, "pinChange_rotatesAutoBackupKey PASS")
+        } finally {
+            disableAutoBackupQuietly()
+        }
+    }
+
+    /**
+     * 파일 이름 변경 (docs/plans/2026-12-04-vault-rename.md):
+     * PIN 없이 이름을 바꿔도 자동백업 키가 새 이름으로 옮겨져 새 이름 백업 파일이 써지고,
+     * 옛 이름 백업 파일은 손대지 않고 남는다. 새 파일은 같은 PIN + 비밀번호로 복원된다.
+     */
+    @Test
+    fun rename_writesAutoBackupUnderNewNameAndKeepsOldFile() {
+        val (vaultName, account) = freshVault("bkr")
+        try {
+            settingsPage.enableAutoBackup(device, TestDataFactory.TEST_PIN, PASSWORD_1)
+            val oldFileName = "$vaultName.json"
+            val oldPath = requireSharedFile(oldFileName)
+            val oldContent = DeviceOpsHelper.readSharedFile(oldPath)
+            assertAutoBackupFormat(oldContent, account.username)
+
+            val newStem = "$vaultName-renamed"
+            val newFileName = "$newStem.json"
+            val marker = DeviceOpsHelper.logcatMarker("vault-rename")
+            backupPage.renameVault(newStem)
+            waitForAutoBackupWrite(marker)
+            val logs = DeviceOpsHelper.logcatSince(marker)
+            assertFalse("Backup key move failed after rename", logs.contains("backup key move failed"))
+            assertFalse("Auto-backup skipped after rename (key not moved)", logs.contains("no backup key for this vault"))
+
+            val newPath = requireSharedFile(newFileName)
+            assertAutoBackupFormat(DeviceOpsHelper.readSharedFile(newPath), account.username)
+
+            // 옛 이름 파일은 그대로 남는다
+            assertEquals(
+                "Old auto-backup file changed after rename",
+                oldContent,
+                DeviceOpsHelper.readSharedFile(oldPath),
+            )
+
+            backupPage.openRestoreDialogAndPick(newFileName, newPath)
+            backupPage.submitRestore(TestDataFactory.TEST_PIN, PASSWORD_1)
+            backupPage.expectRestoredWithAccount(account.title)
+            Log.i(TAG, "rename_writesAutoBackupUnderNewNameAndKeepsOldFile PASS")
         } finally {
             disableAutoBackupQuietly()
         }

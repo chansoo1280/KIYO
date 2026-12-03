@@ -157,6 +157,39 @@ export const fileTable = {
   },
 
   /**
+   * Rename a file record. fileName is the primary key, so this writes a copy
+   * under the new key and deletes the old row in one transaction.
+   * createdAt is preserved. The vault blob itself is not touched here; the
+   * caller re-saves it so the embedded fileName follows.
+   *
+   * Throws:
+   * - FileStorageError FILE_NOT_FOUND when oldName has no row
+   * - FileStorageError FILE_ALREADY_EXISTS when newName is already taken
+   */
+  async renameFileRecord(oldName: string, newName: string): Promise<void> {
+    if (!newName || typeof newName !== "string") {
+      throw FileStorageError.invalidFileName(String(newName));
+    }
+    if (oldName === newName) return;
+    await db.transaction("rw", db.files, async () => {
+      const existing = await db.files.get(oldName);
+      if (!existing) {
+        throw FileStorageError.fileNotFound(oldName);
+      }
+      if (await db.files.get(newName)) {
+        throw FileStorageError.fileAlreadyExists(newName);
+      }
+      await db.files.put({
+        ...existing,
+        id: newName,
+        fileName: newName,
+        updatedAt: Date.now(),
+      });
+      await db.files.delete(oldName);
+    });
+  },
+
+  /**
    * Delete a file record by fileName. Caller is responsible for active state;
    * we do not gate deletes on the row being active.
    *
