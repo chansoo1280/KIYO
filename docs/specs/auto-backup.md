@@ -239,11 +239,11 @@ keyBytes = PBKDF2-SHA256(
 - 현상: 둘 다 PIN을 입력받는데도 자동백업 키를 만들지 않는다(5장). 자동백업이 켜진 상태에서 볼트를 만들거나 복원해도, 한 번 닫고 PIN으로 다시 열기 전에는 백업 파일이 생기지 않는다.
 - **결정됨 (미구현)**: 미결 이슈 1의 해결과 같다. 두 경로에서 키를 새로 만들어 덮어쓰고, 바로 백업 파일을 쓴다.
 
-### 5) 다시 켤 때 폴더 권한을 확인하지 않음
+### 5) 다시 켤 때 폴더 권한을 확인하지 않음 (해결 방향 결정됨)
 
 - 현상: 켜기 흐름 5번(5.1)은 `autoBackupUri`가 있으면 폴더를 다시 고르지 않고 바로 켠다. 그 URI에 대한 영구 권한(`takePersistableUriPermission`)이 아직 있는지는 보지 않는다.
 - 영향: 사용자가 폴더를 지웠거나, 다른 앱/시스템이 권한을 거뒀거나, 앱 데이터만 복원된 경우에도 "켜짐"으로 보이지만 백업은 써지지 않는다. 미결 이슈 3 때문에 실패도 드러나지 않는다.
-- 제안: URI 존재 여부 대신 권한 여부로 분기한다. 네이티브에 확인 메서드(예: `KiyoFile.hasUriPermission`, **현재 없음**)를 새로 추가하고, 권한이 없으면 URI를 지우고 폴더 선택으로 보낸다.
+- **결정됨 (미구현)**: URI 존재 여부 대신 권한 여부로 분기한다. 네이티브에 확인 메서드(예: `KiyoFile.hasUriPermission`, **현재 없음**)를 새로 추가하고, 권한이 없으면 URI를 지우고 폴더 선택으로 보낸다.
   - `contentResolver.persistedUriPermissions`에 그 URI가 있고 `isWritePermission`이 참인지 본다. 폴더를 고를 때 `takePersistableUriPermission`(읽기+쓰기)으로 받아 두므로 이 기록으로 판단할 수 있다.
   - 권한 기록만으로는 폴더가 지워진 경우를 못 잡으므로 `DocumentFile.fromTreeUri(...)`의 `exists()`와 `canWrite()`도 확인한다.
   - 지금 `pickBackupFolder`는 `takePersistableUriPermission`이 실패해도 경고만 남기고 URI를 저장한다. 이 경우 재시작 후 쓰기가 실패하는데, 같은 확인으로 잡힌다. 같은 확인을 앱 시작 시나 설정 화면 진입 시에도 하면 상태 표시가 실제와 맞는다.
@@ -253,10 +253,10 @@ keyBytes = PBKDF2-SHA256(
     - provider 질의는 IO 스레드에서 한다. 앱 시작을 막지 않는다.
     - 영구 권한 개수 제한: Android 10 이하는 앱당 128개, 11 이상은 512개다. 지금 `saveFile`(수동 백업)과 `openFile`(복원)도 매번 `takePersistableUriPermission`을 받고, 어디서도 `releasePersistableUriPermission`을 하지 않는다. 수동 백업/복원을 많이 하면 한도에 닿아 자동백업 폴더 권한을 못 받을 수 있다. 일회성 파일 작업에서는 영구 권한을 받지 않고, 자동백업을 해제하거나 폴더를 바꿀 때 옛 폴더 권한을 반납한다.
 
-### 6) 복원 다이얼로그의 자동백업 파일 판정이 실제 복원 판정과 다름
+### 6) 복원 다이얼로그의 자동백업 파일 판정이 실제 복원 판정과 다름 (해결 방향 결정됨)
 
 - 현상: `FileOpenDialog`는 `version === 2 && encrypted === true`만 보고 자동백업 파일로 판단해 비밀번호 입력란을 띄운다. 실제 복원(`openImportedDataFile`)은 `isEncryptedKiyoBackupData`로 `protection === "pin+backup-password"`, `kdf`(PBKDF2/SHA-256/반복 횟수), `salt`, `iv`, `ciphertext`를 모두 확인한다.
 - 영향
   - 두 판정이 어긋나는 파일(예: `version: 2, encrypted: true`인데 `protection`이나 `kdf`가 없는 파일)은 다이얼로그에서 비밀번호를 받은 뒤, 복원 단계에서 자동백업 파일로 인정되지 않고 일반 볼트 판정으로 넘어가 "is not KiyoFile"로 실패한다. 사용자는 비밀번호가 틀렸는지 파일이 잘못됐는지 알 수 없다.
   - 형식을 `version` 숫자로 구분하므로, 나중에 일반 볼트 형식이 `version: 2`가 되면 일반 볼트를 자동백업 파일로 오인한다. 자동백업 파일을 구분하는 필드는 `protection`이다.
-- 제안: 다이얼로그도 `isEncryptedKiyoBackupData`를 그대로 써서 한 곳에서 판정한다. 일반 암호화 볼트도 `isEncryptedKiyoVaultData`로 판정하고, 둘 다 아니고 `isKiyoFile`도 아니면 파일을 고른 시점에 "지원하지 않는 형식"을 보여 준다.
+- **결정됨 (미구현)**: 자동백업 파일임을 나타내는 플래그로 구분한다. 이 플래그는 이미 `protection: "pin+backup-password"`로 모든 자동백업 파일에 들어 있으므로 형식을 바꾸지 않는다(기존 파일도 그대로 판정된다). 다이얼로그도 `isEncryptedKiyoBackupData`를 그대로 써서 한 곳에서 판정한다. 일반 암호화 볼트도 `isEncryptedKiyoVaultData`로 판정하고, 둘 다 아니고 `isKiyoFile`도 아니면 파일을 고른 시점에 "지원하지 않는 형식"을 보여 준다.
