@@ -1,6 +1,28 @@
 apply plugin: 'com.android.application'
 apply plugin: 'kotlin-android'
 
+// 릴리스 서명 정보: android/keystore.properties(로컬, gitignore) 우선, 없으면 환경변수(CI).
+// 둘 다 없으면 release 빌드는 서명 없이 만들어진다(스토어 업로드 불가).
+def keystorePropertiesFile = rootProject.file("keystore.properties")
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
+def signingValue = { String propKey, String envKey ->
+    def value = keystoreProperties.getProperty(propKey) ?: System.getenv(envKey)
+    return value?.trim() ? value.trim() : null
+}
+def releaseStoreFile = signingValue("storeFile", "KIYO_KEYSTORE_FILE")
+def releaseStorePassword = signingValue("storePassword", "KIYO_KEYSTORE_PASSWORD")
+def releaseKeyAlias = signingValue("keyAlias", "KIYO_KEY_ALIAS")
+def releaseKeyPassword = signingValue("keyPassword", "KIYO_KEY_PASSWORD")
+def hasReleaseSigning = [releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword].every { it != null }
+
+// versionName은 package.json의 version을 단일 출처로 쓴다.
+// versionCode는 스토어 업로드마다 1씩 올려야 하므로 KIYO_VERSION_CODE로 덮어쓸 수 있다.
+def appVersionName = new groovy.json.JsonSlurper().parse(rootProject.file("../package.json")).version
+def appVersionCode = (System.getenv("KIYO_VERSION_CODE") ?: "1").toInteger()
+
 android {
     namespace = "com.kiyo.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -8,8 +30,8 @@ android {
         applicationId "com.kiyo.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "0.1.0-dev.1"
+        versionCode appVersionCode
+        versionName appVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -23,13 +45,27 @@ android {
     buildFeatures {
         buildConfig = true
     }
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile rootProject.file(releaseStoreFile)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
     buildTypes {
         debug {
             buildConfigField "boolean", "DEBUG", "true"
         }
         release {
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 }
