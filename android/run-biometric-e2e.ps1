@@ -166,18 +166,18 @@ function Invoke-FingerprintEnrollment {
     & $adb -s emulator-5554 shell am start -a android.settings.FINGERPRINT_ENROLL 2>$null | Out-Null
     for ($i = 0; $i -lt 10; $i++) {
         Start-Sleep -Seconds 1
-        if (Test-UiText @("Confirm your PIN", "Enter your device PIN", "PIN을 입력하세요", "Add fingerprint", "More", "계속")) { break }
+        if (Test-UiText @("Confirm your PIN", "Re-enter your PIN", "Enter your device PIN", "Enter your device PIN to continue", "PIN을 입력하세요", "Add fingerprint", "More", "계속")) { break }
     }
 
     Write-UiTexts "after FINGERPRINT_ENROLL intent"
 
     # PIN 재확인 화면(있다면): 텍스트 입력 + Enter
-    if (Test-UiText @("Confirm your PIN", "Enter your device PIN", "PIN을 입력하세요")) {
+    if (Test-UiText @("Confirm your PIN", "Re-enter your PIN", "Enter your device PIN", "Enter your device PIN to continue", "PIN을 입력하세요")) {
         & $adb -s emulator-5554 shell "input text $Pin" 2>$null | Out-Null
         & $adb -s emulator-5554 shell "input keyevent KEYCODE_ENTER" 2>$null | Out-Null
         Start-Sleep -Seconds 2
         # 여전히 PIN 확인 화면이면 키코드로 재시도 (입력 방식 호환성)
-        if (Test-UiText @("Confirm your PIN", "Enter your device PIN", "PIN을 입력하세요")) {
+        if (Test-UiText @("Confirm your PIN", "Re-enter your PIN", "Enter your device PIN", "Enter your device PIN to continue", "PIN을 입력하세요")) {
             foreach ($ch in $Pin.ToCharArray()) {
                 & $adb -s emulator-5554 shell "input text $ch" 2>$null | Out-Null
             }

@@ -52,8 +52,9 @@ if [ "$status" -ne 0 ]; then
     [ -f "$f" ] || continue
     echo "----- $(basename "$f")"; cat "$f"
   done
-  echo "----- logcat (e2e tags, last 300)"
-  grep -E "AUTOFILL_E2E|BIOMETRIC_E2E|AUTOSAVE_E2E|E2E|TestRunner" "$OUT/logcat.txt" | tail -n 300 || true
+  echo "----- logcat (e2e tags, last 400)"
+  grep -E "AUTOFILL_E2E|BIOMETRIC_E2E|AUTOSAVE_E2E|E2E|TestRunner" "$OUT/logcat.txt" \
+    | grep -v -E "Click failed|SyntaxError|Atom evaluation" | tail -n 400 || true
   echo "::endgroup::"
 fi
 

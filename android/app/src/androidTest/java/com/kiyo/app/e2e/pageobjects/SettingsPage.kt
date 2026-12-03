@@ -270,14 +270,20 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
 
         // 시스템 다이얼로그에서 KIYO 선택 (WebView 밖 → UIAutomator)
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-        val dialogAppeared = device.wait(Until.hasObject(By.textContains("KIYO")), 10000) != null
+        // 앱 화면에도 "KIYO" 문구가 있으므로 설정 앱(picker) 안의 항목으로 한정한다.
+        // 콜드 스타트가 느린 에뮬레이터(CI)에서 앱 쪽 "KIYO"를 먼저 눌러 버리던 문제 방지.
+        val pickerPkg = "com.android.settings"
+        val dialogAppeared = device.wait(
+            Until.hasObject(By.pkg(pickerPkg).textContains("KIYO")),
+            20000,
+        ) == true
         Log.i("AUTOFILL_E2E", "Autofill service picker dialog appeared: $dialogAppeared")
         helper.captureScreen("autofill_service_picker")
         helper.dumpViewHierarchy("autofill_service_picker")
 
         // 다이얼로그 목록에서 KIYO 항목 클릭
-        val kiyoItem = device.findObject(By.textContains("KIYO"))
-            ?: device.wait(Until.findObject(By.textContains("KIYO")), 5000)
+        val kiyoItem = device.findObject(By.pkg(pickerPkg).textContains("KIYO"))
+            ?: device.wait(Until.findObject(By.pkg(pickerPkg).textContains("KIYO")), 5000)
         if (kiyoItem != null) {
             kiyoItem.click()
             Log.i("AUTOFILL_E2E", "Selected KIYO in autofill service picker")
