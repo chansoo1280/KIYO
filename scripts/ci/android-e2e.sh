@@ -43,5 +43,19 @@ $ADB exec-out run-as com.kiyo.app tar -cf - -C cache . > "$OUT/app-cache.tar" 2>
 $ADB exec-out screencap -p > "$OUT/final-screen.png" 2>/dev/null || true
 kill "$LOGCAT_PID" 2>/dev/null || true
 
+# 아티팩트를 받기 어려운 환경을 위해 실패 진단을 로그에도 남긴다.
+if [ "$status" -ne 0 ]; then
+  echo "::group::failure diagnostics"
+  mkdir -p "$OUT/cache"
+  tar -xf "$OUT/app-cache.tar" -C "$OUT/cache" 2>/dev/null || true
+  for f in "$OUT"/cache/*_summary.txt; do
+    [ -f "$f" ] || continue
+    echo "----- $(basename "$f")"; cat "$f"
+  done
+  echo "----- logcat (e2e tags, last 300)"
+  grep -E "AUTOFILL_E2E|BIOMETRIC_E2E|AUTOSAVE_E2E|E2E|TestRunner" "$OUT/logcat.txt" | tail -n 300 || true
+  echo "::endgroup::"
+fi
+
 cat "$OUT/summary.txt"
 exit $status

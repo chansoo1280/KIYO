@@ -125,6 +125,13 @@ function Test-UiText([string[]]$Texts) {
     return $false
 }
 
+function Write-UiTexts([string]$Label) {
+    # 진단용: 현재 화면의 텍스트 노드를 로그로 남긴다 (CI에서 화면 문구 차이 확인용).
+    $dump = (& $adb -s emulator-5554 exec-out uiautomator dump /dev/tty 2>$null | Out-String)
+    $texts = [regex]::Matches($dump, 'text="([^"]+)"') | ForEach-Object { $_.Groups[1].Value } | Where-Object { $_ }
+    Write-Log "UI texts [$Label]: $($texts -join ' | ')"
+}
+
 function Invoke-TapButtonText([string[]]$Candidates, [int]$SettleMs = 1200) {
     # 후보 텍스트 중 화면에 있는 첫 번째를 찾아 bounds 중심을 탭한다. 못 찾으면 false.
     # 노드 전체(텍스트부터 bounds까지)를 매칭 — 속성 순서/중간 속성 유무 무관 (2026-08-28 수정:
@@ -162,6 +169,8 @@ function Invoke-FingerprintEnrollment {
         if (Test-UiText @("Confirm your PIN", "Enter your device PIN", "PIN을 입력하세요", "Add fingerprint", "More", "계속")) { break }
     }
 
+    Write-UiTexts "after FINGERPRINT_ENROLL intent"
+
     # PIN 재확인 화면(있다면): 텍스트 입력 + Enter
     if (Test-UiText @("Confirm your PIN", "Enter your device PIN", "PIN을 입력하세요")) {
         & $adb -s emulator-5554 shell "input text $Pin" 2>$null | Out-Null
@@ -177,11 +186,15 @@ function Invoke-FingerprintEnrollment {
         }
     }
 
+    Write-UiTexts "after PIN confirm"
+
     # 소개/안내 화면들: MORE → I AGREE (또는 동의 버튼). 텍스트가 바뀌어도 최대 5회 시도로 흡수
     for ($i = 0; $i -lt 5; $i++) {
         if (-not (Invoke-TapButtonText @("MORE", "더보기", "I AGREE", "동의"))) { break }
         Start-Sleep -Seconds 2
     }
+
+    Write-UiTexts "after intro buttons"
 
     # "Touch the sensor" 화면 도달 대기 → 가상 HAL에 터치 반복 (enrollment 스캔)
     for ($i = 0; $i -lt 10; $i++) {
@@ -220,6 +233,7 @@ function Invoke-FingerprintEnrollment {
         Invoke-TapButtonText @("DONE", "완료", "확인") | Out-Null
         Start-Sleep -Seconds 1
     } else {
+        Write-UiTexts "enrollment stuck"
         & $adb -s emulator-5554 exec-out uiautomator dump /dev/tty 2>$null | Out-File (Join-Path ([System.IO.Path]::GetTempPath()) "fp_enroll_stuck.xml") -Encoding utf8
         Write-ErrorLog "Fingerprint enrollment did not complete after 30 touches — dump saved to $([System.IO.Path]::GetTempPath())fp_enroll_stuck.xml"
     }
