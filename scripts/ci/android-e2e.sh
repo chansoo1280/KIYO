@@ -10,6 +10,29 @@ mkdir -p "$OUT"
 ADB="adb -s emulator-5554"
 
 $ADB wait-for-device
+# 부팅 직후 CI 에뮬레이터는 느려서 런처 ANR("isn't responding") 창이 자주 뜬다.
+# 오류/ANR 창을 숨기고, 시스템이 가라앉을 시간을 준다.
+$ADB shell settings put global hide_error_dialogs 1 || true
+$ADB shell settings put secure anr_show_background 0 || true
+sleep 30
+
+dismiss_anr() {
+  # 그래도 ANR 창이 떠 있으면 "Wait"을 눌러 닫는다.
+  local dump
+  dump=$($ADB exec-out uiautomator dump /dev/tty 2>/dev/null || true)
+  if echo "$dump" | grep -q "isn't responding"; then
+    echo "ANR dialog detected; tapping Wait"
+    local b
+    b=$(echo "$dump" | grep -o 'text="Wait"[^>]*bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1)
+    if [ -n "$b" ]; then
+      set -- $(echo "$b" | sed 's/\]\[/,/' | tr -d '[]' | tr ',' ' ')
+      $ADB shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
+    else
+      $ADB shell input keyevent KEYCODE_BACK || true
+    fi
+    sleep 2
+  fi
+}
 # 화면이 꺼지면 가상 지문 HAL이 터치를 무시하므로 화면을 켜 둔다.
 $ADB shell svc power stayon true || true
 $ADB shell settings put system screen_off_timeout 1800000 || true
@@ -24,6 +47,7 @@ status=0
 run() {
   local name="$1"; shift
   echo "::group::$name"
+  dismiss_anr
   if pwsh -NoProfile -File "$@"; then
     echo "$name: PASS" >> "$OUT/summary.txt"
   else
