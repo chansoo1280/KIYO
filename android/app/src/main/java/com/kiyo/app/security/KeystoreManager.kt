@@ -266,6 +266,19 @@ object KeystoreManager : KeystoreProvider {
     }
 
     /**
+     * 임의 길이 바이트를 AES-GCM으로 암호화한다 (자동백업 비밀값 저장용).
+     * [encrypt]는 DB 키 전용으로 길이 검증이 엄격해서 별도로 둔다.
+     */
+    @Throws(Exception::class)
+    fun encryptBytes(masterKey: SecretKey, plain: ByteArray): EncryptedKey {
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.ENCRYPT_MODE, masterKey)
+        val iv = cipher.iv
+        require(iv.size == GCM_IV_LENGTH) { "Unexpected IV length: ${iv.size}" }
+        return EncryptedKey(iv, cipher.doFinal(plain))
+    }
+
+    /**
      * Decrypt an encrypted key using the master key.
      */
     @Throws(Exception::class)

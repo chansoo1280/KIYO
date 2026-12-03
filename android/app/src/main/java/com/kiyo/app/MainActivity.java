@@ -6,6 +6,7 @@ import android.view.WindowManager;
 
 import com.getcapacitor.BridgeActivity;
 import com.kiyo.app.capacitor.KiyoAutofillPlugin;
+import com.kiyo.app.capacitor.KiyoBackupSecretPlugin;
 import com.kiyo.app.capacitor.KiyoClipboardPlugin;
 import com.kiyo.app.capacitor.KiyoFilePlugin;
 import com.kiyo.app.autofill.auth.AutofillAuthActivity;
@@ -17,6 +18,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(KiyoAutofillPlugin.class);
         registerPlugin(KiyoFilePlugin.class);
         registerPlugin(KiyoClipboardPlugin.class);
+        registerPlugin(KiyoBackupSecretPlugin.class);
         registerPlugin(SecureKeyPlugin.class);
     }
 

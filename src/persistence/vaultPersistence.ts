@@ -2,7 +2,6 @@ import { Capacitor } from "@capacitor/core";
 import {
   createCryptoKey,
   encryptData,
-  type EncryptedKiyoVaultData,
   isEncryptedKiyoVaultData,
 } from "@/crypto/encryption";
 import { fromBase64 } from "@/crypto/crypto.utils";
@@ -30,6 +29,17 @@ import { BUILTIN_TEMPLATES } from "@/constants/builtinTemplates";
 import { KiyoAutofill } from "@/plugins/kiyautofill";
 import { SecureKey } from "@/plugins/kiyosecurekey";
 import { KiyoClipboard } from "@/plugins/kiyoclipboard";
+import {
+  decryptBackupData,
+  encryptBackupData,
+  isEncryptedKiyoBackupData,
+} from "@/crypto/backupEncryption";
+import {
+  clearBackupKeyCache,
+  ensureBackupKeyWithPin,
+  getBackupKey,
+  rotateBackupKeyForNewPin,
+} from "@/persistence/backupSecrets";
 
 /**
  * Vault Persistence Coordinator (실제 구현)
@@ -71,16 +81,16 @@ export async function saveVault(
   const session = useSessionStore.getState();
   const settings = useSettingsStore.getState();
 
-  let encrypted: EncryptedKiyoVaultData | KiyoVaultData;
   if (session.cryptoKey && session.salt) {
-    encrypted = await encryptData(snapshot, session.cryptoKey, session.salt);
+    const encrypted = await encryptData(snapshot, session.cryptoKey, session.salt);
     await fileTable.upsertFileRecord(fileName, encrypted);
   } else {
-    encrypted = snapshot;
     await fileTable.upsertFileRecord(fileName, snapshot);
   }
 
-  // 자동백업: 암호화 볼트 + 사용자 선택 SAF URI가 있을 때만 미러링
+  // 자동백업: 암호화 볼트 + 사용자 선택 SAF URI가 있을 때만 미러링.
+  // 백업 파일은 PIN + 자동백업 비밀번호로 만든 별도 키로 암호화한다(볼트 파일과 다름).
+  // 이 볼트의 자동백업 키가 아직 없으면(생체인증으로만 열었을 때 등) 건너뛴다.
   if (
     settings.autoBackupEnabled &&
     settings.autoBackupUri &&
@@ -89,9 +99,19 @@ export async function saveVault(
     Capacitor.isNativePlatform()
   ) {
     try {
+      const backupKey = await getBackupKey(fileName);
+      if (!backupKey) {
+        console.warn("[autoBackup] skipped: no backup key for this vault yet");
+        return;
+      }
+      const backupFile = await encryptBackupData(
+        snapshot,
+        backupKey.keyBytes,
+        backupKey.salt
+      );
       await writeBackupToUri(
         settings.autoBackupUri,
-        encrypted,
+        backupFile,
         fileName ?? undefined
       );
     } catch (error) {
@@ -134,6 +154,7 @@ export async function loadVault(
  */
 export async function lockVault(): Promise<void> {
   await useSessionStore.getState().clearCryptoKey();
+  clearBackupKeyCache();
   // 잠금 시 KIYO가 복사해 둔 값이 클립보드에 남아 있으면 바로 지운다.
   try {
     await KiyoClipboard.clear();
@@ -217,6 +238,8 @@ export async function unlockVault(
     );
     await setupVaultSession({ fileName, cryptoKey, salt });
     await loadVaultToStores(decrypted);
+    // PIN을 아는 지금, 자동백업 키가 없으면 백그라운드로 만든다(잠금 해제를 막지 않음).
+    void ensureBackupKeyWithPin(fileName, pin);
     return decrypted;
   } else {
     await setupVaultSession({ fileName });
@@ -294,7 +317,8 @@ export const backupDataFile = async (
 export const openImportedDataFile = async (
   data: string,
   pin: string,
-  fileName: string
+  fileName: string,
+  backupPassword?: string
 ): Promise<KiyoVaultData> => {
   let parsedData: unknown;
   try {
@@ -317,6 +341,45 @@ export const openImportedDataFile = async (
 
   const normalizedFileName = normalizeDataFileName(fileName);
   const resolvedFileName = await fileTable.resolveFileName(normalizedFileName);
+
+  // 자동백업 파일(v2): PIN + 자동백업 비밀번호로 연다.
+  // 기기 안에는 PIN만으로 여는 일반 볼트로 다시 암호화해 저장한다.
+  if (isEncryptedKiyoBackupData(parsedData)) {
+    if (!backupPassword) {
+      throw FileStorageError.create(
+        FileStorageErrorCode.BACKUP_PASSWORD_REQUIRED,
+        "자동백업 비밀번호 필요",
+        { operation: "openImportedDataFile" }
+      );
+    }
+    let restored: KiyoVaultData;
+    try {
+      restored = await decryptBackupData(parsedData, pin, backupPassword);
+    } catch (cryptoError) {
+      throw FileStorageError.create(
+        FileStorageErrorCode.BACKUP_CREDENTIALS_MISMATCH,
+        "PIN 또는 자동백업 비밀번호 불일치",
+        {
+          operation: "openImportedDataFile",
+          originalError: cryptoError instanceof Error ? cryptoError : undefined,
+        }
+      );
+    }
+    if (!isKiyoFile(restored)) {
+      throw FileStorageError.create(
+        FileStorageErrorCode.INVALID_FILE_FORMAT,
+        "is not KiyoFile",
+        { operation: "openImportedDataFile" }
+      );
+    }
+    const { encryptedVaultData, cryptoKey: restoredKey, salt: restoredSalt } =
+      await createEncryptedVault(restored, pin);
+    await setupVaultSession({ fileName: resolvedFileName, cryptoKey: restoredKey, salt: restoredSalt });
+    await loadVaultToStores(restored);
+    await fileTable.upsertFileRecord(resolvedFileName, encryptedVaultData);
+    await saveStoresToFile();
+    return { ...restored, fileName: resolvedFileName };
+  }
 
   if (!isEncryptedKiyoVaultData(parsedData)) {
     if (!isKiyoFile(parsedData)) {
@@ -379,6 +442,15 @@ export const changePin = async (
   }
   const { key: newKey, salt: newSalt } = await createCryptoKey(newPin);
   await setupVaultSession({ fileName, cryptoKey: newKey, salt: newSalt });
+  // 자동백업 키는 PIN이 섞여 있으므로 새 PIN으로 다시 만든다.
+  try {
+    await rotateBackupKeyForNewPin(fileName, newPin);
+  } catch (error) {
+    console.warn(
+      "[autoBackup] backup key rotation failed:",
+      error instanceof Error ? error.message : String(error)
+    );
+  }
   await saveStoresToFile();
 };
 
