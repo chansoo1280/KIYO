@@ -50,9 +50,22 @@ function Write-ErrorLog($message) { Write-Host "[$(Get-Date -Format 'HH:mm:ss')]
 function Write-Success($message) { Write-Host "[$(Get-Date -Format 'HH:mm:ss')] $message" -ForegroundColor Green }
 
 # Find adb
-$adb = "${env:ANDROID_HOME}\platform-tools\adb.exe"
-if (-not (Test-Path $adb)) { $adb = "${env:LOCALAPPDATA}\Android\Sdk\platform-tools\adb.exe" }
-if (-not (Test-Path $adb)) { $adb = "adb.exe" }
+# Find adb (Windows / macOS / Linux)
+$onWindows = ($env:OS -eq "Windows_NT")
+$adbName = if ($onWindows) { "adb.exe" } else { "adb" }
+$adbCandidates = @()
+if ($env:ANDROID_HOME) { $adbCandidates += (Join-Path (Join-Path $env:ANDROID_HOME "platform-tools") $adbName) }
+if ($env:ANDROID_SDK_ROOT) { $adbCandidates += (Join-Path (Join-Path $env:ANDROID_SDK_ROOT "platform-tools") $adbName) }
+if ($onWindows -and $env:LOCALAPPDATA) { $adbCandidates += (Join-Path $env:LOCALAPPDATA "Android\Sdk\platform-tools\adb.exe") }
+if (-not $onWindows -and $env:HOME) {
+    $adbCandidates += (Join-Path $env:HOME "Library/Android/sdk/platform-tools/adb")
+    $adbCandidates += (Join-Path $env:HOME "Android/Sdk/platform-tools/adb")
+}
+$adb = $adbName  # Assume in PATH
+foreach ($candidate in $adbCandidates) {
+    if (Test-Path $candidate) { $adb = $candidate; break }
+}
+$gradlew = if ($onWindows) { "./gradlew.bat" } else { "./gradlew" }
 
 Write-Log "Using adb: $adb"
 
@@ -198,8 +211,8 @@ function Invoke-FingerprintEnrollment {
         Invoke-TapButtonText @("DONE", "완료", "확인") | Out-Null
         Start-Sleep -Seconds 1
     } else {
-        & $adb -s emulator-5554 exec-out uiautomator dump /dev/tty 2>$null | Out-File "$env:TEMP\fp_enroll_stuck.xml" -Encoding utf8
-        Write-ErrorLog "Fingerprint enrollment did not complete after 30 touches — dump saved to %TEMP%\fp_enroll_stuck.xml"
+        & $adb -s emulator-5554 exec-out uiautomator dump /dev/tty 2>$null | Out-File (Join-Path ([System.IO.Path]::GetTempPath()) "fp_enroll_stuck.xml") -Encoding utf8
+        Write-ErrorLog "Fingerprint enrollment did not complete after 30 touches — dump saved to $([System.IO.Path]::GetTempPath())fp_enroll_stuck.xml"
     }
 
     # 완료 신호는 둘 중 하나: UI 완료 화면 or settings 키 실측.
@@ -321,7 +334,7 @@ if (-not $SkipBuild) {
     Write-Log "Building and installing app + test APKs..."
     Push-Location $androidDir
     try {
-        & ./gradlew.bat :app:installDebug :app:installDebugAndroidTest --console=plain
+        & $gradlew :app:installDebug :app:installDebugAndroidTest --console=plain
         if ($LASTEXITCODE -ne 0) {
             Write-ErrorLog "Build/install failed"
             exit 1

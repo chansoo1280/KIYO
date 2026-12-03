@@ -44,3 +44,11 @@ export const STRENGTH_COLORS: Record<PinStrengthScore, string> = {
   3: "var(--color-accent)",
   4: "var(--color-success)",
 };
+/**
+ * 자동백업 비밀번호 강도 (표시 전용, 길이 제한 없음).
+ * 긴 비밀번호를 강제하지 않고, 약하면 경고만 보여 준다.
+ */
+export function assessPasswordStrength(password: string): PinStrengthScore {
+  if (!password) return 0;
+  return zxcvbn.check(password.slice(0, 100)).score as PinStrengthScore;
+}

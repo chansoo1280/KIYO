@@ -7,6 +7,7 @@ import { fileTable } from "@/database/fileTable";
 import type { ActiveFileInfo } from "@/database/fileTable";
 import { loadVaultToStores } from "@/persistence/vaultPersistence";
 import type { KiyoVaultData } from "@/models/vault";
+import { consumePendingRoute } from "@/navigation/pendingRoute";
 
 /**
  * `/` 진입점 — 세션 + 파일 상태에 따라 분기:
@@ -35,7 +36,7 @@ import type { KiyoVaultData } from "@/models/vault";
 type Status =
   | { kind: "checking" }
   | { kind: "preloading" }
-  | { kind: "redirecting"; target: "/home" | "/auth" | "/accounts" }
+  | { kind: "redirecting"; target: string }
   | { kind: "error"; error: unknown };
 
 export function RootRedirect() {
@@ -165,7 +166,12 @@ export function RootRedirect() {
   // 4. redirecting 상태일 때 navigate 실행.
   useEffect(() => {
     if (status.kind !== "redirecting") return;
-    navigate(status.target, { replace: true });
+    // 볼트가 열린 뒤의 기본 목적지(/accounts)는 딥링크로 보관된 경로가 있으면 그걸로 바꾼다.
+    const target =
+      status.target === "/accounts"
+        ? consumePendingRoute("/accounts")
+        : status.target;
+    navigate(target, { replace: true });
   }, [status, navigate]);
 
   // 5. stale info 시 ErrorScreen 표시 (clearSession은 호출 안 함 — 사용자가 명시적 복구).

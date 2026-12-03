@@ -113,7 +113,7 @@ object DatabaseKeyManager {
         }
 
         val currentAlias = resolveCurrentAlias(prefs)
-        Log.e("DEBUG", "needsSecurityUpgrade=${KeystoreManager.needsSecurityUpgrade(currentAlias)} currentAlias=$currentAlias")
+        Log.d(TAG, "needsSecurityUpgrade=${KeystoreManager.needsSecurityUpgrade(currentAlias)} currentAlias=$currentAlias")
         // 보안 업그레이드: 잠금화면이 생겼는데 현재 키는 auth-required가 아닌 경우.
         // 재래핑 실패는 예외를 삼키지 않고 그대로 전파한다 — UserNotAuthenticatedException이
         // 여기서 잡히면 fill/sync 경로의 사용자 인증 요청이 발화하지 않게 된다 (검증됨 2026-08).

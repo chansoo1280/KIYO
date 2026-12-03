@@ -85,12 +85,21 @@ const Home = () => {
     }
   };
 
-  const handleOpenFile = async ({ file, pin }: { file: File; pin: string }) => {
+  const handleOpenFile = async ({
+    file,
+    pin,
+    backupPassword,
+  }: {
+    file: File;
+    pin: string;
+    backupPassword?: string;
+  }) => {
     try {
       const data = await openImportedDataFile(
         await file.text(),
         pin,
         file.name,
+        backupPassword,
       );
 
       if (!isKiyoFile(data)) {

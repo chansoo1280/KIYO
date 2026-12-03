@@ -63,13 +63,22 @@ function Write-Success($message) {
 }
 
 # Find adb
-$adb = "${env:ANDROID_HOME}\platform-tools\adb.exe"
-if (-not (Test-Path $adb)) {
-    $adb = "${env:LOCALAPPDATA}\Android\Sdk\platform-tools\adb.exe"
+# Find adb (Windows / macOS / Linux)
+$onWindows = ($env:OS -eq "Windows_NT")
+$adbName = if ($onWindows) { "adb.exe" } else { "adb" }
+$adbCandidates = @()
+if ($env:ANDROID_HOME) { $adbCandidates += (Join-Path (Join-Path $env:ANDROID_HOME "platform-tools") $adbName) }
+if ($env:ANDROID_SDK_ROOT) { $adbCandidates += (Join-Path (Join-Path $env:ANDROID_SDK_ROOT "platform-tools") $adbName) }
+if ($onWindows -and $env:LOCALAPPDATA) { $adbCandidates += (Join-Path $env:LOCALAPPDATA "Android\Sdk\platform-tools\adb.exe") }
+if (-not $onWindows -and $env:HOME) {
+    $adbCandidates += (Join-Path $env:HOME "Library/Android/sdk/platform-tools/adb")
+    $adbCandidates += (Join-Path $env:HOME "Android/Sdk/platform-tools/adb")
 }
-if (-not (Test-Path $adb)) {
-    $adb = "adb.exe"  # Assume in PATH
+$adb = $adbName  # Assume in PATH
+foreach ($candidate in $adbCandidates) {
+    if (Test-Path $candidate) { $adb = $candidate; break }
 }
+$gradlew = if ($onWindows) { "./gradlew.bat" } else { "./gradlew" }
 
 Write-Log "Using adb: $adb"
 
@@ -110,7 +119,7 @@ if (-not $SkipBuild) {
     Write-Log "Building and installing app + test APKs..."
     Push-Location $androidDir
     try {
-        & ./gradlew.bat :app:installDebug :app:installDebugAndroidTest --console=plain
+        & $gradlew :app:installDebug :app:installDebugAndroidTest --console=plain
         if ($LASTEXITCODE -ne 0) {
             Write-ErrorLog "Build/install failed"
             exit 1

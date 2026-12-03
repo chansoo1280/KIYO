@@ -6,7 +6,7 @@ import { Input } from "@/components/inputs";
 interface FileOpenDialogProps {
   open: boolean;
   title?: string;
-  onConfirm: (options: { file: File; pin: string }) => Promise<void>;
+  onConfirm: (options: { file: File; pin: string; backupPassword?: string }) => Promise<void>;
   onClose: () => void;
 }
 
@@ -21,13 +21,21 @@ const FileOpenDialog = ({
   const [file, setFile] = useState<File | null>(null);
   const [pin, setPin] = useState("");
   const [encrypted, setEncrypted] = useState(false);
+  // 자동백업 파일(v2)은 PIN과 자동백업 비밀번호가 모두 필요하다.
+  const [isAutoBackupFile, setIsAutoBackupFile] = useState(false);
+  const [backupPassword, setBackupPassword] = useState("");
 
-  const confirmDisabled = !file || (encrypted && pin.length < MIN_PIN_LENGTH);
+  const confirmDisabled =
+    !file ||
+    (encrypted && pin.length < MIN_PIN_LENGTH) ||
+    (isAutoBackupFile && !backupPassword);
 
   const handleClose = () => {
     setFile(null);
     setPin("");
     setEncrypted(false);
+    setIsAutoBackupFile(false);
+    setBackupPassword("");
     if (inputRef.current) {
       inputRef.current.value = "";
     }
@@ -47,6 +55,7 @@ const FileOpenDialog = ({
     await onConfirm({
       file,
       pin,
+      backupPassword: isAutoBackupFile ? backupPassword : undefined,
     });
 
     handleClose();
@@ -59,14 +68,17 @@ const FileOpenDialog = ({
 
     setFile(selected);
     setPin("");
+    setBackupPassword("");
 
     try {
       const text = await selected.text();
       const json = JSON.parse(text);
 
       setEncrypted(json.encrypted === true);
+      setIsAutoBackupFile(json.version === 2 && json.encrypted === true);
     } catch {
       setEncrypted(false);
+      setIsAutoBackupFile(false);
       throw new Error("올바른 KIYO 파일이 아닙니다.");
     }
   };
@@ -109,7 +121,7 @@ const FileOpenDialog = ({
 
           <div className="mt-2">
             <span className="font-semibold">암호화:</span>{" "}
-            {encrypted ? "사용" : "사용 안 함"}
+            {isAutoBackupFile ? "자동백업 (PIN + 자동백업 비밀번호)" : encrypted ? "사용" : "사용 안 함"}
           </div>
         </div>
       )}
@@ -127,6 +139,21 @@ const FileOpenDialog = ({
                   placeholder="4~20자 PIN"
                   className="mt-2"
                 />
+          {isAutoBackupFile && (
+            <>
+              <label className="mt-4 block text-sm font-medium text-[var(--color-text)]">
+                자동백업 비밀번호
+              </label>
+              <Input
+                type="password"
+                value={backupPassword}
+                onChange={(e) => setBackupPassword(e.target.value)}
+                placeholder="자동백업을 켤 때 정한 비밀번호"
+                className="mt-2"
+                data-testid="restore-backup-password"
+              />
+            </>
+          )}
           {/* PIN 강도 표시는 의도적으로 생략 — 이 다이얼로그는 기존 PIN 인증용이며
               강도 평가는 신규/변경 PIN 입력에서만 의미 있음 (CreateVaultPage, PinChangeDialog). */}
         </div>
