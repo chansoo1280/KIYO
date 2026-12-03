@@ -64,12 +64,34 @@ npm run test
 ### Android Build
 
 ```bash
-# 웹 빌드 + Capacitor 동기화 + Android Studio 열기
+# 웹 빌드 + Capacitor 동기화 + 디버그 APK 빌드
 npm run android:build
 
-# 또는 직접 실행 (디버그 APK 빌드 후 설치)
+# Android Studio 열기
+npm run android:open
+
+# 디버그 APK 빌드 후 기기에 설치/실행
 npm run android:run
 ```
+
+### Release Build (스토어 업로드용)
+
+1. 업로드 키 생성 (최초 1회, 키와 비밀번호는 안전한 곳에 따로 백업):
+   ```bash
+   keytool -genkeypair -v -keystore android/kiyo-upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
+   ```
+2. `android/keystore.properties.example`을 `android/keystore.properties`로 복사하고 값을 채웁니다.
+   CI에서는 파일 대신 환경변수 `KIYO_KEYSTORE_FILE`, `KIYO_KEYSTORE_PASSWORD`, `KIYO_KEY_ALIAS`, `KIYO_KEY_PASSWORD`를 씁니다.
+3. 빌드:
+   ```bash
+   npm run android:release        # AAB → android/app/build/outputs/bundle/release/
+   npm run android:release:apk    # 서명된 APK (실기기 테스트용)
+   ```
+
+- `versionName`은 `package.json`의 `version`을 그대로 씁니다.
+- `versionCode`는 업로드마다 올려야 하며 `KIYO_VERSION_CODE` 환경변수로 지정합니다 (기본값 1).
+- 릴리스 빌드는 R8(코드 축소/난독화)이 켜져 있으므로, 업로드 전 실기기에서 자동완성·생체인증·파일 가져오기를 확인하세요.
+- Play Console에서는 Play App Signing을 사용하고, 위 키는 업로드 키로 등록합니다.
 
 ### E2E Tests
 
