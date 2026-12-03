@@ -13,6 +13,7 @@ import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
 import { Spinner } from "@/components/feedback/Spinner";
 import Button from "@/components/Button";
 import { useSettingsStore } from "@/store/settingsStore";
+import { AutoBackupNotice } from "@/components/AutoBackupNotice";
 
 const EMAIL_FIELD_LABELS = ["email", "이메일", "아이디/이메일"];
 
@@ -189,6 +190,9 @@ const AccountList = () => {
           </>
         }
       />
+
+      {/* 자동백업 문제 안내 (권한 철회로 꺼짐, 백업 실패, 비밀번호 유실, 폴더 확인 불가) */}
+      <AutoBackupNotice />
 
       {/* 자동 저장 상태 인라인 메시지 (autoBackupEnabled 활성화 시에만 표시) */}
       {autoBackupEnabled && syncStatus === "syncing" && (

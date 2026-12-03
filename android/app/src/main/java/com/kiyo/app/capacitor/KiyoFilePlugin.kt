@@ -150,13 +150,20 @@ class KiyoFilePlugin : Plugin() {
             try {
                 val contentResolver: ContentResolver = context.contentResolver
 
-                // Persist URI permission for future writes (auto-backup)
+                // 자동백업은 앱을 다시 켠 뒤에도 써야 하므로 영구 권한이 필요하다.
+                // 받지 못하면 재시작 후 쓰기가 실패하므로 폴더 선택을 실패로 돌려준다.
                 val takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                 try {
                     contentResolver.takePersistableUriPermission(uri, takeFlags)
                     Log.d(TAG, "Persisted URI permission for backup folder: $uri")
                 } catch (e: SecurityException) {
                     Log.w(TAG, "Could not persist URI permission: ${e.message}")
+                    call.resolve(JSObject().apply {
+                        put("success", false)
+                        put("errorCode", "PERSIST_FAILED")
+                        put("errorMessage", e.message)
+                    })
+                    return@launch
                 }
 
                 call.resolve(JSObject().apply {
@@ -194,14 +201,8 @@ class KiyoFilePlugin : Plugin() {
                     outputStream.write(outputString.toByteArray())
                 }
 
-                // Persist URI permission for future writes (auto-backup)
-                val takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                try {
-                    contentResolver.takePersistableUriPermission(uri, takeFlags)
-                    Log.d(TAG, "Persisted URI permission for: $uri")
-                } catch (e: SecurityException) {
-                    Log.w(TAG, "Could not persist URI permission: ${e.message}")
-                }
+                // 일회성 파일(수동 백업)에는 영구 권한을 받지 않는다. 영구 권한은 앱당 개수 제한이 있어
+                // 쌓이면 자동백업 폴더 권한을 못 받을 수 있다(docs/specs/auto-backup.md 미결 이슈 5).
 
                 call.resolve(JSObject().apply {
                     put("success", true)
@@ -240,13 +241,7 @@ class KiyoFilePlugin : Plugin() {
                 }
                 val fileContent = outputStream.toString("UTF-8")
 
-                // Persist URI permission
-                val takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                try {
-                    contentResolver.takePersistableUriPermission(uri, takeFlags)
-                } catch (e: SecurityException) {
-                    Log.w(TAG, "Could not persist URI permission: ${e.message}")
-                }
+                // 일회성 파일(복원)에는 영구 권한을 받지 않는다(saveFile과 같은 이유).
 
                 call.resolve(JSObject().apply {
                     put("success", true)
@@ -260,89 +255,206 @@ class KiyoFilePlugin : Plugin() {
         }
     }
 
+    /**
+     * 자동백업 파일 쓰기.
+     *
+     * uri가 폴더(트리)이면 그 안의 fileName 파일을 찾아(없으면 만들어) 통째로 덮어쓴다.
+     * rotate=true이면 쓰기 전에 이전 세대를 한 칸씩 민다: prev1 → prev2, 현재 → prev1.
+     * 이름 변경 대신 내용 복사로 밀어서 rename을 지원하지 않는 provider에서도 동작하고,
+     * 새 파일을 쓰다 실패해도 prev1은 온전히 남는다(docs/specs/auto-backup.md 미결 이슈 7).
+     */
     @PluginMethod
-        fun writeToUri(call: PluginCall) {
-            val uriString = call.getString("uri") ?: return call.reject("URI is required")
-            val data = call.getString("data") ?: return call.reject("Data is required")
-            val fileName = call.getString("fileName")
+    fun writeToUri(call: PluginCall) {
+        val uriString = call.getString("uri") ?: return call.reject("URI is required")
+        val data = call.getString("data") ?: return call.reject("Data is required")
+        val fileName = call.getString("fileName")
+        val rotate = call.getBoolean("rotate", false) ?: false
 
-            Log.i(TAG, "writeToUri called: uri=$uriString dataLen=${data.length} fileName=$fileName")
+        Log.i(TAG, "writeToUri called: uri=$uriString dataLen=${data.length} fileName=$fileName rotate=$rotate")
 
-            val uri = Uri.parse(uriString)
-            val context = getContext() ?: return call.reject("Context is null")
+        val uri = Uri.parse(uriString)
+        val context = getContext() ?: return call.reject("Context is null")
 
-            CoroutineScope(Dispatchers.IO).launch {
-                try {
-                    val contentResolver: ContentResolver = context.contentResolver
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val contentResolver: ContentResolver = context.contentResolver
 
-                    // Check if URI is a tree/document URI (directory) - need to find/create file inside
-                    val targetUri: Uri
-                    if (DocumentsContract.isTreeUri(uri)) {
-                        // For auto-backup: find existing file or create new one with active vault file name
-                        val displayName = fileName?.takeIf { it.isNotBlank() } ?: "kiyo-autobackup-latest.json"
-                        val mimeType = "application/json"
+                val targetUri: Uri
+                if (DocumentsContract.isTreeUri(uri)) {
+                    val displayName = fileName?.takeIf { it.isNotBlank() } ?: "kiyo-autobackup-latest.json"
+                    val children = listChildFiles(contentResolver, uri)
 
-                        // Get the document URI for the tree root (selected folder)
-                        val treeDocId = DocumentsContract.getTreeDocumentId(uri)
-                        val parentDocUri = DocumentsContract.buildDocumentUriUsingTree(uri, treeDocId)
-
-                        // 같은 이름의 기존 파일을 찾는다. DocumentsProvider는 query의 selection을
-                        // 무시하고 폴더의 모든 항목을 돌려주므로, 이름과 형식은 직접 비교해야 한다.
-                        // (selection에 기대면 폴더의 첫 파일, 예를 들어 다른 볼트의 백업을 덮어쓴다.)
-                        val projection = arrayOf(
-                            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                            DocumentsContract.Document.COLUMN_MIME_TYPE,
-                        )
-                        val childUri = DocumentsContract.buildChildDocumentsUriUsingTree(uri, treeDocId)
-                        val existingDocId = contentResolver.query(childUri, projection, null, null, null)?.use { cursor ->
-                            var found: String? = null
-                            while (found == null && cursor.moveToNext()) {
-                                if (cursor.getString(1) == displayName && cursor.getString(2) != DocumentsContract.Document.MIME_TYPE_DIR) {
-                                    found = cursor.getString(0)
-                                }
-                            }
-                            found
-                        }
-
-                        val existingUri = existingDocId?.let { DocumentsContract.buildDocumentUriUsingTree(uri, it) }
-                        val createdUri = existingUri ?: DocumentsContract.createDocument(contentResolver, parentDocUri, mimeType, displayName)
-
-                        if (createdUri == null) {
-                            call.reject("Failed to create document in backup folder")
-                            return@launch
-                        }
-                        targetUri = createdUri
-                    } else {
-                        targetUri = uri
+                    if (rotate) {
+                        val stem = displayName.removeSuffix(".json")
+                        val prev1 = "$stem.prev1.json"
+                        val prev2 = "$stem.prev2.json"
+                        children[prev1]?.let { copyDocument(contentResolver, uri, children, it, prev2) }
+                        children[displayName]?.let { copyDocument(contentResolver, uri, children, it, prev1) }
+                        Log.i(TAG, "writeToUri rotated generations for $displayName")
                     }
 
-                    // "wt": 기존 파일을 비우고 쓴다. "w"는 일부 provider에서 잘리지 않아 이전 내용 꼬리가 남을 수 있다.
-                    contentResolver.openOutputStream(targetUri, "wt")?.use { outputStream: OutputStream ->
-                        outputStream.write(data.toByteArray())
+                    val existingUri = children[displayName]
+                    val createdUri = existingUri ?: DocumentsContract.createDocument(
+                        contentResolver,
+                        treeRootDocumentUri(uri),
+                        MIME_TYPE,
+                        displayName,
+                    )
+                    if (createdUri == null) {
+                        call.resolve(JSObject().apply {
+                            put("success", false)
+                            put("errorCode", "WRITE_FAILED")
+                            put("errorMessage", "Failed to create document in backup folder")
+                        })
+                        return@launch
                     }
+                    targetUri = createdUri
+                } else {
+                    targetUri = uri
+                }
 
-                    Log.i(TAG, "writeToUri succeeded: $uriString target=$targetUri")
-                    call.resolve(JSObject().apply {
-                        put("success", true)
-                    })
-                } catch (e: SecurityException) {
-                    Log.e(TAG, "SecurityException writing to URI - permission may be revoked", e)
-                    call.resolve(JSObject().apply {
-                        put("success", false)
-                        put("errorCode", "PERMISSION_REVOKED")
-                        put("errorMessage", e.message)
-                    })
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error writing to URI", e)
-                    call.resolve(JSObject().apply {
-                        put("success", false)
-                        put("errorCode", "WRITE_FAILED")
-                        put("errorMessage", e.message)
-                    })
+                writeDocument(contentResolver, targetUri, data.toByteArray())
+
+                Log.i(TAG, "writeToUri succeeded: $uriString target=$targetUri")
+                call.resolve(JSObject().apply {
+                    put("success", true)
+                })
+            } catch (e: SecurityException) {
+                Log.e(TAG, "SecurityException writing to URI - permission may be revoked", e)
+                call.resolve(JSObject().apply {
+                    put("success", false)
+                    put("errorCode", "PERMISSION_REVOKED")
+                    put("errorMessage", e.message)
+                })
+            } catch (e: Exception) {
+                Log.e(TAG, "Error writing to URI", e)
+                call.resolve(JSObject().apply {
+                    put("success", false)
+                    put("errorCode", "WRITE_FAILED")
+                    put("errorMessage", e.message)
+                })
+            }
+        }
+    }
+
+    private fun treeRootDocumentUri(treeUri: Uri): Uri =
+        DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri))
+
+    /**
+     * 폴더 안의 파일 이름 → 문서 URI.
+     * DocumentsProvider는 query의 selection을 무시하고 폴더의 모든 항목을 돌려주므로 이름은 직접 비교한다.
+     * (selection에 기대면 폴더의 첫 파일, 예를 들어 다른 볼트의 백업을 덮어쓴다.)
+     */
+    private fun listChildFiles(contentResolver: ContentResolver, treeUri: Uri): MutableMap<String, Uri> {
+        val treeDocId = DocumentsContract.getTreeDocumentId(treeUri)
+        val childUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, treeDocId)
+        val projection = arrayOf(
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_MIME_TYPE,
+        )
+        val result = mutableMapOf<String, Uri>()
+        contentResolver.query(childUri, projection, null, null, null)?.use { cursor ->
+            while (cursor.moveToNext()) {
+                val name = cursor.getString(1) ?: continue
+                if (cursor.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR) continue
+                if (!result.containsKey(name)) {
+                    result[name] = DocumentsContract.buildDocumentUriUsingTree(treeUri, cursor.getString(0))
                 }
             }
         }
+        return result
+    }
+
+    /** source 내용을 폴더 안 targetName 파일에 복사한다(없으면 만든다). children도 갱신한다. */
+    private fun copyDocument(
+        contentResolver: ContentResolver,
+        treeUri: Uri,
+        children: MutableMap<String, Uri>,
+        source: Uri,
+        targetName: String,
+    ) {
+        val bytes = contentResolver.openInputStream(source)?.use { it.readBytes() } ?: return
+        val target = children[targetName]
+            ?: DocumentsContract.createDocument(contentResolver, treeRootDocumentUri(treeUri), MIME_TYPE, targetName)
+            ?: throw IllegalStateException("Failed to create $targetName in backup folder")
+        children[targetName] = target
+        writeDocument(contentResolver, target, bytes)
+    }
+
+    // "wt": 기존 파일을 비우고 쓴다. "w"는 일부 provider에서 잘리지 않아 이전 내용 꼬리가 남을 수 있다.
+    private fun writeDocument(contentResolver: ContentResolver, target: Uri, bytes: ByteArray) {
+        val stream = contentResolver.openOutputStream(target, "wt")
+            ?: throw IllegalStateException("Could not open $target for writing")
+        stream.use { outputStream: OutputStream -> outputStream.write(bytes) }
+    }
+
+    /**
+     * 자동백업 폴더 권한 확인 (docs/specs/auto-backup.md 미결 이슈 5).
+     *
+     * - hasPermission: 영구 권한 기록에 이 URI의 쓰기 권한이 있는지. 없으면 앱을 다시 켠 뒤에는 쓸 수 없다.
+     * - folderAccessible: 폴더가 실제로 있고 쓸 수 있는지. provider 질의라 클라우드 폴더는 네트워크 문제로
+     *   일시적으로 false/null일 수 있으므로, 호출자는 이 값만으로 자동백업을 끄지 않는다.
+     *   확인 중 예외가 나면 null.
+     */
+    @PluginMethod
+    fun checkUriPermission(call: PluginCall) {
+        val uriString = call.getString("uri") ?: return call.reject("URI is required")
+        val uri = Uri.parse(uriString)
+        val context = getContext() ?: return call.reject("Context is null")
+
+        CoroutineScope(Dispatchers.IO).launch {
+            val contentResolver = context.contentResolver
+            val hasPermission = contentResolver.persistedUriPermissions.any {
+                it.uri == uri && it.isWritePermission
+            }
+            var folderAccessible: Boolean? = null
+            if (hasPermission) {
+                folderAccessible = try {
+                    if (DocumentsContract.isTreeUri(uri)) isTreeFolderWritable(contentResolver, uri) else true
+                } catch (e: Exception) {
+                    Log.w(TAG, "checkUriPermission: folder query failed: ${e.message}")
+                    null
+                }
+            }
+            Log.i(TAG, "checkUriPermission: uri=$uriString hasPermission=$hasPermission folderAccessible=$folderAccessible")
+            call.resolve(JSObject().apply {
+                put("hasPermission", hasPermission)
+                put("folderAccessible", folderAccessible)
+            })
+        }
+    }
+
+    private fun isTreeFolderWritable(contentResolver: ContentResolver, treeUri: Uri): Boolean {
+        val projection = arrayOf(
+            DocumentsContract.Document.COLUMN_MIME_TYPE,
+            DocumentsContract.Document.COLUMN_FLAGS,
+        )
+        contentResolver.query(treeRootDocumentUri(treeUri), projection, null, null, null)?.use { cursor ->
+            if (!cursor.moveToFirst()) return false
+            val isDir = cursor.getString(0) == DocumentsContract.Document.MIME_TYPE_DIR
+            val flags = cursor.getInt(1)
+            return isDir && (flags and DocumentsContract.Document.FLAG_DIR_SUPPORTS_CREATE) != 0
+        }
+        return false
+    }
+
+    /** 자동백업을 끄거나 폴더를 바꿀 때 옛 폴더의 영구 권한을 반납한다. 권한이 없어도 실패로 보지 않는다. */
+    @PluginMethod
+    fun releaseUriPermission(call: PluginCall) {
+        val uriString = call.getString("uri") ?: return call.reject("URI is required")
+        val context = getContext() ?: return call.reject("Context is null")
+        try {
+            context.contentResolver.releasePersistableUriPermission(
+                Uri.parse(uriString),
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+            )
+            Log.i(TAG, "releaseUriPermission: $uriString")
+        } catch (e: SecurityException) {
+            Log.w(TAG, "releaseUriPermission: no persisted permission for $uriString")
+        }
+        call.resolve()
+    }
 
     @PluginMethod
     fun readFromUri(call: PluginCall) {

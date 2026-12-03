@@ -38,9 +38,21 @@ import {
   clearBackupKeyCache,
   ensureBackupKeyWithPin,
   getBackupKey,
+  getBackupPasswordSetAt,
   moveBackupKey,
+  removeBackupKey,
   rotateBackupKeyForNewPin,
 } from "@/persistence/backupSecrets";
+import {
+  checkAutoBackupPassword,
+  disableAutoBackup,
+  markBackupRotated,
+  resetBackupRotation,
+  shouldRotateBackup,
+  stripBackupGenerationSuffix,
+} from "@/persistence/autoBackup";
+import { BACKUP_KDF_ITERATIONS } from "@/crypto/backupEncryption";
+import { useAutoBackupStatusStore } from "@/store/autoBackupStatusStore";
 
 /**
  * Vault Persistence Coordinator (실제 구현)
@@ -91,7 +103,7 @@ export async function saveVault(
 
   // 자동백업: 암호화 볼트 + 사용자 선택 SAF URI가 있을 때만 미러링.
   // 백업 파일은 PIN + 자동백업 비밀번호로 만든 별도 키로 암호화한다(볼트 파일과 다름).
-  // 이 볼트의 자동백업 키가 아직 없으면(생체인증으로만 열었을 때 등) 건너뛴다.
+  // 백업 실패는 볼트 저장을 실패로 만들지 않는다(docs/specs/auto-backup.md).
   if (
     settings.autoBackupEnabled &&
     settings.autoBackupUri &&
@@ -99,35 +111,89 @@ export async function saveVault(
     session.salt &&
     Capacitor.isNativePlatform()
   ) {
-    try {
-      const backupKey = await getBackupKey(fileName);
-      if (!backupKey) {
+    await writeAutoBackup(fileName, snapshot, settings.autoBackupUri);
+  }
+}
+
+async function writeAutoBackup(
+  fileName: string,
+  snapshot: KiyoVaultData,
+  uri: string
+): Promise<void> {
+  const status = useAutoBackupStatusStore.getState();
+  try {
+    const backupKey = await getBackupKey(fileName);
+    if (!backupKey) {
+      // 키는 PIN을 입력받을 때 만든다. 비밀번호 자체가 없으면 Keystore 값이 사라진 것(미결 이슈 8).
+      if (!(await checkAutoBackupPassword())) {
         console.warn("[autoBackup] skipped: no backup key for this vault yet");
-        return;
       }
-      const backupFile = await encryptBackupData(
-        snapshot,
-        backupKey.keyBytes,
-        backupKey.salt
-      );
-      await writeBackupToUri(
-        settings.autoBackupUri,
-        backupFile,
-        fileName ?? undefined
-      );
+      return;
+    }
+    const backupFile = await encryptBackupData(
+      snapshot,
+      backupKey.keyBytes,
+      backupKey.salt,
+      BACKUP_KDF_ITERATIONS,
+      await getBackupPasswordSetAt().catch(() => null)
+    );
+    // 잠금 해제 후 이 볼트의 첫 백업 때만 이전 세대를 민다(미결 이슈 7).
+    const rotate = shouldRotateBackup(fileName);
+    const result = await writeBackupToUri(uri, backupFile, fileName, { rotate });
+    if (result.success) {
+      if (rotate) markBackupRotated(fileName);
+      status.setStatus("ok");
+      return;
+    }
+    console.warn("[autoBackup] writeBackupToUri failed:", result.errorCode, result.errorMessage ?? "");
+    if (result.errorCode === "PERMISSION_REVOKED") {
+      // 폴더 권한이 사라짐: 해제와 같게 처리하고 다음에 한 번 안내한다(미결 이슈 3).
+      await disableAutoBackup("permissionRevoked");
+      return;
+    }
+    status.setStatus("failed", result.errorMessage ?? result.errorCode ?? null);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.warn("[autoBackup] backup failed:", message);
+    status.setStatus("failed", message);
+  }
+}
+
+/**
+ * PIN을 아는 지금 자동백업 키를 (없으면) 만들고, 새로 만들었으면 바로 백업 파일을 다시 쓴다(미결 이슈 2, 4).
+ * 백그라운드로 돌리며 잠금 해제/생성/복원을 막지 않는다.
+ * 키를 만드는 사이 다른 볼트로 바꿨거나 잠갔으면 백업은 건너뛴다(그 볼트는 다음 저장 때 써진다).
+ */
+function ensureBackupKeyAndBackup(fileName: string, pin: string): void {
+  void ensureBackupKeyWithPin(fileName, pin).then(async (created) => {
+    if (!created) return;
+    const session = useSessionStore.getState();
+    if (session.activeFileName !== fileName || !session.cryptoKey) return;
+    try {
+      await saveVault(fileName, buildSnapshotFromStores(fileName));
     } catch (error) {
       console.warn(
-        "[autoBackup] writeBackupToUri failed:",
+        "[autoBackup] backup after key creation failed:",
         error instanceof Error ? error.message : String(error)
       );
-      if (
-        error instanceof Error &&
-        (error as { errorCode?: string }).errorCode === "PERMISSION_REVOKED"
-      ) {
-        await settings.setAutoBackupEnabled(false);
-      }
     }
+  });
+}
+
+/**
+ * 새 볼트/복원처럼 같은 이름을 새로 쓰는 경우: 남아 있던 같은 이름의 키(지운 볼트의 키 등)를 먼저 지우고
+ * 입력받은 PIN으로 새로 만든다(미결 이슈 1, 4).
+ */
+async function resetBackupKeyForNewVault(fileName: string, pin: string): Promise<void> {
+  try {
+    await removeBackupKey(fileName);
+  } catch (error) {
+    console.warn(
+      "[autoBackup] stale backup key removal failed:",
+      error instanceof Error ? error.message : String(error)
+    );
   }
+  ensureBackupKeyAndBackup(fileName, pin);
 }
 
 /**
@@ -156,6 +222,7 @@ export async function loadVault(
 export async function lockVault(): Promise<void> {
   await useSessionStore.getState().clearCryptoKey();
   clearBackupKeyCache();
+  resetBackupRotation();
   // 잠금 시 KIYO가 복사해 둔 값이 클립보드에 남아 있으면 바로 지운다.
   try {
     await KiyoClipboard.clear();
@@ -207,6 +274,8 @@ export async function saveStoresToFile(): Promise<void> {
 
 export const closeDataFile = async (): Promise<void> => {
   await useSessionStore.getState().clearSession();
+  clearBackupKeyCache();
+  resetBackupRotation();
   useAccountStore.getState().clearAccounts();
   useTemplateStore.getState().clearTemplates();
   useMetadataStore.getState().clearMetadata();
@@ -239,8 +308,8 @@ export async function unlockVault(
     );
     await setupVaultSession({ fileName, cryptoKey, salt });
     await loadVaultToStores(decrypted);
-    // PIN을 아는 지금, 자동백업 키가 없으면 백그라운드로 만든다(잠금 해제를 막지 않음).
-    void ensureBackupKeyWithPin(fileName, pin);
+    // PIN을 아는 지금, 자동백업 키가 없으면 백그라운드로 만들고 바로 백업한다(잠금 해제를 막지 않음).
+    ensureBackupKeyAndBackup(fileName, pin);
     return decrypted;
   } else {
     await setupVaultSession({ fileName });
@@ -282,6 +351,7 @@ export const createDataFile = async (
     };
     const encryptedVaultData = await encryptData(baseData, cryptoKey, salt);
     await fileTable.upsertFileRecord(resolvedFileName, encryptedVaultData);
+    await resetBackupKeyForNewVault(resolvedFileName, pin);
     await saveStoresToFile();
     return baseData;
   } else {
@@ -340,7 +410,8 @@ export const openImportedDataFile = async (
     );
   }
 
-  const normalizedFileName = normalizeDataFileName(fileName);
+  // 자동백업 세대 파일(foo.prev1.json)을 복원해도 볼트 이름은 foo.json 기준으로 정한다.
+  const normalizedFileName = normalizeDataFileName(stripBackupGenerationSuffix(fileName));
   const resolvedFileName = await fileTable.resolveFileName(normalizedFileName);
 
   // 자동백업 파일(v2): PIN + 자동백업 비밀번호로 연다.
@@ -378,6 +449,7 @@ export const openImportedDataFile = async (
     await setupVaultSession({ fileName: resolvedFileName, cryptoKey: restoredKey, salt: restoredSalt });
     await loadVaultToStores(restored);
     await fileTable.upsertFileRecord(resolvedFileName, encryptedVaultData);
+    await resetBackupKeyForNewVault(resolvedFileName, pin);
     await saveStoresToFile();
     return { ...restored, fileName: resolvedFileName };
   }
@@ -430,8 +502,25 @@ export const openImportedDataFile = async (
   await setupVaultSession({ fileName: resolvedFileName, cryptoKey: key, salt });
   await loadVaultToStores(decrypted);
   await fileTable.upsertFileRecord(resolvedFileName, parsedData);
+  await resetBackupKeyForNewVault(resolvedFileName, pin);
   await saveStoresToFile();
   return { ...decrypted, fileName: resolvedFileName };
+};
+
+/**
+ * 볼트를 삭제한다. 이 볼트의 자동백업 키도 지운다(미결 이슈 1).
+ * 자동백업 폴더의 백업 파일은 남긴다(삭제 후에도 복원할 수 있게).
+ */
+export const deleteVault = async (fileName: string): Promise<void> => {
+  await fileTable.deleteFileRecord(fileName);
+  try {
+    await removeBackupKey(fileName);
+  } catch (error) {
+    console.warn(
+      "[autoBackup] backup key removal on delete failed:",
+      error instanceof Error ? error.message : String(error)
+    );
+  }
 };
 
 export const changePin = async (

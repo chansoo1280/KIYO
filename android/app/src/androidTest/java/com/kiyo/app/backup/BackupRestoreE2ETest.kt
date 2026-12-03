@@ -1,11 +1,15 @@
 package com.kiyo.app.backup
 
 import android.content.Context
+import android.content.Intent
 import android.util.Log
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import com.kiyo.app.e2e.pageobjects.AuthPage
 import com.kiyo.app.e2e.pageobjects.BackupPage
 import com.kiyo.app.e2e.pageobjects.SettingsPage
 import com.kiyo.app.e2e.testutil.DeviceOpsHelper
@@ -17,6 +21,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -33,6 +38,7 @@ import org.junit.runner.RunWith
  *    옛 비밀번호로 복원 실패, 새 비밀번호로 성공 → 자동백업 끄기 후 비밀번호 행이 사라지고 다시 켜면 설정부터
  *  - PIN 변경: 자동백업 파일이 새 PIN으로 다시 써지고, 옛 PIN으로는 복원 실패, 새 PIN으로 성공
  *  - 파일 이름 변경: 새 이름으로 자동백업 파일이 생기고(PIN 없이 키 이동), 옛 이름 파일은 그대로 남으며, 새 파일로 복원 가능
+ *  - 백업 세대: 잠금 해제 후 첫 백업 때만 prev1/prev2로 밀고, 세대 파일로도 복원 가능 (docs/specs/auto-backup.md 미결 이슈 7)
  *
  * 파일 화면(DocumentsUI)은 테스트 안에서 UiAutomator로 조작한다([com.kiyo.app.e2e.testutil.DocumentsUiDriver]).
  * 파일 내용은 shell 권한으로 공유 저장소에서 직접 읽어 확인한다.
@@ -113,6 +119,22 @@ class BackupRestoreE2ETest {
         assertTrue("Auto-backup file is not v2 format: ${content.take(200)}", content.contains("\"version\": 2"))
         assertTrue("Auto-backup file is not encrypted", content.contains("\"encrypted\": true"))
         assertFalse("Auto-backup file leaks the account username in plain text", content.contains(username))
+    }
+
+    /**
+     * 액티비티를 새로 띄워 WebView를 다시 읽게 한다. 메모리의 볼트 키가 사라져 잠금 화면이 되고,
+     * PIN으로 다시 연다. (테스트는 앱과 같은 프로세스라 force-stop은 쓸 수 없다.)
+     */
+    private fun relaunchAndUnlock(pin: String) {
+        val intent = Intent().apply {
+            setClassName(context.packageName, "${context.packageName}.MainActivity")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        }
+        context.startActivity(intent)
+        device.wait(Until.hasObject(By.pkg(context.packageName).depth(0)), 15000)
+        val authPage = AuthPage(helper)
+        authPage.waitForScreen()
+        authPage.unlockWithPin(pin)
     }
 
     private fun disableAutoBackupQuietly() {
@@ -271,6 +293,60 @@ class BackupRestoreE2ETest {
             backupPage.submitRestore(TestDataFactory.TEST_PIN, PASSWORD_1)
             backupPage.expectRestoredWithAccount(account.title)
             Log.i(TAG, "rename_writesAutoBackupUnderNewNameAndKeepsOldFile PASS")
+        } finally {
+            disableAutoBackupQuietly()
+        }
+    }
+
+    /**
+     * 백업 세대 (docs/specs/auto-backup.md 미결 이슈 7):
+     * 같은 세션 안의 저장은 최신 파일만 덮어쓰고, 잠금 해제 후 첫 백업 때만 이전 세대를 민다.
+     * 최대 두 세대(prev1, prev2)까지 남고, 세대 파일로도 복원된다.
+     */
+    @Test
+    fun autoBackup_keepsTwoPreviousGenerations() {
+        val (vaultName, account) = freshVault("bkg")
+        try {
+            settingsPage.enableAutoBackup(device, TestDataFactory.TEST_PIN, PASSWORD_1)
+            val path = requireSharedFile("$vaultName.json")
+            val v1 = DeviceOpsHelper.readSharedFile(path)
+            assertAutoBackupFormat(v1, account.username)
+            assertNull("prev1 created on the very first backup", DeviceOpsHelper.findSharedFile("$vaultName.prev1.json"))
+
+            // 1) 다시 열고 첫 백업: 최신 → prev1
+            relaunchAndUnlock(TestDataFactory.TEST_PIN)
+            settingsPage.navigateToSettings()
+            var marker = DeviceOpsHelper.logcatMarker("gen-1")
+            backupPage.changeAutoBackupPassword(TestDataFactory.TEST_PIN, PASSWORD_2)
+            waitForAutoBackupWrite(marker)
+            val prev1Path = requireSharedFile("$vaultName.prev1.json")
+            assertEquals("prev1 is not the previous latest file", v1, DeviceOpsHelper.readSharedFile(prev1Path))
+            val v2 = DeviceOpsHelper.readSharedFile(path)
+            assertNotEquals(v1, v2)
+
+            // 2) 같은 세션의 다음 저장: 세대를 밀지 않는다
+            marker = DeviceOpsHelper.logcatMarker("gen-same-session")
+            backupPage.changePin(TestDataFactory.TEST_PIN, NEW_PIN)
+            waitForAutoBackupWrite(marker)
+            assertEquals("prev1 changed within one session", v1, DeviceOpsHelper.readSharedFile(prev1Path))
+            assertNull("prev2 created within one session", DeviceOpsHelper.findSharedFile("$vaultName.prev2.json"))
+            val v3 = DeviceOpsHelper.readSharedFile(path)
+
+            // 3) 다시 열고 첫 백업: prev1 → prev2, 최신 → prev1
+            relaunchAndUnlock(NEW_PIN)
+            settingsPage.navigateToSettings()
+            marker = DeviceOpsHelper.logcatMarker("gen-2")
+            backupPage.changeAutoBackupPassword(NEW_PIN, PASSWORD_1)
+            waitForAutoBackupWrite(marker)
+            val prev2Path = requireSharedFile("$vaultName.prev2.json")
+            assertEquals("prev2 is not the old prev1", v1, DeviceOpsHelper.readSharedFile(prev2Path))
+            assertEquals("prev1 is not the previous latest file", v3, DeviceOpsHelper.readSharedFile(prev1Path))
+
+            // 세대 파일(v3: 새 PIN + 비밀번호 2)로 복원
+            backupPage.openRestoreDialogAndPick("$vaultName.prev1.json", prev1Path)
+            backupPage.submitRestore(NEW_PIN, PASSWORD_2)
+            backupPage.expectRestoredWithAccount(account.title)
+            Log.i(TAG, "autoBackup_keepsTwoPreviousGenerations PASS")
         } finally {
             disableAutoBackupQuietly()
         }

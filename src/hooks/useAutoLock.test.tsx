@@ -67,6 +67,7 @@ describe("useAutoLock - Absolute Time Comparison", () => {
       autofillEnabled: false,
       autoBackupEnabled: false,
       autoBackupUri: null,
+      autoBackupNotice: null,
       setTheme: vi.fn(),
       toggleTheme: vi.fn(),
       setFontSize: vi.fn(),
@@ -74,6 +75,7 @@ describe("useAutoLock - Absolute Time Comparison", () => {
       setAutofillEnabled: vi.fn(),
       setAutoBackupEnabled: vi.fn(),
       setAutoBackupUri: vi.fn(),
+      setAutoBackupNotice: vi.fn(),
     };
 
     mockSessionState = {

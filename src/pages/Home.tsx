@@ -8,7 +8,7 @@ import {
   isFileStorageError,
 } from "@/database/fileStorage.error";
 import { mapError } from "@/utils/mapError";
-import { setupVaultSession } from "@/persistence/vaultPersistence";
+import { deleteVault, setupVaultSession } from "@/persistence/vaultPersistence";
 import FileOpenDialog from "@/components/dialogs/FileOpenDialog";
 import { ConfirmDialog } from "@/components/dialogs/ConfirmDialog";
 import Button from "@/components/Button";
@@ -62,7 +62,7 @@ const Home = () => {
     setIsDeleting(true);
     setDeleteError(null);
     try {
-      await fileTable.deleteFileRecord(pendingDeleteFileName);
+      await deleteVault(pendingDeleteFileName);
       await refreshFiles();
       setPendingDeleteFileName(null); // 성공 시에만 모달 닫기
     } catch (error) {
