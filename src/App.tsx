@@ -14,6 +14,7 @@ import { AutoLockIndicator } from "@/components/AutoLockIndicator";
 import { SyncErrorBanner } from "@/components/SyncErrorBanner";
 import { useAutoLock } from "./hooks/useAutoLock";
 import AndroidBackButtonHandler from "./hooks/useAndroidBackButton";
+import { AppDeepLinkHandler } from "./hooks/useAppDeepLink";
 
 function App() {
   const { remainingSeconds } = useAutoLock();
@@ -21,6 +22,7 @@ function App() {
   return (
     <BrowserRouter>
       <AndroidBackButtonHandler />
+      <AppDeepLinkHandler />
       <Routes>
         {/* `/` → RootRedirect (cryptoKey 분기 + preload + /accounts 또는 /auth) */}
         <Route path="/" element={<RootRedirect />} />

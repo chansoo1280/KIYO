@@ -18,6 +18,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { PageShell } from "@/components/PageShell";
 import type { EncryptedKiyoVaultData } from "@/crypto/encryption";
 import { decryptData } from "@/crypto/encryption";
+import { consumePendingRoute } from "@/navigation/pendingRoute";
 
 const Auth = () => {
   const navigate = useNavigate();
@@ -90,7 +91,7 @@ const Auth = () => {
       }
 
       // Navigate to list page
-      navigate("/accounts", { replace: true });
+      navigate(consumePendingRoute("/accounts"), { replace: true });
     } catch (err) {
       console.error("PIN verification failed:", err instanceof Error ? err.message : String(err), err);
       setError(mapError(err));
@@ -138,7 +139,7 @@ const Auth = () => {
       );
       await loadVaultToStores(decrypted);
 
-      navigate("/accounts", { replace: true });
+      navigate(consumePendingRoute("/accounts"), { replace: true });
     } catch (err) {
       console.error("Biometric login failed:", err instanceof Error ? err.message : String(err), err);
       // 저장된 키 데이터 손상(GCM 태그 불일치 등) → 재등록 안내. 나머지(취소 포함)는 PIN 폴백 통일.
