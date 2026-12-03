@@ -26,6 +26,7 @@ class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : Base
         const val PASSWORD_CHANGED = "자동백업 비밀번호를 바꿨습니다."
         const val PASSWORD_CHANGE_TITLE = "자동백업 비밀번호 변경"
         const val PIN_CHANGED = "PIN이 변경되었습니다."
+        const val FILE_RENAMED = "파일 이름이 변경되었습니다."
         const val FORM_ERROR_XPATH = "//*[@data-testid='form-dialog-error']"
         private const val PIN_PLACEHOLDER = "4~20자 PIN"
     }
@@ -186,5 +187,23 @@ class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : Base
             throw AssertionError("PIN changed message not shown (dialog error: ${shown ?: "(none)"})")
         }
         log("PIN changed")
+    }
+
+    /** 보안 > "파일 이름 변경" → 새 이름(확장자 제외) 입력 → 변경. PIN은 묻지 않는다. 완료 문구까지 기다린다. */
+    fun renameVault(newStem: String) {
+        if (!helper.clickByXPath(rowButton("파일 이름 변경", "변경"), "rename vault button")) {
+            throw AssertionError("Could not click '파일 이름 변경' > '변경'")
+        }
+        val input = "//input[@id='vault-rename-input']"
+        if (!helper.waitForElement(input, 5000)) throw AssertionError("Rename dialog did not open")
+        if (!helper.typeByXPath(input, newStem, "new file name")) throw AssertionError("Could not type new file name")
+        if (!helper.clickByXPath(submitOfFormWith(input), "rename submit")) {
+            throw AssertionError("Could not submit rename")
+        }
+        if (!helper.waitForText(FILE_RENAMED, 30000)) {
+            val shown = helper.getTextByXPath(FORM_ERROR_XPATH)
+            throw AssertionError("File renamed message not shown (dialog error: ${shown ?: "(none)"})")
+        }
+        log("vault renamed to $newStem")
     }
 }
