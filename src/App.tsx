@@ -19,6 +19,7 @@ import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { useAutoLock } from "./hooks/useAutoLock";
 import AndroidBackButtonHandler from "./hooks/useAndroidBackButton";
 import { AppDeepLinkHandler } from "./hooks/useAppDeepLink";
+import { LockRedirectHandler } from "./hooks/useLockRedirect";
 
 // 자동완성 수동 테스트용 로그인 페이지. 개발 빌드에서만 포함한다.
 const AutofillTestLogin = import.meta.env.DEV
@@ -32,6 +33,7 @@ function App() {
     <BrowserRouter>
       <AndroidBackButtonHandler />
       <AppDeepLinkHandler />
+      <LockRedirectHandler />
       <AppErrorBoundary>
       <Suspense fallback={<SplashScreen />}>
       <Routes>

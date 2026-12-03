@@ -112,8 +112,9 @@ export class AccountListPage {
   }
 
   async clickAccount(name: string): Promise<void> {
-    await this.accountItems.filter({ hasText: name }).first().click();
-    await this.page.waitForURL('**/accounts/**', { timeout: 5000 });
+    // 카드 가운데에는 복사 버튼이 있을 수 있어 제목 텍스트를 누른다.
+    await this.accountItems.filter({ hasText: name }).first().getByText(name, { exact: true }).click();
+    await this.page.waitForURL(/\/accounts\/\d+$/, { timeout: 5000 });
     await this.page.waitForLoadState('networkidle');
   }
 
@@ -138,10 +139,5 @@ export class AccountListPage {
     await settingsTab.waitFor({ state: 'visible', timeout: 10000 });
     await settingsTab.click();
     await this.page.waitForLoadState('networkidle');
-  }
-
-  async clickLock(): Promise<void> {
-    await this.page.getByRole('button', { name: /잠금|Lock/ }).first().click();
-    await this.page.waitForURL('**/auth', { timeout: 5000 });
   }
 }

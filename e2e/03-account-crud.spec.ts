@@ -1,52 +1,19 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { clearIndexedDB } from './fixtures/indexeddb.fixture';
 import { createVault } from './utils/vault-creation';
+import {
+  createAccount,
+  fillDynamicField,
+  fillFixedField,
+  ACCOUNT_DETAIL_URL,
+  ACCOUNT_LIST_URL,
+} from './utils/account-helpers';
 
-// 헬퍼: 라벨 텍스트로 동적 필드의 값 입력란 찾기
-async function fillDynamicField(page: import('@playwright/test').Page, labelText: string, value: string) {
-  // "항목 이름" placeholder를 가진 모든 라벨 입력란 찾기
-  const labelInputs = page.getByPlaceholder('항목 이름');
-  const count = await labelInputs.count();
-  
-  let targetLabelInput: import('@playwright/test').Locator | null = null;
-  
-  for (let i = 0; i < count; i++) {
-    const input = labelInputs.nth(i);
-    const inputValue = await input.inputValue();
-    if (inputValue === labelText) {
-      targetLabelInput = input;
-      break;
-    }
-  }
-  
-  if (!targetLabelInput) {
-    throw new Error(`Label input with text "${labelText}" not found`);
-  }
-  
-  // 같은 필드 컨테이너(부모) 내의 값 입력 필드 찾기 (data-testid 기반, wrapper 구조 비의존)
-  const fieldContainer = targetLabelInput.locator('xpath=ancestor::*[@data-testid="account-field-editor"][1]');
-  
-  let valueInput: import('@playwright/test').Locator;
-  if (labelText === '메모') {
-    valueInput = fieldContainer.locator('textarea');
-  } else if (labelText === '비밀번호') {
-    valueInput = fieldContainer.locator('input[type="password"]');
-  } else if (labelText === '아이디/이메일') {
-    valueInput = fieldContainer.locator('input[type="email"]');
-  } else {
-    valueInput = fieldContainer.locator('input[type="text"], input[type="url"], input[type="number"]').first();
-  }
-  
-  await valueInput.waitFor({ state: 'visible', timeout: 5000 });
-  await valueInput.fill(value);
-}
+const accountCards = (page: Page) => page.locator('article[role="button"]');
 
-// 헬퍼: 레이블로 고정 필드 찾기
-async function fillFixedField(page: import('@playwright/test').Page, label: string, value: string) {
-  const input = page.getByLabel(label);
-  await input.waitFor({ state: 'visible', timeout: 5000 });
-  await input.fill(value);
-}
+// 카드 가운데를 누르면 복사 버튼이 눌릴 수 있어(제목이 짧을 때) 제목 텍스트를 누른다.
+const openAccount = (page: Page, title: string) =>
+  accountCards(page).filter({ hasText: title }).getByText(title, { exact: true }).click();
 
 test.describe('계정 CRUD (Account CRUD)', () => {
   test.beforeEach(async ({ page }) => {
@@ -58,235 +25,167 @@ test.describe('계정 CRUD (Account CRUD)', () => {
 
   test.describe('계정 생성 (Create)', () => {
     test('계정 생성 버튼 클릭 → 필수 필드 입력 → 저장 → 리스트에 표시', async ({ page }) => {
-      // 1. 볼트 생성 (Plan-7a: 페이지 기반)
       await createVault(page, { fileName: 'test-account-crud' });
 
-      // 2. 계정 추가 버튼 클릭 (aria-label="Add account"인 + 버튼)
       await page.getByRole('button', { name: 'Add account' }).click();
-      
-      // 3. TemplatePicker에서 "기본 템플릿" 클릭
       await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5000 });
       await page.getByRole('button', { name: '기본 템플릿' }).click();
-      
-      // 4. 계정 편집 페이지 로드 대기
+
       await page.waitForURL('**/accounts/new**', { timeout: 10000 });
-      await page.waitForLoadState('networkidle');
-
-      // 템플릿 필드가 로드될 때까지 대기 (템플릿 스토어 로딩 비동기 처리 때문)
       await page.waitForSelector('input[placeholder="항목 이름"]', { timeout: 15000 });
-      await page.waitForTimeout(500); // 렌더링 완료 대기
 
-      // 5. 필수 필드 입력
-      // 고정 필드들 (레이블로 찾기)
       await fillFixedField(page, '제목', 'Test Account');
       await fillFixedField(page, '웹사이트 URL (자동완성용)', 'https://example.com');
-      
-      // 동적 필드들 (TemplatePicker의 기본 템플릿)
       await fillDynamicField(page, '아이디/이메일', 'testuser');
-      
-      // 비밀번호 필드 (PasswordField 컴포넌트)
-      const passwordField = page.locator('input[type="password"]').first();
-      if (await passwordField.count() > 0) {
-        await passwordField.fill('TestPass123!');
-      }
-      
-      // 메모 필드
+      await fillDynamicField(page, '비밀번호', 'TestPass123!');
       await fillDynamicField(page, '메모', 'Test note');
 
-      // 6. 저장
       await page.getByRole('button', { name: '저장' }).click();
 
-      // 7. 상세 페이지(/account)로 리다이렉트 확인
-      await page.waitForURL('**/accounts/**', { timeout: 10000 });
-      await page.waitForLoadState('networkidle');
+      // 저장되면 상세(/accounts/:id)로 이동한다. /accounts/new 에 머물면 여기서 실패.
+      await page.waitForURL(ACCOUNT_DETAIL_URL, { timeout: 10000 });
 
-      // 리스트로 돌아가서 계정 표시 확인
+      await expect(page.getByRole('button', { name: '수정' })).toBeVisible(); // 상세 화면이 그려진 뒤에 뒤로 가기
+
       await page.getByRole('button', { name: '뒤로 가기' }).click();
-      await page.waitForURL('**/accounts', { timeout: 5000 });
-      await page.waitForLoadState('networkidle');
+      await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 5000 });
 
-      // 8. 리스트에 계정 표시 확인
-      await expect(page.locator('article[role="button"]').filter({ hasText: 'Test Account' })).toBeVisible({ timeout: 5000 });
+      await expect(accountCards(page)).toHaveCount(1);
+      await expect(accountCards(page).filter({ hasText: 'Test Account' })).toBeVisible();
     });
   });
 
   test.describe('계정 조회 (Read)', () => {
     test.beforeEach(async ({ page }) => {
-      // 사전 준비: 볼트 생성 + 계정 1개 생성 (Plan-7a: 페이지 기반)
       await createVault(page, { fileName: 'test-read-account' });
-
-      // 계정 생성
-      await page.getByRole('button', { name: 'Add account' }).click();
-      await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5000 });
-      await page.getByRole('button', { name: '기본 템플릿' }).click();
-      
-      await page.waitForURL('**/accounts/new**', { timeout: 10000 });
-      await page.waitForLoadState('networkidle');
-      await fillFixedField(page, '제목', 'Read Test Account');
-      await fillFixedField(page, '웹사이트 URL (자동완성용)', 'https://readtest.com');
-      await fillDynamicField(page, '아이디/이메일', 'readuser');
-      const passwordField = page.locator('input[type="password"]').first();
-      if (await passwordField.count() > 0) {
-        await passwordField.fill('ReadPass456!');
-      }
-      await fillDynamicField(page, '메모', 'Read test note');
-      await page.getByRole('button', { name: '저장' }).click();
-      await page.waitForURL('**/accounts/**', { timeout: 10000 });
-      await page.waitForLoadState('networkidle');
-      
-      // 리스트로 돌아가기
-      await page.getByRole('button', { name: '뒤로 가기' }).click();
-      await page.waitForURL('**/accounts', { timeout: 5000 });
-      await page.waitForLoadState('networkidle');
+      await createAccount(
+        page,
+        {
+          title: 'Read Test Account',
+          url: 'https://readtest.com',
+          username: 'readuser',
+          password: 'ReadPass456!',
+          note: 'Read test note',
+        },
+        '기본 템플릿',
+      );
     });
 
     test('계정 클릭 → 상세 페이지에서 모든 필드 값 확인', async ({ page }) => {
-      // 계정 클릭
-      await page.locator('article[role="button"]').filter({ hasText: 'Read Test Account' }).click();
-      
-      // 상세 페이지 로드 대기
-      await page.waitForURL('**/accounts/**', { timeout: 5000 });
-      await page.waitForLoadState('networkidle');
+      await openAccount(page, 'Read Test Account');
+      await page.waitForURL(ACCOUNT_DETAIL_URL, { timeout: 5000 });
 
-      // 필드 값 확인 (웹사이트 URL은 상세 뷰에 표시되지 않음 - 자동완성용)
-      await expect(page.locator('text=Read Test Account')).toBeVisible();
-      await expect(page.locator('text=readuser')).toBeVisible();
-      await expect(page.locator('text=Read test note')).toBeVisible();
+      // 웹사이트 URL은 상세 뷰에 표시되지 않음 (자동완성용)
+      await expect(page.getByText('Read Test Account')).toBeVisible();
+      await expect(page.getByText('readuser')).toBeVisible();
+      await expect(page.getByText('Read test note')).toBeVisible();
+      // 비밀번호는 기본적으로 마스킹된다
+      await expect(page.getByText('••••••••')).toBeVisible();
+      await expect(page.getByText('ReadPass456!')).toHaveCount(0);
     });
 
     test('비밀번호 표시/숨기기 토글 동작', async ({ page }) => {
-      // 계정 클릭
-      await page.locator('article[role="button"]').filter({ hasText: 'Read Test Account' }).click();
-      await page.waitForURL('**/accounts/**', { timeout: 5000 });
-      await page.waitForLoadState('networkidle');
+      await openAccount(page, 'Read Test Account');
+      await page.waitForURL(ACCOUNT_DETAIL_URL, { timeout: 5000 });
 
-      // 비밀번호 표시/숨기기 토글 버튼 찾기
-      const toggleButton = page.locator('button[aria-label*="표시"], button[aria-label*="숨기기"], button:has-text("표시"), button:has-text("숨기기")').first();
-      if (await toggleButton.count() > 0) {
-        await toggleButton.click();
-        await page.waitForTimeout(200);
-        
-        // 비밀번호가 평문으로 표시되는지 확인
-        await expect(page.locator('text=ReadPass456!')).toBeVisible({ timeout: 5000 });
-        
-        // 다시 클릭하여 숨기기
-        await toggleButton.click();
-        await page.waitForTimeout(200);
-      }
+      await expect(page.getByText('ReadPass456!')).toHaveCount(0);
+
+      await page.getByRole('button', { name: '비밀번호 보이기' }).click();
+      await expect(page.getByText('ReadPass456!')).toBeVisible();
+
+      await page.getByRole('button', { name: '비밀번호 숨기기' }).click();
+      await expect(page.getByText('ReadPass456!')).toHaveCount(0);
+      await expect(page.getByText('••••••••')).toBeVisible();
     });
   });
 
   test.describe('계정 수정 (Update)', () => {
     test.beforeEach(async ({ page }) => {
-      // 사전 준비: 볼트 생성 + 계정 1개 생성 (Plan-7a: 페이지 기반)
       await createVault(page, { fileName: 'test-update-account' });
-
-      // 계정 생성
-      await page.getByRole('button', { name: 'Add account' }).click();
-      await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5000 });
-      await page.getByRole('button', { name: '기본 템플릿' }).click();
-      
-      await page.waitForURL('**/accounts/new**', { timeout: 10000 });
-      await page.waitForLoadState('networkidle');
-      await fillFixedField(page, '제목', 'Original Account');
-      await fillFixedField(page, '웹사이트 URL (자동완성용)', 'https://original.com');
-      await fillDynamicField(page, '아이디/이메일', 'originaluser');
-      const passwordField = page.locator('input[type="password"]').first();
-      if (await passwordField.count() > 0) {
-        await passwordField.fill('OriginalPass123!');
-      }
-      await page.getByRole('button', { name: '저장' }).click();
-      await page.waitForURL('**/accounts/**', { timeout: 10000 });
-      await page.waitForLoadState('networkidle');
-      
-      // 리스트로 돌아가기
-      await page.getByRole('button', { name: '뒤로 가기' }).click();
-      await page.waitForURL('**/accounts', { timeout: 5000 });
-      await page.waitForLoadState('networkidle');
+      await createAccount(
+        page,
+        {
+          title: 'Original Account',
+          url: 'https://original.com',
+          username: 'originaluser',
+          password: 'OriginalPass123!',
+          note: 'Original note',
+        },
+        '기본 템플릿',
+      );
     });
 
     test('계정 상세에서 편집 클릭 → 필드 수정 후 저장 → 변경사항 반영', async ({ page }) => {
-      // 계정 클릭 → 상세 페이지
-      await page.locator('article[role="button"]').filter({ hasText: 'Original Account' }).click();
-      await page.waitForURL('**/accounts/**', { timeout: 5000 });
-      await page.waitForLoadState('networkidle');
+      await openAccount(page, 'Original Account');
+      await page.waitForURL(ACCOUNT_DETAIL_URL, { timeout: 5000 });
 
-      // 편집 버튼 클릭 ("수정" 버튼)
       await page.getByRole('button', { name: '수정' }).click();
-      await page.waitForURL('**/accounts/**/edit**', { timeout: 5000 });
-      await page.waitForLoadState('networkidle');
+      await page.waitForURL(/\/accounts\/\d+\/edit$/, { timeout: 5000 });
 
-      // 필드 수정
       await fillFixedField(page, '제목', 'Updated Account');
       await fillFixedField(page, '웹사이트 URL (자동완성용)', 'https://updated.com');
       await fillDynamicField(page, '아이디/이메일', 'updateduser');
-      
-      const passwordField = page.locator('input[type="password"]').first();
-      if (await passwordField.count() > 0) {
-        await passwordField.fill('UpdatedPass789!');
-      }
-      
+      await fillDynamicField(page, '비밀번호', 'UpdatedPass789!');
       await fillDynamicField(page, '메모', 'Updated note');
 
-      // 저장
       await page.getByRole('button', { name: '저장' }).click();
-      await page.waitForURL('**/accounts/**', { timeout: 10000 });
-      await page.waitForLoadState('networkidle');
+      await page.waitForURL(ACCOUNT_DETAIL_URL, { timeout: 10000 });
 
-      // 리스트로 돌아가서 변경사항 확인
+      // 상세에서 바뀐 값 확인 (비밀번호 포함)
+      await expect(page.getByText('updateduser')).toBeVisible();
+      await expect(page.getByText('Updated note')).toBeVisible();
+      await page.getByRole('button', { name: '비밀번호 보이기' }).click();
+      await expect(page.getByText('UpdatedPass789!')).toBeVisible();
+
+      await expect(page.getByRole('button', { name: '수정' })).toBeVisible(); // 상세 화면이 그려진 뒤에 뒤로 가기
+
       await page.getByRole('button', { name: '뒤로 가기' }).click();
-      await page.waitForURL('**/accounts', { timeout: 5000 });
-      await page.waitForLoadState('networkidle');
+      await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 5000 });
 
-      // 변경사항 확인
-      await expect(page.locator('article[role="button"]').filter({ hasText: 'Updated Account' })).toBeVisible({ timeout: 5000 });
-      
-      // 상세 페이지에서 값 재확인
-      await page.locator('article[role="button"]').filter({ hasText: 'Updated Account' }).click();
-      await page.waitForURL('**/accounts/**', { timeout: 5000 });
-      await expect(page.locator('text=updateduser')).toBeVisible();
-      await expect(page.locator('text=Updated note')).toBeVisible();
+      // 리스트: 새 제목 1개만 있고 예전 제목은 없음 (수정이 복제가 아님)
+      await expect(accountCards(page)).toHaveCount(1);
+      await expect(accountCards(page).filter({ hasText: 'Updated Account' })).toBeVisible();
+      await expect(accountCards(page).filter({ hasText: 'Original Account' })).toHaveCount(0);
     });
   });
 
   test.describe('계정 삭제 (Delete)', () => {
     test.beforeEach(async ({ page }) => {
-      // 사전 준비: 볼트 생성 + 계정 1개 생성 (Plan-7a: 페이지 기반)
       await createVault(page, { fileName: 'test-delete-account' });
-
-      // 계정 생성
-      await page.getByRole('button', { name: 'Add account' }).click();
-      await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5000 });
-      await page.getByRole('button', { name: '기본 템플릿' }).click();
-      
-      await page.waitForURL('**/accounts/new**', { timeout: 10000 });
-      await page.waitForLoadState('networkidle');
-      await fillFixedField(page, '제목', 'Delete Test Account');
-      await fillFixedField(page, '웹사이트 URL (자동완성용)', 'https://delete.com');
-      await fillDynamicField(page, '아이디/이메일', 'deleteuser');
-      const passwordField = page.locator('input[type="password"]').first();
-      if (await passwordField.count() > 0) {
-        await passwordField.fill('DeletePass123!');
-      }
-      await page.getByRole('button', { name: '저장' }).click();
-      await page.waitForURL('**/accounts/**', { timeout: 10000 });
-      await page.waitForLoadState('networkidle');
+      // 삭제 대상 + 남아야 하는 계정
+      await createAccount(
+        page,
+        { title: 'Keep Account', url: 'https://keep.com', username: 'keepuser', password: 'KeepPass123!', note: 'keep' },
+        '기본 템플릿',
+      );
+      await createAccount(
+        page,
+        { title: 'Delete Test Account', url: 'https://delete.com', username: 'deleteuser', password: 'DeletePass123!', note: 'delete' },
+        '기본 템플릿',
+      );
+      await openAccount(page, 'Delete Test Account');
+      await page.waitForURL(ACCOUNT_DETAIL_URL, { timeout: 5000 });
     });
 
-    test('편집 화면에서 삭제 버튼 → 확인 모달에서 "삭제" 클릭 → 리스트에서 사라짐', async ({ page }) => {
-      // 이미 상세 페이지에 있음 (beforeEach에서 계정 생성 후 상세 페이지로 리다이렉트됨)
-      // 삭제 버튼 클릭 (상세 페이지 헤더의 삭제 버튼 - 첫 번째)
+    test('상세 화면에서 삭제 버튼 → 확인 모달에서 "삭제" 클릭 → 리스트에서 사라짐', async ({ page }) => {
       await page.locator('button:has-text("삭제")').first().click();
+      await page.getByRole('dialog').getByRole('button', { name: '삭제' }).click({ timeout: 5000 });
 
-      // 확인 모달에서 삭제 클릭 (모달 내의 삭제 버튼)
-          await page.getByRole('dialog').getByRole('button', { name: '삭제' }).click({ timeout: 5000 });
+      await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 10000 });
 
-      // 리스트로 리다이렉트 대기
-      await page.waitForURL('**/accounts', { timeout: 10000 });
-      await page.waitForLoadState('networkidle');
+      // 리스트가 그려진 뒤(남은 계정 표시) 삭제 대상이 없는지 확인 — 빈 화면이라 통과하는 일을 막는다
+      await expect(accountCards(page).filter({ hasText: 'Keep Account' })).toBeVisible();
+      await expect(accountCards(page)).toHaveCount(1);
+      await expect(accountCards(page).filter({ hasText: 'Delete Test Account' })).toHaveCount(0);
 
-      // 리스트에서 계정 사라짐 확인
-      await expect(page.locator('article[role="button"]').filter({ hasText: 'Delete Test Account' })).not.toBeVisible({ timeout: 5000 });
+      // 새로고침 후에도 삭제가 유지되는지 (저장소 반영)
+      await page.reload();
+      await page.waitForURL('**/auth', { timeout: 10000 });
+      await page.fill('input[type="password"]', '1234');
+      await page.getByRole('button', { name: '확인' }).click();
+      await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 10000 });
+      await expect(accountCards(page).filter({ hasText: 'Keep Account' })).toBeVisible();
+      await expect(accountCards(page)).toHaveCount(1);
     });
   });
 });

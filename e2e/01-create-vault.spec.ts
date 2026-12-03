@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { clearIndexedDB } from './fixtures/indexeddb.fixture';
 import { TEST_PIN } from './fixtures/test-data';
+import { HOME_URL } from './utils/account-helpers';
 
 /**
  * Plan-7a: 볼트 생성 흐름 (Vault Creation)
@@ -156,6 +157,8 @@ test.describe('볼트 생성 (Vault Creation) — Plan-7a 페이지 기반', () 
 
     // ← 버튼 클릭
     await page.getByRole('button', { name: '홈으로' }).click();
-    await page.waitForURL((url) => url.pathname === '/', { timeout: 5000 });
+    // `/`는 RootRedirect가 곧바로 `/home`으로 바꿀 수 있어 둘 다 허용하고, 홈 화면이 실제로 보이는지 확인
+    await page.waitForURL(HOME_URL, { timeout: 5000 });
+    await expect(page.getByTestId('create-vault-link')).toBeVisible();
   });
 });
