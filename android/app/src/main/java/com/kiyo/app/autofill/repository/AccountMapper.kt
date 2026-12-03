@@ -109,8 +109,7 @@ class AccountMapper {
 
             // Skip if no username or password
             if (username.isEmpty() || password.isEmpty()) {
-                val skippedTitle = json.optString("title", "unknown")
-                Log.w(TAG, "Skipping account with missing username/password: $skippedTitle")
+                Log.w(TAG, "Skipping account with missing username/password")
                 return null
             }
 
@@ -158,7 +157,7 @@ class AccountMapper {
 
         if (username.isNullOrEmpty() || password.isNullOrEmpty()) {
             val field = if (username.isNullOrEmpty()) "username" else "password"
-            Log.w(TAG, "Skipping corrupt autofill account row id=$id domain=$domain: $field is empty")
+            Log.w(TAG, "Skipping corrupt autofill account row id=$id: $field is empty")
             return null
         }
 
@@ -176,7 +175,7 @@ class AccountMapper {
                 }
                 list
             } catch (e: Exception) {
-                Log.w(TAG, "Failed to parse packageNames JSON: $packageNamesJson", e)
+                Log.w(TAG, "Failed to parse packageNames JSON", e)
                 emptyList()
             }
         } else {

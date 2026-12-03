@@ -148,7 +148,7 @@ class AutofillRepository internal constructor(
             val db = dbHelper!!.getWritableDatabase()
             val values = accountToContentValues(account)
             val id = db.insert(AutofillDatabaseHelper.TABLE_ACCOUNTS, null, values)
-            Log.d(TAG, "Inserted account with id: $id, username: ${account.username}")
+            Log.d(TAG, "Inserted account with id: $id")
             id
         }.get()
     }
@@ -315,7 +315,7 @@ class AutofillRepository internal constructor(
 
             // Check if package name already exists
             if (account.hasPackageName(packageName)) {
-                Log.d(TAG, "Package name $packageName already exists for account ${account.username}")
+                Log.d(TAG, "Package name already exists for account id=$accountId")
                 return@submit false
             }
 
@@ -323,7 +323,7 @@ class AutofillRepository internal constructor(
             val updatedAccount = account.addPackageName(packageName)
             val count = updateAccount(updatedAccount)
             if (count > 0) {
-                Log.d(TAG, "Added package name $packageName to account ${account.username} (id: $accountId)")
+                Log.d(TAG, "Added package name to account id=$accountId")
                 return@submit true
             }
             return@submit false
@@ -338,7 +338,7 @@ class AutofillRepository internal constructor(
         return executor.submit<Boolean> {
             val account = domainMatcher.findByUsername(dbHelper!!.getReadableDatabase(), username)
             if (account == null) {
-                Log.w(TAG, "Account not found for username: $username")
+                Log.w(TAG, "Account not found for username")
                 return@submit false
             }
             addPackageNameToAccount(account.id, packageName)

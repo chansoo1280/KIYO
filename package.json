@@ -35,7 +35,6 @@
     "@capacitor/cli": "^8.4.1",
     "@capacitor/core": "^8.4.1",
     "@capacitor/filesystem": "^8.1.2",
-    "@redux-devtools/core": "^5.0.0",
     "@zxcvbn-ts/core": "^4.2.0",
     "dexie": "^4.4.4",
     "lucide-react": "^1.31.0",
