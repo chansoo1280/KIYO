@@ -244,6 +244,7 @@ keyBytes = PBKDF2-SHA256(
 
 - 단위/통합: `src/persistence/backupSecrets.test.ts`(키 생성·덮어쓰기·경합·시각), `src/persistence/autoBackup.integration.test.ts`(세대, 권한 철회, 쓰기 실패, 비밀번호 유실, 잠금 해제 후 바로 백업, 삭제, 같은 이름 재사용, 세대 파일 복원 이름, 폴더 확인), `src/database/fileStorage.test.ts`(플러그인 경계), `src/components/dialogs/FileDialogs.test.tsx`(형식 판정, 날짜 안내), `src/components/AutoBackupNotice.test.tsx`
 - 웹 e2e: `e2e/15-restore-auto-backup-file.spec.ts`(자동백업 세대 파일 복원, 지원하지 않는 형식)
+- 웹 e2e: `e2e/16-vault-file-versions.spec.ts`(파일 형식 버전별 복원). `e2e/fixtures/vault-files/`에 커밋해 둔 샘플(평문 v1, 암호화 v1, `passwordSetAt` 없는 옛 자동백업 v2, 세대 파일 자동백업 v2)을 그대로 불러와 옛 파일을 계속 열 수 있는지 본다. 모르는 버전은 고르는 순간 막는지도 본다. 새 형식을 만들면 `generate.mjs`에 샘플을 추가한다(기존 샘플은 다시 만들지 않는다).
 - Android e2e: `BackupRestoreE2ETest.autoBackup_keepsTwoPreviousGenerations`(세션별 세대 순환, 세대 파일 복원). 폴더 권한 철회는 에뮬레이터에서 안정적으로 재현하기 어려워 통합 테스트로만 확인한다.
 
 ## 10. 변경 이력 (처음 정리할 때의 미결 이슈와 해결)
