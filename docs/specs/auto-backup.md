@@ -247,6 +247,11 @@ keyBytes = PBKDF2-SHA256(
   - `contentResolver.persistedUriPermissions`에 그 URI가 있고 `isWritePermission`이 참인지 본다. 폴더를 고를 때 `takePersistableUriPermission`(읽기+쓰기)으로 받아 두므로 이 기록으로 판단할 수 있다.
   - 권한 기록만으로는 폴더가 지워진 경우를 못 잡으므로 `DocumentFile.fromTreeUri(...)`의 `exists()`와 `canWrite()`도 확인한다.
   - 지금 `pickBackupFolder`는 `takePersistableUriPermission`이 실패해도 경고만 남기고 URI를 저장한다. 이 경우 재시작 후 쓰기가 실패하는데, 같은 확인으로 잡힌다. 같은 확인을 앱 시작 시나 설정 화면 진입 시에도 하면 상태 표시가 실제와 맞는다.
+  - 주의할 점
+    - 폴더 확인(`exists()`)은 문서 provider에 질의하므로, 클라우드 provider(예: Google Drive)는 네트워크가 없을 때 일시적으로 실패할 수 있다. 이 결과만으로 자동백업을 끄면 멀쩡한 설정을 지우게 된다. **해제는 권한 기록이 없을 때만** 하고, 폴더 확인이 실패하면 상태에 경고만 보여 준다.
+    - 권한이 없어서 끌 때는 미결 이슈 3의 결정(해제와 같게 처리 + 한 번 안내)을 그대로 따른다.
+    - provider 질의는 IO 스레드에서 한다. 앱 시작을 막지 않는다.
+    - 영구 권한 개수 제한: Android 10 이하는 앱당 128개, 11 이상은 512개다. 지금 `saveFile`(수동 백업)과 `openFile`(복원)도 매번 `takePersistableUriPermission`을 받고, 어디서도 `releasePersistableUriPermission`을 하지 않는다. 수동 백업/복원을 많이 하면 한도에 닿아 자동백업 폴더 권한을 못 받을 수 있다. 일회성 파일 작업에서는 영구 권한을 받지 않고, 자동백업을 해제하거나 폴더를 바꿀 때 옛 폴더 권한을 반납한다.
 
 ### 6) 복원 다이얼로그의 자동백업 파일 판정이 실제 복원 판정과 다름
 
