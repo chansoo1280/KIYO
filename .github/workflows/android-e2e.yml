@@ -3,7 +3,7 @@ name: Android E2E
 # 에뮬레이터 e2e는 한 번에 15~20분 걸려서 dev/master push와 수동 실행에서만 돈다.
 on:
   push:
-    branches: [master, dev, claude/project-thread-86lusa]
+    branches: [master, dev]
     paths-ignore:
       - "**.md"
       - "docs/**"
