@@ -123,6 +123,24 @@ object DeviceOpsHelper {
         return if (idx >= 0) all.substring(idx) else all
     }
 
+    /**
+     * shell 권한으로 명령을 실행하고 출력(stdout)을 돌려준다.
+     * 셸을 거치지 않고 공백으로만 나눠 실행되므로 따옴표, 파이프, 리다이렉트는 쓸 수 없다.
+     */
+    fun shell(command: String): String =
+        InstrumentationRegistry.getInstrumentation().uiAutomation
+            .executeShellCommand(command)
+            .let { pf -> FileInputStream(pf.fileDescriptor).bufferedReader().use { it.readText() } }
+
+    /** 공유 저장소에서 [fileName] 파일을 찾아 경로를 돌려준다(가장 최근 것). 없으면 null. */
+    fun findSharedFile(fileName: String): String? =
+        shell("find /storage/emulated/0 -type f -name $fileName")
+            .lines().map { it.trim() }.filter { it.isNotEmpty() && !it.contains("/Android/") }
+            .maxByOrNull { path -> shell("stat -c %Y $path").trim().toLongOrNull() ?: 0L }
+
+    /** 공유 저장소 파일 내용을 읽는다. */
+    fun readSharedFile(path: String): String = shell("cat $path")
+
     /** logcat 최근 N줄 읽기 */
     fun readLogcat(lines: Int = 500): String {
         return InstrumentationRegistry.getInstrumentation().uiAutomation
