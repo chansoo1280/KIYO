@@ -1,6 +1,8 @@
 package com.kiyo.app.e2e.pageobjects
 
+import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
 import com.kiyo.app.e2e.testutil.DocumentsUiDriver
 import com.kiyo.app.e2e.testutil.WebViewTestHelper
 
@@ -11,7 +13,7 @@ import com.kiyo.app.e2e.testutil.WebViewTestHelper
  * 저장은 시스템 파일 만들기 화면, 불러오기는 WebView 파일 입력 → 시스템 파일 열기 화면을 거친다.
  * 둘 다 [DocumentsUiDriver]가 조작한다.
  */
-class BackupPage(helper: WebViewTestHelper, device: UiDevice) : BasePage(helper) {
+class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : BasePage(helper) {
 
     override val markers = listOf("백업", "복원")
 
@@ -74,9 +76,12 @@ class BackupPage(helper: WebViewTestHelper, device: UiDevice) : BasePage(helper)
             throw AssertionError("Could not click '불러오기'")
         }
         if (!helper.waitForText(RESTORE_DIALOG_TITLE, 5000)) throw AssertionError("Restore dialog did not open")
-        if (!helper.clickByText("파일 선택", "restore file select")) {
-            throw AssertionError("Could not click '파일 선택'")
-        }
+        // WebView는 사용자 입력 직후가 아니면 파일 선택 창을 막는다("File chooser dialog can only be
+        // shown with a user activation"). Espresso-Web 클릭은 JS 클릭이라 실제 터치로 누른다.
+        val selectButton = device.wait(Until.findObject(By.text("파일 선택")), 5000)
+            ?: throw AssertionError("'파일 선택' button not found")
+        selectButton.click()
+        log("Tapped '파일 선택' with a real touch")
         if (!docs.openFile(fileName, devicePath)) {
             helper.captureScreen("restore_pick_file_failed")
             throw AssertionError("Could not pick '$fileName' in the system file screen")
