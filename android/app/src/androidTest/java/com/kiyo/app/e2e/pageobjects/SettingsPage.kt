@@ -257,6 +257,11 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
      */
     fun activateAutofillService(): SettingsPage {
         log("Activating autofill service")
+        // 이미 KIYO가 기본 자동완성 서비스면(CI는 adb로 미리 지정) 시스템 선택 화면 없이 끝낸다.
+        if (helper.isTextPresent("KIYO 자동완성 활성화됨")) {
+            log("Autofill service already enabled (status text visible)")
+            return this
+        }
         val clicked = helper.clickByText("활성화", "enable autofill button") ||
             helper.clickByText("Enable", "enable autofill button (EN)")
         if (!clicked) {

@@ -34,8 +34,15 @@ run() {
   echo "::endgroup::"
 }
 
-# 첫 실행에서 앱/테스트/테스트 호스트 APK를 설치한다(빌드는 앞 단계에서 끝나 있음).
-run "autofill" android/run-autofill-e2e.ps1
+# 앱/테스트/테스트 호스트 APK 설치(빌드는 앞 단계에서 끝나 있음).
+(cd android && ./gradlew :app:installDebug :app:installDebugAndroidTest :autofill-test-host:installDebug --console=plain) || exit 1
+
+# KIYO를 기본 자동완성 서비스로 미리 지정한다. 시스템 서비스 선택 화면은
+# 안드로이드 버전마다 달라 CI 에뮬레이터(API 34)에서 UI로 고르기가 불안정하다.
+$ADB shell settings put secure autofill_service com.kiyo.app/com.kiyo.app.autofill.service.KiyoAutofillService
+echo "autofill_service=$($ADB shell settings get secure autofill_service)"
+
+run "autofill" android/run-autofill-e2e.ps1 -SkipBuild
 run "biometric" android/run-biometric-e2e.ps1 -SkipBuild
 run "autosave" android/run-autosave-e2e.ps1 -SkipBuild
 
