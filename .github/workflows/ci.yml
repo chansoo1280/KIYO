@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main, develop, v2]
+    branches: [master, dev]
   pull_request:
-    branches: [main, develop, v2]
+    branches: [master, dev]
 
 jobs:
   test:
@@ -34,3 +34,36 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v5
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web and sync Capacitor
+        run: npm run build && npx cap sync android
+
+      # 서명 정보가 없으면 release는 서명 없이 빌드된다(R8 축소/난독화 검증용).
+      - name: Android unit tests and release build
+        working-directory: android
+        run: ./gradlew testDebugUnitTest assembleRelease --console=plain
