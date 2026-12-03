@@ -13,7 +13,6 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import com.kiyo.app.e2e.pageobjects.AccountsPage
 import com.kiyo.app.e2e.pageobjects.AuthPage
-import com.kiyo.app.e2e.pageobjects.HomePage
 import com.kiyo.app.e2e.pageobjects.SettingsPage
 import com.kiyo.app.e2e.testutil.DeviceOpsHelper
 import com.kiyo.app.e2e.testutil.E2EEnv
@@ -260,20 +259,20 @@ class BiometricUnlockE2ETest {
 
 
     /**
-     * 시나리오 4 (e2e 확장 계획 4번): 생체인증으로만 연 볼트에서 "PIN 입력"으로 자동백업 시작.
+     * 시나리오 4 (e2e 확장 계획 4번): 생체인증으로 연 볼트에 자동백업 키가 없을 때 "PIN 입력"으로 자동백업 시작.
      *
-     * 자동백업 키는 PIN이 있어야 만들 수 있어서, 자동백업이 켜진 뒤 지문으로만 연 볼트는 키가 없다.
-     *  1. 볼트 B를 만들고 생체인증 등록 (자동백업 꺼짐 → B에는 백업 키 없음)
-     *  2. 볼트 A를 PIN으로 만들고 거기서 자동백업 켜기
-     *  3. 파일 선택 화면 → B → 지문으로 잠금 해제 → 설정에 "아직 자동백업되지 않아요" 안내
-     *  4. "PIN 입력" → 완료 문구 → B 이름의 자동백업 파일이 실제로 써짐
+     * 자동백업 키는 PIN이 있어야 만들 수 있어서, 키가 없는 볼트를 지문으로 열면 설정에서 PIN을 한 번 받는다.
+     * 지금 앱에서는 볼트를 바꾸면 생체인증 키가 지워지므로, 이 상태는 주로 자동백업 비밀번호 기능 이전부터
+     * 쓰던 볼트(업데이트)에서 생긴다. 테스트는 저장된 이 볼트의 백업 키를 지워 그 상태를 만든다.
+     *  1. 볼트를 만들고 생체인증 등록, 자동백업 켜기
+     *  2. 저장된 볼트별 자동백업 키를 지우고(비밀번호는 유지) 앱 재시작
+     *  3. 지문으로 잠금 해제 → 설정에 "아직 자동백업되지 않아요" 안내
+     *  4. "PIN 입력" → 완료 문구 → 이 볼트 이름의 자동백업 파일이 실제로 써짐
      */
     @Test
     fun biometricOnlyVault_startsAutoBackupWithPin() {
         val scenario = "bioAutoBackup"
-        val stamp = System.currentTimeMillis() % 1_000_000
-        val vaultB = "e2e-bio-b-$stamp"
-        val vaultA = "e2e-bio-a-$stamp"
+        val vaultB = "e2e-bio-ab-${System.currentTimeMillis() % 1_000_000}"
         val accountB = TestDataFactory.accountForVault(vaultB)
         try {
             E2EEnv.ensureBaseEnvironment(vaultB, accountB, device, context, helper, NativeAuthPromptHandler(device), encrypted = true)
@@ -281,25 +280,21 @@ class BiometricUnlockE2ETest {
             settingsPage.enableBiometric(scenario) {
                 Log.i(MARKER_TAG, "${nextMarker(scenario)} AWAIT_FINGER")
             }
-
-            E2EEnv.ensureBaseEnvironment(
-                vaultA, TestDataFactory.accountForVault(vaultA), device, context, helper,
-                NativeAuthPromptHandler(device), encrypted = true,
-            )
-            settingsPage.navigateToSettings()
             settingsPage.enableAutoBackup(device, testPin, "Kiyo-Backup-2026!")
 
-            if (!settingsPage.navigateToFileSelection()) {
-                throw AssertionError("Could not go back to file selection from vault A")
-            }
-            if (!HomePage(helper).openExistingVault("$vaultB.json")) {
-                throw AssertionError("Could not open vault B from file selection")
-            }
+            // 볼트별 자동백업 키만 지운다(KiyoBackupSecretPlugin 저장소, 이름 "autoBackup.key.<파일>").
+            val prefs = context.getSharedPreferences("kiyo_backup_secrets", Context.MODE_PRIVATE)
+            val keyNames = prefs.all.keys.filter { it.startsWith("autoBackup.key.") }
+            assertTrue("Expected a backup key for the vault after enabling auto-backup", keyNames.isNotEmpty())
+            prefs.edit().apply { keyNames.forEach { remove(it) } }.commit()
+            Log.i(TAG, "$scenario: removed backup keys $keyNames")
+
+            restartToAuthScreen()
             authPage.tapFingerprintLogin {
                 Log.i(MARKER_TAG, "${nextMarker(scenario)} AWAIT_FINGER")
             }
             if (!helper.waitForText(AccountsPage.MARKER_TEXT, 30000)) {
-                throw AssertionError("Vault B did not unlock with fingerprint")
+                throw AssertionError("Vault did not unlock with fingerprint")
             }
 
             settingsPage.navigateToSettings()
@@ -322,12 +317,14 @@ class BiometricUnlockE2ETest {
             if (!helper.waitForText("이 볼트도 자동백업을 시작했습니다.", 30000)) {
                 throw AssertionError("Auto-backup start message not shown for biometric-only vault")
             }
+            // 키를 지운 뒤에는 자동백업이 건너뛰어지다가, PIN 입력 후 다시 써져야 한다.
             val deadline = System.currentTimeMillis() + 20000
-            while (System.currentTimeMillis() < deadline &&
-                !DeviceOpsHelper.logcatSince(marker).contains("writeToUri succeeded")
-            ) {
-                Thread.sleep(500)
+            var written = false
+            while (!written && System.currentTimeMillis() < deadline) {
+                written = DeviceOpsHelper.logcatSince(marker).contains("writeToUri succeeded")
+                if (!written) Thread.sleep(500)
             }
+            assertTrue("Auto-backup was not written after entering the PIN", written)
             val path = DeviceOpsHelper.findSharedFile("$vaultB.json")
                 ?: throw AssertionError("Auto-backup file for vault B was not written")
             val content = DeviceOpsHelper.readSharedFile(path)
