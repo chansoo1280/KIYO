@@ -66,9 +66,16 @@ run() {
 $ADB shell settings put secure autofill_service com.kiyo.app/com.kiyo.app.autofill.service.KiyoAutofillService
 echo "autofill_service=$($ADB shell settings get secure autofill_service)"
 
-run "autofill" android/run-autofill-e2e.ps1 -SkipBuild
-run "biometric" android/run-biometric-e2e.ps1 -SkipBuild
-run "autosave" android/run-autosave-e2e.ps1 -SkipBuild
+if [ -n "${E2E_DEBUG_AUTOFILL_METHOD:-}" ]; then
+  run "autofill" android/run-autofill-e2e.ps1 -SkipBuild -TestMethod "$E2E_DEBUG_AUTOFILL_METHOD"
+  E2E_SKIP_OTHERS=1
+else
+  run "autofill" android/run-autofill-e2e.ps1 -SkipBuild
+fi
+if [ -z "${E2E_SKIP_OTHERS:-}" ]; then
+  run "biometric" android/run-biometric-e2e.ps1 -SkipBuild
+  run "autosave" android/run-autosave-e2e.ps1 -SkipBuild
+fi
 
 $ADB exec-out run-as com.kiyo.app tar -cf - -C cache . > "$OUT/app-cache.tar" 2>/dev/null || true
 $ADB exec-out screencap -p > "$OUT/final-screen.png" 2>/dev/null || true
@@ -86,9 +93,9 @@ if [ "$status" -ne 0 ]; then
   echo "----- logcat (e2e tags, last 400)"
   grep -E "AUTOFILL_E2E|BIOMETRIC_E2E|AUTOSAVE_E2E|E2E|TestRunner" "$OUT/logcat.txt" \
     | grep -v -E "Click failed|SyntaxError|Atom evaluation" | tail -n 400 || true
-  echo "----- logcat (app autofill/keystore tags, last 250)"
-  grep -E "KiyoAutofillService|FillResponseBuilder|DatasetFactory|DatabaseKeyManager|KeystoreManager|AutofillRepository|AutofillAuthActivity|SecureKeyManager|AutofillManager" "$OUT/logcat.txt" \
-    | tail -n 250 || true
+  echo "----- logcat (app autofill/keystore tags, last 600)"
+  grep -E "KiyoAutofillService|FillResponseBuilder|DatasetFactory|DatabaseKeyManager|KeystoreManager|AutofillRepository|AutofillAuthActivity|SecureKeyManager|AutofillManager| DEBUG +:|SettingsPage|NativeAuth" "$OUT/logcat.txt" \
+    | grep -v -E "Master key loaded|notifyViewEnteredForFillDialog|Click failed|SyntaxError|Atom evaluation" | tail -n 600 || true
   echo "::endgroup::"
 fi
 
