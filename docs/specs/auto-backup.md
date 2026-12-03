@@ -228,7 +228,11 @@ keyBytes = PBKDF2-SHA256(
 ### 3) 폴더 권한 철회를 감지하지 못함 (코드 확인 중 발견)
 
 - 현상: `writeBackupToUri`는 실패해도 예외를 던지지 않고 `{ success: false, errorCode }`를 돌려준다. `saveVault`는 이 반환값을 보지 않고, `catch`에서 `PERMISSION_REVOKED`를 찾는다. 그래서 권한이 철회돼도 자동백업이 꺼지지 않고, 쓰기 실패가 조용히 넘어간다.
-- 후보: 반환값의 `success`/`errorCode`를 확인하거나, 실패 시 예외로 바꾼다.
+- 덧붙여: 계정 화면의 저장 상태(`syncStatus`)는 볼트 저장만 반영하고 자동백업이 켜져 있을 때만 보인다. 백업 쓰기가 실패해도 "저장됨"으로 보여서, 사용자는 백업이 되고 있다고 오해한다.
+- 제안 (미결정)
+  1. `saveVault`에서 `writeBackupToUri`의 반환값을 확인한다. 반환 대신 예외로 바꾸지는 않는다(볼트 저장은 백업 실패와 무관하게 성공해야 하므로).
+  2. `PERMISSION_REVOKED`: 해제와 같은 상태로 만든다. `autoBackupEnabled = false`, `autoBackupUri = null`, `clearBackupSecrets()`. URI를 지우므로 다시 켤 때 폴더 선택으로 가고(미결 이슈 5와 맞물림), 다음에 앱을 열었을 때 "백업 폴더 접근 권한이 없어져 자동백업을 껐어요"를 한 번 보여 준다.
+  3. 그 밖의 실패(`WRITE_FAILED`, `EXCEPTION`): 일시적일 수 있으므로 켜 둔 채 다음 저장에서 다시 시도한다. 대신 마지막 백업 결과를 상태로 두고 계정 화면에 "백업 실패"로 보여 준다.
 
 ### 4) 새로 만든 볼트와 복원한 볼트는 다음 PIN 잠금 해제 전까지 백업되지 않음 (해결 방향 결정됨)
 
