@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # CI(에뮬레이터)에서 안드로이드 e2e를 실행한다.
-# 자동완성 → 생체인증 순서로 돌리고, 하나가 실패해도 나머지는 실행한 뒤
+# 자동완성 → 생체인증 → 자동저장 순서로 돌리고, 하나가 실패해도 나머지는 실행한 뒤
 # logcat과 앱 캐시(실패 스크린샷/뷰 덤프)를 결과 폴더에 모은다.
-# 자동저장 e2e는 파일 선택(SAF) 화면을 사람이 조작해야 해서 CI에서 제외한다.
+# 자동저장 e2e는 테스트 안에서 UiAutomator로 SAF 폴더 선택 화면을 직접 조작한다.
 set -u
 
 OUT="${E2E_OUT:-$PWD/android-e2e-results}"
@@ -37,6 +37,7 @@ run() {
 # 첫 실행에서 앱/테스트/테스트 호스트 APK를 설치한다(빌드는 앞 단계에서 끝나 있음).
 run "autofill" android/run-autofill-e2e.ps1
 run "biometric" android/run-biometric-e2e.ps1 -SkipBuild
+run "autosave" android/run-autosave-e2e.ps1 -SkipBuild
 
 $ADB exec-out run-as com.kiyo.app tar -cf - -C cache . > "$OUT/app-cache.tar" 2>/dev/null || true
 $ADB exec-out screencap -p > "$OUT/final-screen.png" 2>/dev/null || true
