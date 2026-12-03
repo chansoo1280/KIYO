@@ -121,6 +121,8 @@ keyBytes = PBKDF2-SHA256(
 4. `autoBackupUri`가 없으면 폴더 선택 → 선택하면 URI 저장, `autoBackupEnabled = true`, 즉시 첫 백업(`saveStoresToFile`)
    - 폴더 선택을 취소하면 `autoBackupEnabled = false`로 두고 방금 저장한 비밀번호와 키를 지운다.
 5. URI가 이미 있으면 바로 `autoBackupEnabled = true`로 두고 첫 백업.
+   - URI가 있는지만 보고, 그 URI에 대한 쓰기 권한이 아직 유지되는지는 확인하지 않는다(미결 이슈 5).
+   - 해제할 때 URI를 지우므로, 꺼진 상태에서 URI가 남는 경우는 권한 철회로 자동백업이 꺼졌을 때 정도다. 즉 이 분기는 URI가 쓸 수 없는 상태일 가능성이 가장 높을 때 탄다.
 
 다른 볼트는 그 볼트를 PIN으로 열 때 키가 생기고, 그 뒤 첫 저장부터 백업된다.
 
@@ -227,3 +229,9 @@ keyBytes = PBKDF2-SHA256(
 
 - 현상: 둘 다 PIN을 입력받는데도 자동백업 키를 만들지 않는다(5장). 자동백업이 켜진 상태에서 볼트를 만들거나 복원해도, 한 번 닫고 PIN으로 다시 열기 전에는 백업 파일이 생기지 않는다.
 - 후보: 두 경로에서도 `ensureBackupKeyWithPin`을 부른다.
+
+### 5) 다시 켤 때 폴더 권한을 확인하지 않음
+
+- 현상: 켜기 흐름 5번(5.1)은 `autoBackupUri`가 있으면 폴더를 다시 고르지 않고 바로 켠다. 그 URI에 대한 영구 권한(`takePersistableUriPermission`)이 아직 있는지는 보지 않는다.
+- 영향: 사용자가 폴더를 지웠거나, 다른 앱/시스템이 권한을 거뒀거나, 앱 데이터만 복원된 경우에도 "켜짐"으로 보이지만 백업은 써지지 않는다. 미결 이슈 3 때문에 실패도 드러나지 않는다.
+- 제안: URI 존재 여부 대신 권한 여부로 분기한다. 네이티브에 `contentResolver.persistedUriPermissions`에서 해당 URI의 쓰기 권한을 확인하는 메서드(예: `KiyoFile.hasUriPermission`)를 추가하고, 권한이 없으면 URI를 지우고 폴더 선택으로 보낸다. 같은 확인을 앱 시작 시나 설정 화면 진입 시에도 하면 상태 표시가 실제와 맞는다.
