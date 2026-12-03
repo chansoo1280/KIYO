@@ -243,7 +243,10 @@ keyBytes = PBKDF2-SHA256(
 
 - 현상: 켜기 흐름 5번(5.1)은 `autoBackupUri`가 있으면 폴더를 다시 고르지 않고 바로 켠다. 그 URI에 대한 영구 권한(`takePersistableUriPermission`)이 아직 있는지는 보지 않는다.
 - 영향: 사용자가 폴더를 지웠거나, 다른 앱/시스템이 권한을 거뒀거나, 앱 데이터만 복원된 경우에도 "켜짐"으로 보이지만 백업은 써지지 않는다. 미결 이슈 3 때문에 실패도 드러나지 않는다.
-- 제안: URI 존재 여부 대신 권한 여부로 분기한다. 네이티브에 `contentResolver.persistedUriPermissions`에서 해당 URI의 쓰기 권한을 확인하는 메서드(예: `KiyoFile.hasUriPermission`)를 추가하고, 권한이 없으면 URI를 지우고 폴더 선택으로 보낸다. 같은 확인을 앱 시작 시나 설정 화면 진입 시에도 하면 상태 표시가 실제와 맞는다.
+- 제안: URI 존재 여부 대신 권한 여부로 분기한다. 네이티브에 확인 메서드(예: `KiyoFile.hasUriPermission`, **현재 없음**)를 새로 추가하고, 권한이 없으면 URI를 지우고 폴더 선택으로 보낸다.
+  - `contentResolver.persistedUriPermissions`에 그 URI가 있고 `isWritePermission`이 참인지 본다. 폴더를 고를 때 `takePersistableUriPermission`(읽기+쓰기)으로 받아 두므로 이 기록으로 판단할 수 있다.
+  - 권한 기록만으로는 폴더가 지워진 경우를 못 잡으므로 `DocumentFile.fromTreeUri(...)`의 `exists()`와 `canWrite()`도 확인한다.
+  - 지금 `pickBackupFolder`는 `takePersistableUriPermission`이 실패해도 경고만 남기고 URI를 저장한다. 이 경우 재시작 후 쓰기가 실패하는데, 같은 확인으로 잡힌다. 같은 확인을 앱 시작 시나 설정 화면 진입 시에도 하면 상태 표시가 실제와 맞는다.
 
 ### 6) 복원 다이얼로그의 자동백업 파일 판정이 실제 복원 판정과 다름
 
