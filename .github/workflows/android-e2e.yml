@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       group:
-        description: "실행할 잡 (both, a: 자동완성/생체인증, b: 자동저장/백업/클립보드/화면 캡처 차단)"
+        description: "실행할 잡 (both, a: 자동완성/생체인증, b: 자동저장/백업/클립보드/화면 캡처 차단/뒤로 가기·딥링크)"
         type: choice
         options: [both, a, b]
         default: both
