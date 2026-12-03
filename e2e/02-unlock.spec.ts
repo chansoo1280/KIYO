@@ -35,8 +35,8 @@ test.describe('PIN 언락 (PIN Unlock)', () => {
     // 6. 계정 리스트 페이지 확인 (빈 리스트)
     const accountListContainer = page.locator('main.min-h-svh').first();
     await expect(accountListContainer).toBeVisible({ timeout: 5000 });
-    const accountItems = page.locator('article[role="button"]');
-    await expect(await accountItems.count()).toBe(0);
+    await expect(page.getByText('계정이 없습니다.')).toBeVisible();
+    await expect(page.locator('article[role="button"]')).toHaveCount(0);
   });
 
   test('잘못된 PIN 입력 시 에러 메시지 표시 및 잠금 상태 유지', async ({ page }) => {

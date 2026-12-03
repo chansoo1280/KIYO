@@ -2,82 +2,7 @@ import { test, expect } from '@playwright/test';
 import { clearIndexedDB } from './fixtures/indexeddb.fixture';
 import { TEST_PIN } from './fixtures/test-data';
 import { HomePage, AccountListPage } from './pages/HomePage';
-
-// 헬퍼: 라벨 텍스트로 동적 필드의 값 입력란 찾기
-async function fillDynamicField(page: import('@playwright/test').Page, labelText: string, value: string) {
-  const labelInputs = page.getByPlaceholder('항목 이름');
-  const count = await labelInputs.count();
-
-  let targetLabelInput: import('@playwright/test').Locator | null = null;
-
-  for (let i = 0; i < count; i++) {
-    const input = labelInputs.nth(i);
-    const inputValue = await input.inputValue();
-    if (inputValue === labelText) {
-      targetLabelInput = input;
-      break;
-    }
-  }
-
-  if (!targetLabelInput) {
-    throw new Error(`Label input with text "${labelText}" not found`);
-  }
-
-  const fieldContainer = targetLabelInput.locator('xpath=ancestor::*[@data-testid="account-field-editor"][1]');
-
-  let valueInput: import('@playwright/test').Locator;
-  if (labelText === '메모') {
-    valueInput = fieldContainer.locator('textarea');
-  } else if (labelText === '비밀번호') {
-    valueInput = fieldContainer.locator('input[type="password"]');
-  } else if (labelText === '아이디/이메일') {
-    valueInput = fieldContainer.locator('input[type="email"]');
-  } else {
-    valueInput = fieldContainer.locator('input[type="text"], input[type="url"], input[type="number"]').first();
-  }
-
-  await valueInput.waitFor({ state: 'visible', timeout: 5000 });
-  await valueInput.fill(value);
-}
-
-// 헬퍼: 레이블로 고정 필드 찾기
-async function fillFixedField(page: import('@playwright/test').Page, label: string, value: string) {
-  const input = page.getByLabel(label);
-  await input.waitFor({ state: 'visible', timeout: 5000 });
-  await input.fill(value);
-}
-
-// 헬퍼: 계정 생성 (기본 템플릿 "로그인" 사용)
-async function createAccount(page: import('@playwright/test').Page, account: {
-  title: string;
-  url: string;
-  username: string;
-  password: string;
-  note: string;
-}) {
-  await page.getByRole('button', { name: 'Add account' }).click();
-  // "로그인" 템플릿 선택 (첫 번째 템플릿)
-  await page.getByRole('button', { name: '로그인' }).click();
-  await page.waitForURL('**/accounts/new**', { timeout: 10000 });
-  await page.waitForLoadState('networkidle');
-  await page.waitForSelector('input[placeholder="항목 이름"]', { timeout: 15000 });
-  await page.waitForTimeout(500);
-
-  await fillFixedField(page, '제목', account.title);
-  await fillFixedField(page, '웹사이트 URL (자동완성용)', account.url);
-  await fillDynamicField(page, '아이디/이메일', account.username);
-  await fillDynamicField(page, '비밀번호', account.password);
-  await fillDynamicField(page, '메모', account.note);
-
-  await page.getByRole('button', { name: '저장' }).click();
-  await page.waitForURL('**/accounts/**', { timeout: 10000 });
-  await page.waitForLoadState('networkidle');
-
-  // 리스트로 돌아가기
-  await page.getByRole('button', { name: '뒤로 가기' }).click();
-  await page.waitForURL('**/accounts', { timeout: 5000 });
-  await page.waitForLoadState('networkidle');
-}
+import { createAccount } from './utils/account-helpers';
 
 test.describe('검색 (Search)', () => {
   let homePage: HomePage;
@@ -129,7 +54,6 @@ test.describe('검색 (Search)', () => {
 
       // 3. "GitHub" 검색 → 제목에 GitHub 포함된 계정 1개만 표시
       await searchInput.fill('GitHub');
-      await page.waitForTimeout(300);
 
       const accountItems = page.locator('article[role="button"]');
       await expect(accountItems).toHaveCount(1);
@@ -137,50 +61,47 @@ test.describe('검색 (Search)', () => {
 
       // 4. "Work" 검색 → 제목에 Work 포함된 계정 1개만 표시 (Gmail Work)
       await searchInput.fill('Work');
-      await page.waitForTimeout(300);
       await expect(accountItems).toHaveCount(1);
       await expect(accountItems.first()).toContainText('Gmail Work');
 
       // 5. "AWS" 검색 → 제목에 AWS 포함된 계정 1개만 표시
       await searchInput.fill('AWS');
-      await page.waitForTimeout(300);
       await expect(accountItems).toHaveCount(1);
       await expect(accountItems.first()).toContainText('AWS Console');
 
       // 6. "github" 소문자 검색 → 대소문자 구분 없이 매칭
       await searchInput.fill('github');
-      await page.waitForTimeout(300);
       await expect(accountItems).toHaveCount(1);
       await expect(accountItems.first()).toContainText('GitHub Personal');
 
       // 7. 빈 검색어 → 전체 표시
       await searchInput.fill('');
-      await page.waitForTimeout(300);
       await expect(accountItems).toHaveCount(5);
     });
 
-    test('이메일 필드로 검색 (이메일 타입 필드의 값으로 검색)', async ({ page }) => {
-      // 검색 버튼 클릭
+    test('아이디/이메일 필드 값으로 검색 (제목에 없는 값)', async ({ page }) => {
       await page.getByRole('button', { name: /Search|검색/ }).click();
       const searchInput = page.locator('input[placeholder="제목이나 이메일로 검색..."]');
       await expect(searchInput).toBeVisible();
-
-      // 이메일 필드(label이 "이메일"인 필드)의 값으로 검색
-      // 현재 "로그인" 템플릿의 필드 라벨은 "아이디/이메일"이므로 검색 매칭 안 됨
-      // 이메일 라벨이 정확히 "이메일"인 필드가 있는 계정이 필요
-      // 여기서는 제목 검색으로 대체 테스트
-      
-      // "Gmail" 제목 검색
-      await searchInput.fill('Gmail');
-      await page.waitForTimeout(300);
-
       const accountItems = page.locator('article[role="button"]');
+
+      // "work@company.com"은 Gmail Work 계정의 아이디/이메일에만 있다 (제목엔 없음)
+      await searchInput.fill('company.com');
       await expect(accountItems).toHaveCount(1);
       await expect(accountItems.first()).toContainText('Gmail Work');
 
-      // 빈 검색어
+      // "wikiuser"는 Notion Wiki 계정의 아이디에만 있다
+      await searchInput.fill('wikiuser');
+      await expect(accountItems).toHaveCount(1);
+      await expect(accountItems.first()).toContainText('Notion Wiki');
+
+      // 비밀번호/메모 값으로는 검색되지 않는다
+      await searchInput.fill('Gmail456!');
+      await expect(accountItems).toHaveCount(0);
+      await searchInput.fill('Team chat');
+      await expect(accountItems).toHaveCount(0);
+
       await searchInput.fill('');
-      await page.waitForTimeout(300);
       await expect(accountItems).toHaveCount(5);
     });
 
@@ -191,7 +112,6 @@ test.describe('검색 (Search)', () => {
 
       // 존재하지 않는 키워드
       await searchInput.fill('존재하지않는계정');
-      await page.waitForTimeout(300);
 
       // 계정 리스트가 비어있어야 함
       const accountItems = page.locator('article[role="button"]');
@@ -205,7 +125,6 @@ test.describe('검색 (Search)', () => {
 
       // 검색어 입력
       await searchInput.fill('GitHub');
-      await page.waitForTimeout(300);
 
       // X 버튼(✕) 표시 확인 및 클릭
       const clearButton = page.getByRole('button', { name: 'Clear search' });
@@ -218,26 +137,6 @@ test.describe('검색 (Search)', () => {
       // 전체 계정 다시 표시
       const accountItems = page.locator('article[role="button"]');
       await expect(accountItems).toHaveCount(5);
-    });
-
-    test('ESC 키로 검색 초기화', async ({ page }) => {
-      await page.getByRole('button', { name: /Search|검색/ }).click();
-      const searchInput = page.locator('input[placeholder="제목이나 이메일로 검색..."]');
-      await expect(searchInput).toBeVisible();
-
-      // 검색어 입력
-      await searchInput.fill('GitHub');
-      await page.waitForTimeout(300);
-      await expect(page.locator('article[role="button"]')).toHaveCount(1);
-
-      // ESC 키 누르기 (입력 필드에서 ESC 누르면 검색어 초기화될 수 있음)
-      await page.keyboard.press('Escape');
-      await page.waitForTimeout(300);
-
-      // 검색어 초기화 확인 (ESC로 닫히거나 초기화될 수 있음)
-      // 구현에 따라 다름 - 여기서는 검색어 값 확인
-      await searchInput.inputValue();
-      // ESC 후 검색어가 비어있거나 그대로일 수 있음
     });
 
     test('검색 버튼 토글로 검색창 열기/닫기', async ({ page }) => {

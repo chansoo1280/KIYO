@@ -14,6 +14,13 @@ import { Spinner } from "@/components/feedback/Spinner";
 import Button from "@/components/Button";
 import { useSettingsStore } from "@/store/settingsStore";
 
+const EMAIL_FIELD_LABELS = ["email", "이메일", "아이디/이메일"];
+
+/** 검색과 "이메일 복사"가 같은 필드를 쓰도록 한 곳에서 찾는다. (기본 "로그인" 템플릿은 "아이디/이메일") */
+function findEmailField<T extends { label: string }>(fields: T[]): T | undefined {
+  return fields.find((field) => EMAIL_FIELD_LABELS.includes(field.label.toLowerCase()));
+}
+
 const AccountList = () => {
   const navigate = useNavigate();
   const accounts = useAccountStore((state) => state.accounts);
@@ -92,12 +99,7 @@ const AccountList = () => {
       const searchMatch =
         !searchQuery.trim() ||
         account.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        account.fields
-          .find(
-            (f) =>
-              f.label.toLowerCase() === "email" ||
-              f.label.toLowerCase() === "이메일",
-          )
+        findEmailField(account.fields)
           ?.value.toLowerCase()
           .includes(searchQuery.toLowerCase());
 
@@ -319,12 +321,7 @@ const AccountList = () => {
                 variant="secondary"
                 onClick={(event) => {
                   event.stopPropagation();
-                  const emailField = account.fields.find(
-                    (field) =>
-                      field.label.toLowerCase() === "email" ||
-                      field.label.toLowerCase() === "이메일" ||
-                      field.label.toLowerCase() === "아이디/이메일",
-                  );
+                  const emailField = findEmailField(account.fields);
                   if (emailField) {
                     copy(emailField.value);
                   }
