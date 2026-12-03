@@ -82,7 +82,7 @@ echo "autofill_service=$($ADB shell settings get secure autofill_service)"
 
 # E2E_GROUP으로 잡을 나눈다(워크플로가 두 에뮬레이터에서 동시에 돌림).
 #   a: 기기 PIN/지문을 쓰는 테스트(자동완성, 생체인증)
-#   b: 그 밖의 테스트(자동저장, 백업/복원, 클립보드, 화면 캡처 차단)
+#   b: 그 밖의 테스트(자동저장, 백업/복원, 클립보드, 화면 캡처 차단, 뒤로 가기/딥링크)
 #   비우면 전부
 GROUP="${E2E_GROUP:-all}"
 echo "E2E group: $GROUP"
@@ -98,6 +98,7 @@ if [ "$GROUP" = "b" ] || [ "$GROUP" = "all" ]; then
   run "autosave" android/run-autosave-e2e.ps1 -SkipBuild
   run "backup" android/run-autosave-e2e.ps1 -SkipBuild -TestClass com.kiyo.app.backup.BackupRestoreE2ETest
   run "clipboard" android/run-autosave-e2e.ps1 -SkipBuild -TestClass com.kiyo.app.clipboard.ClipboardE2ETest
+  run "navigation" android/run-autosave-e2e.ps1 -SkipBuild -TestClass com.kiyo.app.navigation.NavigationE2ETest
   run_cmd "flag-secure" ./scripts/ci/check-flag-secure.sh
 fi
 
