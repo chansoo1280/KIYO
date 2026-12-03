@@ -16,9 +16,7 @@ import { verifyPin } from "@/crypto/encryption";
 import { SecureKey } from "@/plugins/kiyosecurekey";
 import {
   clearBackupSecrets,
-  createBackupKey,
   getBackupPassword,
-  hasBackupKey,
   setBackupPassword,
 } from "@/persistence/backupSecrets";
 import AutoBackupPasswordDialog from "./AutoBackupPasswordDialog";
@@ -46,23 +44,7 @@ export function DataSection() {
   const [passwordDialogMode, setPasswordDialogMode] = useState<"set" | "change" | null>(null);
   const [showRevealDialog, setShowRevealDialog] = useState(false);
   const [revealedPassword, setRevealedPassword] = useState<string | null>(null);
-  const [showKeyPinDialog, setShowKeyPinDialog] = useState(false);
-  const [vaultHasBackupKey, setVaultHasBackupKey] = useState(true);
   const [hasBiometricKey, setHasBiometricKey] = useState(false);
-
-  // 자동백업이 켜져 있는데 이 볼트의 백업 키가 없으면(생체인증으로만 열었을 때 등) 안내한다.
-  useEffect(() => {
-    let cancelled = false;
-    if (!autoBackupEnabled || !fileName) return;
-    hasBackupKey(fileName)
-      .then((exists) => {
-        if (!cancelled) setVaultHasBackupKey(exists);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [autoBackupEnabled, fileName]);
 
   useEffect(() => {
     SecureKey.hasKey()
@@ -211,7 +193,6 @@ export function DataSection() {
   const handlePasswordConfirm = async ({ pin, password }: { pin: string; password: string }) => {
     const activeFileName = await assertActivePin(pin);
     await setBackupPassword(activeFileName, pin, password);
-    setVaultHasBackupKey(true);
     setRevealedPassword(null);
     if (passwordDialogMode === "set") {
       setPasswordDialogMode(null);
@@ -239,17 +220,6 @@ export function DataSection() {
   const handleRevealWithBiometric = async () => {
     await SecureKey.unlockKeyWithBiometric();
     await revealPassword();
-  };
-
-  const handleCreateKeyWithPin = async (pin: string) => {
-    const activeFileName = await assertActivePin(pin);
-    const password = await getBackupPassword();
-    if (!password) throw new Error("저장된 자동백업 비밀번호가 없습니다. 자동백업을 다시 켜 주세요.");
-    await createBackupKey(activeFileName, pin, password);
-    setVaultHasBackupKey(true);
-    setShowKeyPinDialog(false);
-    await saveStoresToFile().catch(() => {});
-    setDataMessage("이 볼트도 자동백업을 시작했습니다.");
   };
 
   const handleBackupConfirm = async (options: { fileName: string; encrypted: boolean; pin: string }) => {
@@ -331,14 +301,6 @@ export function DataSection() {
                 </p>
               </div>
             )}
-            {!vaultHasBackupKey && (
-              <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--color-border)] px-4 py-4 text-sm text-[var(--color-text)]">
-                <span className="min-w-0 break-words">
-                  이 볼트는 아직 자동백업되지 않아요. PIN을 한 번 입력해 주세요.
-                </span>
-                <Button variant="primary" onClick={() => setShowKeyPinDialog(true)} label="PIN 입력" />
-              </div>
-            )}
           </>
         )}
       </SettingsSection>
@@ -376,13 +338,6 @@ export function DataSection() {
         onClose={() => setShowRevealDialog(false)}
         onConfirmPin={handleRevealWithPin}
         onBiometric={hasBiometricKey ? handleRevealWithBiometric : undefined}
-      />
-      <PinConfirmDialog
-        open={showKeyPinDialog}
-        title="이 볼트 자동백업 시작"
-        description="자동백업 파일은 PIN과 자동백업 비밀번호로 암호화돼요. 이 볼트의 PIN을 입력해 주세요."
-        onClose={() => setShowKeyPinDialog(false)}
-        onConfirmPin={handleCreateKeyWithPin}
       />
       {showAutoBackupFolderDialog && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
