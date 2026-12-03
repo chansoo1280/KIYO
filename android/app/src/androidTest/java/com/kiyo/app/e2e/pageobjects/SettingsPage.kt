@@ -657,33 +657,49 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
         //    띄운다 — 이게 떠 있으면 USE THIS FOLDER가 가려져 매칭이 안 됨.
         //    권한 다이얼로그가 뜨면 ALLOW를 처리하고, picker가 닫혔으면 return true.
         //
-        //    매칭 전략: 1차 UiDevice.findObject(By.text) → 2차 좌표 기반 탭 (안정적 폴백).
-        //    자식 AlertDialog는 별도 window라 findObject가 못 잡는 경우가 있어 좌표 폴백이 핵심.
-        val useThisFolderCenterX = 540
-        val useThisFolderCenterY = 2298
-        val allowCenterX = 879
-        val allowCenterY = 1388
-
+        //    좌표는 쓰지 않는다(화면 크기/버전마다 달라짐). 버튼 문구나 android:id/button1로 찾는다.
         for (i in 0 until 60) {
-            // 0) 권한 다이얼로그 처리 (최우선) — 텍스트 매칭 + 좌표 폴백
-
-            // 1차: text 매칭
             for (t in listOf("USE THIS FOLDER", "Use this folder", "이 폴더 사용", "이 폴더선택", "USE")) {
                 val obj = device.findObject(By.text(t))
                 if (obj != null) {
                     obj.click()
                     log("Tapped '$t' (Use this folder) by text")
-                    Thread.sleep(1000)
-                    // UiDevice 자식 다이얼로그 못 잡는 케이스 — 좌표 폴백
-                    device.click(allowCenterX, allowCenterY)
-                    log("Tapped ALLOW (access permission dialog) by coordinate ($allowCenterX, $allowCenterY)")
-                    return true
+                    return confirmFolderAccessAndWaitPickerClosed(device)
                 }
             }
             Thread.sleep(500)
         }
         log("'Use this folder' button not found within timeout")
         return false
+    }
+
+    /**
+     * "Allow KIYO to access files in …?" 권한 창의 허용 버튼을 누르고, 파일 화면이 닫혔는지 확인한다.
+     * 권한 창은 별도 창이라 늦게 뜰 수 있어 몇 초 기다린다. 화면이 닫혀야 성공.
+     */
+    private fun confirmFolderAccessAndWaitPickerClosed(device: UiDevice): Boolean {
+        val allowSelectors = listOf(
+            By.text("ALLOW"), By.text("Allow"), By.text("허용"), By.res("android", "button1"),
+        )
+        val deadline = System.currentTimeMillis() + 8000
+        var allowed = false
+        while (!allowed && System.currentTimeMillis() < deadline) {
+            for (sel in allowSelectors) {
+                val btn = device.findObject(sel)
+                if (btn != null) {
+                    btn.click()
+                    log("Tapped folder access ALLOW button")
+                    allowed = true
+                    break
+                }
+            }
+            if (!allowed) Thread.sleep(300)
+        }
+        if (!allowed) log("Folder access ALLOW button not found (dialog may not be shown on this version)")
+
+        val closed = device.wait(Until.gone(By.pkg(java.util.regex.Pattern.compile(".*documentsui.*"))), 10000) == true
+        log("SAF picker closed after confirm: $closed")
+        return closed
     }
 
     /**

@@ -90,18 +90,6 @@ object DeviceOpsHelper {
         device.wait(Until.hasObject(By.pkg(APP_PACKAGE).depth(0)), 10000)
     }
 
-    /** 자동완성 서비스 프로세스만 PID 특정 후 kill (am force-stop과 구분) */
-    fun killProcess(packageName: String = APP_PACKAGE): String {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val pidOutput = instrumentation.uiAutomation.executeShellCommand("pidof $packageName")
-            .let { pf -> FileInputStream(pf.fileDescriptor).bufferedReader().readText().trim() }
-        assertTrue("Could not resolve $packageName pid, got: '$pidOutput'", pidOutput.isNotEmpty())
-        val mainPid = pidOutput.split("\\s+".toRegex()).first()
-        instrumentation.uiAutomation.executeShellCommand("kill $mainPid").close()
-        Log.i(TAG, "killed $packageName pid=$mainPid")
-        return mainPid
-    }
-
     // ============ 잠금 화면 상태 실측 (구 DeviceLockHelper — 2026-08-28 통합) ============
 
     /** 기기가 현재 잠겨 있는지 (KeyguardManager.isDeviceLocked) */
@@ -120,6 +108,20 @@ object DeviceOpsHelper {
     }
 
     /** 안전한 잠금화면 없음 보장 (isDeviceSecure=false) — PIN/패턴이 설정돼 있으면 실패 */
+
+    /** logcat에 구분용 마커를 남긴다. 이후 [logcatSince]로 그 뒤 로그만 읽는다. */
+    fun logcatMarker(name: String): String {
+        val marker = "E2E_MARK ${name}-${System.currentTimeMillis()}"
+        Log.i(TAG, marker)
+        return marker
+    }
+
+    /** [marker] 이후에 찍힌 logcat만 돌려준다(마커가 버퍼에서 밀려났으면 최근 5000줄 전체). */
+    fun logcatSince(marker: String): String {
+        val all = readLogcat(5000)
+        val idx = all.lastIndexOf(marker)
+        return if (idx >= 0) all.substring(idx) else all
+    }
 
     /** logcat 최근 N줄 읽기 */
     fun readLogcat(lines: Int = 500): String {

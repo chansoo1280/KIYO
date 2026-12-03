@@ -216,6 +216,7 @@ class AutosaveE2ETest {
             accountsPage.waitForLoad()
             Log.i(TAG, "$scenario: navigated to accounts list — PASS")
 
+            val accountSaveMarker = DeviceOpsHelper.logcatMarker("autosave-account-save")
             // 새 계정 생성: + FAB → 기본 템플릿 → 폼 작성 → 저장
             accountsPage.clickAddAccount()
                 .selectDefaultTemplate()
@@ -236,7 +237,7 @@ class AutosaveE2ETest {
             Thread.sleep(2000)
 
             // logcat에서 자동백업 호출( KiyoFilePlugin.writeToUri success ) 확인
-            val logcat = DeviceOpsHelper.readLogcat(1000)
+            val logcat = DeviceOpsHelper.logcatSince(accountSaveMarker)
             val sawAutoBackupLog = logcat.contains("writeToUri succeeded")
             if (!sawAutoBackupLog) {
                 Log.w(TAG, "$scenario: writeToUri succeeded log NOT found in recent logcat")

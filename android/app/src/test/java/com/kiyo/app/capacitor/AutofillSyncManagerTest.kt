@@ -141,6 +141,7 @@ class AutofillSyncManagerTest {
         var cancelled = false
 
         manager.handleAuthResult(
+            context = context,
             resultCode = android.app.Activity.RESULT_OK,
             accountsJson = "[]",
             onSuccess = { successResult = it },
@@ -152,6 +153,8 @@ class AutofillSyncManagerTest {
         assertFalse(cancelled)
         assertEquals(5, successResult?.syncedCount)
         assertTrue(successResult?.success == true)
+        // 인증 후 재시도는 키 획득(DB_KEY 재래핑)을 다시 거쳐야 한다.
+        io.mockk.coVerify(atLeast = 1) { DatabaseKeyManager.getKey(context) }
     }
 
     @Test
@@ -160,6 +163,7 @@ class AutofillSyncManagerTest {
         var cancelled = false
 
         manager.handleAuthResult(
+            context = context,
             resultCode = android.app.Activity.RESULT_CANCELED,
             accountsJson = "[]",
             onSuccess = { successResult = it },

@@ -206,15 +206,18 @@ function Invoke-FingerprintEnrollment {
     # - 최대 20회 터치, 간격 1.5초 (부족하면 "Can't complete fingerprint setup" 다이얼로그 발생 — 2026-08-28 실측)
     # - 실패 다이얼로그가 뜨면 TRY AGAIN을 눌러 자가 회복 후 터치 재개
     $enrolled = $false
+    $failDialogs = 0
     for ($i = 1; $i -le 30 -and -not $enrolled; $i++) {
-        # 실패 다이얼로그 자가 회복
+        # 실패 다이얼로그 자가 회복: TRY AGAIN으로 다시 시도한다(최대 3번).
+        # 실패 창을 등록 성공으로 치지 않는다 — 등록 여부는 아래에서 완료 화면/settings 키로만 판정.
         if (Test-UiText @("Can’t complete fingerprint setup", "Can't complete fingerprint setup", "지문 설정을 완료할 수 없습니다")) {
-            Write-Log "Fingerprint setup failed dialog detected — TRY AGAIN"
-            # TRY AGAIN으로 재시도. 그래도 실패하면 OK로 닫고 루프 계속 —
-            # 이미 등록된 지문이 있으면 완료 화면("Fingerprint added")이 곧 뜬다 (2026-08-28).
-            Invoke-TapButtonText @("OK", "확인") 1000 | Out-Null
-            $enrolled = $true
-            break
+            $failDialogs++
+            Write-Log "Fingerprint setup failed dialog detected ($failDialogs) — TRY AGAIN"
+            if ($failDialogs -gt 3 -or -not (Invoke-TapButtonText @("TRY AGAIN", "Try again", "다시 시도") 1500)) {
+                Invoke-TapButtonText @("OK", "확인") 1000 | Out-Null
+                break
+            }
+            continue
         }
         # 완료 감지
         if (Test-UiText @("Fingerprint added", "지문이 추가되었습니다")) {
