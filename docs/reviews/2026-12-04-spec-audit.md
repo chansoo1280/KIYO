@@ -45,7 +45,7 @@ security.md, data-structure.md, ux.md, testing.md, workflow.md 다섯 개 모두
 
 | 위치 | 내용 | 권장 |
 |---|---|---|
-| interface.md:9-23 "작성 당시 상태", FR-1.1·1.2·3.1·3.2·5.1 (39-110) | "인라인 `<header>` 대신 `PageHeader`를 쓴다", "`<article role=\"button\">`을 `<button>`으로 교체하고 핸들러를 제거한다" 등 리팩터링 작업 지시. 기준 시점 표는 작업 출발점 | 동작 요구(키보드 조작, 포커스 표시, 전체 파일명 노출)만 스펙에 남기고, 컴포넌트 교체 지시와 출발점 표는 docs/plans로. FR-3.1은 아직 미구현(`Accounts/index.tsx:263-265`가 여전히 `role="button"`) |
+| ui.md:9-23 "작성 당시 상태", FR-1.1·1.2·3.1·3.2·5.1 (39-110) | "인라인 `<header>` 대신 `PageHeader`를 쓴다", "`<article role=\"button\">`을 `<button>`으로 교체하고 핸들러를 제거한다" 등 리팩터링 작업 지시. 기준 시점 표는 작업 출발점 | 동작 요구(키보드 조작, 포커스 표시, 전체 파일명 노출)만 스펙에 남기고, 컴포넌트 교체 지시와 출발점 표는 docs/plans로. FR-3.1은 아직 미구현(`Accounts/index.tsx:263-265`가 여전히 `role="button"`) |
 | autofill.md:224-235 "구현-스펙 차이점 (구현 전 확인 필요)" | `AutofillSyncManager` 추출, 추상화 도입 여부 같은 구현 작업 추적표(모두 해결됨) | 표 삭제. autofill.md:3 "상태: Draft"도 삭제 |
 | vault-persistence.md:70 | "Store–FileStorage 순환 의존 제거를 위해", "어떻게는 Plan/Tasks 단계에서" | 리팩터링 목적 문구 삭제, 계약만 유지 |
 | template-crud.md:13 | "(Store–FileStorage 순환 의존 제거 ...)" | 같은 이유로 삭제 |
