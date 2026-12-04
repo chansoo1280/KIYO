@@ -27,7 +27,7 @@
 | `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` | 로컬 + CI `test` 잡(PR 자동) | 필수 |
 | 웹 E2E (`npm run test:e2e`, Playwright) | CI(PR 자동) | 필수 |
 | Android 단위 테스트 + release 빌드 | CI `android` 잡(PR 자동) | 필수 |
-| Android 에뮬레이터 E2E | `android-e2e` 워크플로. `master` 대상 PR(릴리스)에서만 자동 실행(문서만 바뀐 경우 제외). 새 커밋을 올리면 이전 실행은 취소되고 다시 돈다. `dev` 대상 PR과 push에서는 돌지 않는다 | 릴리스 PR에서 필수 (15~20분). `dev` 대상 PR은 필요할 때 PR 브랜치에서 수동 실행(`workflow_dispatch`) |
+| Android 에뮬레이터 E2E | `android-e2e` 워크플로. `dev`에 병합(push)될 때와 `master` 대상 PR(릴리스)에서 자동 실행(문서만 바뀐 경우 제외). 같은 브랜치·PR에 새 실행이 생기면 이전 실행은 취소된다. `dev` 대상 PR 자체와 `master` push에서는 돌지 않는다 | 릴리스 PR에서 필수 (15~20분). `dev` 병합 후 결과를 확인하고, 깨졌으면 바로 고친다. 병합 전에 보려면 PR 브랜치에서 수동 실행(`workflow_dispatch`) |
 
 - Android 코드를 바꿨으면 `npx cap sync android`를 실행한다.
 

@@ -1,8 +1,14 @@
 name: Android E2E
 
-# 에뮬레이터 e2e는 한 번에 15~20분 걸려서 master 대상 PR(릴리스)과 수동 실행에서만 돈다.
+# 에뮬레이터 e2e는 한 번에 15~20분 걸려서 dev 병합(push), master 대상 PR(릴리스), 수동 실행에서만 돈다.
 # 테스트를 잡 두 개(a: 기기 PIN/지문, b: 그 밖의 테스트)로 나눠 에뮬레이터 두 대에서 동시에 돌린다.
 on:
+  push:
+    branches: [dev]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "scripts/dev/**"
   pull_request:
     branches: [master]
     paths-ignore:
