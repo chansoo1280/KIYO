@@ -3,7 +3,7 @@
 **Date:** 2026-11-28  
 **Branch:** `dev`  
 **Specification:** `docs/specs/interface.md`  
-**Source Review:** `docs/reviews/interface-review-2026-11-27.md`  
+**Source Review:** `docs/reviews/2026-11-27-interface-review.md`  
 
 ## Goal
 

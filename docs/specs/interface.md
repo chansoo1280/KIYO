@@ -6,7 +6,9 @@ KIYO React 앱(WebView)의 모든 페이지와 공유 컴포넌트가 일관된 
 
 ## Context / Assumptions
 
-### 현재 상태 (Current State)
+### 작성 당시 상태 (2026-11-28 기준)
+
+아래 표는 이 스펙을 쓸 때의 출발점이다. 이후 구현에서 대부분 반영되었으므로 현재 코드와 다를 수 있다. 줄 번호 대신 파일 경로만 적는다.
 
 | 항목 | 현황 | 소스 |
 |------|------|------|
@@ -15,10 +17,10 @@ KIYO React 앱(WebView)의 모든 페이지와 공유 컴포넌트가 일관된 
 | 뒤로 가기 버튼 | `BackButton` 컴포넌트 존재. CreateVault는 `BackButton` 직접 사용, Auth는 `Button`+`ArrowLeft`로 구현 | `src/components/BackButton.tsx`, `src/pages/Auth.tsx` |
 | 삭제 버튼 | `DeleteButton` 컴포넌트 존재. Home은 인라인 스타일 사용 | `src/components/DeleteButton.tsx`, `src/pages/Home.tsx` |
 | 커스텀 토글 | `AutofillSection`, `UISection`이 `<button role="switch">`로 구현. 키보드 Enter/Space 핸들러 없음 | `src/pages/Settings/components/AutofillSection.tsx`, `src/pages/Settings/components/UISection.tsx` |
-| 포커스 링 | `Button.tsx`가 `focus:outline-none focus:ring-2` 사용. `focus-visible` 미사용 | `src/components/Button.tsx:47` |
-| 파일명 표시 | `Auth.tsx`에서 `truncate` 클래스로 파일명 줄임. 전체 값 노출 수단 없음 | `src/pages/Auth.tsx:201-203` |
-| 커스텀 버튼 역할 | `Accounts/index.tsx`에서 `<article role="button" tabIndex={0}>` 사용 | `src/pages/Accounts/index.tsx:285-293` |
-| 링크를 버튼 모양으로 | `Home.tsx`에서 `<Link>`를 버튼 스타일로 스타일링 | `src/pages/Home.tsx:153-159` |
+| 포커스 링 | `Button.tsx`가 `focus:outline-none focus:ring-2` 사용. `focus-visible` 미사용 | `src/components/Button.tsx` |
+| 파일명 표시 | `Auth.tsx`에서 `truncate` 클래스로 파일명 줄임. 전체 값 노출 수단 없음 | `src/pages/Auth.tsx` |
+| 커스텀 버튼 역할 | `Accounts/index.tsx`에서 `<article role="button" tabIndex={0}>` 사용 | `src/pages/Accounts/index.tsx` |
+| 링크를 버튼 모양으로 | `Home.tsx`에서 `<Link>`를 버튼 스타일로 스타일링 | `src/pages/Home.tsx` |
 
 ### 전제 조건 (Assumptions)
 
@@ -150,4 +152,4 @@ KIYO React 앱(WebView)의 모든 페이지와 공유 컴포넌트가 일관된 
 - `src/components/BackButton.tsx` — 뒤로 가기 버튼 공유 컴포넌트
 - `src/components/DeleteButton.tsx` — 삭제 버튼 공유 컴포넌트
 - `src/components/Button.tsx` — 범용 버튼 컴포넌트
-- `docs/reviews/interface-review-2026-11-27.md` — 인터페이스 리뷰 보고서 (본 스펙의 입력 소스)
+- `docs/reviews/2026-11-27-interface-review.md` — 인터페이스 리뷰 보고서 (본 스펙의 입력 소스)

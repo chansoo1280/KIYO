@@ -118,17 +118,11 @@ React App (WebView) ◄──Capacitor Bridge──► Android Native (AutofillS
 
 ## 6. 테스트 관례
 
-| 유형 | 도구 | 위치 | 실행 명령 |
-|------|------|------|-----------|
-| 단위 | Vitest (jsdom) | `src/**/*.test.ts`, `*.test.tsx` | `npm run test` (unit 프로젝트) |
-| 통합 | Vitest (jsdom) | `src/**/*.integration.test.ts` | `npm run test` (integration 프로젝트) |
-| React E2E | Playwright | `e2e/**` | `npm run test:e2e` |
-| Android Autofill E2E | UI Automator (에뮬레이터) | `android/...` | `npm run test:e2e:android` |
-| Android Biometric E2E | UI Automator (에뮬레이터) | `android/...` | `npm run test:e2e:biometric` |
-
-- Crypto 변경 시 반드시 통합 테스트 추가
-- `npm run check` = `npm run typecheck && npm run test` (커밋 전 필수 실행)
-- Vitest는 `globals: true`, setupFiles로 `./src/test/unit.setup.ts` (단위), `./src/test/integration.setup.ts` (통합) 사용
+테스트 종류·위치·실행 방법, 변경별로 필요한 테스트, 가짜 테스트를 걸러내는 규칙은 필수 스펙 문서 `docs/specs/testing.md`(§10)를 따른다. 헌법은 아래 원칙만 정한다.
+- 암호화·키·인증·저장 형식을 바꾸면 통합 테스트를 함께 추가한다.
+- 버그 수정에는 그 버그를 재현하는 테스트를 함께 넣는다.
+- 테스트를 지우거나, 건너뛰게 하거나, 기준을 낮춰서 CI를 통과시키지 않는다.
+- `npm run check`(= typecheck + test)를 커밋 전에 실행한다.
 
 ---
 
@@ -144,17 +138,11 @@ type: `feat` | `fix` | `docs` | `chore` | `refactor` | `test` | `style` | `perf`
 - `fix(settings): 설정 행의 긴 URI 줄바꿈 처리`
 - `docs(readme): 계정정보 관리앱 설명으로 README 개요 수정`
 
-### 브랜치 전략
-- 메인 브랜치: `v2` (원격 origin)
-- 개발 브랜치: `dev` (기본 작업 브랜치)
-- 기능 브랜치: `feat/*`, `fix/*` 등
-- PR 기반 병합, 메인 브랜치 직접 push 금지
-
-### 커밋 전 체크
-1. `npm run lint` 통과
-2. `npm run typecheck` 통과
-3. `npm run test` 통과
-4. Android 변경 시 `npx cap sync android` 실행
+### 작업 흐름
+브랜치, PR, 병합 방식, 릴리스, 버전 규칙은 필수 스펙 문서 `docs/specs/workflow.md`(§10)를 따른다. 헌법은 아래 원칙만 정한다.
+- 새 기능과 사용자에게 보이는 동작 변경은 spec-kit 절차(specify → clarify → plan → tasks → analyze → implement → converge)를 따른다. 적용 기준과 단계는 `docs/specs/workflow.md`에 둔다.
+- 모든 변경은 `dev` 대상 PR로 들어가며, `dev`와 `master`에 직접 push 하지 않는다.
+- 커밋 전에 `npm run lint`, `npm run typecheck`, `npm run test`를 통과한다.
 
 ---
 
@@ -195,6 +183,8 @@ type: `feat` | `fix` | `docs` | `chore` | `refactor` | `test` | `style` | `perf`
 | `docs/specs/security.md` | 위협 모델, 키 종류와 보관 위치(Keystore alias), KDF 횟수, 잠금·인증 흐름, 캡처 차단·클립보드 | 키, 암호화, 인증, 권한 |
 | `docs/specs/data-structure.md` | 볼트 파일 형식과 버전, IndexedDB 테이블, Autofill·인덱스 DB 스키마, localStorage 항목, 하위 호환 규칙 | 저장 형식, 스키마 |
 | `docs/specs/ux.md` | 화면 목록과 이동 흐름, 주요 사용자 흐름, 로딩·오류·빈 상태 표시, 문구 원칙 | 화면, 흐름, 표시 |
+| `docs/specs/testing.md` | 테스트 종류·위치·실행, 변경별 필요한 테스트, 가짜 테스트 검사(lint, 변이 테스트), 실패·불안정 테스트 처리 | 테스트 도구·규칙·CI 테스트 잡 |
+| `docs/specs/workflow.md` | 브랜치, PR, 병합 방식, PR 전 확인(CI·Android E2E), 릴리스 순서, 버전 규칙 | 브랜치·병합·릴리스·버전·CI 규칙 |
 | `docs/specs/<기능>.md` | 기능별 동작 (예: `auto-backup.md`) | 해당 기능 |
 
 ---
@@ -212,10 +202,9 @@ type: `feat` | `fix` | `docs` | `chore` | `refactor` | `test` | `style` | `perf`
 | `docs/brainstorms/`, `docs/debug/` | 아이디어 정리, 디버깅 기록 |
 | `docs/STRATEGY.md`, `docs/GLOSSARY.md` | 전략, 용어집 |
 | `scripts/dev/` | 개발 보조 스크립트 (앱에 포함되지 않음) |
-| `openwiki/` | 자동 생성 위키. 이 규칙의 대상이 아니며 `AGENTS.md`의 OpenWiki 지침을 따른다 |
 
 - 프로젝트 문서는 `docs/` 밖(예: `.hermes/`, 루트 `specs/`)에 두지 않는다.
 
 ---
 
-*버전: 1.1.0 | 작성: KIYO 프로젝트 | 적용 범위: 전체 레포지토리 (src/, android/, e2e/)*
+*버전: 1.3.0 | 작성: KIYO 프로젝트 | 적용 범위: 전체 레포지토리 (src/, android/, e2e/)*

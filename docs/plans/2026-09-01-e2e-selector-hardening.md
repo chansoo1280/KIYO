@@ -553,5 +553,5 @@ React App (WebView)
 ## See also
 
 - Brainstorm: [`docs/brainstorms/2026-09-01-e2e-selector-hardening.md`](../brainstorms/2026-09-01-e2e-selector-hardening.md)
-- STRATEGY §5 Production Release Pipeline > E2E selector 안정성 (User-Centric Selectors): [`STRATEGY.md`](../../STRATEGY.md)
-- Cross-plan integration: [`references/cross-plan-integration.md`](../../.hermes/skills/compound/ce-plan/references/cross-plan-integration.md)
+- STRATEGY §5 Production Release Pipeline > E2E selector 안정성 (User-Centric Selectors): [`STRATEGY.md`](../STRATEGY.md)
+- Cross-plan integration: `references/cross-plan-integration.md` (예전 `.hermes/skills` 안의 문서였고 지금은 저장소에 없음)

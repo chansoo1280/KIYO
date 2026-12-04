@@ -22,9 +22,8 @@ KIYO 앱에서 암호화 볼트의 생성·잠금·해제·닫기 전 생명주�
 | 볼트 잠금 | `lockVault()`로 cryptoKey 제거 | `src/persistence/vaultPersistence.ts` |
 | 볼트 닫기 | `closeDataFile()`로 세션 및 스토어 클리어 | `src/persistence/vaultPersistence.ts` |
 | 세션 세팅 | `setupVaultSession()`로 세션 정보 저장 | `src/persistence/vaultPersistence.ts` |
-| 키 디스크 저장 금지 | `cryptoKey`는 메모리만, `activeFileName`/`salt`만 persist | `src/store/sessionStore.ts` `partialize` |
-
---|--
+| PIN 저장 금지 | PIN은 어떤 형태(평문, 암호문, 해시)로도 저장하지 않음. PIN 확인은 볼트 복호화 시도로 대신함 | CONSTITUTION §5, `src/persistence/vaultPersistence.ts` |
+| 볼트 키 평문 저장 금지 | `cryptoKey`는 메모리만, `activeFileName`/`salt`만 persist. 예외는 Keystore로 래핑한 생체인증용 키뿐 | CONSTITUTION §5, `src/store/sessionStore.ts` `partialize` |
 
 ### 전제 조건 (Assumptions)
 1. 타겟 플랫폼은 Android (API 26+) WebView 기반 Capacitor 앱이다.
