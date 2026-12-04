@@ -74,7 +74,7 @@
 | S-8 | 용도마다 다른 Keystore 키를 쓰고(3장 표), 감싼 값은 AES-GCM으로 저장해 태그 검증 실패를 위조·손상으로 본다 | `KeystoreManagerTest`, `DatabaseKeyManagerTest` |
 | S-9 | 비인증 Keystore 키(`kiyo_index_master_key`, `kiyo_backup_secret_key`)는 계정 비밀번호를 직접 보호하는 데 쓰지 않는다. 단, 자동백업 키는 백업 파일(볼트 전체)을 연다는 점에 유의한다(1장 범위 밖) | 코드 리뷰 |
 | S-10 | 인터넷 권한, 네트워크 라이브러리(OkHttp 등), `fetch`/XHR/WebSocket을 추가하지 않는다 | Manifest 검토, grep |
-| S-11 | 볼트 내보내기는 잠금 해제 상태에서 PIN 재입력 없이 하고, 가져오기는 PIN을 입력해야 한다 | `vault-export-import.md` |
+| S-11 | 볼트 내보내기는 잠금 해제 상태에서 한다. 암호화 여부를 고를 수 있고(기본 켜짐), 암호화하면 내보낼 파일용 PIN을 새로 입력받는다(볼트 PIN과 달라도 된다). 끄면 평문으로 내보낸다. 암호화된 파일을 가져올 때는 PIN을 입력해야 한다 | `vault-export-import.md` |
 | S-12 | 기기를 바꾸거나 초기화해서 Keystore 키를 잃으면 옮기지 않고 새로 만든다. 사용자는 생체인증, 자동완성, 자동백업 비밀번호를 다시 설정한다 | 정책 |
 | S-13 | 생체인증 시도 제한·락아웃은 BiometricPrompt 기본 동작에 맡긴다 | 정책 |
 
