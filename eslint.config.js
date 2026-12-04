@@ -25,7 +25,7 @@ export default defineConfig([
     },
   },
   {
-    // 참고: docs/specs/workflow.md "테스트 품질 점검"
+    // 참고: docs/specs/testing.md "가짜 테스트 걸러내기"
     files: ['src/**/*.test.{ts,tsx}'],
     plugins: { vitest },
     rules: {
@@ -36,7 +36,7 @@ export default defineConfig([
     },
   },
   {
-    // 참고: docs/specs/workflow.md "테스트 품질 점검"
+    // 참고: docs/specs/testing.md "가짜 테스트 걸러내기"
     files: ['e2e/**/*.spec.ts'],
     plugins: { playwright },
     rules: {
