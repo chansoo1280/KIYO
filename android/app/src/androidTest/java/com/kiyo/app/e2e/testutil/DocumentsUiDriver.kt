@@ -4,6 +4,7 @@ import android.os.Build
 import android.util.Log
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -94,6 +95,30 @@ class DocumentsUiDriver(private val device: UiDevice) {
         while (System.currentTimeMillis() < deadline) {
             findFileItem(fileName)?.let { return it }
             Thread.sleep(300)
+        }
+        return findFileItem(fileName) ?: scrollToFileItem(fileName)
+    }
+
+    /**
+     * 폴더에 파일이 많으면(자동백업 세대 파일 등) 찾는 파일이 화면 아래에 있을 수 있다.
+     * 목록을 맨 위에서부터 아래로 넘기며 찾는다.
+     */
+    private fun scrollToFileItem(fileName: String, maxSwipes: Int = 12): UiObject2? {
+        val list = device.findObjects(inPicker(By.scrollable(true)))
+            .maxByOrNull { runCatching { it.visibleBounds.height() }.getOrDefault(0) }
+            ?: return null
+        // 맨 위로 (scroll은 더 넘길 수 있으면 true)
+        for (n in 0 until 15) {
+            if (!runCatching { list.scroll(Direction.UP, 1.0f) }.getOrDefault(false)) break
+        }
+        repeat(maxSwipes) { i ->
+            findFileItem(fileName)?.let {
+                Log.i(TAG, "found '$fileName' after scrolling ($i)")
+                return it
+            }
+            val moved = runCatching { list.scroll(Direction.DOWN, 0.8f) }.getOrDefault(false)
+            Thread.sleep(300)
+            if (!moved) return findFileItem(fileName)
         }
         return findFileItem(fileName)
     }
