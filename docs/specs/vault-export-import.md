@@ -90,7 +90,7 @@ KIYO 앱에서 암호화 볼트의 외부 파일 내보내기(Export)와 가져�
 --|--
 ## 참고 문서
 - `CONSTITUTION.md` — 프로젝트 헌법, §5 보안 규칙, §8 위반 체크리스트
-- `docs/specs/security.md` — React/WebView 측 보안 스펙 (FR-7 볼트 내보내기 별도 암호)
+- `docs/specs/security.md` — 보안 스펙 (S-11 내보내기·가져오기)
 - `docs/specs/vault-persistence.md` — Vault 저장 구조 아키텍처
 - `src/persistence/vaultPersistence.ts` — `backupDataFile`, `openImportedDataFile` 구현
 - `src/database/fileExport.ts` — `exportBackupFile`, `normalizeDataFileName` 구현
