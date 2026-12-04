@@ -27,7 +27,7 @@
 | `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` | 로컬 + CI `test` 잡(PR 자동) | 필수 |
 | 웹 E2E (`npm run test:e2e`, Playwright) | CI(PR 자동) | 필수 |
 | Android 단위 테스트 + release 빌드 | CI `android` 잡(PR 자동) | 필수 |
-| Android 에뮬레이터 E2E | `android-e2e` 워크플로. PR에서는 자동으로 돌지 않으므로 PR 브랜치에서 수동 실행(`workflow_dispatch`) | Android 코드나 E2E를 바꾼 PR, 릴리스 PR에서 필수 |
+| Android 에뮬레이터 E2E | `android-e2e` 워크플로. `dev`·`master`에 push(병합)되면 자동 실행(문서만 바뀐 경우 제외). PR 자체에서는 돌지 않는다 | 병합 후 자동 결과를 확인한다. 병합 전에 확인하려면 PR 브랜치에서 수동 실행(`workflow_dispatch`) |
 
 - Android 코드를 바꿨으면 `npx cap sync android`를 실행한다.
 
@@ -42,7 +42,7 @@
 ## 릴리스
 
 1. 최신 `dev`에서 릴리스 브랜치를 만들고 `package.json`의 `version`을 릴리스 버전으로 올린다(예: `0.1.0`).
-2. 릴리스 브랜치에서 `android-e2e`를 수동 실행해 통과를 확인한다.
+2. `dev`의 최신 `android-e2e` 자동 실행이 통과했는지 확인한다. 릴리스 브랜치에서 버전 외에 바꾼 것이 있으면 그 브랜치에서 수동 실행한다.
 3. `master` 대상 PR을 올리고 squash로 병합한다. 혼자 관리하는 동안에는 병합 화면의 관리자 우회로 리뷰 요구를 넘긴다.
 4. `master`에 `v<버전>` 태그를 단다(예: `v0.1.0`).
 5. **바로 `master`를 `dev`에 다시 잇는다.** squash 커밋은 `dev`에 없으므로, 잇지 않으면 다음 릴리스 PR이 모든 파일에서 충돌한다.
