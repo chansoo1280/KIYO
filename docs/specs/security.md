@@ -35,11 +35,21 @@
 | 값 | 감싸는 Keystore 키 | 인증 | 저장 위치 | 용도 |
 | --- | --- | --- | --- | --- |
 | 볼트 키 (생체 잠금 해제) | `kiyo_secure_master_key` | BIOMETRIC_STRONG, 30분, 생체 재등록 시 무효화 | SharedPreferences `kiyo_secure_prefs` | 생체인증으로 잠금 해제 ([0002](../decisions/0002-biometric-no-cryptoobject.md)) |
-| Autofill DB_KEY | `kiyo_master_key`(구버전) / `kiyo_master_key_N` | 보안 잠금화면이 있으면 필요(30분) | DataStore `kiyo_security_prefs` | Autofill DB 암호화 ([0003](../decisions/0003-autofill-key-lifecycle.md)) |
+| Autofill DB_KEY | `kiyo_master_key_N`(3.1), 구버전 `kiyo_master_key` | 보안 잠금화면이 있으면 필요(30분) | DataStore `kiyo_security_prefs` | Autofill DB 암호화 ([0003](../decisions/0003-autofill-key-lifecycle.md)) |
 | INDEX_KEY | `kiyo_index_master_key` | 불필요 | DataStore `kiyo_security_prefs` | 인덱스 DB 암호화(자격증명 없음) |
 | 자동백업 키(볼트마다), 자동백업 비밀번호 | `kiyo_backup_secret_key` | 불필요 | SharedPreferences `kiyo_backup_secrets` | 백그라운드 자동백업 ([auto-backup.md](auto-backup.md) 3장) |
 
 이 목록에 없는 키를 디스크에 두려면 헌법을 먼저 고친다.
+
+### 3.1 Autofill DB_KEY를 감싸는 키의 세대 (`kiyo_master_key_N`)
+
+- `N`은 1부터 늘어나는 세대 번호다. 처음 만들 때는 `kiyo_master_key_1`이다. 지금 쓰는 세대는 DataStore `current_master_key_alias`가 가리킨다.
+- Keystore 키는 만든 뒤 속성(인증 필요 여부 등)을 바꿀 수 없다. 그래서 속성이 바뀌어야 하면 같은 이름을 덮어쓰지 않고 다음 번호로 새 키를 만든다.
+  - 잠금화면이 새로 생기면: 인증이 필요한 새 세대 키로 DB_KEY를 다시 감싼다.
+  - 키가 무효화되면: Autofill 키와 DB를 지우고, 아직 쓰지 않은 다음 번호로 새로 만든 뒤 다시 동기화한다.
+- 바꾸는 도중 실패하면 옛 세대 키와 DB_KEY가 그대로 남아 계속 쓸 수 있다. 새 세대 키와 포인터가 함께 저장된 뒤에만 옛 키를 지운다. 덮어쓰기로는 이 보장을 할 수 없어서 번호를 붙인다.
+- `kiyo_master_key`(번호 없음)는 세대 규칙 이전 이름이다. 그 키가 이미 있는 기기에서만 쓴다.
+- 이유와 세부 규칙: [0003](../decisions/0003-autofill-key-lifecycle.md) 4절.
 
 ## 4. 자동백업 키
 
