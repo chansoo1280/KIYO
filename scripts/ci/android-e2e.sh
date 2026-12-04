@@ -43,18 +43,55 @@ $ADB logcat -c || true
 $ADB logcat -v threadtime > "$OUT/logcat.txt" 2>&1 &
 LOGCAT_PID=$!
 
+# 부팅 뒤 에뮬레이터의 Play 서비스(com.google.android.gms.persistent)가 한 번 다시 뜨는 경우가 있다.
+# 그때 GMS 글꼴 provider를 쓰던 앱도 같이 종료된다("depends on provider ... in dying proc
+# com.google.android.gms"). 첫 테스트가 이 종료에 걸리지 않도록 GMS 프로세스가 20초 동안
+# 바뀌지 않을 때까지(최대 2분) 기다린다.
+wait_for_gms_settled() {
+  local prev="" cur stable=0 waited=0
+  while [ "$waited" -lt 120 ]; do
+    cur=$($ADB shell pidof com.google.android.gms.persistent 2>/dev/null | tr -d '\r')
+    if [ -n "$cur" ] && [ "$cur" = "$prev" ]; then
+      stable=$((stable + 5))
+      if [ "$stable" -ge 20 ]; then
+        echo "gms.persistent settled (pid $cur, waited ${waited}s)"
+        return 0
+      fi
+    else
+      stable=0
+    fi
+    prev="$cur"
+    sleep 5
+    waited=$((waited + 5))
+  done
+  echo "gms.persistent did not settle in ${waited}s (pid ${cur:-none}); continuing"
+}
+
 status=0
 run() {
   local name="$1"; shift
   echo "::group::$name"
   dismiss_anr
-  if pwsh -NoProfile -File "$@"; then
-    echo "$name: PASS" >> "$OUT/summary.txt"
-  else
-    echo "$name: FAIL" >> "$OUT/summary.txt"
-    echo "::error::$name e2e failed"
-    status=1
-  fi
+  local attempt from
+  for attempt in 1 2; do
+    from=$(wc -l < "$OUT/logcat.txt")
+    if pwsh -NoProfile -File "$@"; then
+      echo "$name: PASS" >> "$OUT/summary.txt"
+      echo "::endgroup::"
+      return
+    fi
+    # 앱 문제가 아니라 Play 서비스 재시작에 앱이 같이 종료된 경우에만 한 번 더 돌린다.
+    if [ "$attempt" -eq 1 ] && tail -n +"$((from + 1))" "$OUT/logcat.txt" \
+        | grep -E "Killing [0-9]+:com\.kiyo\.app/.*in dying proc com\.google\.android\.gms"; then
+      echo "::warning::$name: app was killed because Play services restarted; retrying once"
+      wait_for_gms_settled
+      continue
+    fi
+    break
+  done
+  echo "$name: FAIL" >> "$OUT/summary.txt"
+  echo "::error::$name e2e failed"
+  status=1
   echo "::endgroup::"
 }
 
@@ -84,6 +121,8 @@ echo "autofill_service=$($ADB shell settings get secure autofill_service)"
 #   a: 기기 PIN/지문을 쓰는 테스트(자동완성, 생체인증)
 #   b: 그 밖의 테스트(자동저장, 백업/복원, 클립보드, 화면 캡처 차단, 뒤로 가기/딥링크)
 #   비우면 전부
+wait_for_gms_settled
+
 GROUP="${E2E_GROUP:-all}"
 echo "E2E group: $GROUP"
 if [ "$GROUP" = "a" ] || [ "$GROUP" = "all" ]; then
