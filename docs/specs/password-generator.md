@@ -28,6 +28,11 @@
 - 복사: [clipboard.md](clipboard.md)를 따른다.
 - 닫기: 만든 비밀번호를 버린다.
 
-## 4. 알려진 문제
+## 4. 무작위성
 
-- 문자는 `crypto.getRandomValues`로 고르지만, 문자 종류마다 한 글자를 넣는 단계는 `Math.random`을 쓴다. 또 난수를 문자 수로 나눈 나머지로 골라 문자마다 확률이 아주 조금 다르다. 강도에 큰 영향은 없지만 보안 난수만 쓰는 게 맞다.
+- 모든 글자와 자리는 보안 난수(`crypto.getRandomValues`)로, 문자마다 같은 확률이 되게 고른다([security.md](security.md) S-15).
+- 켠 문자 종류마다 서로 다른 자리에 한 글자씩 넣어, 종류가 빠지지 않는다.
+
+## 5. 테스트
+
+- 단위: `src/crypto/passwordGenerator.test.ts`

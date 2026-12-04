@@ -25,6 +25,21 @@ export default defineConfig([
     },
   },
   {
+    // 참고: docs/specs/security.md S-15
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        {
+          object: 'Math',
+          property: 'random',
+          message: '비밀·난수 생성에는 crypto.getRandomValues를 쓴다(security.md S-15).',
+        },
+      ],
+    },
+  },
+  {
     // 참고: docs/specs/testing.md "가짜 테스트 걸러내기"
     files: ['src/**/*.test.{ts,tsx}'],
     plugins: { vitest },

@@ -88,6 +88,7 @@
 | S-12 | 기기를 바꾸거나 초기화해서 Keystore 키를 잃으면 옮기지 않고 새로 만든다. 사용자는 생체인증, 자동완성, 자동백업 비밀번호를 다시 설정한다 | 정책 |
 | S-13 | 생체인증 시도 제한·락아웃은 BiometricPrompt 기본 동작에 맡긴다 | 정책 |
 | S-14 | 손상되거나 변조된 볼트 파일과 설정 값은 받아들이지 않는다 | 미구현, [data-structure.md](data-structure.md) 7장 |
+| S-15 | 비밀이나 난수가 필요한 값(생성 비밀번호, 키, salt, IV)은 모두 보안 난수(`crypto.getRandomValues`, Android는 Keystore·`SecureRandom`)로 만든다. `Math.random`은 쓰지 않고, 범위를 줄일 때는 나머지 편향이 없게 뽑는다 | `npm run lint`(`src`에서 `Math.random` 금지), `passwordGenerator.test.ts` |
 
 ### 키 자료가 브리지를 넘는 경우
 React와 Android는 각자 키를 관리하지만 아래 두 경우는 Capacitor 브리지를 거친다.
