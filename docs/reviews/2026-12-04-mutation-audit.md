@@ -73,3 +73,24 @@ NoCoverage는 단위 테스트가 한 번도 실행하지 않는 코드다. E2E�
 ## 4. 제안
 
 P1의 1~12를 테스트로 추가한다. 순서: `verifyPin` → `openImportedDataFile` 암호화 경로 → `changePin` → 백업 가드·`passwordSetAt` → `backupSecrets` 캐시·회전 → 잠금·닫기 정리 → `setCryptoKeyFromBase64`. P2는 `accountStore`의 자동완성 추출을 먼저 하고 나머지는 이후 감사에서 다시 본다. 사용하지 않는 `exportCryptoKey`, `toBase64Url`은 별도 PR로 지울지 정한다.
+
+## 5. 후속 조치 (같은 PR)
+
+P1의 1~12를 테스트로 추가했다. 새 파일 `src/persistence/vaultSecurity.integration.test.ts`(가져오기 암호화 경로, `changePin`, 잠금·닫기 정리, 키 생성 후 백업 가드)와 기존 `encryption`, `backupEncryption`, `backupSecrets`, `sessionStore` 테스트에 추가했다.
+
+대상 파일만 다시 돌린 결과(`--mutate`로 5개 파일, 7분 49초):
+
+| 파일 | 전 | 후 |
+|------|---:|---:|
+| crypto/backupEncryption.ts | 76% | 95% |
+| crypto/encryption.ts | 72% | 90% |
+| persistence/backupSecrets.ts | 76% | 90% |
+| persistence/vaultPersistence.ts | 45% | 64% |
+| store/sessionStore.ts | 23% | 38% |
+
+P1 대상에서 남은 변이는 모두 동등하거나 로그만 다르다.
+- `openImportedDataFile`의 JSON 파싱 catch 비우기, 파일 이름 검사 제거, salt 빈 값 검사 제거: 뒤의 검사(Kiyo 파일 확인, 파일 이름 정규화, salt 길이 16)가 같은 오류를 낸다.
+- `changePin`, `renameVault`의 catch 비우기: `console.warn`만 사라진다.
+- `ensureBackupKeyAndBackup`의 `if (!created) return` 제거: 키를 새로 만들지 않았을 때 한 번 더 저장할 뿐이다.
+
+새로 보인 것: `importKey`의 `extractable: true`를 false로 바꿔도 살아남는다. 생체인증 등록(`SecuritySection`)이 세션 키를 다시 내보내므로 필요한 값이다. 다음 감사에서 함께 본다.

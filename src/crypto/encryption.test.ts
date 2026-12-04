@@ -4,6 +4,7 @@ import {
   encryptData,
   decryptData,
   isEncryptedKiyoVaultData,
+  verifyPin,
   type EncryptedKiyoVaultData,
 } from "@/crypto/encryption";
 import type { KiyoVaultData } from "@/models/vault";
@@ -452,6 +453,22 @@ describe("encryption (KIYO encryption.ts)", () => {
       );
 
       await expect(decryptData(encrypted, wrongKey)).rejects.toThrow();
+    });
+  });
+
+  describe("verifyPin", () => {
+    it("맞는 PIN이면 true", async () => {
+      const encrypted = await encryptData(mockKiyoFile, key, salt);
+      expect(await verifyPin(encrypted, mockPassword)).toBe(true);
+    });
+
+    it("틀린 PIN이면 false", async () => {
+      const encrypted = await encryptData(mockKiyoFile, key, salt);
+      expect(await verifyPin(encrypted, "wrong-password")).toBe(false);
+    });
+
+    it("암호화되지 않은 데이터면 예외", async () => {
+      await expect(verifyPin(mockKiyoFile, mockPassword)).rejects.toThrow();
     });
   });
 });
