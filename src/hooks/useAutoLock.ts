@@ -41,7 +41,7 @@ export function useAutoLock() {
 
     if (elapsedMs >= timeoutMs) {
       lockedRef.current = true;
-      Promise.resolve(lockVault()).catch(() => {
+      Promise.resolve(lockVault("auto")).catch(() => {
         lockedRef.current = false;
       });
     }

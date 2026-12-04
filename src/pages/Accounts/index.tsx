@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { Search, ArrowUp, ArrowDown, ArrowUpDown, Star, Plus, Copy } from "lucide-react";
+import { Search, ArrowUp, ArrowDown, ArrowUpDown, Star, Plus, Copy, Check } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import type { Account } from "@/models/account";
 import { useAccountStore } from "@/store/accountStore";
@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { PageShell } from "@/components/PageShell";
 import { useSessionStore } from "@/store/sessionStore";
 import TemplatePicker from "./components/TemplatePicker";
-import { useClipboard } from "@/hooks/useClipboard";
+import { CLIPBOARD_CLEAR_SECONDS, useClipboard } from "@/hooks/useClipboard";
 import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
 import { Spinner } from "@/components/feedback/Spinner";
 import Button from "@/components/Button";
@@ -107,7 +107,21 @@ const AccountList = () => {
     });
   }, [accounts, selectedTags, searchQuery, sortOrder]);
 
-  const { copy } = useClipboard();
+  const { copy, copied } = useClipboard();
+  const [copiedTarget, setCopiedTarget] = useState<string | null>(null);
+  const copyField = async (target: string, value: string) => {
+    if (await copy(value)) setCopiedTarget(target);
+  };
+  const isCopied = (target: string) => copied && copiedTarget === target;
+  const copyLabel = (target: string) =>
+    isCopied(target) ? (
+      <>
+        <Check size={14} strokeWidth={2} />
+        복사됨
+      </>
+    ) : (
+      <Copy size={14} strokeWidth={2} />
+    );
 
   if (!initialized) {
     return (
@@ -239,6 +253,10 @@ const AccountList = () => {
         </div>
       )}
 
+      <span role="status" className="sr-only">
+        {copied ? `복사했습니다. ${CLIPBOARD_CLEAR_SECONDS}초 뒤 클립보드에서 지워집니다.` : ""}
+      </span>
+
       {filteredAccounts.length > 0 ? (
         <div className="grid gap-3">
           {filteredAccounts.map((account) => (
@@ -291,12 +309,13 @@ const AccountList = () => {
                     (field) => field.type === "password",
                   );
                   if (passwordField) {
-                    copy(passwordField.value);
+                    void copyField(`${account.id}:password`, passwordField.value);
                   }
                 }}
                 className="!rounded-full !bg-[var(--color-accent-bg)] !px-3 !py-2 !text-[11px] !uppercase !tracking-chip !text-[var(--color-accent)] hover:!bg-[var(--color-accent-bg)]/80"
-                label={<Copy size={14} strokeWidth={2} />}
+                label={copyLabel(`${account.id}:password`)}
                 aria-label="비밀번호 복사"
+                data-copied={isCopied(`${account.id}:password`) ? "true" : undefined}
               />
               <Button
                 type="button"
@@ -306,12 +325,13 @@ const AccountList = () => {
                   event.stopPropagation();
                   const emailField = findEmailField(account.fields);
                   if (emailField) {
-                    copy(emailField.value);
+                    void copyField(`${account.id}:email`, emailField.value);
                   }
                 }}
                 className="!rounded-full !bg-[var(--color-accent-bg)] !px-3 !py-2 !text-[11px] !uppercase !tracking-chip !text-[var(--color-accent)] hover:!bg-[var(--color-accent-bg)]/80"
-                label={<Copy size={14} strokeWidth={2} />}
+                label={copyLabel(`${account.id}:email`)}
                 aria-label="이메일 복사"
+                data-copied={isCopied(`${account.id}:email`) ? "true" : undefined}
               />
             </article>
           ))}

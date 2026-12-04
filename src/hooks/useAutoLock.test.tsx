@@ -83,6 +83,7 @@ describe("useAutoLock - Absolute Time Comparison", () => {
       cryptoKey: createMockCryptoKey(),
       salt: null,
       initialized: false,
+      lockReason: null,
       lastSyncError: null,
       lastSyncErrorTime: null,
       lastSyncTime: null,
@@ -263,7 +264,7 @@ describe("useAutoLock - Absolute Time Comparison", () => {
     advanceFakeTime(60000);
     triggerTick();
 
-    expect(mockLockVault).toHaveBeenCalled();
+    expect(mockLockVault).toHaveBeenCalledWith("auto");
     expect(result.current.remainingSeconds).toBe(0);
   });
 

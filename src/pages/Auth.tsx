@@ -22,7 +22,7 @@ import { consumePendingRoute } from "@/navigation/pendingRoute";
 
 const Auth = () => {
   const navigate = useNavigate();
-  const { activeFileName: fileName } = useSessionStore((state) => state);
+  const { activeFileName: fileName, lockReason } = useSessionStore((state) => state);
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
   const [isVerifying, setIsVerifying] = useState(false);
@@ -164,6 +164,16 @@ const Auth = () => {
           <p className="mt-3 text-sm leading-6 text-[var(--color-text)]">
             PIN 번호로 파일을 잠금 해제하세요.
           </p>
+
+          {lockReason === "auto" && (
+            <div
+              className="mt-4 p-3 rounded-lg border border-[var(--color-accent-border)] bg-[var(--color-accent-bg)] text-sm text-[var(--color-text-h)]"
+              role="status"
+              data-testid="auto-lock-notice"
+            >
+              사용하지 않는 동안 보안을 위해 자동으로 잠겼습니다. PIN을 입력해 다시 열어 주세요.
+            </div>
+          )}
 
           <div className="mt-4 p-3 rounded-lg bg-[var(--color-code-bg)] border border-[var(--color-border)]">
             <p className="text-xs font-medium text-[var(--color-text)]">

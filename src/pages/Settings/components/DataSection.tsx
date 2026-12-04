@@ -278,7 +278,14 @@ export function DataSection() {
           <Button variant="ghost" onClick={handleRestoreClick} label="불러오기" />
         </SettingsRow>
         <div className="flex items-center justify-between gap-3 min-w-0 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] px-4 py-4 text-sm text-[var(--color-text)]">
-          <div className="break-words min-w-0 max-w-full">{getAutoBackupStatus()}</div>
+          <div className="break-words min-w-0 max-w-full">
+            {getAutoBackupStatus()}
+            {nativeAvailable && !isEncryptedVault && (
+              <p className="mt-1 text-xs text-[var(--color-text-muted)]" data-testid="auto-backup-pin-hint">
+                PIN 없이 만든 볼트는 자동 백업을 켤 수 없어요. Security의 PIN "설정"으로 PIN을 정하면 켤 수 있습니다.
+              </p>
+            )}
+          </div>
           <div className="flex-shrink-0">
             <Button
               variant="ghost"

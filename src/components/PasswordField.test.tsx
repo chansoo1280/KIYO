@@ -1,5 +1,10 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+
+vi.mock("@/plugins/kiyoclipboard", () => ({
+  KiyoClipboard: { copy: vi.fn().mockResolvedValue(undefined), clear: vi.fn() },
+}));
+
 import { PasswordField } from "./PasswordField";
 
 describe("PasswordField (Plan-G4)", () => {
@@ -42,5 +47,15 @@ describe("PasswordField (Plan-G4)", () => {
   it("⑤ mode='edit' + onGenerate 없을 때 — 생성 버튼 미렌더", () => {
     render(<PasswordField mode="edit" value="secret" onChange={() => {}} />);
     expect(screen.queryByRole("button", { name: "비밀번호 생성" })).toBeNull();
+  });
+
+  it("⑥ 복사에 성공하면 버튼이 '복사됨'으로 바뀌고 상태 문구를 알린다", async () => {
+    render(<PasswordField mode="view" value="copyMe" />);
+    const button = screen.getByRole("button", { name: "비밀번호 복사" });
+    expect(button).not.toHaveTextContent("복사됨");
+    fireEvent.click(button);
+    expect(await screen.findByText("복사됨")).toBeInTheDocument();
+    expect(button).toHaveAttribute("data-copied", "true");
+    expect(screen.getByRole("status")).toHaveTextContent("30초 뒤 클립보드에서 지워집니다");
   });
 });
