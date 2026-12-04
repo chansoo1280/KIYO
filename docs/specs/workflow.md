@@ -40,11 +40,16 @@
 
 ## 릴리스
 
-1. `dev` 대상 PR로 `package.json`의 `version`을 릴리스 버전으로 바꾼다(예: `0.2.0-dev.3` → `0.2.0`).
-2. `dev` → `master` PR을 올리고, PR에서 자동으로 도는 CI와 `android-e2e`가 통과했는지 확인한다.
-3. merge commit으로 병합한다. 혼자 관리하는 동안에는 병합 화면의 관리자 우회로 리뷰 요구를 넘긴다.
-4. `master`에 `v<버전>` 태그를 단다(예: `v0.2.0`).
-5. `dev` 대상 PR로 버전을 다음 개발 버전으로 올린다(예: `0.3.0-dev.1`, 아래 "버전").
+1. **실사용 검토**: 최신 `dev`로 `.agents/skills/browser-automation-usability-review` 스킬을 실행해 주요 사용자 흐름을 실제로 써 보며 검토한다.
+   - 결과는 `docs/reviews/YYYY-MM-DD-browser-automation-usability-review.md`로 남긴다.
+   - 지적마다 코드로 확인하고 결함 / 의도된 동작 / 웹 전용으로 나눈다(스킬의 "코드로 확인", "문제 분류" 단계).
+   - 중요도 "높음" 결함은 릴리스 전에 `dev` 대상 PR로 고친다. 이번에 고치지 않기로 한 결함은 릴리스 PR 설명에 이유와 함께 적는다.
+   - 이 검토는 웹 화면만 본다. Android 전용 기능은 3단계의 `android-e2e`로 확인한다.
+2. `dev` 대상 PR로 `package.json`의 `version`을 릴리스 버전으로 바꾼다(예: `0.2.0-dev.3` → `0.2.0`). 1단계 검토 문서도 이 PR에 넣는다.
+3. `dev` → `master` PR을 올리고, PR에서 자동으로 도는 CI와 `android-e2e`가 통과했는지 확인한다.
+4. merge commit으로 병합한다. 혼자 관리하는 동안에는 병합 화면의 관리자 우회로 리뷰 요구를 넘긴다.
+5. `master`에 `v<버전>` 태그를 단다(예: `v0.2.0`).
+6. `dev` 대상 PR로 버전을 다음 개발 버전으로 올린다(예: `0.3.0-dev.1`, 아래 "버전").
 
 > 0.1.0은 squash로 릴리스되어 `master`에만 있는 커밋이 생겼다. 이를 잇는 PR(`master` 기록을 `dev`에 merge commit으로 연결)을 한 번만 병합하면, 이후에는 위 순서만 따른다.
 
