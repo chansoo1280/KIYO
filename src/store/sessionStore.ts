@@ -4,10 +4,8 @@ import { fromBase64 } from "@/crypto/crypto.utils";
 import { importKey } from "@/crypto/encryption";
 import { fileTable } from "@/database/fileTable";
 
-// Web Crypto API types (available globally in browser environments)
 type CryptoKey = globalThis.CryptoKey;
 
-// Migration: lastAutofillAccountCount → lastSyncedAutofillCount
 const migrateLastAutofillCount = (state: unknown): unknown => {
   if (!state || typeof state !== "object") return state;
   const s = state as Record<string, unknown>;
@@ -121,7 +119,6 @@ export const useSessionStore = create<SessionState>()(
   ),
 );
 
-// Dev/테스트 환경에서 Zustand store 디버그용 노출
 if (import.meta.env.DEV) {
   (window as unknown as Record<string, unknown>).__KIYO_DEBUG__ = {
     ...((window as unknown as Record<string, unknown>).__KIYO_DEBUG__ ?? {}),

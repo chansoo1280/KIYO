@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { KiyoClipboard } from "@/plugins/kiyoclipboard";
 
-/** 복사한 민감 값을 클립보드에서 지우기까지의 시간(초) */
 export const CLIPBOARD_CLEAR_SECONDS = 30;
 
 export function useClipboard() {
@@ -17,7 +16,6 @@ export function useClipboard() {
 
   const copy = useCallback(async (text: string): Promise<boolean> => {
     try {
-      // 실제 삭제는 플러그인이 맡는다(Android: 네이티브 타이머, 앱이 백그라운드여도 동작).
       await KiyoClipboard.copy({
         text,
         sensitive: true,

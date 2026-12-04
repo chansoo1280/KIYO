@@ -126,7 +126,6 @@ describe("NameStep component", () => {
   });
 
   it("에러 prop은 미사용 (validation이 직접 표시)", () => {
-    // validation이 없으면 메시지 미렌더 (test 단순화)
     render(<NameStep {...defaultProps} fileName="valid" />);
     expect(
       screen.queryByTestId("create-vault-name-error"),
@@ -144,7 +143,6 @@ describe("NameStep component", () => {
     );
     const input = screen.getByTestId("create-vault-name-input");
     input.focus();
-    // fireEvent.change가 React에서 input value 업데이트 안 될 수 있음 — 직접 dispatch
     const nativeInputValueSetter = Object.getOwnPropertyDescriptor(
       window.HTMLInputElement.prototype,
       "value",

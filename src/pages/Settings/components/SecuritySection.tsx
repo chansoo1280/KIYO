@@ -118,17 +118,14 @@ export function SecuritySection() {
     }
 
     if (enabled) {
-      // Check biometry availability first
       const bioResult = await checkBiometryAvailability();
       if (!bioResult.available) {
         setSecurityMessage("생체인증 하드웨어가 없거나 등록된 생체정보가 없습니다.");
         return;
       }
 
-      // Show confirmation dialog before enabling
       setShowBiometricSetupDialog(true);
     } else {
-      // Disable biometric - delete stored key
       try {
         await SecureKey.deleteKey();
         setBiometricKeyExists(false);
@@ -155,11 +152,9 @@ export function SecuritySection() {
     }
 
     try {
-      // Export cryptoKey to base64 for storage
       const keyData = await exportKey(cryptoKey);
       const keyBase64 = toBase64(keyData);
 
-      // Store with biometric protection
       await SecureKey.storeKey({ key: keyBase64 });
       await setBiometricKeyExists(true);
       setSecurityMessage("생체인증이 활성화되었습니다.");

@@ -10,15 +10,8 @@ import com.getcapacitor.annotation.CapacitorPlugin
 import com.kiyo.app.security.EncryptedKey
 import com.kiyo.app.security.KeystoreManager
 
-/**
- * 자동백업 비밀번호와 볼트별 자동백업 키를 Android Keystore로 감싸 저장한다.
- *
- * - 전용 비인증 Keystore 키(kiyo_backup_secret_key)로 AES-GCM 암호화 → SharedPreferences
- * - 비인증 키라 백그라운드 자동저장에서도 꺼낼 수 있다(볼트가 열려 있을 때만 호출됨).
- *   Keystore 키는 TEE 밖으로 나오지 않으므로, 앱 데이터만 복사해서는 값을 풀 수 없다.
- * - 앱 데이터는 백업/기기 이전에서 제외되어 있다(data_extraction_rules.xml).
- */
 @CapacitorPlugin(name = "KiyoBackupSecret")
+// 참고: docs/specs/auto-backup.md 3장
 class KiyoBackupSecretPlugin : Plugin() {
 
     companion object {
@@ -61,7 +54,6 @@ class KiyoBackupSecretPlugin : Plugin() {
             result.put("value", String(plain, Charsets.UTF_8))
             call.resolve(result)
         } catch (e: Exception) {
-            // 키가 무효화되었거나 데이터가 손상된 경우: 값을 버리고 "없음"으로 처리
             prefs().edit().remove(name).commit()
             result.put("value", null)
             call.resolve(result)

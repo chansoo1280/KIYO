@@ -7,22 +7,6 @@ import { createVault } from './utils/vault-creation';
 import { ACCOUNT_LIST_URL } from './utils/account-helpers';
 import { AccountListPage } from './pages/HomePage';
 
-/**
- * 파일 형식 버전별 복원(마이그레이션) 확인.
- *
- * e2e/fixtures/vault-files/의 샘플은 옛 형식 그대로 커밋해 둔 파일이다(generate.mjs로 만든다).
- * 샘플을 다시 만들지 않고 계속 열어 봐서, 새 코드가 옛 파일을 못 여는 회귀를 잡는다.
- *
- * | 샘플                              | 형식                                   | 여는 데 필요한 것       |
- * | --------------------------------- | -------------------------------------- | ----------------------- |
- * | v1-plain.json                     | 평문 볼트 v1 (옛 내용 모양)            | 없음                    |
- * | v1-encrypted.json                 | 암호화 볼트 v1 (PBKDF2 10만 회)        | PIN                     |
- * | v2-auto-backup-no-set-at.json     | 자동백업 v2, passwordSetAt 없음(옛 앱) | PIN + 자동백업 비밀번호 |
- * | v2-auto-backup.prev2.json         | 자동백업 v2 세대 파일, passwordSetAt   | PIN + 자동백업 비밀번호 |
- *
- * 샘플 안의 계정은 2026-08 이전 모양이다: packageNames 없이 packageName 하나, 템플릿에 '제목' 필드.
- */
-
 const SAMPLE_DIR = fileURLToPath(new URL('./fixtures/vault-files/', import.meta.url));
 const BACKUP_PASSWORD = 'e2e-backup-pw';
 
@@ -61,7 +45,6 @@ async function storedFiles(page: Page): Promise<StoredFile[]> {
   });
 }
 
-/** 복원된 계정의 내용이 그대로인지 본다: 목록 → 상세(아이디, 비밀번호). */
 async function expectLegacyAccount(page: Page, title: string) {
   const list = new AccountListPage(page);
   await list.expectAccountCount(1);

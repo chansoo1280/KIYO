@@ -67,7 +67,6 @@ export function AccountTitleSection({
         data-field-value="true"
       />
 
-      {/* Website Selector Button — placed below packageName so auto-fill is visible */}
       <div className="mt-3">
         <button
           type="button"

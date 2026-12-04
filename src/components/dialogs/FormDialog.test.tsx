@@ -88,11 +88,9 @@ describe("FormDialog (Plan-4 follow-up: 에러 표시)", () => {
       </FormDialog>,
     );
 
-    // 1차: 성공 → 에러 없음
     await user.click(screen.getByRole("button", { name: "확인" }));
     expect(screen.queryByTestId("form-dialog-error")).not.toBeInTheDocument();
 
-    // 2차: 실패 → 에러 표시
     await user.click(screen.getByRole("button", { name: "확인" }));
     const errorEl = await screen.findByTestId("form-dialog-error");
     expect(errorEl.textContent).toBe("두 번째 시도 실패");
@@ -108,11 +106,9 @@ describe("FormDialog (Plan-4 follow-up: 에러 표시)", () => {
       </FormDialog>,
     );
 
-    // 에러 발생시키기
     await user.click(screen.getByRole("button", { name: "확인" }));
     await screen.findByTestId("form-dialog-error");
 
-    // 취소 → 에러 클림
     await user.click(screen.getByRole("button", { name: "취소" }));
     expect(onClose).toHaveBeenCalled();
   });

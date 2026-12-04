@@ -25,13 +25,6 @@ import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 import org.junit.runner.RunWith
 
-/**
- * 안드로이드 뒤로 가기와 딥링크 E2E (e2e 확장 계획 7번).
- *
- *  - 뒤로 가기: 계정 상세 → 목록, 목록에서 한 번 → "한 번 더 누르면 앱이 종료됩니다" 안내, 빠르게 두 번 → 앱 종료
- *  - 딥링크: 시스템 자동완성 설정의 톱니바퀴(AutofillSettingsActivity → kiyo://settings)로
- *    열린 볼트에서는 바로 설정으로, 잠긴 볼트에서는 PIN 잠금 해제 뒤 설정으로 간다.
- */
 @RunWith(AndroidJUnit4::class)
 class NavigationE2ETest {
 
@@ -40,7 +33,6 @@ class NavigationE2ETest {
         private const val VAULT_NAME = "e2e-vault-nav"
         private const val APP_PACKAGE = "com.kiyo.app"
         private const val EXIT_TOAST = "한 번 더 누르면 앱이 종료됩니다."
-        /** 설정 화면에만 있는 문구(자동 백업 상태 행) */
         private const val SETTINGS_MARKER = "자동 백업:"
     }
 
@@ -86,7 +78,6 @@ class NavigationE2ETest {
         }
     }
 
-    /** 시스템 자동완성 설정의 톱니바퀴와 같은 경로로 앱을 연다. */
     private fun openAutofillSettingsGear() {
         val intent = Intent().apply {
             setClassName(APP_PACKAGE, "$APP_PACKAGE.autofill.settings.AutofillSettingsActivity")
@@ -100,7 +91,6 @@ class NavigationE2ETest {
 
     @Test
     fun backButton_detailToList_thenDoubleBackExits() {
-        // 상세 → 뒤로 → 목록
         if (!helper.clickByText(account.title, "account row")) {
             throw AssertionError("Could not open account detail")
         }
@@ -113,7 +103,6 @@ class NavigationE2ETest {
         }
         Log.i(TAG, "detail -> back -> list PASS")
 
-        // 목록에서 한 번: 안내만 뜨고 앱은 남아 있음
         device.pressBack()
         if (!helper.waitForText(EXIT_TOAST, 3000)) {
             throw AssertionError("Exit hint toast not shown after one back press on the list")
@@ -121,7 +110,6 @@ class NavigationE2ETest {
         assertTrue("App left the foreground after a single back press", device.hasObject(By.pkg(APP_PACKAGE).depth(0)))
         Log.i(TAG, "single back on list shows exit hint PASS")
 
-        // 안내 시간(2초)이 지나면 다시 처음부터: 빠르게 두 번 → 종료
         Thread.sleep(2500)
         device.pressBack()
         Thread.sleep(300)
@@ -140,7 +128,6 @@ class NavigationE2ETest {
 
     @Test
     fun settingsDeepLink_whenLocked_opensSettingsAfterUnlock() {
-        // 앱을 새로 시작하면(CLEAR_TASK) 메모리의 키가 사라져 잠금 화면이 된다.
         context.startActivity(Intent().apply {
             setClassName(APP_PACKAGE, "$APP_PACKAGE.MainActivity")
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
@@ -153,7 +140,6 @@ class NavigationE2ETest {
         authPage.waitForScreen()
         assertFalse("Settings opened without unlocking", helper.isTextPresent(SETTINGS_MARKER))
 
-        // 잠금 해제 → 기본 목적지(목록) 대신 설정으로
         val typed = helper.typeByXPath("//input[@id='pin']", TestDataFactory.TEST_PIN, "auth pin")
         if (!typed) throw AssertionError("Could not type PIN on auth screen")
         if (!helper.clickByText("확인", "auth confirm")) throw AssertionError("Could not tap confirm")

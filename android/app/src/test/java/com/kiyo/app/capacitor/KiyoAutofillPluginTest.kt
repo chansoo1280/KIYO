@@ -10,37 +10,28 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// Robolectric required: the delegation test touches android.util.Pair, which is a
-// stub (null-returning) on plain JVM.
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE)
 class KiyoAutofillPluginTest {
 
     @Test
     fun `plugin initializes without crashing`() = runTest {
-        // Given
         val plugin = KiyoAutofillPlugin()
 
-        // When
         plugin.load()
 
-        // Then - should not crash
         assertNotNull(plugin)
     }
 
     @Test
     fun `plugin can be instantiated`() = runTest {
-        // Given/When
         val plugin = KiyoAutofillPlugin()
 
-        // Then
         assertNotNull(plugin)
     }
 
     @Test
     fun `AutofillSyncManager delegates to repository and maps result`() {
-        // Verifies the plugin's policy-layer dependency contract without Capacitor:
-        // the manager wraps repository Pair results into SyncResult.
         mockkObject(com.kiyo.app.security.DatabaseKeyManager)
         try {
             coEvery { com.kiyo.app.security.DatabaseKeyManager.getCurrentAlias(any()) } returns "alias_v1"

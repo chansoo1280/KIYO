@@ -6,12 +6,6 @@ import { isEncryptedKiyoBackupData } from "@/crypto/backupEncryption";
 import { isEncryptedKiyoVaultData } from "@/crypto/encryption";
 import { isKiyoFile } from "@/database/fileStorage";
 
-/**
- * 고른 파일의 형식. 실제 복원(openImportedDataFile)과 같은 판정 함수를 쓴다.
- * - autoBackup: 자동백업 파일(`protection: "pin+backup-password"`). PIN + 자동백업 비밀번호
- * - encrypted: 일반 암호화 볼트. PIN
- * - plain: 평문 볼트. 입력 없음
- */
 type PickedFileKind = "autoBackup" | "encrypted" | "plain";
 
 const detectFileKind = (json: unknown): PickedFileKind | null => {
@@ -44,7 +38,6 @@ const FileOpenDialog = ({
   const [file, setFile] = useState<File | null>(null);
   const [pin, setPin] = useState("");
   const [encrypted, setEncrypted] = useState(false);
-  // 자동백업 파일은 PIN과 자동백업 비밀번호가 모두 필요하다.
   const [isAutoBackupFile, setIsAutoBackupFile] = useState(false);
   const [backupPassword, setBackupPassword] = useState("");
   const [passwordSetAt, setPasswordSetAt] = useState<number | null>(null);
@@ -128,7 +121,6 @@ const FileOpenDialog = ({
       submitLabel="열기"
       disabled={confirmDisabled}
     >
-      {/* 파일 선택 */}
       <input
         ref={inputRef}
         type="file"
@@ -210,8 +202,6 @@ const FileOpenDialog = ({
               )}
             </>
           )}
-          {/* PIN 강도 표시는 의도적으로 생략 — 이 다이얼로그는 기존 PIN 인증용이며
-              강도 평가는 신규/변경 PIN 입력에서만 의미 있음 (CreateVaultPage, PinChangeDialog). */}
         </div>
       )}
     </FormDialog>

@@ -39,7 +39,6 @@ describe("pinStrength (Plan-4 §7.1)", () => {
 
     it("⑧ 21자 (\"x\".repeat(21)) → null (MAX_PIN_LENGTH 초과 명시 차단)", () => {
       expect(assessPinStrength("x".repeat(21))).toBeNull();
-      // 정확히 20자는 정상 동작 (점수 검증은 score 범위만)
       const result20 = assessPinStrength("x".repeat(20));
       expect(result20).not.toBeNull();
       expect([0, 1, 2, 3, 4]).toContain(result20);

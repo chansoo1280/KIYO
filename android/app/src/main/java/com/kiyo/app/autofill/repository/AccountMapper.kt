@@ -6,16 +6,10 @@ import com.kiyo.app.autofill.repository.AutofillRepository.AutofillAccount
 import org.json.JSONArray
 import org.json.JSONObject
 
-/**
- * Maps React Account JSON to AutofillAccount.
- */
 class AccountMapper {
 
     private val TAG = "AccountMapper"
 
-    /**
-     * Extract package name from fields array
-     */
     private fun findPackageNameFromFields(fieldsArray: JSONArray?): String? {
         if (fieldsArray == null) return null
         for (i in 0 until fieldsArray.length()) {
@@ -29,9 +23,6 @@ class AccountMapper {
         return null
     }
 
-    /**
-     * Extract domain from URL
-     */
     fun extractDomain(url: String): String? {
         try {
             val uri = android.net.Uri.parse(url)
@@ -41,12 +32,8 @@ class AccountMapper {
         }
     }
 
-    /**
-     * Parse React Account JSON to AutofillAccount.
-     */
     fun parseReactAccount(json: JSONObject): AutofillAccount? {
         try {
-            // Read packageNames array if present
             val packageNamesFromArray = if (json.has("packageNames")) {
                 val arr = json.getJSONArray("packageNames")
                 val list = mutableListOf<String>()
@@ -59,22 +46,18 @@ class AccountMapper {
                 emptyList<String>()
             }
 
-            // Extract single packageName
             val singlePackageName = json.optString("packageName").takeIf { it.isNotEmpty() }
                 ?: findPackageNameFromFields(json.optJSONArray("fields"))
 
-            // Combine packageNames
             val combinedPackageNames = mutableListOf<String>()
             if (singlePackageName != null && singlePackageName.isNotEmpty()) {
                 combinedPackageNames.add(singlePackageName)
             }
             combinedPackageNames.addAll(packageNamesFromArray)
 
-            // Extract domain
             val domainOpt = json.optString("domain").takeIf { it.isNotEmpty() }
             val finalDomain = domainOpt ?: json.optString("websiteUrl").takeIf { it.isNotEmpty() }?.let { extractDomain(it) }
 
-            // Extract username and password
             var username = ""
             var password = ""
 
@@ -92,7 +75,6 @@ class AccountMapper {
                 }
             }
 
-            // Fallback: if no username found, use first text field
             if (username.isEmpty()) {
                 json.optJSONArray("fields")?.let { fields ->
                     for (i in 0 until fields.length()) {
@@ -107,7 +89,6 @@ class AccountMapper {
                 }
             }
 
-            // Skip if no username or password
             if (username.isEmpty() || password.isEmpty()) {
                 Log.w(TAG, "Skipping account with missing username/password")
                 return null
@@ -136,19 +117,6 @@ class AccountMapper {
         }
     }
 
-    /**
-     * Create AutofillAccount from database cursor (parses packageNames JSON).
-     *
-     * Identifier selection in guard logs is per-function natural value:
-     * `parseReactAccount` uses `title` (JSON input has no id),
-     * `fromCursor` uses `id` + `domain` (cursor has id, domain is public).
-     * `packageNames` is intentionally excluded from logs — package name leaks
-     * "which app the user uses" which can be more sensitive than the site domain.
-     *
-     * Returns null if the row is corrupt (username or password empty/null).
-     * Callers must handle the null case (filterNotNull for lists, direct propagation
-     * for single-result queries). This mirrors `parseReactAccount` symmetry.
-     */
     fun fromCursor(cursor: Cursor): AutofillAccount? {
         val id = cursor.getLong(cursor.getColumnIndexOrThrow(AutofillDatabaseHelper.COLUMN_ID))
         val username = cursor.getString(cursor.getColumnIndexOrThrow(AutofillDatabaseHelper.COLUMN_USERNAME))
@@ -161,7 +129,6 @@ class AccountMapper {
             return null
         }
 
-        // Parse packageNames JSON array
         val packageNamesJson = cursor.getString(cursor.getColumnIndexOrThrow(AutofillDatabaseHelper.COLUMN_PACKAGE_NAMES))
         val packageNames = if (packageNamesJson != null && packageNamesJson.isNotEmpty()) {
             try {

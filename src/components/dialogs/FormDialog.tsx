@@ -33,7 +33,6 @@ export const FormDialog = ({
   errorMessage,
   className = "",
 }: FormDialogProps) => {
-  // 내부 에러 state: onSubmit에서 throw된 에러를 표시용으로 보관
   const [internalError, setInternalError] = useState<string | null>(null);
 
   const handleClose = () => {
@@ -48,7 +47,6 @@ export const FormDialog = ({
 
       try {
         await onSubmit(event);
-        // 성공 시 이전 에러 클림
         setInternalError(null);
       } catch (error) {
         setInternalError(mapError(error));
@@ -58,7 +56,6 @@ export const FormDialog = ({
     [disabled, isLoading, onSubmit]
   );
 
-  // 외부 prop 우선, 없으면 내부 catch된 에러 사용
   const displayError = errorMessage ?? internalError;
 
   return (

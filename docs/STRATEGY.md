@@ -87,13 +87,13 @@ last_updated: "2026-09-02"
 - Keystore 인증 캐시(30분)·KPInvalidated 복구·재래핑 무결성
 - 인증 프롬프트 UX(바이오메트릭·PIN/패스프레이즈 폴백) 매끄러움
 - **플러그인 인터페이스 정의** — 안드로이드 구현을 레퍼런스로 타 플랫폼 확장 시 재사용
-- **진척 (2026-08-29):** [`2026-08-24-autofill-reliability.md`](.hermes/plans/2026-08-24-autofill-reliability.md) 메인 plan ~90% 완료
+- **진척 (2026-08-29):** [`2026-08-24-autofill-reliability.md`](docs/plans/2026-08-24-autofill-reliability.md) 메인 plan ~90% 완료
   - ✅ DomainMatcher (와일드카드/서브도메인/prefix package/normalize/findBestMatch) + AccountMapper (packageNames/corrupt-row 가드) — `DomainMatcherTest`/`AccountMapperTest` JVM 검증 완료
   - ✅ FieldScorer + FieldScoringRules (WebView TODO 해결, OTP `one-time-code` 네거티브, `new-password` 등록 폼 시그널, Naver 튜닝 + `MIN_CANDIDATE_SCORE=20`) — `FieldScorerTest`/`FieldScoringRulesTest` JVM 검증 완료
   - ✅ Keystore auth flow 신규 테스트 — `DatabaseKeyManagerTest`(9) + `KeystoreManagerTest`(5) (isSecurityDowngrade, resetAutofillData, needsSecurityUpgrade, KPInvalidated 시뮬레이션)
-  - ✅ Plugin Interface — [`2026-08-24-autofill-plugin-interface.md`](.hermes/plans/2026-08-24-autofill-plugin-interface.md) 별도 plan으로 완료 (커밋 `329d800c`): `AutofillSyncManager` 추출 + `AutofillPlatformBridge`/`AndroidAutofillPlatformBridge` + TS 타입, `AutofillSyncManagerTest` 7/7 green
+  - ✅ Plugin Interface — [`2026-08-24-autofill-plugin-interface.md`](docs/plans/2026-08-24-autofill-plugin-interface.md) 별도 plan으로 완료 (커밋 `329d800c`): `AutofillSyncManager` 추출 + `AutofillPlatformBridge`/`AndroidAutofillPlatformBridge` + TS 타입, `AutofillSyncManagerTest` 7/7 green
   - ✅ Autofill E2E `downgradeReset` 신규 (lockscreen 제거 → 자동 리셋) — 플랜 5개 E2E 중 1개 신규 추가 (나머지 4개는 baseline 유지)
-  - ✅ Matching layer (2026-08-28) — [`2026-08-28-autofill-matching-layer.md`](.hermes/plans/2026-08-28-autofill-matching-layer.md) 별도 plan으로 완료 (인덱스 DB + `DatabaseKeyManager.getIndexKey` 경로 분리)
+  - ✅ Matching layer (2026-08-28) — [`2026-08-28-autofill-matching-layer.md`](docs/plans/2026-08-28-autofill-matching-layer.md) 별도 plan으로 완료 (인덱스 DB + `DatabaseKeyManager.getIndexKey` 경로 분리)
   - ⏸️ SaveInfo — 의도적 보류, 후속 plan 예정 (E2E 시 system save dialog 회피 목적)
   - ⏸️ E2E 3개 시나리오 (`autofillAfterProcessDeath_authCacheValid`, `autofillMultiplePackageNames`, `autofillWildcardSubdomain`) — JVM 단위 테스트로 검증됨, 후속 plan에서 E2E 추가 예정
 - **최근 신호:** alias pointer re-wrap(v3.1), packageNames 지원, E2E 인증 검증, AuthRequestHandler 정리, 자동완성 신뢰도 plan ~90% 완료
@@ -106,10 +106,10 @@ last_updated: "2026-09-02"
 - **볼트 암호화 강화: 숫자 PIN(6자리) → 텍스트 패스프레이즈 지원** — PBKDF2 100k 유지, 엔트로피 실시간 측정·표시(zxcvbn 등), 최소 강도 가이드라인 적용
 - **크로스플랫폼 볼트 파일 포맷 표준화** — 플랫폼 간 내보내기/가져오기 호환성
 - **진척 (2026-09-02 갱신):** PR 1 (Files-Only Vault) 추가 — `db.accounts`/`db.templates`/`db.metadata`/`db.settings` 4 테이블 drop (Dexie v15) + `accountTable`/`templateTable`/`syncQueue`/`recordEncryption` 7 모듈 삭제 + 단일 진입점 `loadVaultToStores`/`activatePlaintextVault`/`saveStoresToFile` + store API `init(data)`/`getAll()` + `metadataStore` 신규 + `KiyoVaultData` JSON 스키마 4 필드 불변 (hard constraint). PR 1 plan+브레인스토밍 → [`docs/plans/2026-09-02-files-only-vault-pr1.md`](docs/plans/2026-09-02-files-only-vault-pr1.md). +470 / -4706 LOC 압축, **이전 진척 (Plan-1 ~ Plan-6)의 `replaceDatabaseData`/`syncQueue` 의존 작업은 PR 1에서 흡수/대체됨** (Plan-1 변경 → PR 1의 `changePin`이 `saveStoresToFile`로 단순화; Plan-6 변경 → `syncQueue` 제거, `saveStoresToFile`이 await chain으로 자연 직렬화).
-  - ✅ Plan-1 — `changePin` atomicity — [`2026-08-29-changePin-atomicity.md`](.hermes/plans/2026-08-29-changePin-atomicity.md): `replaceDatabaseData`가 단일 Dexie 트랜잭션으로 원자적 처리 확인 → **PR 1에서 함수 자체 삭제됨**. `changePin`은 현재 `saveStoresToFile`로 단순화 (메모리 store + 새 키/새 salt로 재암호화, 단일 await). 7개 invariant 테스트는 PR 2 jsonCompat test로 흡수.
+  - ✅ Plan-1 — `changePin` atomicity — [`2026-08-29-changePin-atomicity.md`](docs/plans/2026-08-29-changePin-atomicity.md): `replaceDatabaseData`가 단일 Dexie 트랜잭션으로 원자적 처리 확인 → **PR 1에서 함수 자체 삭제됨**. `changePin`은 현재 `saveStoresToFile`로 단순화 (메모리 store + 새 키/새 salt로 재암호화, 단일 await). 7개 invariant 테스트는 PR 2 jsonCompat test로 흡수.
   - ✅ Plan-4 — PIN 정책 완화 + zxcvbn strength meter — [`2026-08-30-pin-policy-relaxation.md`](docs/plans/2026-08-30-pin-policy-relaxation.md): 4~20자 mixed 허용 + zxcvbn 실시간 강도 표시 + secure context 가드 + FormDialog 에러 통합 (커밋 `ba4928a0`)
   - ✅ Plan-5 — SAF 영구 URI 자동 백업 — [`2026-08-30-saf-persistent-uri-auto-backup.md`](docs/plans/2026-08-30-saf-persistent-uri-auto-backup.md): Settings "자동 백업 위치" 토글 + `ACTION_OPEN_DOCUMENT_TREE` 폴더 선택 + `takePersistableUriPermission` 영구 권한 + `persistVaultSnapshot` 성공 시 동일 스냅샷 URI 미러링 (커밋 `058e6369`). PR 1 후에도 signature 무변경 (호출 경로만 `saveStoresToFile`로 흡수).
-  - ✅ Plan-6 — autosave 안정화 & 동시성 — [`2026-08-29-autosave-stability-concurrency.md`](.hermes/plans/2026-08-29-autosave-stability-concurrency.md): `src/database/syncQueue.ts` 직렬화 큐 신규 + race/lock→unlock/연속 mutation 시나리오 4건 추가. **PR 1에서 `syncQueue` 자체 삭제됨** — JS 단일 스레드 + `saveStoresToFile` await chain으로 자연 직렬화 (Q2=a 사용자 확정). Android `AutosaveE2ETest` 무영향 (React 사이드 `db.files` upsert는 `saveStoresToFile` 경로로 그대로).
+  - ✅ Plan-6 — autosave 안정화 & 동시성 — [`2026-08-29-autosave-stability-concurrency.md`](docs/plans/2026-08-29-autosave-stability-concurrency.md): `src/database/syncQueue.ts` 직렬화 큐 신규 + race/lock→unlock/연속 mutation 시나리오 4건 추가. **PR 1에서 `syncQueue` 자체 삭제됨** — JS 단일 스레드 + `saveStoresToFile` await chain으로 자연 직렬화 (Q2=a 사용자 확정). Android `AutosaveE2ETest` 무영향 (React 사이드 `db.files` upsert는 `saveStoresToFile` 경로로 그대로).
   - ⏸️ Plan-3 — 크로스플랫폼 볼트 파일 포맷 표준화 — **보류** (brainstorm §3.4 Q6): v2 트리거(KDF 변경, 레코드 필드 추가, iOS/Web 확장 결정) 발생 시 별도 brainstorm. 현 v1 hardcoding은 안전 (PR 1에서도 `KiyoVaultData` JSON 스키마 불변 유지)
   - ❓ Plan-2 — SAF picker 취소 분기 회귀 테스트 — **보류** (brainstorm §11 Q7): 5줄 삼항 분기의 메시지 문자열 검증 가치가 좁고 native/E2E 회귀는 커버 못함. 재방문 트리거 기반 (brainstorm §11.6)
 - **최근 신호:** PR 1 files-only vault (source of truth 단일화, +470/-4706 LOC), sync flow 리팩터 + SAF 백업/복원, changePin 파이프라인 순서 수정, fileStorage pipeline 리팩터, autosave 직렬화 큐, PIN 정책 완화, SAF 영구 URI 자동 백업

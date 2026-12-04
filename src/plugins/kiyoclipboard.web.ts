@@ -1,10 +1,7 @@
 import { WebPlugin } from "@capacitor/core";
 import type { KiyoClipboardPlugin } from "@/plugins/kiyoclipboard";
 
-/**
- * 웹(개발 프리뷰) 폴백. 민감 표시는 지원하지 않는다.
- * 브라우저는 클립보드를 읽어 비교할 수 없는 경우가 많아, 마지막으로 넣은 값을 기억했다가 지운다.
- */
+// 결정: docs/decisions/0004-android-platform-workarounds.md
 export class KiyoClipboardWeb extends WebPlugin implements KiyoClipboardPlugin {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private lastText: string | null = null;
@@ -34,7 +31,6 @@ export class KiyoClipboardWeb extends WebPlugin implements KiyoClipboardPlugin {
     try {
       await navigator.clipboard.writeText("");
     } catch {
-      // 포커스가 없으면 브라우저가 거부할 수 있다.
     }
   }
 }

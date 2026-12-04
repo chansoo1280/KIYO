@@ -144,8 +144,8 @@
 - **STRATEGY §2 (Vault File Integrity)** — Plan-5 (SAF 영구 URI 자동 백업), Plan-6 (autosave 안정화) 완료. **본 작업은 §2의 후속 자연스러운 발전** — §3 Plan-7과는 별도 의존성 그래프
 - **STRATEGY §3 brainstorm** ([2026-08-30-track3-ux-accessibility.md](2026-08-30-track3-ux-accessibility.md)) — Plan-7(다단계 페이지)이 본 작업 이후에야 진가. **순서 재배치 필요** (부록 A)
 - **STRATEGY §4 (Session & Auto-lock)** — file 전환 시 `clearCryptoKey`로 lock 발생 → /auth 리다이렉트 (이미 `useFileAuthGuard`가 처리). 본 작업에서도 동일 동작 유지
-- **`.hermes/plans/2026-08-29-autosave-stability-concurrency.md`** — `persistVaultSnapshot`의 race/lock→unlock/연속 mutation 시나리오. 본 작업은 active 1개 처리를 유지하므로 영향 0
-- **`.hermes/plans/2026-08-30-saf-persistent-uri-auto-backup.md`** — SAF 자동 백업은 `tryTriggerAutoBackup`에 격리. 본 작업 변경 0
+- **`docs/plans/2026-08-29-autosave-stability-concurrency.md`** — `persistVaultSnapshot`의 race/lock→unlock/연속 mutation 시나리오. 본 작업은 active 1개 처리를 유지하므로 영향 0
+- **`docs/plans/2026-08-30-saf-persistent-uri-auto-backup.md`** — SAF 자동 백업은 `tryTriggerAutoBackup`에 격리. 본 작업 변경 0
 - **메모리 노트** — "Track 3는 사용자가 직접 결정" (UX 작업 사용자 주도), "agent는 React 단위 + Android JVM 단위까지만 담당" — 본 작업은 React 측 DB 스키마 + UI + E2E 영향. Android 네이티브 변경 0 예상 (autofill DB_KEY는 별개)
 - **사용자 결정 (2026-08-30, 본 brainstorm §1):** 중복 suffix 정책, import 의미, 자동저장 의미 모두 명시
 

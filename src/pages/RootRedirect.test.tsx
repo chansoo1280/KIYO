@@ -8,9 +8,6 @@ import type { EncryptedKiyoVaultData } from "@/models/vault";
 import type { KiyoVaultData } from "@/models/vault";
 import { useSessionStore } from "@/store/sessionStore";
 
-// PR 1: RootRedirect는 loadVaultToStores(info.fileData)를 직접 호출
-// loadAccounts/loadTemplates는 더 이상 RootRedirect에서 호출하지 않음
-
 vi.mock("@/database/fileTable", () => ({
   fileTable: {
     getFileInfo: vi.fn(),
@@ -48,7 +45,6 @@ vi.mock("react-router-dom", async () => {
 
 const mockFileTable = vi.mocked(fileTable);
 
-// ActiveFileInfo helpers
 const createEncryptedInfo = (activeFileName = "vault.json"): ActiveFileInfo => ({
   encrypted: true,
   activeFileName,
@@ -77,7 +73,6 @@ const createStaleInfo = (): ActiveFileInfo => ({
   salt: null,
 });
 
-// Session state helper (via real zustand setState)
 const setSessionState = (activeFileName: string | null, cryptoKey: CryptoKey | null) => {
   useSessionStore.setState({ activeFileName, cryptoKey });
 };
@@ -122,7 +117,6 @@ describe("RootRedirect (PR 1: loadVaultToStores 진입점)", () => {
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith("/auth", { replace: true });
     });
-    // preload 발화 안 함
     expect(mockLoadVaultToStores).not.toHaveBeenCalled();
   });
 
@@ -178,7 +172,6 @@ describe("RootRedirect (PR 1: loadVaultToStores 진입점)", () => {
     unmount();
     resolveGetFileInfo(createEncryptedInfo("vault.json"));
     await new Promise((r) => setTimeout(r, 10));
-    // unmount 후 setState 없음
     expect(mockLoadVaultToStores).not.toHaveBeenCalled();
   });
 
@@ -212,11 +205,9 @@ describe("RootRedirect (PR 1: loadVaultToStores 진입점)", () => {
   it("⑩ preload timeout → 1회 재시도 → 성공 시 /accounts navigate (PR 1 회귀 수정)", { timeout: 15_000 }, async () => {
     setSessionState("plain.json", null);
     mockFileTable.getFileInfo.mockResolvedValue(createPlainInfo("plain.json"));
-    // 첫 호출: 영원히 pending
     mockLoadVaultToStores.mockImplementationOnce(
       () => new Promise(() => {}),
     );
-    // 재시도: 정상 resolve
     mockLoadVaultToStores.mockResolvedValueOnce(undefined);
 
     render(<RootRedirect />);

@@ -24,15 +24,12 @@ const AccountEdit = () => {
   const updateAccount = useAccountStore((state) => state.updateAccount);
   const addAccount = useAccountStore((state) => state.addAccount);
   const templates = useTemplateStore((state) => state.templates);
-  // loadTemplates selector 제거 — Q16: sessionStore.initialized로 단일화
 
   const templateIdFromState = location.state?.templateId as string | undefined;
   const isNew = !accountId;
 
-  // 파일/인증 상태 체크 (훅으로 분리)
   useFileAuthGuard();
 
-  // Get stored account
   const storedAccount = useAccountStore((state) =>
     Number.isInteger(accountId)
       ? state.accounts.find((item) => item.id === accountId)
@@ -41,7 +38,6 @@ const AccountEdit = () => {
 
   const account = storedAccount;
 
-  // Effective account (for new accounts with templateId)
   const effectiveAccount = useMemo(
     () =>
       account ?? ({
@@ -61,7 +57,6 @@ const AccountEdit = () => {
     [account, templateIdFromState],
   );
 
-  // Initialize fields from template or existing account
   const [fields, setFields] = useState<AccountField[]>(() => {
     if (isNew && effectiveAccount.templateId) {
       if (effectiveAccount.templateId === "default-template") {
@@ -115,7 +110,6 @@ const AccountEdit = () => {
 
   const handleWebsiteSelect = useCallback(
     (preset: import("@/models/websitePreset").WebsitePreset) => {
-      // Always overwrite with preset values (URL, domain, packageNames)
       setWebsiteUrl(preset.websiteUrl);
       setDomain(preset.domain);
       if (preset.packageNames && preset.packageNames.length > 0) {

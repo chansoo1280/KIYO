@@ -11,17 +11,10 @@ import com.kiyo.app.R
 import com.kiyo.app.autofill.icon.IconResourceMapper
 import com.kiyo.app.autofill.repository.AutofillRepository
 
-/**
- * Factory for creating Dataset objects from AutofillAccount.
- * Extracted from FillResponseBuilder to separate dataset creation logic.
- */
 class DatasetFactory(private val context: Context) {
 
     private val TAG = "DatasetFactory"
 
-    /**
-     * Create a Dataset for a single account.
-     */
     fun createDataset(
         account: AutofillRepository.AutofillAccount,
         usernameId: AutofillId?,
@@ -35,7 +28,6 @@ class DatasetFactory(private val context: Context) {
         presentation.setTextViewText(R.id.tv_domain, domain)
         presentation.setTextViewText(R.id.tv_username, account.username)
 
-        // Set site icon based on priority: account icon -> website preset icon -> default icon
         val iconResId = IconResourceMapper.getSiteIconResource(account)
         presentation.setImageViewResource(R.id.iv_site_icon, iconResId)
 
@@ -52,7 +44,6 @@ class DatasetFactory(private val context: Context) {
             hasValue = true
         }
 
-        // Only create dataset if at least one value is set (username or password)
         if (hasValue) {
             return datasetBuilder.build()
         } else {

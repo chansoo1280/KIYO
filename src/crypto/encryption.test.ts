@@ -219,7 +219,7 @@ describe("encryption (KIYO encryption.ts)", () => {
 
   describe("Plan-4 §7.3: PIN 정책 완화 후 crypto 경로 회귀 검증", () => {
     it("① 20자 영문+특수문자 PIN → createCryptoKey 정상", async () => {
-      const longMixedPin = "Abc123!@#xyz789QWERTY"; // 20자, 영문+숫자+특수문자
+      const longMixedPin = "Abc123!@#xyz789QWERTY";
       const result = await createCryptoKey(longMixedPin);
 
       expect(result).toEqual({
@@ -244,7 +244,7 @@ describe("encryption (KIYO encryption.ts)", () => {
     });
 
     it("③ 영문+특수문자 PIN round-trip (encrypt → decrypt 성공)", async () => {
-      const mixedPin = "MyVault2024!"; // 12자, 영문+숫자+특수문자
+      const mixedPin = "MyVault2024!";
       const { key: derivedKey, salt: derivedSalt } = await createCryptoKey(mixedPin);
       const encrypted = await encryptData(mockKiyoFile, derivedKey, derivedSalt);
       const decrypted = await decryptData(encrypted, derivedKey);
@@ -274,10 +274,9 @@ describe("encryption (KIYO encryption.ts)", () => {
 
     it("should throw on tampered IV", async () => {
       const encrypted = await encryptData(mockKiyoFile, key, salt);
-      // Tamper with the raw IV bytes, not the base64 string
       const originalIv = fromBase64(encrypted.iv);
       const tamperedIvBytes = new Uint8Array(originalIv);
-      tamperedIvBytes[tamperedIvBytes.length - 1] ^= 0xff; // Flip last byte
+      tamperedIvBytes[tamperedIvBytes.length - 1] ^= 0xff;
       const tampered: EncryptedKiyoVaultData = {
         ...encrypted,
         iv: toBase64(tamperedIvBytes),
@@ -290,7 +289,7 @@ describe("encryption (KIYO encryption.ts)", () => {
       const encrypted = await encryptData(mockKiyoFile, key, salt);
       const tampered: EncryptedKiyoVaultData = {
         ...encrypted,
-        salt: "dGFtcGVyZWQ=", // tampered salt
+        salt: "dGFtcGVyZWQ=",
       };
 
       const decrypted = await decryptData(tampered, key);

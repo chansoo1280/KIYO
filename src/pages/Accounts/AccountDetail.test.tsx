@@ -4,12 +4,9 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import AccountDetail from "./AccountDetail";
 
-// AccountEdit.test.tsx 패턴 — mock fn은 외부, vi.mock factory는 literal
 const mockDeleteAccount = vi.fn();
 const mockUpdateAccount = vi.fn();
 
-// mock factory 안에서 accounts literal 사용 — AccountEdit 패턴과 동일
-// selector와 비-selector 호출 모두 지원
 vi.mock("@/store/accountStore", () => ({
   useAccountStore: (selector?: (state: unknown) => unknown) => {
     const state = {
@@ -40,7 +37,6 @@ vi.mock("@/hooks/useFileAuthGuard", () => ({
   useFileAuthGuard: () => undefined,
 }));
 
-// useParams를 위한 Routes 정의
 const renderDetail = () =>
   render(
     <MemoryRouter initialEntries={["/accounts/1"]}>
@@ -73,7 +69,6 @@ describe("AccountDetail (Plan-A1)", () => {
     await waitFor(() => {
       expect(screen.getByRole("dialog")).toBeInTheDocument();
     });
-    // 모달 안에 메시지 확인 (페이지의 h2 + 모달 메시지 둘 다 "Gmail" 포함)
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent(/Gmail/);
   });
@@ -83,10 +78,8 @@ describe("AccountDetail (Plan-A1)", () => {
     const user = userEvent.setup();
     renderDetail();
 
-    // 페이지의 [삭제] 버튼
     await user.click(screen.getByRole("button", { name: "삭제" }));
 
-    // 모달 안의 [삭제] 버튼 (danger variant)
     const dialog = await screen.findByRole("dialog");
     const dialogDeleteBtn = Array.from(dialog.querySelectorAll("button")).find(
       (b) => b.textContent?.trim() === "삭제",

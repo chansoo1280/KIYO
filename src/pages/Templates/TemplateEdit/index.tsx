@@ -19,15 +19,12 @@ const TemplateEdit = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const isEdit = Boolean(id);
-  // PR 1: initialized/loadTemplates 제거 → useSessionStore.initialized로 통합
-  // createTemplate → addTemplate (PR 1: store API 이름 일관성)
   const { templates, addTemplate, updateTemplate, deleteTemplate, getTemplate } =
     useTemplateStore();
 
   const [form, setForm] = useState<
     Omit<Template, "id" | "createdAt" | "updatedAt">
   >(() => {
-    // Lazy initializer: derive initial form from template if editing
     if (isEdit && id) {
       const template = getTemplate(id);
       if (template) {
@@ -40,7 +37,6 @@ const TemplateEdit = () => {
         };
       }
     }
-    // Default for new template
     return {
       name: "",
       description: "",
@@ -64,14 +60,12 @@ const TemplateEdit = () => {
       newErrors.push("최소 1개 이상의 필드가 필요합니다.");
     }
 
-    // 필드 라벨 중복 체크
     const labels = form.fields.map((f) => f.label.trim()).filter(Boolean);
     const uniqueLabels = new Set(labels);
     if (labels.length !== uniqueLabels.size) {
       newErrors.push("필드 이름이 중복되었습니다.");
     }
 
-    // 빈 라벨 체크
     if (form.fields.some((f) => !f.label.trim())) {
       newErrors.push("모든 필드에 이름을 입력해주세요.");
     }
@@ -107,7 +101,6 @@ const TemplateEdit = () => {
     setForm((prev) => {
       const newFields = [...prev.fields];
       newFields[index] = { ...newFields[index], ...patch };
-      // 타입이 select가 아니면 options 초기화
       if (patch.type && patch.type !== "select") {
         newFields[index].options = [];
       }
@@ -163,7 +156,6 @@ const TemplateEdit = () => {
       setShowDeleteConfirm(false);
       navigate("/templates");
     } catch (err) {
-      // 모달을 닫지 않고 에러만 표시 (Plan-A1 결정)
       setDeleteError(mapError(err));
     }
   };
@@ -195,7 +187,6 @@ const TemplateEdit = () => {
 
           <ErrorMessage items={errors} testId="template-edit-error" />
 
-          {/* 기본 정보 섹션 */}
           <section className="space-y-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-5">
             <h2 className="text-2xl font-bold text-[var(--color-text-h)]">기본 정보</h2>
 
@@ -235,7 +226,6 @@ const TemplateEdit = () => {
             </div>
           </section>
 
-          {/* 필드 정의 섹션 */}
           <section className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-2xl font-bold text-[var(--color-text-h)]">필드 정의</h2>

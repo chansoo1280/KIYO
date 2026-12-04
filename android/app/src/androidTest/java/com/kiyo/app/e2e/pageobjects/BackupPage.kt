@@ -6,13 +6,6 @@ import androidx.test.uiautomator.Until
 import com.kiyo.app.e2e.testutil.DocumentsUiDriver
 import com.kiyo.app.e2e.testutil.WebViewTestHelper
 
-/**
- * 설정 > Data의 백업 저장/불러오기와 자동백업 비밀번호 변경, 보안 > PIN 변경 (DataSection.tsx, SecuritySection.tsx).
- * 전제: 설정 화면(SettingsPage.navigateToSettings)에 있다.
- *
- * 저장은 시스템 파일 만들기 화면, 불러오기는 WebView 파일 입력 → 시스템 파일 열기 화면을 거친다.
- * 둘 다 [DocumentsUiDriver]가 조작한다.
- */
 class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : BasePage(helper) {
 
     override val markers = listOf("백업", "복원")
@@ -33,14 +26,9 @@ class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : Base
 
     private fun submitOfFormWith(inputXPath: String) = "//form[.$inputXPath]//button[@type='submit']"
 
-    /** 설정 행(라벨이 정확히 [rowLabel]) 안의 [buttonLabel] 버튼 XPath. 같은 문구의 버튼이 여러 행에 있어 행으로 한정한다. */
     private fun rowButton(rowLabel: String, buttonLabel: String) =
         "//*[normalize-space(text())='$rowLabel']/ancestor::*[.//button][1]//button[contains(normalize-space(.), '$buttonLabel')]"
 
-    /**
-     * 백업 "저장" → 파일 이름/PIN 입력 → 시스템 파일 만들기 화면에서 저장.
-     * @return 저장된 파일 이름(.json 포함)
-     */
     fun saveBackup(fileStem: String, pin: String): String {
         log("saveBackup: $fileStem")
         if (!helper.clickByXPath(rowButton("백업", "저장"), "backup save button")) {
@@ -67,18 +55,12 @@ class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : Base
         return "$fileStem.json"
     }
 
-    /**
-     * "불러오기" → 파일 선택(시스템 파일 열기 화면) → PIN(+ 자동백업 비밀번호) 입력 → "열기".
-     * 결과 확인은 호출자가 한다(성공이면 계정 목록, 실패면 [FORM_ERROR_XPATH]).
-     */
     fun openRestoreDialogAndPick(fileName: String, devicePath: String?) {
         log("restore: pick $fileName ($devicePath)")
         if (!helper.clickByXPath(rowButton("복원", "불러오기"), "restore button")) {
             throw AssertionError("Could not click '불러오기'")
         }
         if (!helper.waitForText(RESTORE_DIALOG_TITLE, 5000)) throw AssertionError("Restore dialog did not open")
-        // WebView는 사용자 입력 직후가 아니면 파일 선택 창을 막는다("File chooser dialog can only be
-        // shown with a user activation"). Espresso-Web 클릭은 JS 클릭이라 실제 터치로 누른다.
         val selectButton = device.wait(Until.findObject(By.text("파일 선택")), 5000)
             ?: throw AssertionError("'파일 선택' button not found")
         selectButton.click()
@@ -87,14 +69,11 @@ class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : Base
             helper.captureScreen("restore_pick_file_failed")
             throw AssertionError("Could not pick '$fileName' in the system file screen")
         }
-        // 파일명은 "<span>파일명:</span> {file.name}"으로 그려져 text()의 첫 텍스트 노드가 공백이라,
-        // 행 전체 문자열(.)로 비교한다.
         if (!helper.waitForElement("//div[span[contains(text(), '파일명')] and contains(., '$fileName')]", 10000)) {
             throw AssertionError("Picked file name '$fileName' not shown in restore dialog")
         }
     }
 
-    /** 복원 다이얼로그가 열린 상태에서 PIN(과 자동백업 비밀번호)을 넣고 "열기"를 누른다. */
     fun submitRestore(pin: String, backupPassword: String? = null) {
         if (!helper.typeByPlaceholder(PIN_PLACEHOLDER, pin, "restore PIN")) {
             throw AssertionError("Could not type restore PIN")
@@ -113,7 +92,6 @@ class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : Base
         }
     }
 
-    /** 복원 실패 문구를 기다린다. */
     fun expectRestoreError(expected: String) {
         if (!helper.waitForText(expected, 20000)) {
             val shown = helper.getTextByXPath(FORM_ERROR_XPATH)
@@ -122,7 +100,6 @@ class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : Base
         log("Restore error shown: $expected")
     }
 
-    /** 복원 성공: 계정 목록으로 이동하고 [accountTitle]이 보인다. */
     fun expectRestoredWithAccount(accountTitle: String) {
         if (!helper.waitForText(AccountsPage.MARKER_TEXT, 30000)) {
             val shown = helper.getTextByXPath(FORM_ERROR_XPATH)
@@ -134,7 +111,6 @@ class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : Base
         log("Restored vault shows account '$accountTitle'")
     }
 
-    /** 자동백업 비밀번호 "변경" → 현재 PIN + 새 비밀번호. 완료 문구까지 기다린다. */
     fun changeAutoBackupPassword(pin: String, newPassword: String) {
         submitAutoBackupPasswordChange(pin, newPassword)
         if (!helper.waitForText(PASSWORD_CHANGED, 30000)) {
@@ -144,7 +120,6 @@ class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : Base
         log("Auto-backup password changed")
     }
 
-    /** 자동백업 비밀번호 변경 다이얼로그를 열어 값을 넣고 제출만 한다(틀린 PIN 확인용). */
     fun submitAutoBackupPasswordChange(pin: String, newPassword: String) {
         if (!helper.clickByXPath(rowButton(SettingsPage.AUTO_BACKUP_PASSWORD_ROW, "변경"), "auto-backup password change")) {
             throw AssertionError("Could not click auto-backup password '변경'")
@@ -164,13 +139,11 @@ class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : Base
         }
     }
 
-    /** 열린 폼 다이얼로그를 닫는다("취소"). */
     fun cancelDialog() {
         helper.clickByXPath("//form//button[normalize-space(.)='취소']", "dialog cancel")
         Thread.sleep(500)
     }
 
-    /** 보안 > PIN "변경" → 현재 PIN, 새 PIN, 확인. 완료 문구까지 기다린다. */
     fun changePin(currentPin: String, newPin: String) {
         if (!helper.clickByXPath(rowButton("PIN", "변경"), "PIN change button")) {
             throw AssertionError("Could not click PIN '변경'")
@@ -189,7 +162,6 @@ class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : Base
         log("PIN changed")
     }
 
-    /** 보안 > "파일 이름 변경" → 새 이름(확장자 제외) 입력 → 변경. PIN은 묻지 않는다. 완료 문구까지 기다린다. */
     fun renameVault(newStem: String) {
         if (!helper.clickByXPath(rowButton("파일 이름 변경", "변경"), "rename vault button")) {
             throw AssertionError("Could not click '파일 이름 변경' > '변경'")

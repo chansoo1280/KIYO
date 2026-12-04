@@ -4,15 +4,10 @@ interface SaveButtonProps {
   onClick: () => void;
   disabled?: boolean;
   loading?: boolean;
-  /** 버튼 라벨 (기본: "저장") */
   label?: string;
-  /** 로딩 중 표시 텍스트 (기본: "저장 중...") */
   loadingLabel?: string;
 }
 
-/**
- * 저장 액션 버튼. primary variant으로 표시되며 loading 상태 지원.
- */
 export function SaveButton({
   onClick,
   disabled = false,

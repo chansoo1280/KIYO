@@ -40,8 +40,6 @@ class AutofillSyncManagerTest {
         repository = mockk()
         authLaunches = mutableListOf()
 
-        // DatabaseKeyManager is an object (singleton) - isolate via mockkObject.
-        // Security class signatures are never changed for testability (plan constraint).
         mockkObject(DatabaseKeyManager)
         coEvery { DatabaseKeyManager.getCurrentAlias(any()) } returns "alias_v1"
         every { DatabaseKeyManager.isSecurityDowngrade(any()) } returns false
@@ -91,7 +89,6 @@ class AutofillSyncManagerTest {
 
         val result = manager.syncAccountsFromReact(context, "[]")
 
-        // Reset happened and sync still proceeded with fresh state
         io.mockk.coVerify(exactly = 1) { DatabaseKeyManager.resetAutofillData(context) }
         assertEquals(2, result.syncedCount)
         assertTrue(result.success)
@@ -115,7 +112,6 @@ class AutofillSyncManagerTest {
             manager.syncAccountsFromReact(context, "[]")
             fail("Expected UserNotAuthenticatedException")
         } catch (e: UserNotAuthenticatedException) {
-            // expected - caller (plugin) stores pending sync and launches auth activity
         }
     }
 
@@ -148,12 +144,10 @@ class AutofillSyncManagerTest {
             onCancel = { cancelled = true },
         )
 
-        // retry happens on the IO scope; poll briefly for completion
         waitFor { successResult != null || cancelled }
         assertFalse(cancelled)
         assertEquals(5, successResult?.syncedCount)
         assertTrue(successResult?.success == true)
-        // 인증 후 재시도는 키 획득(DB_KEY 재래핑)을 다시 거쳐야 한다.
         io.mockk.coVerify(atLeast = 1) { DatabaseKeyManager.getKey(context) }
     }
 

@@ -7,7 +7,6 @@ describe("PageShell (Plan-G2)", () => {
     const { container } = render(<PageShell>x</PageShell>);
     const main = container.querySelector("main");
     expect(main).not.toBeNull();
-    // <section>이 아닌 <main>이어야 함
     expect(main?.tagName).toBe("MAIN");
   });
 

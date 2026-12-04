@@ -4,36 +4,13 @@ import { EYE_OPEN_SVG, EYE_CLOSED_SVG, GENERATE_SVG } from "@/components/icons";
 import { Copy } from "lucide-react";
 
 interface PasswordFieldProps {
-  /**
-   * "view" → AccountDetail의 read-only 표시 (값 + 복사)
-   * "edit" → AccountEdit의 input + 생성 액션
-   *
-   * 결정 사항:
-   * - Q10 (brainstorm 2026-09-01-component-unification-patterns): 단일 컴포넌트 + mode prop
-   *   (Plan-G1 SettingsRow의 label=ReactNode 패턴과 동일 — 두 변종 단일 컴포넌트 흡수)
-   */
   mode: "view" | "edit";
   value: string;
-  /** mode="edit" 필수. 미지정 시 호출되지 않음 (silent). */
   onChange?: (value: string) => void;
-  /** mode="edit" optional. 미지정 시 생성 버튼 미렌더. */
   onGenerate?: () => void;
-  /** mode="view" optional. 미지정 시 useClipboard 기본. */
   onCopy?: (value: string) => void;
 }
 
-/**
- * Plan-G4: PasswordField 단일 컴포넌트 (View/Edit 통합).
- *
- * 기존 PasswordFieldView + PasswordFieldEdit 2 컴포넌트의 중복 패턴을 흡수:
- * - useState(isVisible) + Eye 토글 로직 공유
- * - EYE_OPEN/CLOSED_SVG import 공유
- * - button className/aria-label 일관
- *
- * 차이점만 mode로 분기:
- * - view: 값 표시 (`••••••••` or 실제 값) + 복사 버튼
- * - edit: `<input>` + 생성 버튼 (onGenerate 있으면)
- */
 export function PasswordField({
   mode,
   value,

@@ -47,7 +47,6 @@ describe("ErrorScreen (Plan-D PR 1)", () => {
   });
 
   it("⑥ Button은 label prop 필수 (Plan-B-3 API 준수, F-1)", () => {
-    // TypeScript 컴파일 시점에 검증됨 — 런타임 단언은 button text가 label prop으로 렌더링되는지 확인
     render(<ErrorScreen variant="generic" />);
     const button = screen.getByRole("button", { name: "홈으로" });
     expect(button).toBeInTheDocument();

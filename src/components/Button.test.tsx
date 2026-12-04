@@ -28,7 +28,6 @@ describe("Button (Plan-B-1)", () => {
     expect(btn).toBeDisabled();
     expect(btn.getAttribute("aria-busy")).toBe("true");
     expect(btn.getAttribute("data-loading")).toBe("true");
-    // Spinner (aria-hidden=true로 button name에 영향 없음)
     const spinner = btn.querySelector("[data-testid='spinner']");
     expect(spinner).not.toBeNull();
     expect(spinner?.getAttribute("aria-hidden")).toBe("true");

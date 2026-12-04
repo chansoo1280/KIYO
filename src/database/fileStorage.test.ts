@@ -7,7 +7,6 @@ import {
   createTestEncryptedFile,
 } from "@/test/fixtures/databaseFixtures";
 
-// Mock Capacitor globally for these tests
 vi.mock("@capacitor/core", () => ({
   Capacitor: {
     isNativePlatform: vi.fn(() => false),

@@ -1,7 +1,6 @@
 import type { KiyoVaultData } from "@/models/vault";
 import { fromBase64, toBase64, assertCryptoAvailable } from "@/crypto/crypto.utils";
 
-// Web Crypto API types (available globally in browser environments)
 type CryptoKey = globalThis.CryptoKey;
 type KeyUsage = globalThis.KeyUsage;
 
@@ -32,9 +31,7 @@ export const isEncryptedKiyoVaultData = (
   );
 };
 
-// PIN → CryptoKey 생성
 export async function createCryptoKey(pin: string, salt?: Uint8Array) {
-  // secure context 가드: 비-HTTPS/비-localhost에서 crypto.subtle undefined 방지
   assertCryptoAvailable();
 
   const keySalt = salt ?? crypto.getRandomValues(new Uint8Array(16));
@@ -69,7 +66,6 @@ export async function createCryptoKey(pin: string, salt?: Uint8Array) {
   };
 }
 
-// 데이터 암호화
 export const encryptData = async (
   data: KiyoVaultData,
   key: CryptoKey,
@@ -97,7 +93,6 @@ export const encryptData = async (
   };
 };
 
-// 데이터 복호화
 export const decryptData = async (
   encrypted: EncryptedKiyoVaultData,
   key: CryptoKey,
@@ -120,27 +115,21 @@ export const verifyPin = async (
   data: KiyoVaultData | EncryptedKiyoVaultData,
   pin: string,
 ): Promise<boolean> => {
-  // 데이터가 암호화되어 있지 않다면 에러 발생
   if (!isEncryptedKiyoVaultData(data)) {
     throw new Error("데이터가 암호화되어 있지 않습니다.");
   }
 
   try {
-    // PIN으로 CryptoKey 생성 (저장된 salt 사용)
     const { key } = await createCryptoKey(pin, fromBase64(data.salt));
 
-    // 복호화 시도
     await decryptData(data, key);
 
-    // 복호화 성공 시 true 반환
     return true;
   } catch {
-    // 복호화 실패 시 false 반환 (PIN이 틀린 경우)
     return false;
   }
 };
 
-// Raw key를 CryptoKey로 import
 export const importKey = async (
   keyData: Uint8Array,
   algorithm: string,
@@ -150,7 +139,6 @@ export const importKey = async (
   return crypto.subtle.importKey("raw", keyData.buffer as ArrayBuffer, { name: algorithm }, true, usages);
 };
 
-// CryptoKey를 raw bytes로 export
 export const exportKey = async (key: CryptoKey): Promise<Uint8Array> => {
   assertCryptoAvailable();
   const exported = await crypto.subtle.exportKey("raw", key);

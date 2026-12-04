@@ -4,15 +4,12 @@ import svgr from "vite-plugin-svgr";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 
-// https://vite.dev/config/
 export default defineConfig({
   server: {
     host: "0.0.0.0",
   },
   plugins: [
     react(),
-    // Treat *.svg?react imports as React components
-    // svgr() with default settings: SVG inherits viewBox, accepts width/height props
     svgr(),
     tailwindcss(),
   ],

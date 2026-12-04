@@ -4,7 +4,6 @@ import { BrowserRouter } from "react-router-dom";
 import TemplatePicker from "@/pages/Accounts/components/TemplatePicker";
 import { useTemplateStore } from "@/store/templateStore";
 
-// Mock template store
 vi.mock("@/store/templateStore", () => ({
   useTemplateStore: vi.fn(()=>({
       templates: [],
@@ -70,10 +69,8 @@ describe("TemplatePicker - Component Tests", () => {
     
     renderWithRouter(<TemplatePicker open={true} onClose={vi.fn()} />);
     
-    // 기본 템플릿이 첫 번째
     expect(screen.getByText("기본 템플릿")).toBeInTheDocument();
     expect(screen.getByText("간단한 입력 항목만 있는 기본 템플릿")).toBeInTheDocument();
-    // 텍스트가 여러 요소로 나뉘어 있어서 regex로 찾기 어려움 - 기본 템플릿이 첫 번째 버튼인지 확인
     const buttons = screen.getAllByRole("button", { name: /기본 템플릿|로그인 계정|카드 정보/ });
     expect(buttons[0]).toHaveTextContent("기본 템플릿");
   });
@@ -92,7 +89,6 @@ describe("TemplatePicker - Component Tests", () => {
     expect(screen.getByText("카드 정보")).toBeInTheDocument();
     expect(screen.getByText("신용/체크카드")).toBeInTheDocument();
     
-    // 템플릿 버튼이 총 3개 (기본 + 2개 사용자)
     const templateButtons = screen.getAllByRole("button", { name: /기본 템플릿|로그인 계정|카드 정보/ });
     expect(templateButtons).toHaveLength(3);
   });
@@ -109,7 +105,6 @@ describe("TemplatePicker - Component Tests", () => {
     fireEvent.click(screen.getByText("로그인 계정"));
     
     expect(onClose).toHaveBeenCalledTimes(1);
-    // 네비게이션은 내부 처리
   });
 
   it("닫기 버튼 클릭 시 onClose 호출", () => {
@@ -141,10 +136,9 @@ describe("TemplatePicker - Component Tests", () => {
     
     renderWithRouter(<TemplatePicker open={true} onClose={vi.fn()} />);
     
-    // 기본 템플릿 + 유효한 템플릿 1개만
     expect(screen.getByText("기본 템플릿")).toBeInTheDocument();
     expect(screen.getByText("카드 정보")).toBeInTheDocument();
-    expect(screen.queryByText("로그인 계정")).not.toBeInTheDocument(); // 빈 이름은 필터링
+    expect(screen.queryByText("로그인 계정")).not.toBeInTheDocument();
   });
 
   it("템플릿 아이콘이 표시됨", () => {
@@ -157,6 +151,6 @@ describe("TemplatePicker - Component Tests", () => {
     
     expect(screen.getByText("🔐")).toBeInTheDocument();
     expect(screen.getByText("💳")).toBeInTheDocument();
-    expect(screen.getByText("📝")).toBeInTheDocument(); // 기본 템플릿
+    expect(screen.getByText("📝")).toBeInTheDocument();
   });
 });

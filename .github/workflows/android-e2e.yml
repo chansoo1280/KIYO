@@ -9,7 +9,7 @@ on:
       - "**.md"
       - "docs/**"
       - "openwiki/**"
-      - ".hermes/**"
+      - "scripts/dev/**"
   workflow_dispatch:
     inputs:
       group:

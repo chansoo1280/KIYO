@@ -3,19 +3,8 @@ package com.kiyo.app.capacitor
 import android.content.ComponentName
 import android.content.Intent
 
-/**
- * Platform abstraction for OS-dependent autofill capabilities.
- *
- * Boundary rule: this interface exposes ONLY platform capabilities ("what can be done").
- * Application policy (DB key handling, security downgrade/upgrade decisions, sync ordering,
- * auth-retry flow) belongs to [AutofillSyncManager] and must NOT appear here.
- *
- * A future iOS implementation would back these methods with the Password AutoFill APIs
- * while the policy layer is reused unchanged.
- */
 interface AutofillPlatformBridge {
 
-    /** Status of the platform autofill setting (enabled service, our service, etc.). */
     data class AutofillStatus(
         val enabled: Boolean,
         val hasService: Boolean,
@@ -24,22 +13,13 @@ interface AutofillPlatformBridge {
         val serviceClassName: String?,
     )
 
-    /** Query whether autofill is enabled and which service is active. */
     fun isAutofillEnabled(): AutofillStatus
 
-    /** Open the OS screen where the user can enable KIYO as the autofill provider. */
     fun openAutofillSettings()
 
-    /**
-     * Pure data hand-off of accounts JSON to the platform autofill mechanism.
-     * No policy: callers decide when/whether delivery should happen.
-     */
     fun deliverAccountsForAutofill(accountsJson: String)
 }
 
-/**
- * Android implementation delegating to system APIs (AutofillManager / Settings.Secure / Intent).
- */
 class AndroidAutofillPlatformBridge(private val context: android.content.Context) : AutofillPlatformBridge {
 
     companion object {
@@ -87,7 +67,6 @@ class AndroidAutofillPlatformBridge(private val context: android.content.Context
             }
             context.startActivity(intent)
         } catch (e: android.content.ActivityNotFoundException) {
-            // Fallback to generic autofill settings screen
             val fallback = Intent("android.settings.AUTOFILL_SETTINGS").apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
@@ -96,9 +75,5 @@ class AndroidAutofillPlatformBridge(private val context: android.content.Context
     }
 
     override fun deliverAccountsForAutofill(accountsJson: String) {
-        // Android delivers accounts through the encrypted SQLCipher DB consumed by
-        // KiyoAutofillService (sync path), not via direct IPC. Delivery is therefore a no-op
-        // placeholder at the bridge level; the policy layer routes data through
-        // AutofillRepository.syncAccountsFromReact().
     }
 }

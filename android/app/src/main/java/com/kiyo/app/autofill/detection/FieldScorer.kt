@@ -7,40 +7,10 @@ import com.kiyo.app.autofill.viewnode.HtmlAttributeExtractor
 import com.kiyo.app.autofill.viewnode.ViewNodeExtractor
 import com.kiyo.app.autofill.viewnode.ViewNodePredicate
 
-/**
- * 필드 점수 계산기
- * 사용자명/비밀번호 필드 후보에 점수를 매겨 최적의 필드 선택
- * 
- * 점수 체계 (우선순위 순):
- * 1. autofillHints=username/password/current-password: +200
- * 2. HTML autocomplete=username/password/current-password/new-password: +150
- * 3. HTML type=email/password: +100
- * 4. inputType PASSWORD/EMAIL_ADDRESS/TEXT_CLASS: +100
- * 5. hint/resourceId/name 기반 키워드 탐지: +30
- * 6. 일반 EditText fallback: +10
- * 
- * 제외 대상:
- * - android.widget.TextView
- * - android.view.View
- * - 입력 기능이 없는 container View
- * - autofillHints가 없고 실제 입력 속성이 없는 노드
- * 
- * 허용:
- * - EditText
- * - WebView 내부 autofillHints=username/password/current-password 노드
- * - autofillId를 가진 실제 입력 노드
- * - TextView가 절대 최고 후보가 되지 않도록 함
- */
 object FieldScorer {
 
     private const val TAG = "FieldScorer"
 
-    /**
-     * 사용자명 필드 후보 점수 계산
-     * 
-     * @param node ViewNode to evaluate
-     * @return FieldCandidate with score, or null if not a valid candidate
-     */
     fun calculateUsernameScore(node: AssistStructure.ViewNode): FieldCandidate? {
         val className = node.className?.toString() ?: "null"
         val autofillHints = node.autofillHints?.joinToString(", ") ?: "null"
@@ -55,7 +25,6 @@ object FieldScorer {
         var score = 0
         val reasons = mutableListOf<String>()
 
-        // 1. autofillHints=username/email/userName/emailAddress: +200 (최우선)
         node.autofillHints?.let { hints ->
             if (hints.contains("username") || hints.contains("email") ||
                 hints.contains("userName") || hints.contains("emailAddress")) {
@@ -68,10 +37,8 @@ object FieldScorer {
             }
         }
 
-        // 2. HTML autocomplete=username/email/user/login: +150
         val htmlAutocomplete = HtmlAttributeExtractor.getHtmlAutocomplete(node)
         if (htmlAutocomplete != null) {
-            // OTP negative signal: one-time-code fields should not be treated as username
             if (htmlAutocomplete.contains("one-time-code", true)) {
                 score -= FieldScoringRules.SCORE_OTP_NEGATIVE
                 reasons.add("htmlAutocomplete=one-time-code (OTP negative)")
@@ -82,7 +49,6 @@ object FieldScorer {
             }
         }
 
-        // 3. HTML type=email: +100
         val htmlInputType = HtmlAttributeExtractor.getHtmlInputType(node)
         if (htmlInputType != null) {
             if (htmlInputType == "email") {
@@ -94,20 +60,17 @@ object FieldScorer {
             }
         }
 
-        // 4. inputType EMAIL_ADDRESS: +100
         val inputTypeInt = node.inputType ?: 0
         if (FieldScoringRules.isEmailVariation(inputTypeInt)) {
             score += FieldScoringRules.SCORE_INPUT_TYPE_EMAIL
             reasons.add("inputType=EMAIL_ADDRESS")
         }
 
-        // 5. inputType TEXT_CLASS: +10 (단순 TEXT_CLASS는 낮은 점수)
         if (FieldScoringRules.isTextClass(inputTypeInt)) {
             score += FieldScoringRules.SCORE_INPUT_TYPE_TEXT_CLASS
             reasons.add("inputType=TEXT_CLASS")
         }
 
-        // 6. HTML name/id attribute keywords: +30
         val htmlName = HtmlAttributeExtractor.getHtmlName(node)
         val htmlId = HtmlAttributeExtractor.getHtmlId(node)
         if (htmlName != null || htmlId != null) {
@@ -119,7 +82,6 @@ object FieldScorer {
             }
         }
 
-        // 7. hint/resourceId keywords: +30
         val hintLower = hint.lowercase()
         val idEntry = node.idEntry?.toString() ?: "null"
         val idPackage = node.idPackage?.toString() ?: "null"
@@ -134,25 +96,21 @@ object FieldScorer {
             reasons.add("hint/resourceId contains username keywords")
         }
 
-        // 8. aria-label keyword matching (WebView/HTML): +30
         val ariaLabel = HtmlAttributeExtractor.getAriaLabel(node)?.lowercase() ?: ""
         if (ariaLabel.isNotEmpty()) {
             val hasUsernameLabel = FieldScoringRules.usernameKeywords.any { keyword ->
                 ariaLabel.contains(keyword) ||
-                // i18n keywords
-                ariaLabel.contains("아이디") ||  // Korean
-                ariaLabel.contains("이메일") ||  // Korean
-                ariaLabel.contains("ログイン") ||   // Japanese
-                ariaLabel.contains("ユーザ")      // Japanese
+                ariaLabel.contains("아이디") ||
+                ariaLabel.contains("이메일") ||
+                ariaLabel.contains("ログイン") ||
+                ariaLabel.contains("ユーザ")
             }
             if (hasUsernameLabel) {
-                score += FieldScoringRules.SCORE_HTML_NAME_ID_USERNAME  // 30
+                score += FieldScoringRules.SCORE_HTML_NAME_ID_USERNAME
                 reasons.add("aria-label=username keywords")
             }
         }
 
-        // 9. Google accounts.google.com special handling (username screen): +50
-        // This is a special case for Google's split username/password screens
         if (ViewNodePredicate.isGoogleFieldCandidate(node)) {
             val hasPasswordOnScreen = ViewNodeExtractor.hasPasswordFieldOnScreen(node)
             if (!hasPasswordOnScreen) {
@@ -161,9 +119,7 @@ object FieldScorer {
             }
         }
 
-        // 9. EditText class fallback: +10
         if (FieldScoringRules.isEditTextClass(node) && FieldScoringRules.isTextClass(inputTypeInt)) {
-            // Exclude password variations
             val isPasswordVariation = FieldScoringRules.isPasswordVariation(inputTypeInt)
             val isVisiblePasswordVariation = FieldScoringRules.isVisiblePasswordVariation(inputTypeInt)
             if (!isPasswordVariation && !isVisiblePasswordVariation) {
@@ -172,10 +128,8 @@ object FieldScorer {
             }
         }
 
-        // Skip if score is below threshold (no meaningful indicators)
         if (score < FieldScoringRules.MIN_CANDIDATE_SCORE) return null
 
-        // Structured logging for candidate details (single-line format for ShadowLog capture)
         logCandidate("Username", autofillId, score, className, htmlAutocomplete, htmlInputType, reasons)
 
         return FieldCandidate(
@@ -193,12 +147,6 @@ object FieldScorer {
         )
     }
 
-    /**
-     * 비밀번호 필드 후보 점수 계산
-     * 
-     * @param node ViewNode to evaluate
-     * @return FieldCandidate with score, or null if not a valid candidate
-     */
     fun calculatePasswordScore(node: AssistStructure.ViewNode): FieldCandidate? {
         val className = node.className?.toString() ?: "null"
         val autofillHints = node.autofillHints?.joinToString(", ") ?: "null"
@@ -213,7 +161,6 @@ object FieldScorer {
         var score = 0
         val reasons = mutableListOf<String>()
 
-        // 1. autofillHints=password/current-password/new-password: +200 (최우선)
         node.autofillHints?.let { hints ->
             if (hints.contains("password") || hints.contains("current-password") || hints.contains("new-password")) {
                 score += FieldScoringRules.SCORE_AUTOFILL_HINTS_PASSWORD
@@ -224,10 +171,8 @@ object FieldScorer {
             }
         }
 
-        // 2. HTML autocomplete=password/current-password/new-password: +150
         val htmlAutocomplete = HtmlAttributeExtractor.getHtmlAutocomplete(node)
         if (htmlAutocomplete != null) {
-            // new-password registration form bonus (simple score adjustment)
             if (htmlAutocomplete.contains("new-password", true) && !htmlAutocomplete.contains("current-password", true)) {
                 val hasPasswordOnScreen = ViewNodeExtractor.hasPasswordFieldOnScreen(node)
                 if (!hasPasswordOnScreen) {
@@ -241,7 +186,6 @@ object FieldScorer {
             }
         }
 
-        // 3. HTML type=password: +100
         val htmlInputType = HtmlAttributeExtractor.getHtmlInputType(node)
         if (htmlInputType != null) {
             if (htmlInputType == "password") {
@@ -250,7 +194,6 @@ object FieldScorer {
             }
         }
 
-        // 4. inputType PASSWORD variations: +100
         val inputTypeInt = node.inputType ?: 0
         val isPasswordVariation = FieldScoringRules.isPasswordVariation(inputTypeInt)
         val isVisiblePasswordVariation = FieldScoringRules.isVisiblePasswordVariation(inputTypeInt)
@@ -259,7 +202,6 @@ object FieldScorer {
             reasons.add(if (isPasswordVariation) "inputType=PASSWORD" else "inputType=VISIBLE_PASSWORD")
         }
 
-        // 5. HTML name/id attribute keywords: +30
         val htmlName = HtmlAttributeExtractor.getHtmlName(node)
         val htmlId = HtmlAttributeExtractor.getHtmlId(node)
         if (htmlName != null || htmlId != null) {
@@ -270,7 +212,6 @@ object FieldScorer {
             }
         }
 
-        // 6. hint/resourceId keywords: +30
         val hintLower = hint.lowercase()
         val idEntry = node.idEntry?.toString() ?: "null"
         val idPackage = node.idPackage?.toString() ?: "null"
@@ -285,21 +226,19 @@ object FieldScorer {
             reasons.add("hint/resourceId contains password keywords")
         }
 
-        // 7. aria-label keyword matching (WebView/HTML): +30
         val ariaLabel = HtmlAttributeExtractor.getAriaLabel(node)?.lowercase() ?: ""
         if (ariaLabel.isNotEmpty()) {
             val hasPasswordLabel = FieldScoringRules.passwordKeywords.any { keyword ->
                 ariaLabel.contains(keyword) ||
-                ariaLabel.contains("비밀번호") ||  // Korean
-                ariaLabel.contains("パスワード")   // Japanese
+                ariaLabel.contains("비밀번호") ||
+                ariaLabel.contains("パスワード")
             }
             if (hasPasswordLabel) {
-                score += FieldScoringRules.SCORE_HTML_NAME_ID_PASSWORD  // 30
+                score += FieldScoringRules.SCORE_HTML_NAME_ID_PASSWORD
                 reasons.add("aria-label=password keywords")
             }
         }
 
-        // 8. Google accounts.google.com special handling (password screen): +50
         if (ViewNodePredicate.isGoogleFieldCandidate(node)) {
             val hasPasswordOnScreen = ViewNodeExtractor.hasPasswordFieldOnScreen(node)
             if (hasPasswordOnScreen) {
@@ -308,16 +247,13 @@ object FieldScorer {
             }
         }
 
-        // 8. EditText class with password variation: +10
         if (FieldScoringRules.isEditTextClass(node) && (isPasswordVariation || isVisiblePasswordVariation)) {
             score += FieldScoringRules.SCORE_EDITTEXT_PASSWORD_FALLBACK
             reasons.add("EditText class with password variation")
         }
 
-        // Skip if score is below threshold (no meaningful indicators)
         if (score < FieldScoringRules.MIN_CANDIDATE_SCORE) return null
 
-        // Structured logging for candidate details (single-line format for ShadowLog capture)
         logCandidate("Password", autofillId, score, className, htmlAutocomplete, htmlInputType, reasons)
 
         return FieldCandidate(
@@ -335,10 +271,6 @@ object FieldScorer {
         )
     }
 
-    /**
-     * Structured logging for field candidates.
-     * Format: FieldCandidate type=<type> autofillId=<id> score=<score> reasons=[...] className=<class> htmlAutocomplete=<val> htmlInputType=<val>
-     */
     private fun logCandidate(
         type: String,
         autofillId: AutofillId,

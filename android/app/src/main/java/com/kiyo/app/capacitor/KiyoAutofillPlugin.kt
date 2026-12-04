@@ -35,15 +35,11 @@ class KiyoAutofillPlugin : Plugin() {
 
     private var autofillRepository: AutofillRepository? = null
 
-    // Policy layer for sync (extracted from syncAccountsFromReact)
     private lateinit var syncManager: AutofillSyncManager
 
-    // Track pending sync call for auto-retry after authentication
     private var pendingSyncCall: PluginCall? = null
     private var pendingSyncAccountsJson: String? = null
-    // 보안 다운그레이드 재시도 대기 플래그 (첫 동기화 시도 후 사용자 재클릭 시 리셋 진행)
     
-    // ActivityResultLauncher for handling authentication result
     private lateinit var authActivityLauncher: ActivityResultLauncher<Intent>
 
     private val autofillManager: AutofillManager? by lazy {
@@ -52,24 +48,16 @@ class KiyoAutofillPlugin : Plugin() {
 
     override fun load() {
         super.load()
-        // Repository is lazily initialized on first use via ensureRepositoryInitialized()
-        // This ensures proper initialization timing without blocking load()
 
-        // Policy layer: sync decisions live in AutofillSyncManager (testable without Capacitor)
         syncManager = AutofillSyncManager(
             ensureRepository = { ensureRepositoryInitialized() },
             authNavigator = { accountsJson -> authActivityLauncher.launch(authIntent()) },
             invalidateRepository = {
-                // 보안 리셋(다운그레이드 등) 후 예전 키로 열린 repository를 닫고 캐시를 비운다.
-                // 다음 ensureRepositoryInitialized() 호출에서 새 키로 재생성된다.
                 autofillRepository?.close()
                 autofillRepository = null
             },
         )
 
-        // Register ActivityResultLauncher for authentication.
-        // Guarded so JVM unit tests (no Capacitor bridge) can call load() without crashing;
-        // in production a bridge/activity is always present.
         val activity = try {
             getActivity()
         } catch (e: Exception) {
@@ -84,13 +72,9 @@ class KiyoAutofillPlugin : Plugin() {
         }
     }
 
+    // 결정: docs/decisions/0003-autofill-key-lifecycle.md
     private fun authIntent(): Intent {
         val context = getContext() ?: throw IllegalStateException("Context is null")
-        // Launch AutofillAuthActivity directly for authentication.
-        // Previously this launched MainActivity which delegated to AutofillAuthActivity,
-        // but the ActivityResultLauncher was waiting for MainActivity's result (which never came).
-        // IMPORTANT: Do NOT use FLAG_ACTIVITY_NEW_TASK here - it breaks ActivityResultLauncher
-        // result delivery because the launched activity goes to a new task.
         return Intent(context, Class.forName("com.kiyo.app.autofill.auth.AutofillAuthActivity")).apply {
             putExtra("reason", "autofill_auth_required")
         }
@@ -99,11 +83,6 @@ class KiyoAutofillPlugin : Plugin() {
     private suspend fun ensureRepositoryInitialized(): AutofillRepository {
         return autofillRepository ?: CoroutineScope(Dispatchers.IO).async {
             val context = getContext() ?: throw IllegalStateException("Context is null")
-            // [Autofill Matching Layer plan 2026-08-28]
-            // 프로덕션 경로: DB_KEY + INDEX_KEY 모두 주입.
-            // - DB_KEY: auth-required, 재래핑/리셋 가능 (DatabaseKeyManager.getKey)
-            // - INDEX_KEY: non-auth, 즉시 사용 가능 (DatabaseKeyManager.getIndexKey)
-            // 두 키 획득은 독립적이며 순서 무관. INDEX_KEY는 non-auth이므로 인증 프롬프트 발생 안 함.
             val dbKey = DatabaseKeyManager.getKey(context).encoded
             val indexKey = DatabaseKeyManager.getIndexKey(context)
             val repository = AutofillRepository.create(context, dbKey, indexKey)
@@ -226,7 +205,6 @@ class KiyoAutofillPlugin : Plugin() {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
                 putExtra("reason", "autofill_auth_required")
             }
-            // Use ActivityResultLauncher to track result
             authActivityLauncher.launch(intent)
             call.resolve()
         } catch (e: Exception) {
@@ -454,7 +432,6 @@ class KiyoAutofillPlugin : Plugin() {
                 val context = getContext() ?: return@launch call.reject("Context is null")
                 val accountsJson = call.getString("accountsJson") ?: return@launch call.reject("No accounts JSON provided")
 
-                // Policy decisions (downgrade reset, upgrade flag, repository init) live in AutofillSyncManager
                 val result = syncManager.syncAccountsFromReact(context, accountsJson)
                 call.resolve(JSObject().apply {
                     put("syncedCount", result.syncedCount)
@@ -466,12 +443,10 @@ class KiyoAutofillPlugin : Plugin() {
                     }
                 })
             } catch (e: android.security.keystore.UserNotAuthenticatedException) {
-                // Authentication required - store pending sync and trigger auth
                 Log.d(TAG, "User authentication required for sync - storing pending sync")
                 pendingSyncCall = call
                 pendingSyncAccountsJson = call.getString("accountsJson")
 
-                // Open auth activity and track result
                 authActivityLauncher.launch(authIntent())
             } catch (e: Exception) {
                 Log.e(TAG, "Error syncing accounts from React", e)
@@ -480,8 +455,6 @@ class KiyoAutofillPlugin : Plugin() {
         }
     }
 
-    // Test-only method to sync accounts directly from native test code
-    // This bypasses the JS bridge but uses the same Keystore-protected AutofillRepository
     @PluginMethod
     fun syncAccountsForTest(call: PluginCall) {
         CoroutineScope(Dispatchers.IO).launch {
@@ -495,7 +468,6 @@ class KiyoAutofillPlugin : Plugin() {
                 val appName = call.getString("appName") ?: "Autofill Test Host"
                 val title = call.getString("title") ?: "Test Account"
 
-                // Parse packageNames from JSON array string
                 val packageNames = try {
                     val jsonArray = org.json.JSONArray(packageNamesJson)
                     val list = mutableListOf<String>()
@@ -507,7 +479,6 @@ class KiyoAutofillPlugin : Plugin() {
                     listOf("com.kiyo.autofilltest")
                 }
 
-                // Create test account JSON
                 val accountsJsonArray = org.json.JSONArray()
                 val account = org.json.JSONObject()
                 account.put("username", username)
@@ -537,11 +508,6 @@ class KiyoAutofillPlugin : Plugin() {
         }
     }
 
-    /**
-     * Handle authentication activity result.
-     * If authentication succeeded, retry the pending sync operation.
-     * If authentication failed or was cancelled, reject the pending call with authRequired.
-     */
     private fun handleAuthResult(result: androidx.activity.result.ActivityResult) {
         if (pendingSyncCall == null) {
             Log.d(TAG, "Auth result received but no pending sync call")
@@ -554,7 +520,6 @@ class KiyoAutofillPlugin : Plugin() {
         pendingSyncAccountsJson = null
 
         if (result.resultCode == Activity.RESULT_OK) {
-            // Authentication succeeded - retry sync via policy layer
             Log.d(TAG, "Authentication succeeded - retrying sync")
             syncManager.handleAuthResult(
                 context = context,
@@ -576,7 +541,6 @@ class KiyoAutofillPlugin : Plugin() {
                 }
             )
         } else {
-            // Authentication failed or cancelled
             Log.d(TAG, "Authentication failed or cancelled - resultCode: ${result.resultCode}")
             call.resolve(JSObject().apply {
                 put("authRequired", true)

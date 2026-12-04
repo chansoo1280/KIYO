@@ -51,7 +51,7 @@ export class KiyoAutofillWeb extends WebPlugin implements KiyoAutofillPlugin {
   }
 
   async syncAccountsFromReact(
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- 웹 폴백은 네이티브와 같은 시그니처만 맞춘다
     { accountsJson: _accountsJson }: { accountsJson: string },
   ): Promise<SyncAccountsResult> {
     console.warn("KiyoAutofill: syncAccountsFromReact not available on web");

@@ -4,13 +4,6 @@ import { TEST_PIN } from './fixtures/test-data';
 import { createVault } from './utils/vault-creation';
 import { createAccount, ACCOUNT_LIST_URL, HOME_URL } from './utils/account-helpers';
 
-/**
- * 설정 > "파일 이름 변경" (docs/plans/2026-12-04-vault-rename.md)
- * - Security 섹션에서 PIN 행 바로 위에 있다.
- * - PIN을 다시 묻지 않는다.
- * - 같은 이름의 파일이 있으면 막고 안내한다.
- */
-
 async function dbFileNames(page: Page): Promise<string[]> {
   return page.evaluate(async () => {
     const req = indexedDB.open('kiyo-db');
@@ -71,7 +64,6 @@ test.describe('파일 이름 변경', () => {
     const dialog = await openRenameDialog(page);
     const input = dialog.getByTestId('vault-rename-input');
     await expect(input).toHaveValue('before-rename');
-    // PIN 입력란이 없다
     await expect(dialog.locator('input[type="password"]')).toHaveCount(0);
 
     await input.fill('after-rename');
@@ -81,7 +73,6 @@ test.describe('파일 이름 변경', () => {
 
     expect(await dbFileNames(page)).toEqual(['after-rename.json']);
 
-    // 새로고침 → 잠금 화면에 새 이름, 같은 PIN으로 열림
     await page.reload();
     await page.waitForURL('**/auth', { timeout: 10000 });
     await expect(page.getByText('after-rename.json').first()).toBeVisible();
@@ -90,7 +81,6 @@ test.describe('파일 이름 변경', () => {
     await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 10000 });
     await expect(page.locator('article[role="button"]').filter({ hasText: 'Rename Keep' })).toBeVisible();
 
-    // Home 목록에도 새 이름만 있다
     await openSettings(page);
     await page.locator('text=파일변경').locator('..').locator('button:has-text("이동")').click();
     await page.waitForURL(HOME_URL, { timeout: 5000 });
@@ -109,7 +99,6 @@ test.describe('파일 이름 변경', () => {
     const input = dialog.getByTestId('vault-rename-input');
     const submit = dialog.getByRole('button', { name: '변경' });
 
-    // 이름 그대로면 비활성
     await expect(submit).toBeDisabled();
 
     await input.fill('already-here');
@@ -120,7 +109,6 @@ test.describe('파일 이름 변경', () => {
     await expect(dialog.getByTestId('vault-rename-error')).toBeVisible();
     await expect(submit).toBeDisabled();
 
-    // 취소하면 아무것도 바뀌지 않는다
     await dialog.getByRole('button', { name: '취소' }).click();
     expect(await dbFileNames(page)).toEqual(['already-here.json', 'mine.json']);
   });
