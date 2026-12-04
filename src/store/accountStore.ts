@@ -22,6 +22,7 @@ export interface AccountState {
   deleteAccount: (id: number) => Promise<void>;
   getAccountById: (id: number) => Account | undefined;
   clearAccounts: () => Promise<void>;
+  retrySave: () => Promise<void>;
   syncToAutofill: () => Promise<void>;
   getAutofillAccounts(): Promise<{
     username: string;
@@ -117,6 +118,18 @@ export const useAccountStore = create<AccountState>()(
       },
 
       getAccountById: (id) => get().accounts.find((a) => a.id === id),
+
+      retrySave: async () => {
+        set({ syncStatus: "syncing", syncError: null });
+        try {
+          await requestSave();
+          set({ syncStatus: "synced", syncError: null });
+        } catch (error) {
+          const message =
+            error instanceof Error ? error.message : "알 수 없는 오류가 발생했습니다.";
+          set({ syncStatus: "failed", syncError: message });
+        }
+      },
 
       syncToAutofill: async () => {
         if (Capacitor.getPlatform() !== "android") {
