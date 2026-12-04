@@ -7,6 +7,7 @@ import {
 import type { KiyoVaultData } from "@/models/vault";
 import type { EncryptedKiyoVaultData } from "@/crypto/encryption";
 import type { EncryptedKiyoBackupData } from "@/crypto/backupEncryption";
+import type { EncryptedKiyoExportData } from "@/crypto/exportEncryption";
 
 export const isNativeFileStorageAvailable = () => Capacitor.isNativePlatform();
 
@@ -17,7 +18,7 @@ export const normalizeDataFileName = (fileName: string) => {
 
 export const exportBackupFile = async (
   fileName: string,
-  data: EncryptedKiyoVaultData | KiyoVaultData
+  data: EncryptedKiyoVaultData | EncryptedKiyoExportData | KiyoVaultData
 ): Promise<{ success: boolean; uri?: string }> => {
   if (!fileName) {
     console.error("exportBackupFile: fileName is empty");

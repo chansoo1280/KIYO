@@ -39,12 +39,12 @@
 3. `backupEncryption.ts`: `isEncryptedKiyoBackupData`가 반복 횟수 범위를 확인한다(L-5).
 4. `vaultPersistence.ts`
    - `backupDataFile(fileName, exportPassword?)`: 비밀번호가 있으면 v3로 암호화. 길이 규칙은 여기서도 확인(UI 우회 방지).
-   - `openImportedDataFile(data, fileName, credentials)`: 인자를 객체로 바꾼다. `{ pin?, backupPassword? }`. v3면 `pin` 칸에 받은 내보내기 비밀번호로 복호화하고 같은 값으로 v1 볼트를 새로 만든다(v2 복원 경로와 같은 순서: 세션 설정 → store 로드 → IndexedDB 저장 → 자동백업 키 초기화 → 저장).
+   - `openImportedDataFile(data, pin, fileName, backupPassword?)`: 인자 형태는 그대로 둔다. v3면 `pin` 자리에 받은 내보내기 비밀번호로 복호화하고 같은 값으로 v1 볼트를 새로 만든다(v2 복원 경로와 같은 순서: 세션 설정 → store 로드 → IndexedDB 저장 → 자동백업 키 초기화 → 저장).
 5. 오류 코드: `FileStorageErrorCode.EXPORT_PASSWORD_REQUIRED`, `EXPORT_CREDENTIALS_MISMATCH`. 화면 메시지는 "비밀번호가 맞지 않거나 파일이 손상됐어요" 하나(S-5).
 6. UI
    - 새 `ExportFileDialog`(설정 > 데이터 "백업 파일 저장"): 파일 이름, 암호화 체크(기본 켜짐), 비밀번호·확인(`type=password`), `PasswordStrengthMeter`. 길이 미달·불일치면 버튼 비활성 + 안내. 볼트 생성용 `FileCreateDialog`는 그대로 둔다.
    - `FileOpenDialog`: 파일 종류에 `"export"` 추가. 이 종류면 PIN 칸 대신 "내보내기 비밀번호" 칸 하나(12~20자)를 보여 준다.
-   - 가져오기 성공 후(v3일 때만) "설정 > PIN 변경에서 짧은 PIN으로 바꿀 수 있어요" 안내(토스트 또는 알림 한 줄).
+   - 안내는 가져오기 화면의 비밀번호 칸 아래 한 줄로 보여 준다(앱에 토스트 장치가 없어 새로 만들지 않음).
    - `Home.tsx`, `DataSection.tsx`: 새 인자 형태로 호출하고 새 오류 코드를 메시지로 바꾼다.
 
 ### 바꾸지 않는 것
@@ -84,4 +84,3 @@ docs/reviews/2026-12-04-security-audit.md (처리 결과)
 | 항목 | 이유 |
 | --- | --- |
 | 헌법 수정(PBKDF2 경로 추가) | §5가 경로별 고정을 요구하므로 새 경로는 헌법에 적어야 한다 |
-| `openImportedDataFile` 인자 형태 변경 | 형식마다 필요한 입력이 달라져 위치 인자로는 읽기 어렵다. 호출부 2곳 |

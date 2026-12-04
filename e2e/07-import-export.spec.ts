@@ -1,10 +1,12 @@
 import { test, expect, type Page, type Download } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { clearIndexedDB } from './fixtures/indexeddb.fixture';
-import { TEST_PIN, WRONG_PIN } from './fixtures/test-data';
+import { TEST_PIN } from './fixtures/test-data';
 import { HomePage, AccountListPage } from './pages/HomePage';
 import { createAccount, ACCOUNT_LIST_URL, type NewAccount } from './utils/account-helpers';
 import { createVault } from './utils/vault-creation';
+
+const EXPORT_PASSWORD = 'export-pass-12';
 
 const ACCOUNTS: NewAccount[] = [
   { title: 'GitHub', url: 'https://github.com', username: 'devuser', password: 'GitHub123!', note: 'Personal GitHub' },
@@ -14,7 +16,7 @@ const ACCOUNTS: NewAccount[] = [
 async function exportBackup(
   page: Page,
   accountListPage: AccountListPage,
-  options: { encrypted: boolean; pin?: string },
+  options: { encrypted: boolean; password?: string },
 ): Promise<{ download: Download; text: string }> {
   await accountListPage.clickSettings();
   await page.getByRole('button', { name: '저장' }).first().click();
@@ -25,7 +27,8 @@ async function exportBackup(
   const checkbox = dialog.locator('input[type="checkbox"]');
   if (options.encrypted) {
     await checkbox.check();
-    await dialog.getByPlaceholder('4~20자 PIN').fill(options.pin ?? TEST_PIN);
+    await dialog.getByTestId('export-password').fill(options.password ?? EXPORT_PASSWORD);
+    await dialog.getByTestId('export-password-confirm').fill(options.password ?? EXPORT_PASSWORD);
   } else {
     await checkbox.uncheck();
   }
@@ -84,7 +87,7 @@ test.describe('백업 내보내기 / 가져오기 (Import/Export)', () => {
     }
   });
 
-  test('암호화 백업 → 다른 볼트에서 복원 → 계정이 그대로 돌아온다 (틀린 PIN은 거부)', async ({ page }) => {
+  test('암호화 백업 → 다른 볼트에서 복원 → 계정이 그대로 돌아온다 (틀린 비밀번호는 거부)', async ({ page }) => {
     const { download } = await exportBackup(page, accountListPage, { encrypted: true });
     const backupBuffer = await readFile(await download.path());
 
@@ -103,14 +106,15 @@ test.describe('백업 내보내기 / 가져오기 (Import/Export)', () => {
       buffer: backupBuffer,
     });
     await expect(dialog).toContainText('test-backup-source-backup.json');
-    await expect(dialog).toContainText('암호화: 사용');
+    await expect(dialog).toContainText('암호화: 내보내기 비밀번호');
+    await expect(dialog.getByTestId('restore-export-pin-hint')).toContainText('PIN 변경');
 
-    await dialog.getByPlaceholder('4~20자 PIN').fill(WRONG_PIN);
+    await dialog.getByTestId('restore-export-password').fill('wrong-password-1');
     await dialog.getByRole('button', { name: '열기' }).click();
-    await expect(dialog.locator('[role="alert"]')).toBeVisible({ timeout: 10000 });
+    await expect(dialog.locator('[role="alert"]')).toContainText('비밀번호가 맞지 않거나 파일이 손상됐어요', { timeout: 15000 });
     await expect(dialog).toBeVisible();
 
-    await dialog.getByPlaceholder('4~20자 PIN').fill(TEST_PIN);
+    await dialog.getByTestId('restore-export-password').fill(EXPORT_PASSWORD);
     await dialog.getByRole('button', { name: '열기' }).click();
     await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 10000 });
 

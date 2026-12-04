@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import FileOpenDialog from "@/components/dialogs/FileOpenDialog";
 import FileCreateDialog from "@/components/dialogs/FileCreateDialog";
+import ExportFileDialog from "@/components/dialogs/ExportFileDialog";
 
 describe("FileOpenDialog - Component Tests", () => {
   it("open=false일 때 아무것도 렌더링하지 않음", () => {
@@ -85,6 +86,33 @@ describe("FileOpenDialog - 파일 형식 판정 (docs/specs/auto-backup.md 미�
     await waitFor(() => expect(screen.getByText("PIN 번호")).toBeInTheDocument());
     expect(screen.queryByTestId("restore-backup-password")).not.toBeInTheDocument();
     expect(screen.queryByTestId("restore-file-error")).not.toBeInTheDocument();
+  });
+
+  it("내보내기 파일(v3)은 PIN 대신 내보내기 비밀번호 하나와 PIN 변경 안내를 보여 준다", async () => {
+    const onConfirm = vi.fn().mockResolvedValue(undefined);
+    const { container } = render(<FileOpenDialog open={true} onConfirm={onConfirm} onClose={vi.fn()} />);
+    pick(container, "v.json", {
+      version: 3,
+      encrypted: true,
+      protection: "export-password",
+      kdf: { name: "PBKDF2", hash: "SHA-256", iterations: 600000 },
+      salt: "c2FsdA==",
+      iv: "aXY=",
+      ciphertext: "Y3Q=",
+    });
+    const input = await screen.findByTestId("restore-export-password");
+    expect(screen.getByTestId("restore-export-pin-hint")).toHaveTextContent("PIN 변경");
+    expect(screen.queryByText("PIN 번호")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("restore-backup-password")).not.toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: "a".repeat(11) } });
+    expect(screen.getByRole("button", { name: "열기" })).toBeDisabled();
+    fireEvent.change(input, { target: { value: "a".repeat(12) } });
+    expect(screen.getByRole("button", { name: "열기" })).toBeEnabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "열기" }));
+    await waitFor(() => expect(onConfirm).toHaveBeenCalledTimes(1));
+    expect(onConfirm.mock.calls[0][0]).toMatchObject({ pin: "a".repeat(12), backupPassword: undefined });
   });
 
   it("평문 볼트는 아무것도 묻지 않고 바로 열 수 있다", async () => {
@@ -312,5 +340,62 @@ describe("FileCreateDialog - Component Tests", () => {
 
     const createBtn = screen.getByRole("button", { name: "생성" });
     expect(createBtn).not.toBeDisabled();
+  });
+});
+describe("ExportFileDialog", () => {
+  const renderDialog = (onConfirm = vi.fn().mockResolvedValue(undefined)) => {
+    render(<ExportFileDialog open={true} defaultValue="v-backup.json" onConfirm={onConfirm} onClose={vi.fn()} />);
+    return onConfirm;
+  };
+  const save = () => screen.getByRole("button", { name: "저장" });
+
+  it("암호화가 기본으로 켜져 있고 비밀번호가 없으면 저장할 수 없다", () => {
+    renderDialog();
+    expect(screen.getByLabelText("파일 암호화 사용")).toBeChecked();
+    expect(save()).toBeDisabled();
+  });
+
+  it("11자면 길이 안내와 함께 막고, 12자 + 같은 확인 값이면 저장한다", async () => {
+    const onConfirm = renderDialog();
+    fireEvent.change(screen.getByTestId("export-password"), { target: { value: "a".repeat(11) } });
+    fireEvent.change(screen.getByTestId("export-password-confirm"), { target: { value: "a".repeat(11) } });
+    expect(screen.getByTestId("export-password-length")).toBeInTheDocument();
+    expect(save()).toBeDisabled();
+
+    fireEvent.change(screen.getByTestId("export-password"), { target: { value: "a".repeat(12) } });
+    fireEvent.change(screen.getByTestId("export-password-confirm"), { target: { value: "a".repeat(12) } });
+    expect(screen.queryByTestId("export-password-length")).not.toBeInTheDocument();
+    expect(save()).toBeEnabled();
+
+    fireEvent.click(save());
+    await waitFor(() => expect(onConfirm).toHaveBeenCalledTimes(1));
+    expect(onConfirm.mock.calls[0][0]).toEqual({
+      fileName: "v-backup.json",
+      encrypted: true,
+      password: "a".repeat(12),
+    });
+  });
+
+  it("확인 값이 다르면 불일치 안내와 함께 막는다", () => {
+    renderDialog();
+    fireEvent.change(screen.getByTestId("export-password"), { target: { value: "a".repeat(12) } });
+    fireEvent.change(screen.getByTestId("export-password-confirm"), { target: { value: "b".repeat(12) } });
+    expect(screen.getByTestId("export-password-mismatch")).toBeInTheDocument();
+    expect(save()).toBeDisabled();
+  });
+
+  it("비밀번호 입력은 20자까지만 받는다", () => {
+    renderDialog();
+    expect(screen.getByTestId("export-password")).toHaveAttribute("maxLength", "20");
+    expect(screen.getByTestId("export-password-confirm")).toHaveAttribute("maxLength", "20");
+  });
+
+  it("암호화를 끄면 비밀번호 없이 평문으로 저장한다", async () => {
+    const onConfirm = renderDialog();
+    fireEvent.click(screen.getByLabelText("파일 암호화 사용"));
+    expect(screen.queryByTestId("export-password")).not.toBeInTheDocument();
+    fireEvent.click(save());
+    await waitFor(() => expect(onConfirm).toHaveBeenCalledTimes(1));
+    expect(onConfirm.mock.calls[0][0]).toEqual({ fileName: "v-backup.json", encrypted: false, password: "" });
   });
 });

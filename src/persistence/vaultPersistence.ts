@@ -52,6 +52,12 @@ import {
   stripBackupGenerationSuffix,
 } from "@/persistence/autoBackup";
 import { BACKUP_KDF_ITERATIONS } from "@/crypto/backupEncryption";
+import {
+  decryptExportData,
+  encryptExportData,
+  isEncryptedKiyoExportData,
+  isValidExportPassword,
+} from "@/crypto/exportEncryption";
 import { useAutoBackupStatusStore } from "@/store/autoBackupStatusStore";
 
 export function buildSnapshotFromStores(fileName: string): KiyoVaultData {
@@ -323,14 +329,21 @@ export const createDataFile = async (
 
 export const backupDataFile = async (
   fileName: string,
-  pin?: string
+  exportPassword?: string
 ): Promise<KiyoVaultData> => {
   const session = useSessionStore.getState();
   if (!session.activeFileName) throw new Error("활성 데이터 파일이 없습니다.");
+  if (exportPassword && !isValidExportPassword(exportPassword)) {
+    throw FileStorageError.create(
+      FileStorageErrorCode.INVALID_PIN,
+      "내보내기 비밀번호 길이 오류",
+      { operation: "backupDataFile" }
+    );
+  }
   const data = buildSnapshotFromStores(fileName);
-  if (pin) {
-    const { encryptedVaultData } = await createEncryptedVault(data, pin);
-    await exportBackupFile(fileName, encryptedVaultData);
+  if (exportPassword) {
+    const encrypted = await encryptExportData(data, exportPassword);
+    await exportBackupFile(fileName, encrypted);
   } else {
     await exportBackupFile(fileName, data);
   }
@@ -364,6 +377,37 @@ export const openImportedDataFile = async (
 
   const normalizedFileName = normalizeDataFileName(stripBackupGenerationSuffix(fileName));
   const resolvedFileName = await fileTable.resolveFileName(normalizedFileName);
+
+  if (isEncryptedKiyoExportData(parsedData)) {
+    let restored: KiyoVaultData;
+    try {
+      restored = await decryptExportData(parsedData, pin);
+    } catch (cryptoError) {
+      throw FileStorageError.create(
+        FileStorageErrorCode.EXPORT_CREDENTIALS_MISMATCH,
+        "내보내기 비밀번호 불일치",
+        {
+          operation: "openImportedDataFile",
+          originalError: cryptoError instanceof Error ? cryptoError : undefined,
+        }
+      );
+    }
+    if (!isKiyoFile(restored)) {
+      throw FileStorageError.create(
+        FileStorageErrorCode.INVALID_FILE_FORMAT,
+        "is not KiyoFile",
+        { operation: "openImportedDataFile" }
+      );
+    }
+    const { encryptedVaultData, cryptoKey: restoredKey, salt: restoredSalt } =
+      await createEncryptedVault(restored, pin);
+    await setupVaultSession({ fileName: resolvedFileName, cryptoKey: restoredKey, salt: restoredSalt });
+    await loadVaultToStores(restored);
+    await fileTable.upsertFileRecord(resolvedFileName, encryptedVaultData);
+    await resetBackupKeyForNewVault(resolvedFileName, pin);
+    await saveStoresToFile();
+    return { ...restored, fileName: resolvedFileName };
+  }
 
   if (isEncryptedKiyoBackupData(parsedData)) {
     if (!backupPassword) {

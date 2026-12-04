@@ -7,6 +7,7 @@ const dir = dirname(fileURLToPath(import.meta.url));
 const force = process.argv.includes('--force');
 const PIN = '1234';
 const BACKUP_PASSWORD = 'e2e-backup-pw';
+const EXPORT_PASSWORD = 'e2e-export-pw1';
 const T = Date.UTC(2026, 7, 1);
 
 const b64 = (bytes) => Buffer.from(bytes).toString('base64');
@@ -92,6 +93,17 @@ async function autoBackupV2(data, passwordSetAt) {
   };
 }
 
+async function exportV3(data) {
+  const iterations = 600_000;
+  return {
+    version: 3,
+    encrypted: true,
+    protection: 'export-password',
+    kdf: { name: 'PBKDF2', hash: 'SHA-256', iterations },
+    ...(await seal(data, EXPORT_PASSWORD, iterations)),
+  };
+}
+
 const samples = {
   'v1-plain.json': async () => legacyVault('v1-plain.json', 'V1 Plain Account'),
   'v1-encrypted.json': async () => encryptedVaultV1(legacyVault('v1-encrypted.json', 'V1 Encrypted Account')),
@@ -99,6 +111,7 @@ const samples = {
     autoBackupV2(legacyVault('v2-auto-backup-no-set-at.json', 'V2 Backup Account')),
   'v2-auto-backup.prev2.json': async () =>
     autoBackupV2(legacyVault('v2-auto-backup.json', 'V2 Generation Account'), Date.UTC(2026, 11, 1, 3)),
+  'v3-export.json': async () => exportV3(legacyVault('v3-export.json', 'V3 Export Account')),
 };
 
 for (const [name, make] of Object.entries(samples)) {

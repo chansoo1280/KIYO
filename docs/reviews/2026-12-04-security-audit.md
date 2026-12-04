@@ -14,7 +14,7 @@
 | H-2 | 높음 | 기기 밖 볼트 파일(내보내기 등)은 4자 PIN + PBKDF2 10만 회로만 보호 | OWASP PSC, NIST 800-132, 800-63B-4 |
 | M-1 | 중간 | 자동 잠금 기본값이 `none` | MASVS-AUTH-2/3, NIST 800-63B-4 재인증 |
 | M-2 | 중간 | 앱 안 PIN 입력 횟수 제한 없음 | NIST 800-63B-4 rate limiting, MASVS-AUTH-2 |
-| M-3 | 중간 | 생체인증이 이벤트 기반(CryptoObject 없음) + 30분 유효창, 첫 인식 실패에 중단 | MASTG(MASWE-0044), MASVS-AUTH-2 |
+| M-3 | 낮음(조정) | 생체인증이 CryptoObject 없이 30분 유효창 키 사용, 첫 인식 실패에 중단 | MASTG(MASWE-0044), MASVS-AUTH-2 |
 | M-4 | 중간 | 액티비티 종료·프로세스 종료 시 클립보드 30초 삭제가 취소됨 | MASVS-PLATFORM-3, Android 클립보드 가이드 |
 | L-1 | 낮음 | 잠금 후에도 복호화된 볼트가 JS 메모리에 남음 | MASVS-STORAGE-2(MASWE-0118 계열) |
 | L-2 | 낮음 | 쓰지 않는 FileProvider가 외부 저장소 전체(`.`)를 경로로 가짐 | MASVS-PLATFORM-1 |
@@ -79,7 +79,7 @@
   - `BiometricAuthHelper.kt:87-128` CryptoObject 없이 프롬프트 성공 콜백에서 복호화한다([0002](../decisions/0002-biometric-no-cryptoobject.md)).
   - `BiometricAuthHelper.kt:201` 키 유효창 30분.
   - `BiometricAuthHelper.kt:118-121` `onAuthenticationFailed()`에서 `completeExceptionally`. 이 콜백은 "한 번 인식 실패"로 프롬프트는 계속 떠 있는 상태라, 첫 오인식에 잠금 해제가 실패로 끝난다.
-- 영향: 0002는 "보안상 동등하다"고 적었지만 표준 관점에서는 다르다. 유효창 30분 동안은 키가 인증 없이 쓰인다. 후킹(루팅 기기)으로 콜백만 우회하면 볼트 키가 나온다. 루팅은 security.md 1장 범위 밖이라 실제 위험은 중간 이하지만, 문서의 "동등" 주장은 틀렸다.
+- 영향(2026-12-04 재검토로 낮음으로 조정): 키는 Keystore(TEE) 안에 있고 `setUserAuthenticationRequired(true)`, `setUserAuthenticationParameters(1800, AUTH_BIOMETRIC_STRONG)`, `setInvalidatedByBiometricEnrollment(true)`다(StrongBox는 지정 안 함). Keystore는 최근 30분 안에 실제 강한 생체인증이 있었다는 인증 토큰이 없으면 복호화를 거부하므로, 콜백만 후킹해서는 키를 꺼낼 수 없다. 남는 위험은 유효창 재사용뿐이다. 이 인증 토큰은 앱 구분 없이 발급되므로 기기를 지문으로 잠금 해제한 뒤 30분 안이면 앱 프로세스 안의 코드(후킹, 루팅)가 프롬프트 없이 복호화할 수 있다. 이는 security.md 1장 범위 밖 공격자라, 0002의 "보안상 동등" 주장은 범위 안에서는 대체로 맞다. 실사용 문제는 아래 실패 콜백 버그다.
 - 표준: MASTG 생체인증 테스트(MASWE-0044): 키를 생체인증에 묶으려면 `setUserAuthenticationParameters(0, …)` + `CryptoObject`를 써야 한다. MASVS-AUTH-2.
 - 제안: (a) 0002의 "동등" 문구를 고치고 남는 위험을 적는다(문서). (b) `onAuthenticationFailed`에서 중단하지 않게 고친다(버그). (c) 유효창 0 + CryptoObject 재시도는 기기 실측 후 별도 판단.
 
@@ -166,3 +166,5 @@
 ## 처리 결과
 
 - H-1 (2026-12-04 결정: 브라우저만 도메인 신뢰): 요청 앱은 `activityComponent` 패키지 하나로만 정하고(`AutofillCaller`), 웹 도메인은 알려진 브라우저일 때만 쓴다. 패키지는 정확히 같을 때만 맞는다(접두어 매칭·`idPackage` 사용 삭제). 자동 저장도 같은 규칙. 서명 확인은 하지 않기로 함. autofill.md AFR-4, security.md 5장 갱신.
+- H-2 (2026-12-04 결정: 새 형식 + 내보내기 암호 강화): 암호화 내보내기는 12~20자 내보내기 비밀번호 + PBKDF2 600k v3 형식. 가져오면 그 비밀번호가 볼트 PIN이 되고 PIN 변경으로 줄일 수 있다고 안내. 파일의 KDF 반복 횟수는 100,000~10,000,000만 허용(L-5도 해결). 헌법 1.4.0에 내보내기 경로 추가. 명세 [001-export-password](../specs/001-export-password/spec.md).
+
