@@ -93,6 +93,7 @@ React App (WebView) ◄──Capacitor Bridge──► Android Native (AutofillS
 - **볼트 전체 객체 암호화**: `KiyoVaultData` 전체(JSON 직렬화)를 하나의 AES-GCM 블록으로 암호화 (개별 Account/Template 레코드 단위 암호화는 아님)
 - 볼트 키: PIN → PBKDF2 (100,000 iterations, SHA-256) → AES-GCM-256 (`src/crypto/encryption.ts` `createCryptoKey`)
 - 자동백업 키: PIN + 자동백업 비밀번호 → PBKDF2 (600,000 iterations, SHA-256) → AES-GCM-256 (`src/crypto/backupEncryption.ts`)
+- 내보내기 키: 내보내기 비밀번호(12~20자) → PBKDF2 (600,000 iterations, SHA-256) → AES-GCM-256 (`src/crypto/exportEncryption.ts`)
 - 파일 시스템 볼트: 메인 계정은 AES-GCM(PIN 기반) 암호화 JSON, 백업/이동 가능
 - 앱 설정(테마, 폰트, 자동 잠금 등)은 `zustand persist`로 **localStorage**에 평문 저장 (`src/store/settingsStore.ts`)
 
@@ -105,7 +106,7 @@ React App (WebView) ◄──Capacitor Bridge──► Android Native (AutofillS
 | **PIN 저장 금지** | PIN은 어떤 형태(평문·암호화·해시)로도 저장하지 않는다. PIN 확인은 키를 다시 유도해 복호화로 한다 |
 | **볼트 키 평문 저장 금지** | 볼트 키는 `SecuritySession` 메모리에 두고, 디스크에는 `fileName`/`salt`만 persist한다 |
 | **Keystore 래핑 허용 목록** | 아래 값만 Android Keystore 키로 감싸 디스크에 둘 수 있다. 목록에 없는 키를 추가하려면 헌법을 먼저 고친다.<br>· 생체 잠금 해제용 볼트 키: `kiyo_secure_master_key` (생체 인증 필수)<br>· Autofill DB 키 / 인덱스 키: `kiyo_master_key[_N]`, `kiyo_index_master_key`<br>· 자동백업 키와 자동백업 비밀번호: `kiyo_backup_secret_key` (백그라운드 자동백업용) |
-| **PBKDF2 횟수** | 경로별 고정. 볼트 키 100k(파일 호환), 자동백업 키 600k. 바꾸려면 헌법 수정과 파일 형식 버전업이 필요하다 |
+| **PBKDF2 횟수** | 경로별 고정. 볼트 키 100k(파일 호환), 자동백업 키 600k, 내보내기 키 600k. 바꾸려면 헌법 수정과 파일 형식 버전업이 필요하다 |
 | **자동 잠금** | `none` / `1m` / `10m` / `30m`. 활동 감지 시 리셋, 키 상실 시 즉시 잠금 |
 | **Keystore 분리** | 용도마다 별도 Keystore 키를 쓴다(§4 그림). 한 키를 여러 용도에 공유하지 않는다 |
 | **Autofill 인증** | `accountStore.ts`의 `syncToAutofill()`이 Capacitor 브리지(`KiyoAutofill.syncAccountsFromReact`)를 통해 Android Keystore 기반 autofill DB에 계정을 동기화함. `syncAutofillToken()`은 미사용 |
@@ -152,7 +153,7 @@ type: `feat` | `fix` | `docs` | `chore` | `refactor` | `test` | `style` | `perf`
 - [ ] ESM only인가? (CommonJS require 미사용)
 - [ ] `@/` import 경로가 올바른가?
 - [ ] PIN을 저장하지 않고, 볼트 키를 평문으로 디스크에 두지 않는가? Keystore로 감싼 키는 §5 허용 목록 안인가?
-- [ ] PBKDF2 횟수가 경로별 값(볼트 100k, 자동백업 600k)과 같은가?
+- [ ] PBKDF2 횟수가 경로별 값(볼트 100k, 자동백업 600k, 내보내기 600k)과 같은가?
 - [ ] 볼트 전체 객체 암호화가 적용되었는가? (개별 레코드 단위 암호화는 아님)
 - [ ] `syncAutofillToken()`을 사용하지 않는가? (`syncToAutofill()` 사용)
 - [ ] 네트워크 권한/코드가 추가되지 않았는가?
@@ -207,4 +208,4 @@ type: `feat` | `fix` | `docs` | `chore` | `refactor` | `test` | `style` | `perf`
 
 ---
 
-*버전: 1.3.1 | 작성: KIYO 프로젝트 | 적용 범위: 전체 레포지토리 (src/, android/, e2e/)*
+*버전: 1.4.0 | 작성: KIYO 프로젝트 | 적용 범위: 전체 레포지토리 (src/, android/, e2e/)*

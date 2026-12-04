@@ -29,7 +29,7 @@ describe("backupEncryption", () => {
     const key = await deriveBackupKeyBytes("1234", "backup-pw", salt, TEST_ITERATIONS);
     const file = await encryptBackupData(vault, key, salt, TEST_ITERATIONS);
 
-    expect(isEncryptedKiyoBackupData(file)).toBe(true);
+    expect(file.version).toBe(2);
     expect(file.kdf.iterations).toBe(TEST_ITERATIONS);
     expect(await decryptBackupData(file, "1234", "backup-pw")).toEqual(vault);
   });
@@ -61,7 +61,7 @@ describe("backupEncryption", () => {
       version: 2,
       encrypted: true,
       protection: "pin+backup-password",
-      kdf: { name: "PBKDF2", hash: "SHA-256", iterations: 1000 },
+      kdf: { name: "PBKDF2", hash: "SHA-256", iterations: 600_000 },
       salt: "s",
       iv: "i",
       ciphertext: "c",
@@ -81,7 +81,9 @@ describe("backupEncryption", () => {
       ["kdf 없음", { ...valid, kdf: undefined }],
       ["kdf.name", { ...valid, kdf: { ...valid.kdf, name: "scrypt" } }],
       ["kdf.hash", { ...valid, kdf: { ...valid.kdf, hash: "SHA-1" } }],
-      ["kdf.iterations", { ...valid, kdf: { ...valid.kdf, iterations: "1000" } }],
+      ["kdf.iterations", { ...valid, kdf: { ...valid.kdf, iterations: "600000" } }],
+      ["kdf.iterations 하한 미만", { ...valid, kdf: { ...valid.kdf, iterations: 99_999 } }],
+      ["kdf.iterations 상한 초과", { ...valid, kdf: { ...valid.kdf, iterations: 10_000_001 } }],
       ["salt", { ...valid, salt: 1 }],
       ["iv", { ...valid, iv: 1 }],
       ["ciphertext", { ...valid, ciphertext: 1 }],
@@ -96,7 +98,7 @@ describe("backupEncryption", () => {
     it("숫자면 파일에 넣는다", async () => {
       const salt = crypto.getRandomValues(new Uint8Array(16));
       const key = await deriveBackupKeyBytes("1234", "pw", salt, TEST_ITERATIONS);
-      const file = await encryptBackupData(vault, key, salt, TEST_ITERATIONS, 42);
+      const file = await encryptBackupData(vault, key, salt, BACKUP_KDF_ITERATIONS, 42);
       expect(file.passwordSetAt).toBe(42);
       expect(isEncryptedKiyoBackupData(file)).toBe(true);
     });
@@ -104,7 +106,7 @@ describe("backupEncryption", () => {
     it("null이면 빼서 복원 가드를 통과하게 한다", async () => {
       const salt = crypto.getRandomValues(new Uint8Array(16));
       const key = await deriveBackupKeyBytes("1234", "pw", salt, TEST_ITERATIONS);
-      const file = await encryptBackupData(vault, key, salt, TEST_ITERATIONS, null);
+      const file = await encryptBackupData(vault, key, salt, BACKUP_KDF_ITERATIONS, null);
       expect("passwordSetAt" in file).toBe(false);
       expect(isEncryptedKiyoBackupData(file)).toBe(true);
     });

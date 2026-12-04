@@ -9,6 +9,7 @@ import { AccountListPage } from './pages/HomePage';
 
 const SAMPLE_DIR = fileURLToPath(new URL('./fixtures/vault-files/', import.meta.url));
 const BACKUP_PASSWORD = 'e2e-backup-pw';
+const EXPORT_PASSWORD = 'e2e-export-pw1';
 
 const sample = (name: string) => readFileSync(SAMPLE_DIR + name);
 
@@ -122,12 +123,31 @@ test.describe('복원: 파일 형식 버전별 샘플', () => {
     expect((await storedFiles(page)).map((f) => f.fileName)).toEqual(['restore-host.json', 'v2-auto-backup.json']);
   });
 
-  test('모르는 버전(평문 v2, v3)은 고르는 순간 막는다', async ({ page }) => {
+  test('내보내기 v3: 비밀번호 하나로 열리고, 그 비밀번호가 볼트 PIN이 된다', async ({ page }) => {
+    const dialog = await openRestoreDialog(page);
+    await pickFile(dialog, 'v3-export.json', sample('v3-export.json'));
+
+    await expect(dialog).toContainText('암호화: 내보내기 비밀번호');
+    await expect(dialog.getByPlaceholder('4~20자 PIN')).toHaveCount(0);
+    await expect(dialog.getByTestId('restore-backup-password')).toHaveCount(0);
+    await dialog.getByTestId('restore-export-password').fill(EXPORT_PASSWORD);
+    await dialog.getByRole('button', { name: '열기' }).click();
+    await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 30000 });
+
+    await expectLegacyAccount(page, 'V3 Export Account');
+    const stored = (await storedFiles(page)).find((f) => f.fileName === 'v3-export.json');
+    expect(stored?.data).toMatchObject({ version: 1, encrypted: true });
+    expect(stored?.data.protection).toBeUndefined();
+  });
+
+  test('모르는 버전(평문 v2, 자동백업 v3, 반복 횟수 범위 밖 v3)은 고르는 순간 막는다', async ({ page }) => {
     const plain = JSON.parse(sample('v1-plain.json').toString('utf8'));
     const backup = JSON.parse(sample('v2-auto-backup.prev2.json').toString('utf8'));
+    const exported = JSON.parse(sample('v3-export.json').toString('utf8'));
     const cases: Array<[string, unknown]> = [
       ['plain-v2.json', { ...plain, version: 2 }],
       ['backup-v3.json', { ...backup, version: 3 }],
+      ['export-iter.json', { ...exported, kdf: { ...exported.kdf, iterations: 1_000_000_000 } }],
     ];
     for (const [name, content] of cases) {
       const dialog = await openRestoreDialog(page);

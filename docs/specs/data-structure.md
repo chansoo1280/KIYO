@@ -38,9 +38,11 @@ interface KiyoVaultData {
 | v1 평문 | `version: 1` + `fileName`, `accounts` 등 (`isKiyoFile`) | `KiyoVaultData` 그대로 |
 | v1 암호화 | `version: 1, encrypted: true, salt, iv, ciphertext` (`isEncryptedKiyoVaultData`) | AES-GCM-256(JSON(`KiyoVaultData`)), 키는 PIN 기반([security.md](security.md) 2장) |
 | v2 자동백업 | `version: 2, encrypted: true, protection: "pin+backup-password", kdf, salt, iv, ciphertext, passwordSetAt?` | 키는 PIN + 자동백업 비밀번호 기반([auto-backup.md](auto-backup.md) 4.1) |
+| v3 내보내기 | `version: 3, encrypted: true, protection: "export-password", kdf, salt, iv, ciphertext` (`isEncryptedKiyoExportData`) | 키는 내보내기 비밀번호 기반([security.md](security.md) 4.1). 암호화 내보내기는 이 형식으로만 만든다 |
 
 - `salt`, `iv`, `ciphertext`는 base64. salt 16바이트, iv 12바이트, iv는 저장마다 새로 만든다.
-- 하위 호환: 위 세 형식은 모두 계속 열 수 있어야 한다. `e2e/fixtures/vault-files/`의 샘플과 `e2e/16-vault-file-versions.spec.ts`가 이를 검증한다. 형식을 바꾸면 버전을 올리고 샘플과 테스트를 더한다.
+- `kdf.iterations`는 100,000~10,000,000 정수만 받아들인다(v2, v3).
+- 하위 호환: 위 네 형식은 모두 계속 열 수 있어야 한다. `e2e/fixtures/vault-files/`의 샘플과 `e2e/16-vault-file-versions.spec.ts`가 이를 검증한다. 형식을 바꾸면 버전을 올리고 샘플과 테스트를 더한다.
 
 ## 3. IndexedDB (Dexie, `src/database/db.ts`)
 

@@ -1,5 +1,6 @@
 import type { KiyoVaultData } from "@/models/vault";
 import { assertCryptoAvailable, fromBase64, toBase64 } from "@/crypto/crypto.utils";
+import { deriveKeyBytes, importAesGcmKey, isAllowedKdfIterations } from "@/crypto/kdf";
 
 export const BACKUP_KDF_ITERATIONS = 600_000;
 export const BACKUP_PROTECTION = "pin+backup-password" as const;
@@ -30,7 +31,7 @@ export const isEncryptedKiyoBackupData = (
     !!file.kdf &&
     file.kdf.name === "PBKDF2" &&
     file.kdf.hash === "SHA-256" &&
-    typeof file.kdf.iterations === "number" &&
+    isAllowedKdfIterations(file.kdf.iterations) &&
     typeof file.salt === "string" &&
     typeof file.iv === "string" &&
     typeof file.ciphertext === "string" &&
@@ -41,33 +42,16 @@ export const isEncryptedKiyoBackupData = (
 const combineSecrets = (pin: string, backupPassword: string) =>
   encoder.encode(`${pin}\u0000${backupPassword}`);
 
-export async function deriveBackupKeyBytes(
+export function deriveBackupKeyBytes(
   pin: string,
   backupPassword: string,
   salt: Uint8Array,
   iterations: number = BACKUP_KDF_ITERATIONS,
 ): Promise<Uint8Array> {
-  assertCryptoAvailable();
-  const material = await crypto.subtle.importKey(
-    "raw",
-    combineSecrets(pin, backupPassword),
-    "PBKDF2",
-    false,
-    ["deriveBits"],
-  );
-  const bits = await crypto.subtle.deriveBits(
-    { name: "PBKDF2", salt: new Uint8Array(salt), iterations, hash: "SHA-256" },
-    material,
-    256,
-  );
-  return new Uint8Array(bits);
+  return deriveKeyBytes(combineSecrets(pin, backupPassword), salt, iterations);
 }
 
-const importAesKey = (keyBytes: Uint8Array) =>
-  crypto.subtle.importKey("raw", new Uint8Array(keyBytes), { name: "AES-GCM" }, false, [
-    "encrypt",
-    "decrypt",
-  ]);
+const importAesKey = importAesGcmKey;
 
 export async function encryptBackupData(
   data: KiyoVaultData,

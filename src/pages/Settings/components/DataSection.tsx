@@ -8,7 +8,7 @@ import { SettingsRow } from "@/components/SettingsRow";
 import { isKiyoFile } from "@/database/fileStorage";
 import { backupDataFile, openImportedDataFile, saveStoresToFile } from "@/persistence/vaultPersistence";
 import { checkBackupFolder, pickBackupFolder, releaseBackupFolder } from "@/database/fileExport";
-import FileCreateDialog from "@/components/dialogs/FileCreateDialog";
+import ExportFileDialog from "@/components/dialogs/ExportFileDialog";
 import FileOpenDialog from "@/components/dialogs/FileOpenDialog";
 import { isNativeFileStorageAvailable } from "@/database/fileExport";
 import { fileTable } from "@/database/fileTable";
@@ -79,11 +79,11 @@ export function DataSection() {
   const handleBackup = useCallback(async ({
     fileName: backupFileName,
     encrypted,
-    pin,
+    password,
   }: {
     fileName: string;
     encrypted: boolean;
-    pin: string;
+    password: string;
   }) => {
     const currentActiveFileName = useSessionStore.getState().activeFileName;
     if (!currentActiveFileName) {
@@ -99,10 +99,10 @@ export function DataSection() {
         return;
       }
     }
-    if (encrypted && !pin) {
-      throw new Error("핀번호를 입력하세요");
+    if (encrypted && !password) {
+      throw new Error("비밀번호를 입력하세요");
     }
-    await backupDataFile(backupFileName, pin);
+    await backupDataFile(backupFileName, encrypted ? password : undefined);
   }, []);
 
   const handleRestore = useCallback(async ({
@@ -239,7 +239,7 @@ export function DataSection() {
     await revealPassword();
   };
 
-  const handleBackupConfirm = async (options: { fileName: string; encrypted: boolean; pin: string }) => {
+  const handleBackupConfirm = async (options: { fileName: string; encrypted: boolean; password: string }) => {
     await handleBackup(options);
     setDataMessage("백업 파일을 저장했습니다.");
     setShowBackupDialog(false);
@@ -347,12 +347,9 @@ export function DataSection() {
         </p>
       )}
 
-      <FileCreateDialog
+      <ExportFileDialog
         open={showBackupDialog}
-        title="백업 파일 저장"
-        description="백업 JSON 파일의 이름을 입력하세요."
         defaultValue={`${(fileName ?? "kiyo").replace(/\.json$/, "")}-backup.json`}
-        confirmLabel="저장"
         onClose={() => setShowBackupDialog(false)}
         onConfirm={handleBackupConfirm}
       />

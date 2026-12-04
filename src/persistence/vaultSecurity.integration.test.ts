@@ -43,11 +43,13 @@ vi.mock("@/plugins/kiyoclipboard", () => ({
 }));
 
 const writeBackupToUri = vi.fn();
+const exportBackupFile = vi.fn().mockResolvedValue({ success: true });
 vi.mock("@/database/fileExport", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/database/fileExport")>();
   return {
     ...actual,
     writeBackupToUri: (...args: unknown[]) => writeBackupToUri(...args),
+    exportBackupFile: (...args: unknown[]) => exportBackupFile(...args),
   };
 });
 
@@ -78,6 +80,7 @@ import { useMetadataStore } from "@/store/metadataStore";
 import { useSettingsStore } from "@/store/settingsStore";
 import { useAutoBackupStatusStore } from "@/store/autoBackupStatusStore";
 import {
+  backupDataFile,
   changePin,
   closeDataFile,
   createDataFile,
@@ -93,6 +96,7 @@ import {
   setBackupPassword,
 } from "@/persistence/backupSecrets";
 import {
+  BACKUP_KDF_ITERATIONS,
   decryptBackupData,
   deriveBackupKeyBytes,
   encryptBackupData,
@@ -132,7 +136,7 @@ async function enableAutoBackupFor(fileName: string, pin: string) {
 async function backupFileFor(data: unknown, pin: string, password: string) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const keyBytes = await deriveBackupKeyBytes(pin, password, salt);
-  return encryptBackupData(data as KiyoVaultData, keyBytes, salt, 1);
+  return encryptBackupData(data as KiyoVaultData, keyBytes, salt, BACKUP_KDF_ITERATIONS);
 }
 
 async function v1FileFor(data: unknown, pin: string) {
@@ -212,6 +216,71 @@ describe("볼트 보안 흐름", () => {
       await closeDataFile();
       const reopened = await unlockVault("b.json", "1111");
       expect(reopened?.accounts).toHaveLength(2);
+    });
+  });
+
+  describe("내보내기 비밀번호 파일(v3)", () => {
+    const EXPORT_PASSWORD = "export-pass-12";
+
+    async function exportedFile(accountCount: number) {
+      const { key: cryptoKey, salt } = await createCryptoKey("1111");
+      await fileTable.upsertFileRecord("src.json", await encryptData(vault("src.json", accountCount), cryptoKey, salt));
+      useSessionStore.setState({ activeFileName: "src.json", cryptoKey, salt });
+      useAccountStore.setState({ accounts: createTestAccounts(accountCount) });
+      exportBackupFile.mockClear();
+      await backupDataFile("src-backup.json", EXPORT_PASSWORD);
+      return JSON.stringify(exportBackupFile.mock.calls.at(-1)![1]);
+    }
+
+    it("암호화 내보내기는 v3 형식(60만 회)으로 쓰고, 짧은 비밀번호는 거부한다", async () => {
+      const file = JSON.parse(await exportedFile(1));
+      expect(file).toMatchObject({
+        version: 3,
+        protection: "export-password",
+        kdf: { name: "PBKDF2", hash: "SHA-256", iterations: 600_000 },
+      });
+      await expect(backupDataFile("x.json", "short")).rejects.toMatchObject({
+        code: FileStorageErrorCode.INVALID_PIN,
+      });
+    });
+
+    it("가져오면 내보내기 비밀번호가 볼트 PIN이 되고, PIN 변경으로 짧은 PIN으로 바꿀 수 있다", async () => {
+      const file = await exportedFile(2);
+      await closeDataFile();
+
+      const restored = await openImportedDataFile(file, EXPORT_PASSWORD, "src-backup.json");
+      expect(useAccountStore.getState().accounts).toHaveLength(2);
+      const name = restored.fileName;
+
+      await lockVault();
+      await closeDataFile();
+      expect((await unlockVault(name, EXPORT_PASSWORD))?.accounts).toHaveLength(2);
+
+      await changePin(name, "4321");
+      await lockVault();
+      await closeDataFile();
+      expect((await unlockVault(name, "4321"))?.accounts).toHaveLength(2);
+    });
+
+    it("틀린 비밀번호는 EXPORT_CREDENTIALS_MISMATCH이고 볼트를 추가하지 않는다", async () => {
+      const file = await exportedFile(1);
+      await closeDataFile();
+      await db.files.clear();
+      await expect(openImportedDataFile(file, "wrong-password", "src-backup.json")).rejects.toMatchObject({
+        code: FileStorageErrorCode.EXPORT_CREDENTIALS_MISMATCH,
+      });
+      expect(await fileTable.getAllFileNames()).toEqual([]);
+    });
+
+    it("반복 횟수가 범위를 벗어난 파일은 v3로 인식하지 않는다", async () => {
+      const file = JSON.parse(await exportedFile(1));
+      await closeDataFile();
+      await db.files.clear();
+      const tampered = JSON.stringify({ ...file, kdf: { ...file.kdf, iterations: 1e9 } });
+      await expect(openImportedDataFile(tampered, EXPORT_PASSWORD, "src-backup.json")).rejects.toMatchObject({
+        code: FileStorageErrorCode.INVALID_FILE_FORMAT,
+      });
+      expect(await fileTable.getAllFileNames()).toEqual([]);
     });
   });
 
