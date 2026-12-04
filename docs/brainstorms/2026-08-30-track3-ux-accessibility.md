@@ -307,7 +307,7 @@ STRATEGY §3(UX·접근성·인터랙션 품질)는 5개 카테고리(로딩, �
 
 | 순서 | Plan | 근거 | 예상 복잡도 | 상태 |
 |---|---|---|---|---|
-| **0** | **[Multi-Vault Support](../2026-08-30-multi-vault-support.md) (§2 후속)** | Home 파일 리스트 UI 가능하게 함. STRATEGY Boundary #4 ("멀티 볼트는 로컬 파일 단위로만") 격차 해소. **Track 3 모든 plan의 전제** | 중~대 | ✅ 완료 (PR `afff2e1f`) |
+| **0** | **[Multi-Vault Support](2026-08-30-multi-vault-support.md) (§2 후속)** | Home 파일 리스트 UI 가능하게 함. STRATEGY Boundary #4 ("멀티 볼트는 로컬 파일 단위로만") 격차 해소. **Track 3 모든 plan의 전제** | 중~대 | ✅ 완료 (PR `afff2e1f`) |
 | 1 | **Plan-7a: 다단계 페이지** (이름 → PIN, Progress bar + 라벨, 2단계) | Multi-Vault 리스트 위에서 "기존 파일 선택 / 새로 만들기" 분기 가능. Plan-4(패스프레이즈, 완료)와 자연 통합 | 중 | ✅ 완료 (PR `e878f85b`) |
 | **Plan-7a 2차 (Q4-a)** | `DataSection` 백업 마이그레이션 + `FileCreateDialog` 완전 제거 | Q4 결정. 2026-08-30 사용자 결정으로 **보류** — 트리거 발생 시 진행 | 소 | ⏸️ 보류 |
 | **후속** | **Plan-7b: 폴더 선택 + 자동 백업 통합** (별도 brainstorm, STRATEGY §2 분류) | SAF `pickBackupFolder` + `autoBackupUri` + `useAutoBackup` hook. Plan-7a 완료 + 사용자 결정 후 진행 | 대 | 📋 미착수 (별도 brainstorm) |
@@ -487,7 +487,7 @@ Track 3: UX·접근성·인터랙션 품질
 +- 키보드 네비게이션/포커스 순서 — 웹·데스크톱 확장 대비, 스크린리더 대응
 +- 에러 토스트/인라인 에러 — 네이티브/브리지 에러를 사용자 언어로 매핑
 +- 다크/라이트 테마 전환 시 깜빡임 없음, 시스템 설정 연동
-+- **후속 후보 — Plan-7: 파일 생성 모달 → 다단계 페이지 분리** ([brainstorm §12](docs/brainstorms/2026-08-29-vault-file-integrity.md)) — 3단계 (폴더 선택 → 파일 이름 → 암호 입력) 라우트 기반 흐름으로 모바일 키보드 가시성·뒤로가기 모호함·"되돌리기 어려운 결정" 가시성 개선. §2 볼트 무결성과 분리된 UX 개선 항목이며, Plan-4 (패스프레이즈) 도입 시 Step 3가 자연스럽게 통합됨
++- **후속 후보 — Plan-7: 파일 생성 모달 → 다단계 페이지 분리** ([brainstorm §12](2026-08-29-vault-file-integrity.md)) — 3단계 (폴더 선택 → 파일 이름 → 암호 입력) 라우트 기반 흐름으로 모바일 키보드 가시성·뒤로가기 모호함·"되돌리기 어려운 결정" 가시성 개선. §2 볼트 무결성과 분리된 UX 개선 항목이며, Plan-4 (패스프레이즈) 도입 시 Step 3가 자연스럽게 통합됨
 |+- **진척 (2026-08-31 갱신):** 6개 항목 중 **5개 완료** (Plan-7a / Plan-A1 / Plan-A2 / Plan-B-1 / Plan-B-2 / Plan-B-3, 8개 PR/PR-series 머지 — Multi-Vault + Plan-7a + Plan-7a-android-e2e + Plan-A1 + Plan-A2 + Plan-B-1 + Plan-B-2 + Plan-B-3 + Plan-D PR 1, **Plan-B-3은 commit + push 완료, PR 미개설**), 1개 미구현 (a11y audit). Plan-D PR 1(FOUC 가드) 완료, PR 2(시스템 연동) 보류. **선행 의존성 해소**: Multi-Vault Support ✅ 완료 (2026-08-30) — [plan](../plans/2026-08-30-multi-vault-support.md)
 +  - ✅ Multi-Vault Support — 완료, Post-Implementation Dead Code Cleanup 62줄 정리. Home 파일 리스트 UI 전제 해소
 +  - ✅ Plan-7a: 다단계 페이지 — 완료 (2026-08-30, PR `e878f85b`). `/create-vault` 2단계 라우트 + Stepper + NameStep/PinStep + 4개 단위 테스트. 후속(2026-08-30): Android E2E pageobject `VaultCreateDialog.kt` → `CreateVaultPage.kt` 페이지 기반 재작성 + 사용자 E2E 직접 실행으로 `BiometricUnlockE2ETest` 포함 Android E2E 전부 성공 확인
@@ -501,6 +501,6 @@ Track 3: UX·접근성·인터랙션 품질
 +  - 📋 a11y audit plan — 미착수. axe-core CI + 키보드 Playwright + remediation. Plan-B-3/D 완료 후 또는 트리거 시 (Q5-a)
 |  - 📋 Plan-7b: 폴더 선택 + 자동 백업 통합 — 미착수. SAF `pickBackupFolder` + `autoBackupUri` + `useAutoBackup` hook + Dexie v15. STRATEGY §2 분류, 별도 brainstorm 예정
 | - **최근 신호:** Tailwind CSS 4, Ionic 컴포넌트 기반, AutoLockIndicator 등 상태 표시 컴포넌트 존재
-+- **상태:** Brainstorm 단계 ([docs/brainstorms/2026-08-30-track3-ux-accessibility.md](docs/brainstorms/2026-08-30-track3-ux-accessibility.md)) — **8개 plan commit 완료 / 8개 push 완료 / 7개 PR 머지 + Plan-B-3 PR 미개설 + Plan-D PR 2 보류** (2026-08-31 갱신). 다음 단계는 a11y audit → Plan-7a 2차 PR (Q4-a, 보류) → Plan-7b (별도 brainstorm)
++- **상태:** Brainstorm 단계 ([docs/brainstorms/2026-08-30-track3-ux-accessibility.md](2026-08-30-track3-ux-accessibility.md)) — **8개 plan commit 완료 / 8개 push 완료 / 7개 PR 머지 + Plan-B-3 PR 미개설 + Plan-D PR 2 보류** (2026-08-31 갱신). 다음 단계는 a11y audit → Plan-7a 2차 PR (Q4-a, 보류) → Plan-7b (별도 brainstorm)
 + - **진행 순서 (2026-08-31 갱신):** ~~Multi-Vault~~ ✅ → ~~Plan-7a~~ ✅ → ~~Plan-A1~~ ✅ → ~~Plan-A2~~ ✅ → ~~Plan-B-1~~ ✅ → ~~Plan-B-2~~ ✅ → **Plan-B-3** ✅ (commit + push 완료, PR 미개설 — 사용자 결정 대기) → **Plan-D PR 1** ✅ (커밋 `15e2e870`+`325a3b2f`+`b148855f`, origin HEAD) → **Plan-D PR 2** ⏸️ 보류 → **a11y audit plan** → **Plan-7a 2차 PR (Q4-a, 보류)** → **Plan-7b** (별도 brainstorm)
 ```

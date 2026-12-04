@@ -47,9 +47,9 @@ KIYO의 볼트 데이터는 다음 세 저장 공간에 분산되어 존재한�
 
 디스크에 저장되는 볼트 데이터는 `KiyoVaultData` 전체 객체를 하나의 AES-GCM 블록으로 암호화한 형태여야 한다.
 
-### FR-5: 키 디스크 저장 금지
+### FR-5: PIN 저장 금지, 볼트 키 평문 저장 금지
 
-암호화 키(cryptoKey)는 반드시 메모리(SecuritySession)에만 보관되어야 하며, 디스크에 영구 저장되어서는 안 된다. 디스크에 persist될 수 있는 정보는 fileName과 salt에 한정된다.
+PIN은 어떤 형태(평문, 암호문, 해시)로도 저장하지 않는다. 볼트 키(cryptoKey)는 메모리(SecuritySession)에만 보관하며 디스크에 평문으로 저장하지 않는다. 세션 복원을 위해 디스크에 persist할 수 있는 정보는 fileName과 salt에 한정된다. Keystore로 래핑해 저장하는 예외(생체인증용 볼트 키, 자동 백업 키)는 CONSTITUTION.md §5와 `docs/specs/security.md`를 따른다.
 
 ## Non-Functional Requirements
 

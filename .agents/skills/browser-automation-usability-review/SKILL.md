@@ -62,7 +62,7 @@ metadata:
 개선이 필요하지 않은 부분과 검토하지 못한 부분도 구분해 보고합니다.
 
 ### 5. 보고서 작성
-검토 결과를 마크다운 문서로 정리해 `docs/`에 저장합니다. 파일명은 `YYYY-MM-DD-browser-automation-usability-review.md` 형태로 합니다.
+검토 결과를 마크다운 문서로 정리해 `docs/reviews/`에 저장합니다(헌법 §11 문서 위치). 파일명은 `YYYY-MM-DD-browser-automation-usability-review.md` 형태로 합니다.
 
 ## 검토 원칙
 
@@ -91,7 +91,7 @@ metadata:
 
 ## 결과 산출물
 1. 채팅 내 보고서 (문제별 5항목 포함)
-2. `docs/YYYY-MM-DD-browser-automation-usability-review.md` (상세 보고서)
+2. `docs/reviews/YYYY-MM-DD-browser-automation-usability-review.md` (상세 보고서)
 
 ## 예시 (KIYO 프로젝트 적용 시)
 - 볼트 생성: `/create-vault` 2단계 wizard (이름 → PIN), 진행 표시기, PIN 강도 미터

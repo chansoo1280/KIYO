@@ -2,7 +2,7 @@
 
 - Date: 2026-08-30
 - Source: [2026-08-30-multi-vault-support.md](../brainstorms/2026-08-30-multi-vault-support.md) (모든 Q1~Q8 결정 완료)
-- Related: [STRATEGY.md §2 (Vault File Integrity)](../../STRATEGY.md), [STRATEGY.md §3 Plan-7](../brainstorms/2026-08-30-track3-ux-accessibility.md)
+- Related: [STRATEGY.md §2 (Vault File Integrity)](../STRATEGY.md), [STRATEGY.md §3 Plan-7](../brainstorms/2026-08-30-track3-ux-accessibility.md)
 - Target: Track 2 (Vault File Integrity) §2 후속 — STRATEGY Boundary #4 ("멀티 볼트는 로컬 파일 단위로만")를 코드에 정렬
 
 ---
