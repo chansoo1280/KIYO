@@ -39,19 +39,18 @@ security.md, data-structure.md, ux.md, testing.md, workflow.md 다섯 개 모두
 - 헌법 §2 테스트 행에 Vitest/Playwright만 있고 Android 테스트(JUnit, UI Automator), Stryker가 없음. testing.md가 기준이라 문제는 작음(낮음)
 - H1(내보내기 PIN), H3(동기화됨 의미)는 스펙끼리도 어긋남
 
-## 4. 스펙 안에 섞인 계획성 내용
+## 4. 스펙 안에 섞인 구현 방법(How)
 
-`docs/specs`는 현재 동작을 적는 곳인데 아래는 계획이나 작성 과정 기록이다.
+스펙은 무엇을 하는지(동작)만 적고, 어떻게 구현할지(접근 방식, 단계, 기술 설계)는 `docs/plans`에 둔다. "Open Questions", "추후 논의"는 그대로 둔다.
 
 | 위치 | 내용 | 권장 |
 |---|---|---|
-| autofill.md:3 "상태: Draft", 224 "구현-스펙 차이점 (구현 전 확인 필요)" | 다 해결된 작업 추적표 | 표 삭제, 상태 줄 삭제 |
-| interface.md:9 "작성 당시 상태", 141-143 "미정, 구현 단계에서 결정" | 결정 안 된 구현 선택지 | 지금 코드대로 정리하거나 docs/plans로 이동 |
-| account-crud.md:131, vault-metadata.md:59 "추후 논의" | 향후 작업 | 삭제 또는 이슈로 |
-| 위 M2·M3 "결정 완료: 도입" 4건 | 구현 안 된 결정 | 구현하거나 docs/plans·이슈로 옮기고 스펙에서 뺌 |
-| account-crud/settings/vault-*/interface의 "범위 밖" 절 "실제 구현이 존재하더라도 '나중에 구현 예정'으로 명시한다" (예: account-crud.md:124) | 옛 템플릿 문구 | 문구 삭제 |
-| 옛 형식 스펙 9개의 "Open Questions" 절 | 대부분 "결정 완료"로 채운 회의 기록 | 결정은 본문에 녹이고 절 삭제 |
-| auto-backup.md:4 "이 PR에서 구현했다", 250 "변경 이력" 10장 | PR 기준 작업 기록 | 4번 줄은 현재형으로, 10장은 git 기록이나 docs/decisions로 옮기는 것 고려(유지해도 해는 없음) |
+| interface.md:9-23 "작성 당시 상태", FR-1.1·1.2·3.1·3.2·5.1 (39-110) | "인라인 `<header>` 대신 `PageHeader`를 쓴다", "`<article role=\"button\">`을 `<button>`으로 교체하고 핸들러를 제거한다" 등 리팩터링 작업 지시. 기준 시점 표는 작업 출발점 | 동작 요구(키보드 조작, 포커스 표시, 전체 파일명 노출)만 스펙에 남기고, 컴포넌트 교체 지시와 출발점 표는 docs/plans로. FR-3.1은 아직 미구현(`Accounts/index.tsx:263-265`가 여전히 `role="button"`) |
+| autofill.md:224-235 "구현-스펙 차이점 (구현 전 확인 필요)" | `AutofillSyncManager` 추출, 추상화 도입 여부 같은 구현 작업 추적표(모두 해결됨) | 표 삭제. autofill.md:3 "상태: Draft"도 삭제 |
+| vault-persistence.md:70 | "Store–FileStorage 순환 의존 제거를 위해", "어떻게는 Plan/Tasks 단계에서" | 리팩터링 목적 문구 삭제, 계약만 유지 |
+| template-crud.md:13 | "(Store–FileStorage 순환 의존 제거 ...)" | 같은 이유로 삭제 |
+
+auto-backup.md는 함수 이름과 처리 순서까지 적었지만 지금 코드의 동작 설명이라 계획은 아니다. 다만 4번 줄 "이 PR에서 구현했다"는 현재형으로 고치는 게 좋다.
 
 ## 5. 스펙이 더 있으면 좋은 기능
 
