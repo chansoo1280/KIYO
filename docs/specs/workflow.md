@@ -14,6 +14,40 @@
 - 작업 브랜치는 항상 최신 `dev`에서 만든다(`hotfix/*`만 예외).
 - 작업 브랜치의 PR이 병합된 뒤 같은 브랜치에서 다시 일하면, 최신 `dev`에서 브랜치를 새로 만든다.
 
+## 기능 개발 절차 (spec-kit)
+
+### 언제 따르나
+
+| 변경 | spec-kit 절차 |
+|------|---------------|
+| 새 기능, 사용자가 보는 동작이 바뀌는 변경, 보안·저장 형식(헌법 §5, `data-structure.md`)을 바꾸는 변경 | 필수 |
+| 버그 수정, 문구·스타일 수정, 리팩터링, 테스트·CI·문서만 바꾸는 변경 | 생략. PR 설명에 목적과 범위를 적는다 |
+
+판단이 애매하면 절차를 따른다.
+
+### 단계
+
+| 단계 | 명령 | 결과물 (`docs/specs/NNN-<기능>/`) |
+|------|------|-----------------------------------|
+| 1. 명세 | `/speckit-specify` | `spec.md`: 무엇을, 왜 (구현 방법 없이) |
+| 2. 명확화 | `/speckit-clarify` | `spec.md`의 미결 사항 정리. 열린 질문이 있으면 필수 |
+| 3. 계획 | `/speckit-plan` | `plan.md`(+ `research.md`, `data-model.md` 등). 헌법 점검(Constitution Check) 통과 필수 |
+| 4. 작업 분해 | `/speckit-tasks` | `tasks.md` |
+| 5. 일관성 점검 | `/speckit-analyze` | 결과는 대화로 확인, 문제는 위 문서에 반영 |
+| 6. 구현 | `/speckit-implement` | 코드, 테스트. `tasks.md` 체크 |
+| 7. 남은 작업 점검 | `/speckit-converge` | 빠진 작업을 `tasks.md`에 추가하고 6단계로 돌아감 |
+
+- 사용자 확인: 1·2단계 뒤(`spec.md`)와 3단계 뒤(`plan.md`)에 사용자가 확인한 다음 넘어간다.
+- `/speckit-checklist`는 필요할 때 쓴다(선택).
+- 헌법은 루트 `CONSTITUTION.md`가 원본이다. `/speckit-constitution`으로 `.specify/memory/constitution.md`를 덮어쓰지 않는다.
+
+### 브랜치와 PR
+
+- 기능 하나 = 기능 폴더 하나 = 작업 브랜치 하나. 브랜치는 최신 `dev`에서 만든다.
+- `spec.md`, `plan.md`, `tasks.md`는 작업 브랜치에 커밋하고, 구현 PR에 함께 넣는다(문서만 먼저 PR로 올리지 않는다).
+- 기능이 커서 PR을 나누면 기능 폴더 문서는 첫 PR에 넣고, 이후 PR은 `tasks.md` 체크와 문서 수정만 함께 넣는다.
+- 구현이 끝나면 확정된 내용을 필수 스펙 문서(`security.md`, `data-structure.md`, `ux.md`, `<기능>.md`)에 반영한다(헌법 §10·§11). 기능 폴더는 기록으로 남긴다.
+
 ## PR
 
 - 모든 변경은 `dev`를 대상으로 한 PR로 들어간다. `master`에는 `dev`에서 올린 릴리스 PR과 긴급 수정(아래 "긴급 수정") PR만 들어간다. `dev`와 `master`에 직접 push 하지 않는다.
