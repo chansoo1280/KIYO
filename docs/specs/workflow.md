@@ -91,7 +91,7 @@ CI가 통과해도 테스트가 실제로 아무것도 확인하지 않으면 �
   - 단언(`expect`)이 없는 테스트 금지
   - `.skip`, `.only`, `.todo`로 꺼 둔 테스트 금지(Playwright는 CI에서 `forbidOnly`가 이미 켜져 있음)
   - 잘못 쓴 `expect`(예: `await` 없는 비동기 단언) 금지
-- 도입 방법: `@vitest/eslint-plugin`, `eslint-plugin-playwright`를 devDependency로 추가하고 `eslint.config.js`에서 테스트 파일에만 적용한다.
+- 설정: `eslint.config.js`에서 `@vitest/eslint-plugin`(`src/**/*.test.*`)과 `eslint-plugin-playwright`(`e2e/**/*.spec.ts`)를 테스트 파일에만 적용한다. E2E 페이지 객체의 `expect...()` 메서드는 단언으로 인정한다.
 
 ### 2. 테스트를 추가·수정하는 PR: "깨뜨려 보기"
 
@@ -105,7 +105,7 @@ CI가 통과해도 테스트가 실제로 아무것도 확인하지 않으면 �
 
 릴리스 1단계(실사용 검토)와 함께 최신 `dev`에서 한다.
 
-- **변이 테스트**: Stryker(`@stryker-mutator/core` + vitest runner)로 핵심 모듈 `src/crypto/`, `src/persistence/`, `src/store/`의 코드를 자동으로 조금씩 바꿔 보고, 테스트가 그 변화를 잡는지 본다. 잡지 못한 변이(survived)가 몰린 곳이 약한 테스트다. 시간이 오래 걸려서 CI에 넣지 않고 수동 실행한다.
+- **변이 테스트**: `npm run test:mutation`(Stryker, 설정은 `stryker.config.json`)으로 핵심 모듈 `src/crypto/`, `src/persistence/`, `src/store/`의 코드를 자동으로 조금씩 바꿔 보고, 테스트가 그 변화를 잡는지 본다. 잡지 못한 변이(survived)가 몰린 곳이 약한 테스트다. 시간이 오래 걸려서 CI에 넣지 않고 수동 실행한다. 결과 HTML은 `reports/mutation/`에 생기며 커밋하지 않는다. 특정 파일만 보려면 `npx stryker run --mutate <파일>`.
 - **커버리지**: `vitest run --coverage`(이미 설치된 `@vitest/coverage-v8`)로 위 모듈의 테스트되지 않은 분기를 확인한다. 커버리지 숫자는 기준으로 쓰지 않고, 빈 곳을 찾는 데만 쓴다.
 - **Android 테스트**: 자동 도구 없이 2번 체크리스트로 훑는다.
 - 결과는 `docs/reviews/YYYY-MM-DD-test-audit.md`로 남기고, 가짜·약한 테스트는 `dev` 대상 PR로 고치거나 GitHub 이슈로 남긴다. 검토 문서는 릴리스 버전 PR에 함께 넣는다.
@@ -121,8 +121,9 @@ CI가 통과해도 테스트가 실제로 아무것도 확인하지 않으면 �
 ## 릴리스
 
 1. **실사용 검토(웹)**: 최신 `dev`로 `.agents/skills/browser-automation-usability-review` 스킬을 실행해 주요 사용자 흐름을 실제로 써 보며 검토한다.
+   - 검토 보고서는 Hermes에서 무료 AI로 작성한다. Claude는 보고서를 쓰지 않고, 보고서의 지적을 코드로 확인하고 분류하는 일만 한다. 무료 AI를 쓸 수 없을 때만 Claude가 작성하고, 그 사실을 보고서와 릴리스 PR 설명에 적는다.
    - 결과는 `docs/reviews/YYYY-MM-DD-browser-automation-usability-review.md`로 남긴다.
-   - 지적마다 코드로 확인하고 결함 / 의도된 동작 / 웹 전용으로 나눈다(스킬의 "코드로 확인", "문제 분류" 단계).
+   - 지적마다 코드로 확인하고 결함 / 의도된 동작 / 웹 전용으로 나눈다(스킬의 "코드로 확인", "문제 분류" 단계). 확인 결과는 보고서 끝에 "코드 확인 결과" 절로 덧붙인다.
    - 중요도 "높음" 결함은 릴리스 전에 `dev` 대상 PR로 고친다. 이번에 고치지 않기로 한 결함은 릴리스 PR 설명에 이유와 함께 적는다.
    - 같은 때 "테스트 품질 점검"의 릴리스 전 테스트 감사도 한다.
 2. `dev` 대상 PR로 `package.json`의 `version`을 릴리스 버전으로 바꾼다(예: `0.2.0-dev.3` → `0.2.0`). 1단계 검토 문서와 테스트 감사 문서도 이 PR에 넣는다.

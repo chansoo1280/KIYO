@@ -1,0 +1,16 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "vitest": { "configFile": "vite.config.ts" },
+  "mutate": [
+    "src/crypto/**/*.ts",
+    "src/persistence/**/*.ts",
+    "src/store/**/*.ts",
+    "!src/**/*.test.ts"
+  ],
+  "reporters": ["clear-text", "html", "progress"],
+  "htmlReporter": { "fileName": "reports/mutation/index.html" },
+  "tempDirName": ".stryker-tmp",
+  "coverageAnalysis": "perTest",
+  "concurrency": 4
+}
