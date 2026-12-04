@@ -1,64 +1,13 @@
 import { useState, useCallback, useEffect } from "react";
 import { FormDialog } from "@/components/dialogs/FormDialog";
 import { useClipboard } from "@/hooks/useClipboard";
+import { generatePassword as generateSecurePassword, type CharSetOptions } from "@/crypto/passwordGenerator";
 
 interface PasswordGeneratorProps {
   open: boolean;
   onClose: () => void;
   onApply: (password: string) => void;
 }
-
-interface CharSetOptions {
-  uppercase: boolean;
-  lowercase: boolean;
-  numbers: boolean;
-  symbols: boolean;
-}
-
-const CHAR_SETS = {
-  uppercase: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
-  lowercase: "abcdefghijklmnopqrstuvwxyz",
-  numbers: "0123456789",
-  symbols: "!@#$%^&*()_+-=[]{}|;:,.<>?",
-} as const;
-
-const generateSecurePassword = (
-  length: number,
-  charSets: CharSetOptions
-): string => {
-  const availableChars = Object.entries(CHAR_SETS)
-    .filter(([key]) => charSets[key as keyof CharSetOptions])
-    .flatMap(([, chars]) => chars.split(""));
-
-  if (availableChars.length === 0) {
-    return "";
-  }
-
-  const randomValues = new Uint32Array(length);
-  window.crypto.getRandomValues(randomValues);
-
-  let password = "";
-  for (let i = 0; i < length; i++) {
-    const randomIndex = randomValues[i] % availableChars.length;
-    password += availableChars[randomIndex];
-  }
-
-  const selectedSets = Object.entries(charSets)
-    .filter(([, enabled]) => enabled)
-    .map(([key]) => CHAR_SETS[key as keyof typeof CHAR_SETS]);
-
-  if (selectedSets.length > 0 && password.length >= selectedSets.length) {
-    const passwordArray = password.split("");
-    selectedSets.forEach((charSet) => {
-      const randomIndex = Math.floor(Math.random() * passwordArray.length);
-      const randomCharIndex = Math.floor(Math.random() * charSet.length);
-      passwordArray[randomIndex] = charSet[randomCharIndex];
-    });
-    password = passwordArray.join("");
-  }
-
-  return password;
-};
 
 export const PasswordGenerator = ({
   open,
