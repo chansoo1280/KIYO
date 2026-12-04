@@ -28,6 +28,7 @@ vi.mock("@/store/settingsStore", () => ({
   useSettingsStore: { getState: () => ({ autoBackupEnabled }) },
 }));
 
+import { KiyoBackupSecret } from "@/plugins/kiyobackupsecret";
 import {
   removeBackupKey,
   clearBackupKeyCache,
@@ -174,5 +175,82 @@ describe("backupSecrets", () => {
     const stored = await getBackupKey("a.json");
     expect(Array.from(stored!.salt)).toEqual(Array.from(second!.salt));
     expect(Array.from(stored!.salt)).not.toEqual(Array.from(first!.salt));
+  });
+
+  it("비밀번호를 바꾸면 다른 볼트의 메모리 속 옛 키도 버린다", async () => {
+    await setBackupPassword("a.json", "1111", "pw1");
+    await ensureBackupKeyWithPin("b.json", "2222");
+    expect(await getBackupKey("b.json")).not.toBeNull();
+
+    await setBackupPassword("a.json", "1111", "pw2");
+
+    expect(await getBackupKey("b.json")).toBeNull();
+  });
+
+  it("한 번 읽은 키는 메모리에서 꺼내고 보안 저장소를 다시 읽지 않는다", async () => {
+    await setBackupPassword("a.json", "1111", "pw");
+    clearBackupKeyCache();
+    const get = vi.mocked(KiyoBackupSecret.get);
+
+    const first = await getBackupKey("a.json");
+    get.mockClear();
+    const second = await getBackupKey("a.json");
+
+    expect(second).toBe(first);
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it("새로 만든 키는 바로 메모리에서 꺼낸다", async () => {
+    await setBackupPassword("a.json", "1111", "pw");
+    const get = vi.mocked(KiyoBackupSecret.get);
+    get.mockClear();
+
+    expect(await getBackupKey("a.json")).not.toBeNull();
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it("PIN을 바꿀 때 비밀번호가 없으면 옛 PIN으로 만든 키를 지운다", async () => {
+    await setBackupPassword("a.json", "1111", "pw");
+    store.delete("autoBackup.password");
+
+    await rotateBackupKeyForNewPin("a.json", "9999");
+
+    clearBackupKeyCache();
+    expect(await hasBackupKey("a.json")).toBe(false);
+    expect(deriveMock).not.toHaveBeenCalledWith("9999", expect.anything());
+  });
+
+  it("같은 이름으로 옮기면 키를 그대로 둔다", async () => {
+    await setBackupPassword("a.json", "1111", "pw");
+    const before = await getBackupKey("a.json");
+
+    await moveBackupKey("a.json", "a.json");
+
+    clearBackupKeyCache();
+    const after = await getBackupKey("a.json");
+    expect(Array.from(after!.keyBytes)).toEqual(Array.from(before!.keyBytes));
+  });
+
+  it("이름을 바꾸면 메모리 속 키도 새 이름으로 옮기고 옛 이름에서는 지운다", async () => {
+    await setBackupPassword("old.json", "1111", "pw");
+    const original = await getBackupKey("old.json");
+    const get = vi.mocked(KiyoBackupSecret.get);
+
+    await moveBackupKey("old.json", "new.json");
+    get.mockClear();
+
+    expect(await getBackupKey("new.json")).toBe(original);
+    expect(get).not.toHaveBeenCalled();
+    expect(await getBackupKey("old.json")).toBeNull();
+  });
+
+  it("자동백업이 꺼져 있거나 비밀번호가 없으면 false를 돌려주고 키를 만들지 않는다", async () => {
+    autoBackupEnabled = false;
+    expect(await ensureBackupKeyWithPin("c.json", "3333")).toBe(false);
+
+    autoBackupEnabled = true;
+    expect(await ensureBackupKeyWithPin("c.json", "3333")).toBe(false);
+    expect(deriveMock).not.toHaveBeenCalled();
+    expect(await hasBackupKey("c.json")).toBe(false);
   });
 });

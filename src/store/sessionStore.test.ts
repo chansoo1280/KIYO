@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { useSessionStore } from "./sessionStore";
+import { createCryptoKey, decryptData, encryptData, exportKey } from "@/crypto/encryption";
+import { toBase64 } from "@/crypto/crypto.utils";
+import type { KiyoVaultData } from "@/models/vault";
 
 const fakeKey = {} as CryptoKey;
 const salt = new Uint8Array([1, 2, 3]);
@@ -36,5 +39,36 @@ describe("sessionStore lockReason", () => {
     await useSessionStore.getState().clearCryptoKey("auto");
     const persisted = localStorage.getItem("kiyo-session") ?? "";
     expect(persisted).not.toContain("lockReason");
+  });
+});
+
+describe("sessionStore 키 복원과 저장", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useSessionStore.setState({ activeFileName: "vault.json", cryptoKey: null, salt: null, lockReason: "auto" });
+  });
+
+  it("base64 키로 복원한 키가 원래 키로 암호화한 데이터를 푼다", async () => {
+    const { key, salt: keySalt } = await createCryptoKey("1234");
+    const data = { version: 1, fileName: "vault.json", updatedAt: 1, accounts: [], templates: [], metadata: [] } as unknown as KiyoVaultData;
+    const encrypted = await encryptData(data, key, keySalt);
+
+    await useSessionStore.getState().setCryptoKeyFromBase64(toBase64(await exportKey(key)), keySalt);
+
+    const state = useSessionStore.getState();
+    expect(state.lockReason).toBeNull();
+    expect(state.salt).toBe(keySalt);
+    expect([...state.cryptoKey!.usages].sort()).toEqual(["decrypt", "encrypt"]);
+    expect(await decryptData(encrypted, state.cryptoKey!)).toEqual(data);
+    const reencrypted = await encryptData(data, state.cryptoKey!, keySalt);
+    expect(await decryptData(reencrypted, key)).toEqual(data);
+  });
+
+  it("암호화 키는 저장소에 남기지 않는다", async () => {
+    const { key, salt: keySalt } = await createCryptoKey("1234");
+    await useSessionStore.getState().setCryptoKey(key, keySalt);
+    const persisted = JSON.parse(localStorage.getItem("kiyo-session") ?? "{}");
+    expect(persisted.state.activeFileName).toBe("vault.json");
+    expect(persisted.state).not.toHaveProperty("cryptoKey");
   });
 });
