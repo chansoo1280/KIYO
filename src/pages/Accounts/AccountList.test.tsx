@@ -14,6 +14,7 @@ const mockAccountStoreState = {
   getAccountById: vi.fn(),
   clearAccounts: vi.fn(),
   syncToAutofill: vi.fn(),
+  retrySave: vi.fn(),
   getAutofillAccounts: vi.fn(),
   syncStatus: "idle" as "idle" | "syncing" | "synced" | "failed",
   syncError: null as string | null,
@@ -43,6 +44,13 @@ vi.mock("@/store/settingsStore", () => ({
     selector(mockSettingsState),
 }));
 
+const mockAutoBackupStatusState = { status: "ok" as string };
+
+vi.mock("@/store/autoBackupStatusStore", () => ({
+  useAutoBackupStatusStore: (selector: (state: typeof mockAutoBackupStatusState) => unknown) =>
+    selector(mockAutoBackupStatusState),
+}));
+
 vi.mock("@/components/AutoBackupNotice", () => ({
   AutoBackupNotice: () => null,
 }));
@@ -69,6 +77,9 @@ describe("AccountList (PR 1: useSessionStore.initialized 통합)", () => {
     mockSettingsState.autoBackupEnabled = false;
     mockAccountStoreState.syncStatus = "idle";
     mockAccountStoreState.syncError = null;
+    mockAutoBackupStatusState.status = "ok";
+    mockAccountStoreState.retrySave.mockClear();
+    mockAccountStoreState.syncToAutofill.mockClear();
   });
 
   it("① !initialized (session) → Spinner + '계정을 불러오는 중...' 표시", () => {
@@ -127,36 +138,60 @@ describe("AccountList (PR 1: useSessionStore.initialized 통합)", () => {
     mockAccountStoreState.accounts = [];
     mockAccountStoreState.syncStatus = "synced";
     renderList();
-    expect(screen.queryByText("동기화됨")).not.toBeInTheDocument();
+    expect(screen.queryByText("자동 백업됨")).not.toBeInTheDocument();
   });
 
-  it("⑦ autoBackupEnabled=true + syncStatus='syncing' → '동기화중…' 인라인 메시지 표시", () => {
+  it("⑦ autoBackupEnabled=true + syncStatus='syncing' → '자동 백업 중…' 인라인 메시지 표시", () => {
     mockSessionState.initialized = true;
     mockAccountStoreState.accounts = [];
     mockAccountStoreState.syncStatus = "syncing";
     mockSettingsState.autoBackupEnabled = true;
     renderList();
-    expect(screen.getByText("동기화중…")).toBeInTheDocument();
+    expect(screen.getByText("자동 백업 중…")).toBeInTheDocument();
   });
 
-  it("⑧ autoBackupEnabled=true + syncStatus='synced' → '동기화됨' 인라인 메시지 표시", () => {
+  it("⑧ autoBackupEnabled=true + syncStatus='synced' → '자동 백업됨' 인라인 메시지 표시", () => {
     mockSessionState.initialized = true;
     mockAccountStoreState.accounts = [];
     mockAccountStoreState.syncStatus = "synced";
     mockSettingsState.autoBackupEnabled = true;
     renderList();
-    expect(screen.getByText("동기화됨")).toBeInTheDocument();
+    expect(screen.getByText("자동 백업됨")).toBeInTheDocument();
   });
 
-  it("⑨ autoBackupEnabled=true + syncStatus='failed' → '동기화 실패' + '다시 시도' 버튼 표시", () => {
+  it("⑨ autoBackupEnabled=true + syncStatus='failed' → '자동 백업 실패' + '다시 시도' 버튼 표시", () => {
     mockSessionState.initialized = true;
     mockAccountStoreState.accounts = [];
     mockAccountStoreState.syncStatus = "failed";
     mockAccountStoreState.syncError = "저장에 실패했습니다.";
     mockSettingsState.autoBackupEnabled = true;
     renderList();
-    expect(screen.getByText("동기화 실패: 저장에 실패했습니다.")).toBeInTheDocument();
+    expect(screen.getByText("자동 백업 실패: 저장에 실패했습니다.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /다시 시도/ })).toBeInTheDocument();
+  });
+
+  it("⑨-1 '다시 시도'는 자동완성 동기화가 아니라 저장을 다시 한다", async () => {
+    mockSessionState.initialized = true;
+    mockAccountStoreState.accounts = [];
+    mockAccountStoreState.syncStatus = "failed";
+    mockAccountStoreState.syncError = "저장에 실패했습니다.";
+    mockSettingsState.autoBackupEnabled = true;
+    renderList();
+
+    await userEvent.setup().click(screen.getByRole("button", { name: /다시 시도/ }));
+
+    expect(mockAccountStoreState.retrySave).toHaveBeenCalledTimes(1);
+    expect(mockAccountStoreState.syncToAutofill).not.toHaveBeenCalled();
+  });
+
+  it("⑧-1 저장은 됐지만 자동 백업이 성공하지 않았으면 '자동 백업됨'을 보이지 않는다", () => {
+    mockSessionState.initialized = true;
+    mockAccountStoreState.accounts = [];
+    mockAccountStoreState.syncStatus = "synced";
+    mockSettingsState.autoBackupEnabled = true;
+    mockAutoBackupStatusState.status = "failed";
+    renderList();
+    expect(screen.queryByText("자동 백업됨")).not.toBeInTheDocument();
   });
 
   it("⑩ 비밀번호 복사 → 누른 버튼만 '복사됨'으로 바뀌고 상태 문구를 알린다", async () => {

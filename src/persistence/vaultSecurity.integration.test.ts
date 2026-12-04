@@ -37,6 +37,11 @@ vi.mock("@/plugins/kiyosecurekey", () => ({
   SecureKey: { deleteKey: () => deleteKey() },
 }));
 
+const clipboardClear = vi.fn();
+vi.mock("@/plugins/kiyoclipboard", () => ({
+  KiyoClipboard: { clear: () => clipboardClear() },
+}));
+
 const writeBackupToUri = vi.fn();
 vi.mock("@/database/fileExport", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/database/fileExport")>();
@@ -150,6 +155,7 @@ describe("볼트 보안 흐름", () => {
     deriveGate = null;
     clearAllAccounts.mockReset().mockResolvedValue(undefined);
     deleteKey.mockReset().mockResolvedValue(undefined);
+    clipboardClear.mockReset().mockResolvedValue(undefined);
     writeBackupToUri.mockReset().mockResolvedValue({ success: true });
     useSessionStore.setState({ activeFileName: null, cryptoKey: null, salt: null, initialized: false });
     useAccountStore.setState({ accounts: [] });
@@ -360,6 +366,39 @@ describe("볼트 보안 흐름", () => {
       await closeDataFile();
 
       expect(useSessionStore.getState().activeFileName).toBeNull();
+    });
+
+    it("닫으면 클립보드를 지운다", async () => {
+      await createDataFile("v.json", "1111");
+      clipboardClear.mockClear();
+
+      await closeDataFile();
+
+      expect(clipboardClear).toHaveBeenCalledTimes(1);
+    });
+
+    it("클립보드를 지우지 못해도 닫기는 끝난다", async () => {
+      await createDataFile("v.json", "1111");
+      clipboardClear.mockRejectedValue(new Error("x"));
+
+      await closeDataFile();
+
+      expect(useSessionStore.getState().activeFileName).toBeNull();
+    });
+
+    it("자동백업 키가 아직 없어 백업을 건너뛰면 이전 성공 상태를 지운다", async () => {
+      await createDataFile("v.json", "1111");
+      await enableAutoBackupFor("v.json", "1111");
+      await saveStoresToFile();
+      expect(useAutoBackupStatusStore.getState().status).toBe("ok");
+      secrets.delete("autoBackup.key.v.json");
+      clearBackupKeyCache();
+      writeBackupToUri.mockClear();
+
+      await saveStoresToFile();
+
+      expect(writeBackupToUri).not.toHaveBeenCalled();
+      expect(useAutoBackupStatusStore.getState().status).toBe("idle");
     });
 
     it("웹에서 닫으면 Android 정리를 부르지 않는다", async () => {

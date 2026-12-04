@@ -67,7 +67,7 @@ PIN은 어떤 형태(평문, 암호문, 해시)로도 저장하지 않는다. �
 
 ### 의존 함수 인터페이스 스펙 (Dependency Function Interface Spec)
 
-Store–FileStorage 순환 의존 제거를 위해, Persistence Coordinator를 경유하여 호출되는 각 함수의 계약(인터페이스)을 정의한다. 본 섹션은 "무엇을(What)"만 명시하며, "어떻게(How)"는 Plan/Tasks 단계에서 다룬다.
+Store와 FileStorage가 서로를 직접 부르지 않도록(FR-1) Persistence Coordinator를 거쳐 호출되는 각 함수의 계약(인터페이스)이다.
 
 #### persistencePort (Store → Coordinator 인터페이스)
 

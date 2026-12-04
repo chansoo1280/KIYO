@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-28  
 **Branch:** `dev`  
-**Specification:** `docs/specs/interface.md`  
+**Specification:** `docs/specs/ui.md`  
 **Source Review:** `docs/reviews/2026-11-27-interface-review.md`  
 
 ## Goal

@@ -103,3 +103,29 @@ describe("accountStore - syncStatus / syncError", () => {
     expect(requestSave).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("accountStore - retrySave", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useAccountStore.setState({ accounts: [], syncStatus: "failed", syncError: "이전 실패" });
+  });
+
+  it("저장을 다시 요청하고 성공하면 synced로 바꾼다", async () => {
+    (requestSave as ReturnType<typeof vi.fn>).mockResolvedValue(undefined);
+
+    await useAccountStore.getState().retrySave();
+
+    expect(requestSave).toHaveBeenCalledTimes(1);
+    expect(useAccountStore.getState().syncStatus).toBe("synced");
+    expect(useAccountStore.getState().syncError).toBe(null);
+  });
+
+  it("다시 실패하면 예외 없이 failed와 새 메시지를 남긴다", async () => {
+    (requestSave as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("디스크 가득 참"));
+
+    await useAccountStore.getState().retrySave();
+
+    expect(useAccountStore.getState().syncStatus).toBe("failed");
+    expect(useAccountStore.getState().syncError).toBe("디스크 가득 참");
+  });
+});

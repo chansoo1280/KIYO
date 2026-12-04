@@ -23,7 +23,6 @@ object KeystoreManager : KeystoreProvider {
     var debugAuthValiditySecondsOverride: Int? = null
     private const val KEYSTORE_PROVIDER = "AndroidKeyStore"
     const val LEGACY_KEY_ALIAS = "kiyo_master_key"
-    const val INDEX_KEY_ALIAS = "kiyo_index_key"
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
     private const val KEY_SIZE = 256
     private const val GCM_IV_LENGTH = 12
@@ -71,10 +70,6 @@ object KeystoreManager : KeystoreProvider {
         if (!keyStore.containsAlias(alias)) {
             generateNewKey(keyStore, alias, requireAuth = requireAuth)
         }
-    }
-
-    fun getOrCreateIndexKey(): SecretKey {
-        return getOrCreateKey(INDEX_KEY_ALIAS, requireAuth = false)
     }
 
     fun needsSecurityUpgrade(currentAlias: String): Boolean {

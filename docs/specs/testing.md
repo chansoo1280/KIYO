@@ -8,7 +8,7 @@
 |------|------|------|------|----|
 | 단위 | Vitest (jsdom) | `src/**/*.test.ts`, `src/**/*.test.tsx` (대상 파일 옆) | `npm run test` (unit 프로젝트) | 모든 PR (`test` 잡) |
 | 통합 | Vitest (jsdom, `fake-indexeddb`, Web Crypto). 저장·암호화 모듈을 mock 없이 함께 돌린다 | `src/**/*.integration.test.ts` | `npm run test` (integration 프로젝트) | 모든 PR (`test` 잡) |
-| 웹 E2E | Playwright (Chromium) | `e2e/NN-<흐름>.spec.ts`, 페이지 객체 `e2e/pages/`, 도구 `e2e/utils/`, `e2e/fixtures/` | `npm run test:e2e` | 모든 PR (`test` 잡) |
+| 웹 E2E | Playwright (Chromium) | `e2e/NN-<흐름>.spec.ts`, 페이지 객체 `e2e/pages/`, 도구 `e2e/utils/`, `e2e/fixtures/` | `npm run test:e2e` | 모든 PR (`e2e-web` 잡) |
 | Android 단위 | JUnit, Robolectric, mockk | `android/app/src/test/java/com/kiyo/app/` | `./gradlew testDebugUnitTest` | 모든 PR (`android` 잡) |
 | Android E2E | UI Automator, 에뮬레이터 | `android/app/src/androidTest/java/com/kiyo/app/` (`<영역>/*E2ETest.kt`, 페이지 객체 `e2e/pageobjects/`, 도구 `e2e/testutil/`) | CI: `scripts/ci/android-e2e.sh`, 로컬: `npm run test:e2e:android`, `test:e2e:biometric`, `test:e2e:autosave` | `master` 대상 PR, 수동 실행 (`android-e2e` 워크플로, 잡 a: 자동완성·생체인증, 잡 b: 그 밖) |
 
@@ -67,7 +67,7 @@ CI가 통과해도 테스트가 실제로 아무것도 확인하지 않으면 �
   - 결과가 원래 코드와 같아지는 변이(동등 변이, 예: 빈 문자열이면 어차피 0점인데 빈 문자열 검사를 없애는 변이)는 남아도 고치지 않는다.
 - **커버리지**: `npx vitest run --coverage`(`@vitest/coverage-v8`)로 위 모듈의 테스트되지 않은 분기를 찾는다. 숫자는 기준으로 쓰지 않는다.
 - **Android 테스트**: 자동 도구 없이 2번 기준으로 훑는다.
-- 결과는 `docs/reviews/YYYY-MM-DD-test-audit.md`로 남긴다. 가짜·약한 테스트는 `dev` 대상 PR로 고치거나 GitHub 이슈로 남긴다.
+- 결과는 `docs/reviews/YYYY-MM-DD-<감사 이름>.md`로 남긴다(예: `2026-12-04-mutation-audit.md`). 가짜·약한 테스트는 `dev` 대상 PR로 고치거나 GitHub 이슈로 남긴다.
 
 ## 실패와 불안정한 테스트
 

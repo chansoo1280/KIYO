@@ -63,6 +63,9 @@ interface KiyoVaultData {
 
 비밀이 아닌 값만 둔다. 볼트 키, PIN은 여기에 두지 않는다.
 
+- `kiyo-session`은 persist `migrate`로 옛 항목을 옮긴다(`migrateLastAutofillCount`).
+- `kiyo-settings`는 버전과 마이그레이션이 없다(미구현). 항목 이름이나 값 형식을 바꾸면 옛 값은 그대로 읽히거나 무시된다.
+
 ## 5. Android 네이티브 저장소
 
 ### Autofill DB `kiyo_autofill.db` (SQLCipher, DB_KEY, `user_version` 6)
@@ -85,3 +88,15 @@ interface KiyoVaultData {
 ## 6. 자동백업 폴더
 
 사용자가 고른 SAF 폴더에 `foo.json`, `foo.prev1.json`, `foo.prev2.json` 식으로 세 세대를 둔다. 정확한 이름 규칙은 [auto-backup.md](auto-backup.md) 4.2.
+
+## 7. 입력 검증 (미구현)
+
+밖에서 들어온 데이터가 위 형식에 맞는지 레코드 단위로 검사하는 규칙이다. 아직 구현하지 않았다.
+
+| 대상 | 언제 | 검사할 것 |
+| --- | --- | --- |
+| 볼트 파일 (`KiyoVaultData`) | 볼트를 열 때, 가져오기·복원할 때 | 1장의 `Account`, `AccountField`, `Template`, `TemplateField`, `metadata` 각 레코드의 필드와 타입, 필드 타입이 `fieldTypes.ts` 목록 안인지 |
+| 설정 (`kiyo-settings`) | localStorage에서 읽을 때 | 4장의 각 항목이 허용된 값인지(예: `autoLockTimeout`은 `none`/`1m`/`10m`/`30m`) |
+
+- 맞지 않는 볼트 파일은 열지 않고 오류를 보여 준다. 맞지 않는 설정 값은 기본값으로 되돌린다.
+- 지금은 볼트 파일의 겉모양만 본다(`isKiyoFile`: `version`, `fileName`, `updatedAt`, 세 배열). 배열 안의 레코드와 설정 값은 검사하지 않는다.

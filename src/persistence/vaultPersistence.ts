@@ -101,6 +101,7 @@ async function writeAutoBackup(
     const backupKey = await getBackupKey(fileName);
     if (!backupKey) {
       if (!(await checkAutoBackupPassword())) {
+        status.setStatus("idle");
         console.warn("[autoBackup] skipped: no backup key for this vault yet");
       }
       return;
@@ -224,6 +225,10 @@ export const closeDataFile = async (): Promise<void> => {
   await useSessionStore.getState().clearSession();
   clearBackupKeyCache();
   resetBackupRotation();
+  try {
+    await KiyoClipboard.clear();
+  } catch {
+  }
   useAccountStore.getState().clearAccounts();
   useTemplateStore.getState().clearTemplates();
   useMetadataStore.getState().clearMetadata();

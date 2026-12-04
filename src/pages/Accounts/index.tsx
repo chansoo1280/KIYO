@@ -14,6 +14,7 @@ import { Spinner } from "@/components/feedback/Spinner";
 import Button from "@/components/Button";
 import { useSettingsStore } from "@/store/settingsStore";
 import { AutoBackupNotice } from "@/components/AutoBackupNotice";
+import { useAutoBackupStatusStore } from "@/store/autoBackupStatusStore";
 
 const EMAIL_FIELD_LABELS = ["email", "이메일", "아이디/이메일"];
 
@@ -26,7 +27,8 @@ const AccountList = () => {
   const accounts = useAccountStore((state) => state.accounts);
   const syncStatus = useAccountStore((state) => state.syncStatus);
   const syncError = useAccountStore((state) => state.syncError);
-  const syncToAutofill = useAccountStore((state) => state.syncToAutofill);
+  const retrySave = useAccountStore((state) => state.retrySave);
+  const autoBackupStatus = useAutoBackupStatusStore((state) => state.status);
   const initialized = useSessionStore((state) => state.initialized);
   const autoBackupEnabled = useSettingsStore(
     (state) => state.autoBackupEnabled,
@@ -192,18 +194,18 @@ const AccountList = () => {
 
       {autoBackupEnabled && syncStatus === "syncing" && (
         <div className="flex items-center gap-2 text-xs text-[var(--color-text-muted)] mb-2">
-          <Spinner size="sm" /> 동기화중…
+          <Spinner size="sm" /> 자동 백업 중…
         </div>
       )}
-      {autoBackupEnabled && syncStatus === "synced" && (
+      {autoBackupEnabled && syncStatus === "synced" && autoBackupStatus === "ok" && (
         <div className="flex items-center gap-2 text-xs text-[var(--color-success)] mb-2">
-          동기화됨
+          자동 백업됨
         </div>
       )}
       {autoBackupEnabled && syncStatus === "failed" && (
         <div className="flex items-center gap-2 text-xs text-[var(--color-error)] mb-2">
-          동기화 실패: {syncError}
-          <Button size="sm" variant="ghost" label="다시 시도" onClick={syncToAutofill}>
+          자동 백업 실패: {syncError}
+          <Button size="sm" variant="ghost" label="다시 시도" onClick={() => void retrySave()}>
           </Button>
         </div>
       )}

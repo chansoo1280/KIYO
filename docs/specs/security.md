@@ -35,11 +35,21 @@
 | 값 | 감싸는 Keystore 키 | 인증 | 저장 위치 | 용도 |
 | --- | --- | --- | --- | --- |
 | 볼트 키 (생체 잠금 해제) | `kiyo_secure_master_key` | BIOMETRIC_STRONG, 30분, 생체 재등록 시 무효화 | SharedPreferences `kiyo_secure_prefs` | 생체인증으로 잠금 해제 ([0002](../decisions/0002-biometric-no-cryptoobject.md)) |
-| Autofill DB_KEY | `kiyo_master_key`(구버전) / `kiyo_master_key_N` | 보안 잠금화면이 있으면 필요(30분) | DataStore `kiyo_security_prefs` | Autofill DB 암호화 ([0003](../decisions/0003-autofill-key-lifecycle.md)) |
+| Autofill DB_KEY | `kiyo_master_key_N`(3.1), 구버전 `kiyo_master_key` | 보안 잠금화면이 있으면 필요(30분) | DataStore `kiyo_security_prefs` | Autofill DB 암호화 ([0003](../decisions/0003-autofill-key-lifecycle.md)) |
 | INDEX_KEY | `kiyo_index_master_key` | 불필요 | DataStore `kiyo_security_prefs` | 인덱스 DB 암호화(자격증명 없음) |
 | 자동백업 키(볼트마다), 자동백업 비밀번호 | `kiyo_backup_secret_key` | 불필요 | SharedPreferences `kiyo_backup_secrets` | 백그라운드 자동백업 ([auto-backup.md](auto-backup.md) 3장) |
 
 이 목록에 없는 키를 디스크에 두려면 헌법을 먼저 고친다.
+
+### 3.1 Autofill DB_KEY를 감싸는 키의 세대 (`kiyo_master_key_N`)
+
+- `N`은 1부터 늘어나는 세대 번호다. 처음 만들 때는 `kiyo_master_key_1`이다. 지금 쓰는 세대는 DataStore `current_master_key_alias`가 가리킨다.
+- Keystore 키는 만든 뒤 속성(인증 필요 여부 등)을 바꿀 수 없다. 그래서 속성이 바뀌어야 하면 같은 이름을 덮어쓰지 않고 다음 번호로 새 키를 만든다.
+  - 잠금화면이 새로 생기면: 인증이 필요한 새 세대 키로 DB_KEY를 다시 감싼다.
+  - 키가 무효화되면: Autofill 키와 DB를 지우고, 아직 쓰지 않은 다음 번호로 새로 만든 뒤 다시 동기화한다.
+- 바꾸는 도중 실패하면 옛 세대 키와 DB_KEY가 그대로 남아 계속 쓸 수 있다. 새 세대 키와 포인터가 함께 저장된 뒤에만 옛 키를 지운다. 덮어쓰기로는 이 보장을 할 수 없어서 번호를 붙인다.
+- `kiyo_master_key`(번호 없음)는 세대 규칙 이전 이름이다. 그 키가 이미 있는 기기에서만 쓴다.
+- 이유와 세부 규칙: [0003](../decisions/0003-autofill-key-lifecycle.md) 4절.
 
 ## 4. 자동백업 키
 
@@ -50,7 +60,7 @@
 ## 5. 잠금과 인증
 
 - 자동 잠금: `none` / `1m` / `10m` / `30m`. 마지막 사용자 활동 시각과 비교하며 활동이 있으면 다시 센다.
-- 잠글 때(`lockVault`): 볼트 키 삭제, 자동백업 키 캐시 비움, 백업 세대 순환 기록 초기화, 클립보드 삭제.
+- 잠글 때(`lockVault`): 볼트 키 삭제, 자동백업 키 캐시 비움, 백업 세대 순환 기록 초기화, 클립보드 삭제. 복호화된 계정·템플릿 store는 메모리에 남는다(화면에는 보이지 않음, [vault-session.md](vault-session.md)).
 - 볼트 닫기(`closeDataFile`): 위에 더해 store 비움, Autofill DB 비움, 생체 키 삭제.
 - 생체 잠금 해제: 설정에서 켜면 현재 볼트 키를 감싸 저장한다. 저장 데이터가 현재 Keystore 키와 맞지 않으면 다시 등록하게 한다.
 - Autofill: 메인 DB를 열 때 인증 필요 키가 만료됐으면 `AutofillAuthActivity`에서 기기 인증을 받는다. 매칭은 비인증 인덱스 DB로 먼저 해서 인증 프롬프트를 줄인다.
@@ -74,9 +84,10 @@
 | S-8 | 용도마다 다른 Keystore 키를 쓰고(3장 표), 감싼 값은 AES-GCM으로 저장해 태그 검증 실패를 위조·손상으로 본다 | `KeystoreManagerTest`, `DatabaseKeyManagerTest` |
 | S-9 | 비인증 Keystore 키(`kiyo_index_master_key`, `kiyo_backup_secret_key`)는 계정 비밀번호를 직접 보호하는 데 쓰지 않는다. 단, 자동백업 키는 백업 파일(볼트 전체)을 연다는 점에 유의한다(1장 범위 밖) | 코드 리뷰 |
 | S-10 | 인터넷 권한, 네트워크 라이브러리(OkHttp 등), `fetch`/XHR/WebSocket을 추가하지 않는다 | Manifest 검토, grep |
-| S-11 | 볼트 내보내기는 잠금 해제 상태에서 PIN 재입력 없이 하고, 가져오기는 PIN을 입력해야 한다 | `vault-export-import.md` |
+| S-11 | 볼트 내보내기는 잠금 해제 상태에서 한다. 암호화 여부를 고를 수 있고(기본 켜짐), 암호화하면 내보낼 파일용 PIN을 새로 입력받는다(볼트 PIN과 달라도 된다). 끄면 평문으로 내보낸다. 암호화된 파일을 가져올 때는 PIN을 입력해야 한다 | `vault-export-import.md` |
 | S-12 | 기기를 바꾸거나 초기화해서 Keystore 키를 잃으면 옮기지 않고 새로 만든다. 사용자는 생체인증, 자동완성, 자동백업 비밀번호를 다시 설정한다 | 정책 |
 | S-13 | 생체인증 시도 제한·락아웃은 BiometricPrompt 기본 동작에 맡긴다 | 정책 |
+| S-14 | 손상되거나 변조된 볼트 파일과 설정 값은 받아들이지 않는다 | 미구현, [data-structure.md](data-structure.md) 7장 |
 
 ### 키 자료가 브리지를 넘는 경우
 React와 Android는 각자 키를 관리하지만 아래 두 경우는 Capacitor 브리지를 거친다.

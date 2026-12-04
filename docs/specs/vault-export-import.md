@@ -35,7 +35,7 @@ KIYO 앱에서 암호화 볼트의 외부 파일 내보내기(Export)와 가져�
 ### FR-1: 볼트 내보내기 (Export)
 **Given** 현재 열려 있는 볼트가 존재한다  
 **When** `backupDataFile(fileName, pin?)`가 호출된다  
-**Then** 현재 볼트의 스냅샷을 구성하여 외부 파일로 내보낼 수 있다. PIN이 제공되면 암호화된 형태로 내보내고, PIN이 없으면 평문 형태로 내보낼 수 있다. 내보내기 성공 시 생성된 파일의 경로/URI를 반환한다. 내보내기 시 암호화 키는 디스크에 persist되지 않는다.
+**Then** 현재 볼트의 스냅샷을 구성하여 외부 파일로 내보낼 수 있다. 내보내기 화면에서 암호화 여부를 고르며(기본 켜짐), 암호화하면 내보낼 파일용 PIN을 새로 입력받아 그 PIN으로 암호화한다(볼트 PIN과 달라도 된다). 암호화를 끄면 평문으로 내보낸다. 내보내기 성공 시 내보낸 볼트 데이터를 반환한다. 내보내기 시 암호화 키는 디스크에 persist되지 않는다.
 
 **Given** Android 플랫폼에서 SAF URI를 통해 저장한다  
 **When** `exportBackupFile(normalizedFileName, data)`가 호출된다  
@@ -83,14 +83,14 @@ KIYO 앱에서 암호화 볼트의 외부 파일 내보내기(Export)와 가져�
 
 | 항목 | 현황 |
 |------|------|
-| **내보내기 시 PIN 입력 필요 여부**: **결정 완료: 선택 사항 (필수 아님)** (PIN 제공 시 암호화 내보내기, 미제공 시 평문 내보내기 — `backupDataFile(fileName, pin?)`) |
-| **가져오기 시 데이터 병합 vs 덮어쓰기**: **결정 완료: 덮어쓰기 (사용자 확인 후)** (같은 파일명이 있는 경우 덮어쓰며, 실행 전 확인 모달 표시) |
+| **내보내기 시 PIN 입력 필요 여부**: **결정 완료: 암호화 여부는 사용자가 선택** (암호화하면 파일용 PIN을 새로 입력, 볼트 PIN과 달라도 됨. 끄면 평문 내보내기 — `backupDataFile(fileName, pin?)`) |
+| **가져오기 시 데이터 병합 vs 덮어쓰기**: **결정 완료: 병합·덮어쓰기 없이 새 볼트로 가져오기** (같은 파일명이 있으면 `foo(1).json`처럼 번호를 붙인다 — `fileTable.resolveFileName`) |
 | **내보내기 파일명 정규화 규칙**: **결정 완료: 현재 구현대로** (`normalizeDataFileName`에서 trim 후 빈 문자열은 "kiyo-data" 기본값, ".json" 미포함 시 자동 확장자 추가) |
 
 --|--
 ## 참고 문서
 - `CONSTITUTION.md` — 프로젝트 헌법, §5 보안 규칙, §8 위반 체크리스트
-- `docs/specs/security.md` — React/WebView 측 보안 스펙 (FR-7 볼트 내보내기 별도 암호)
+- `docs/specs/security.md` — 보안 스펙 (S-11 내보내기·가져오기)
 - `docs/specs/vault-persistence.md` — Vault 저장 구조 아키텍처
 - `src/persistence/vaultPersistence.ts` — `backupDataFile`, `openImportedDataFile` 구현
 - `src/database/fileExport.ts` — `exportBackupFile`, `normalizeDataFileName` 구현
