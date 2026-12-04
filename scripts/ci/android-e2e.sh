@@ -121,8 +121,6 @@ if [ "$status" -ne 0 ]; then
   echo "----- logcat (app autofill/keystore tags, last 600)"
   grep -E "KiyoAutofillService|FillResponseBuilder|DatasetFactory|DatabaseKeyManager|KeystoreManager|AutofillRepository|AutofillAuthActivity|SecureKeyManager|AutofillManager| DEBUG +:|SettingsPage|NativeAuth" "$OUT/logcat.txt" \
     | grep -v -E "Master key loaded|notifyViewEnteredForFillDialog|Click failed|SyntaxError|Atom evaluation" | tail -n 600 || true
-  echo "----- logcat (crashes)"
-  grep -E "AndroidRuntime|FATAL EXCEPTION|Process: com\.kiyo|ANR in|am_crash|instrumentation.*crash" "$OUT/logcat.txt" | tail -n 200 || true
   echo "::endgroup::"
 fi
 

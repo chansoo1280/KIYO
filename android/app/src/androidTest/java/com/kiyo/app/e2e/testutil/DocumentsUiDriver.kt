@@ -3,7 +3,6 @@ package com.kiyo.app.e2e.testutil
 import android.os.Build
 import android.util.Log
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
@@ -96,27 +95,7 @@ class DocumentsUiDriver(private val device: UiDevice) {
             findFileItem(fileName)?.let { return it }
             Thread.sleep(300)
         }
-        return findFileItem(fileName) ?: scrollToFileItem(fileName)
-    }
-
-    /**
-     * 앞선 테스트가 남긴 파일이 많으면 대상 파일이 화면 아래로 밀려난다.
-     * 목록을 위로 올린 뒤 끝까지 내리면서 찾는다.
-     */
-    private fun scrollToFileItem(fileName: String): UiObject2? {
-        val list = device.findObjects(inPicker(By.scrollable(true)))
-            .maxByOrNull { runCatching { it.visibleBounds.height() }.getOrDefault(0) } ?: return null
-        runCatching { while (list.scroll(Direction.UP, 1.0f)) { /* 맨 위로 */ } }
-        repeat(30) {
-            findFileItem(fileName)?.let {
-                Log.i(TAG, "found '$fileName' after scrolling")
-                return it
-            }
-            val more = runCatching { list.scroll(Direction.DOWN, 0.8f) }.getOrDefault(false)
-            Thread.sleep(300)
-            if (!more) return findFileItem(fileName)
-        }
-        return null
+        return findFileItem(fileName)
     }
 
     /**
