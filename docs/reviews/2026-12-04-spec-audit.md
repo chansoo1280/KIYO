@@ -84,4 +84,4 @@ auto-backup.md는 함수 이름과 처리 순서까지 적었지만 지금 코�
 | interface.md | 구현 지시를 docs/plans/2026-12-04-interface-directives.md로 옮기고 ui.md로 이름 변경, ux.md와 겹치는 범위 밖 항목 정리 |
 | 낮음 항목, autofill.md 추적표 등 | 문서 정리 |
 | 헌법 §2 테스트 도구 | 그대로(testing.md가 기준) |
-| 스펙이 더 필요한 기능(5장) | 이번 PR 범위 밖. TOTP는 보류 |
+| 스펙이 더 필요한 기능(5장) | biometric-unlock.md, vault-management.md, clipboard.md, password-generator.md, account-search.md 추가. TOTP는 보류 |
