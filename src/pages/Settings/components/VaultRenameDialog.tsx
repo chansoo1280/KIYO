@@ -9,20 +9,13 @@ export const DUPLICATE_NAME_MESSAGE = "이미 같은 이름의 파일이 있습�
 
 interface VaultRenameDialogProps {
   open: boolean;
-  /** 현재 파일 이름 (예: "my-accounts.json") */
   currentFileName: string;
   onClose: () => void;
-  /** 확장자 없는 새 이름을 넘긴다. 실패하면 throw → FormDialog가 메시지를 보여준다. */
   onConfirm: (newName: string) => Promise<void>;
 }
 
 const stripJson = (name: string) => name.replace(/\.json$/, "");
 
-/**
- * 설정 > 파일 이름 변경 다이얼로그.
- * PIN은 묻지 않는다(이미 잠금 해제 상태). 같은 이름의 파일이 있으면 저장을 막는다.
- * 입력값은 마운트할 때 현재 이름으로 채운다. 열 때마다 새로 채우려면 호출처에서 열릴 때만 렌더링한다.
- */
 export const VaultRenameDialog = ({
   open,
   currentFileName,

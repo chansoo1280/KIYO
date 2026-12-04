@@ -43,7 +43,6 @@ const generateSecurePassword = (
     password += availableChars[randomIndex];
   }
 
-  // Ensure at least one character from each selected set is included
   const selectedSets = Object.entries(charSets)
     .filter(([, enabled]) => enabled)
     .map(([key]) => CHAR_SETS[key as keyof typeof CHAR_SETS]);
@@ -108,10 +107,9 @@ export const PasswordGenerator = ({
     onClose();
   };
 
-  // Generate password when dialog opens - intentional side effect on open
   useEffect(() => {
     if (open) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- 생성기를 열 때마다 새 비밀번호를 만든다
       generatePassword();
     }
   }, [open, generatePassword]);
@@ -134,7 +132,6 @@ export const PasswordGenerator = ({
       disabled={!generatedPassword}
     >
       <div className="space-y-4">
-        {/* Length Slider */}
         <div>
           <div className="flex items-center justify-between">
           <label className="text-sm font-medium text-[var(--color-text)]">
@@ -155,7 +152,6 @@ export const PasswordGenerator = ({
           </div>
         </div>
 
-        {/* Character Set Options */}
         <div>
           <p className="text-sm font-medium text-[var(--color-text)] mb-2">문자 종류</p>
           <div className="grid grid-cols-2 gap-2">
@@ -176,7 +172,6 @@ export const PasswordGenerator = ({
           </div>
         </div>
 
-        {/* Generate Button */}
         <button
           type="button"
           onClick={generatePassword}
@@ -185,7 +180,6 @@ export const PasswordGenerator = ({
           새로 생성
         </button>
 
-        {/* Generated Password Display */}
         {generatedPassword && (
           <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-code-bg)] p-3">
             <div className="flex items-center justify-between mb-2">

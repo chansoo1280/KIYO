@@ -1,7 +1,3 @@
-// 버전별 볼트 샘플 파일을 만든다. e2e/16-vault-file-versions.spec.ts가 이 파일들을 그대로 불러온다.
-// 한 번 만들어 커밋해 두고, 새 파일 형식이 생기면 여기에 추가한 뒤 다시 실행한다.
-//   node e2e/fixtures/vault-files/generate.mjs
-// 기존 샘플은 다시 만들지 않는다(옛 앱이 만든 파일을 계속 열 수 있는지 보려는 것이므로). --force로만 덮어쓴다.
 import { webcrypto } from 'node:crypto';
 import { existsSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -11,11 +7,10 @@ const dir = dirname(fileURLToPath(import.meta.url));
 const force = process.argv.includes('--force');
 const PIN = '1234';
 const BACKUP_PASSWORD = 'e2e-backup-pw';
-const T = Date.UTC(2026, 7, 1); // 고정 시각: 샘플 내용이 실행할 때마다 바뀌지 않게
+const T = Date.UTC(2026, 7, 1);
 
 const b64 = (bytes) => Buffer.from(bytes).toString('base64');
 
-// 2026-08 이전 내용 모양: packageNames 없음, 단일 packageName, 템플릿에 '제목' 필드가 있던 시절.
 function legacyVault(fileName, title) {
   return {
     version: 1,
@@ -81,12 +76,10 @@ async function seal(data, secret, iterations) {
   return { salt: b64(salt), iv: b64(iv), ciphertext: b64(ciphertext) };
 }
 
-// 일반 암호화 볼트 v1: PIN, PBKDF2 10만 회 (src/crypto/encryption.ts)
 async function encryptedVaultV1(data) {
   return { version: 1, encrypted: true, ...(await seal(data, PIN, 100_000)) };
 }
 
-// 자동백업 v2: PIN + "\0" + 자동백업 비밀번호, PBKDF2 60만 회 (src/crypto/backupEncryption.ts)
 async function autoBackupV2(data, passwordSetAt) {
   const iterations = 600_000;
   return {
@@ -102,10 +95,8 @@ async function autoBackupV2(data, passwordSetAt) {
 const samples = {
   'v1-plain.json': async () => legacyVault('v1-plain.json', 'V1 Plain Account'),
   'v1-encrypted.json': async () => encryptedVaultV1(legacyVault('v1-encrypted.json', 'V1 Encrypted Account')),
-  // PR 74 이전 자동백업 파일: passwordSetAt 없음
   'v2-auto-backup-no-set-at.json': async () =>
     autoBackupV2(legacyVault('v2-auto-backup-no-set-at.json', 'V2 Backup Account')),
-  // PR 74 이후 자동백업 세대 파일: passwordSetAt 있음
   'v2-auto-backup.prev2.json': async () =>
     autoBackupV2(legacyVault('v2-auto-backup.json', 'V2 Generation Account'), Date.UTC(2026, 11, 1, 3)),
 };

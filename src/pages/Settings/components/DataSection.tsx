@@ -31,7 +31,6 @@ import {
 import AutoBackupPasswordDialog from "./AutoBackupPasswordDialog";
 import PinConfirmDialog from "./PinConfirmDialog";
 
-/** 현재 볼트의 PIN이 맞는지 확인한다. 틀리면 throw. */
 async function assertActivePin(pin: string): Promise<string> {
   const activeFileName = useSessionStore.getState().activeFileName;
   if (!activeFileName) throw new Error("활성 데이터 파일이 없습니다.");
@@ -56,7 +55,6 @@ export function DataSection() {
   const [hasBiometricKey, setHasBiometricKey] = useState(false);
   const backupStatus = useAutoBackupStatusStore((state) => state.status);
 
-  // 설정에 들어올 때 폴더 권한과 비밀번호가 아직 있는지 확인한다(스펙 미결 이슈 5, 8).
   useEffect(() => {
     if (!autoBackupEnabled) return;
     void verifyAutoBackupFolder().then(() => checkAutoBackupPassword());
@@ -68,7 +66,6 @@ export function DataSection() {
       .catch(() => setHasBiometricKey(false));
   }, []);
 
-  // 화면을 벗어나면 보여 준 비밀번호를 지운다.
   useEffect(() => {
     if (!revealedPassword) return;
     const timer = setTimeout(() => setRevealedPassword(null), 30_000);
@@ -77,7 +74,6 @@ export function DataSection() {
 
   const nativeAvailable = isNativeFileStorageAvailable();
   
-  // 자동 백업은 암호화된 볼트에서만 가능 (cryptoKey가 있을 때만)
   const isEncryptedVault = !!cryptoKey;
 
   const handleBackup = useCallback(async ({
@@ -145,18 +141,15 @@ export function DataSection() {
 
   const handleAutoBackupToggle = async (enabled: boolean) => {
     if (enabled) {
-      // 켜기 전에 자동백업 비밀번호부터 정한다. 이후 폴더 선택/첫 백업으로 이어진다.
       setDataMessage("");
       setPasswordDialogMode("set");
     } else {
-      // 해제 시 URI와 비밀번호, 볼트별 백업 키도 함께 지우고 폴더 권한을 반납한다.
       await disableAutoBackup("user");
       setRevealedPassword(null);
     }
   };
 
   const continueAutoBackupSetup = async () => {
-    // URI가 남아 있어도 그 폴더에 쓸 수 있는지부터 확인한다(스펙 미결 이슈 5).
     const uri = useSettingsStore.getState().autoBackupUri;
     const folder = uri ? await checkBackupFolder(uri) : null;
     if (folder !== "ok") {
@@ -164,11 +157,9 @@ export function DataSection() {
         await setAutoBackupUri(null);
         await releaseBackupFolder(uri);
       }
-      // 폴더 선택 다이얼로그 표시
       setShowAutoBackupFolderDialog(true);
     } else {
       await setAutoBackupEnabled(true);
-      // 이미 URI가 있는 상태에서 재활성화 시에도 첫 백업 수행
       try {
         const { activeFileName, cryptoKey, salt } = useSessionStore.getState();
         if (activeFileName && cryptoKey && salt) {
@@ -190,7 +181,6 @@ export function DataSection() {
       await setAutoBackupUri(result.uri);
       await setAutoBackupEnabled(true);
       setDataMessage("자동 백업 위치가 설정되었습니다.");
-      // 즉시 첫 백업 수행 (PR 1: persistVaultSnapshot → saveStoresToFile로 대체)
       try {
         const { activeFileName, cryptoKey, salt } = useSessionStore.getState();
         if (activeFileName && cryptoKey && salt) {
@@ -201,7 +191,6 @@ export function DataSection() {
         console.warn("Initial auto-backup failed:", e);
       }
     } else {
-      // 사용자 취소(또는 영구 권한을 못 받음) 시 토글도 false로, 방금 만든 비밀번호/키도 지운다
       await setAutoBackupEnabled(false);
       await clearBackupSecrets();
       if (result.errorCode === "PERSIST_FAILED") {
@@ -228,7 +217,6 @@ export function DataSection() {
       await continueAutoBackupSetup();
     } else {
       setPasswordDialogMode(null);
-      // 새 비밀번호로 백업 파일을 다시 쓴다.
       await saveStoresToFile().catch(() => {});
       setDataMessage("자동백업 비밀번호를 바꿨습니다. 다른 볼트는 다음에 PIN으로 열 때 새 비밀번호가 적용됩니다.");
     }
@@ -263,14 +251,12 @@ export function DataSection() {
     setShowRestoreDialog(false);
   };
 
-  // 자동 백업 상태 텍스트
   const getAutoBackupStatus = () => {
     if (!nativeAvailable) {
       return "자동 백업: 지원 안 함 (웹)";
     } else if (!isEncryptedVault) {
       return "자동 백업: 암호화된 볼트에서만 가능";
     } else if (autoBackupEnabled && autoBackupUri) {
-      // URI 표시 (너무 길면 앞뒤만)
       const displayUri = autoBackupUri.length > 50
         ? autoBackupUri.substring(0, 30) + "..." + autoBackupUri.substring(autoBackupUri.length - 15)
         : autoBackupUri;
@@ -291,7 +277,6 @@ export function DataSection() {
         <SettingsRow label="복원">
           <Button variant="ghost" onClick={handleRestoreClick} label="불러오기" />
         </SettingsRow>
-        {/* 자동 백업 상태: 경로가 길면 줄넘김 (SettingsRow 건드리지 않고 이 행만 예외 처리) */}
         <div className="flex items-center justify-between gap-3 min-w-0 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] px-4 py-4 text-sm text-[var(--color-text)]">
           <div className="break-words min-w-0 max-w-full">{getAutoBackupStatus()}</div>
           <div className="flex-shrink-0">

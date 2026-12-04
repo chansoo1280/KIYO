@@ -1,9 +1,6 @@
 import { WebPlugin } from "@capacitor/core";
 import type { KiyoBackupSecretPlugin } from "@/plugins/kiyobackupsecret";
 
-/**
- * 웹(개발 프리뷰/테스트) 폴백: 메모리에만 보관한다. 웹에서는 자동백업을 지원하지 않는다.
- */
 export class KiyoBackupSecretWeb extends WebPlugin implements KiyoBackupSecretPlugin {
   private store = new Map<string, string>();
 

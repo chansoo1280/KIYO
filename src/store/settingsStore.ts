@@ -11,7 +11,6 @@ export interface SettingsState {
   autofillEnabled: boolean;
   autoBackupEnabled: boolean;
   autoBackupUri: string | null;
-  /** 다음에 한 번 보여 줄 자동백업 안내. 폴더 권한이 사라져 자동백업을 껐을 때 "permissionRevoked". */
   autoBackupNotice: "permissionRevoked" | null;
   setTheme: (theme: "light" | "dark") => Promise<void>;
   toggleTheme: () => Promise<void>;
@@ -37,7 +36,6 @@ export const useSettingsStore = create<SettingsState>()(
 
         setTheme: async (theme: "light" | "dark") => {
           set({ theme });
-          // Apply theme to document immediately
           if (theme === "dark") {
             document.documentElement.classList.add("dark");
             document.documentElement.classList.remove("light");
@@ -45,7 +43,6 @@ export const useSettingsStore = create<SettingsState>()(
             document.documentElement.classList.add("light");
             document.documentElement.classList.remove("dark");
           }
-          // Persist to localStorage via zustand persist middleware
         },
 
         toggleTheme: async () => {
@@ -55,7 +52,6 @@ export const useSettingsStore = create<SettingsState>()(
 
         setFontSize: async (fontSize: FontSize) => {
           set({ fontSize });
-          // Apply font size to document immediately
           const fontSizeClass =
             fontSize === "small" ? "sm" : fontSize === "medium" ? "base" : "lg";
           document.documentElement.classList.remove(
@@ -64,12 +60,10 @@ export const useSettingsStore = create<SettingsState>()(
             "text-size-lg",
           );
           document.documentElement.classList.add(`text-size-${fontSizeClass}`);
-          // Persist to localStorage via zustand persist middleware
         },
 
         setAutoLockTimeout: async (timeout: AutoLockTimeout) => {
           set({ autoLockTimeout: timeout });
-          // Persist to localStorage via zustand persist middleware
         },
 
         setAutofillEnabled: async (enabled: boolean) => {
@@ -92,8 +86,6 @@ export const useSettingsStore = create<SettingsState>()(
         name: "kiyo-settings",
         storage: createJSONStorage(() => localStorage),
         onRehydrateStorage: () => (state) => {
-          // persist hydrate 직후 1회 호출 — <html>에 font-size 클래스 적용
-          // App.tsx의 useEffect initializeFontSize() 이관 (Plan-D PR 1)
           if (state) {
             const fontSize = state.fontSize;
             const fontSizeClass =

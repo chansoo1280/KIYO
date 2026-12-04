@@ -10,15 +10,6 @@ import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import java.util.regex.Pattern
 
-/**
- * 시스템 파일 화면(DocumentsUI)을 UiAutomator로 조작한다.
- *
- * - 파일 만들기(ACTION_CREATE_DOCUMENT, 백업 "저장")에서 저장 버튼 누르기
- * - 파일 열기(WebView `<input type=file>` → ACTION_GET_CONTENT, 백업 "불러오기")에서 파일 고르기
- *
- * DocumentsUI 화면은 안드로이드 버전마다 달라서 좌표는 쓰지 않고 문구/설명/리소스 ID로 찾는다.
- * 실패 원인을 CI 로그에서 볼 수 있도록 단계마다 화면의 문구를 logcat에 남긴다(태그에 E2E 포함).
- */
 class DocumentsUiDriver(private val device: UiDevice) {
 
     companion object {
@@ -36,7 +27,7 @@ class DocumentsUiDriver(private val device: UiDevice) {
     fun waitForOpen(timeoutMs: Long = 15000): Boolean {
         val ok = device.wait(Until.hasObject(By.pkg(PKG)), timeoutMs) == true
         Log.i(TAG, "picker open=$ok")
-        if (ok) Thread.sleep(1500) // 목록 로딩
+        if (ok) Thread.sleep(1500)
         return ok
     }
 
@@ -46,7 +37,6 @@ class DocumentsUiDriver(private val device: UiDevice) {
         return closed
     }
 
-    /** 현재 파일 화면에 보이는 문구/설명을 logcat에 남긴다(디버깅용). */
     fun logScreen(step: String) {
         val items = runCatching {
             device.findObjects(By.pkg(PKG)).mapNotNull { o ->
@@ -84,7 +74,6 @@ class DocumentsUiDriver(private val device: UiDevice) {
         return true
     }
 
-    /** 파일 목록에 보이는 파일 항목(검색창 등 입력란 제외). */
     private fun findFileItem(fileName: String): UiObject2? =
         device.findObjects(inPicker(By.text(fileName))).firstOrNull { o ->
             runCatching { o.className }.getOrNull()?.contains("EditText") != true
@@ -99,15 +88,10 @@ class DocumentsUiDriver(private val device: UiDevice) {
         return findFileItem(fileName) ?: scrollToFileItem(fileName)
     }
 
-    /**
-     * 폴더에 파일이 많으면(자동백업 세대 파일 등) 찾는 파일이 화면 아래에 있을 수 있다.
-     * 목록을 맨 위에서부터 아래로 넘기며 찾는다.
-     */
     private fun scrollToFileItem(fileName: String, maxSwipes: Int = 12): UiObject2? {
         val list = device.findObjects(inPicker(By.scrollable(true)))
             .maxByOrNull { runCatching { it.visibleBounds.height() }.getOrDefault(0) }
             ?: return null
-        // 맨 위로 (scroll은 더 넘길 수 있으면 true)
         for (n in 0 until 15) {
             if (!runCatching { list.scroll(Direction.UP, 1.0f) }.getOrDefault(false)) break
         }
@@ -123,10 +107,6 @@ class DocumentsUiDriver(private val device: UiDevice) {
         return findFileItem(fileName)
     }
 
-    /**
-     * 파일 만들기 화면에서 "저장"을 누르고 화면이 닫히길 기다린다.
-     * 저장 버튼이 비활성(저장할 수 없는 위치)이면 Downloads로 옮겨서 다시 시도한다.
-     */
     fun saveDocument(): Boolean {
         if (!waitForOpen()) return false
         logScreen("create-document")
@@ -147,12 +127,6 @@ class DocumentsUiDriver(private val device: UiDevice) {
         return false
     }
 
-    /**
-     * 파일 열기 화면에서 [fileName]을 골라 연다.
-     * 순서: 지금 보이는 목록 → 저장소 루트에서 [devicePath] 경로를 따라 이동 → Downloads → 검색.
-     *
-     * @param devicePath 기기 안 실제 경로(예: /storage/emulated/0/Documents/x.json). 셸 find로 얻는다.
-     */
     fun openFile(fileName: String, devicePath: String?): Boolean {
         if (!waitForOpen()) return false
         logScreen("open-initial")
@@ -166,7 +140,6 @@ class DocumentsUiDriver(private val device: UiDevice) {
 
         if (pick("initial list", 2500)) return true
 
-        // 1) 저장소 루트 → 폴더 경로
         val segments = devicePath
             ?.removePrefix("/storage/emulated/0/")
             ?.removePrefix("/sdcard/")
@@ -191,13 +164,11 @@ class DocumentsUiDriver(private val device: UiDevice) {
             }
         }
 
-        // 2) Downloads 루트
         if (openRoots() && (clickText("Downloads") || clickText("다운로드"))) {
             logScreen("downloads")
             if (pick("downloads")) return true
         }
 
-        // 3) 검색
         val search = SEARCH_DESC.firstNotNullOfOrNull { device.findObject(inPicker(By.desc(it))) }
         if (search != null) {
             search.click()

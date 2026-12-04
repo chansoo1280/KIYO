@@ -8,12 +8,10 @@ describe("Stepper component", () => {
     const stepper = screen.getByTestId("create-vault-stepper");
     expect(stepper).toHaveAttribute("aria-label", "파일 생성 단계");
 
-    // 1. 이름 (current)
     const nameLi = stepper.querySelector('[data-state="current"]');
     expect(nameLi).toHaveTextContent("이름");
     expect(nameLi).toHaveAttribute("aria-current", "step");
 
-    // 2. PIN (pending)
     const pinLi = stepper.querySelector('[data-state="pending"]');
     expect(pinLi).toHaveTextContent("PIN");
     expect(pinLi).not.toHaveAttribute("aria-current");
@@ -23,12 +21,10 @@ describe("Stepper component", () => {
     render(<Stepper step={2} />);
     const stepper = screen.getByTestId("create-vault-stepper");
 
-    // 1. 이름 (done)
     const nameLi = stepper.querySelector('[data-state="done"]');
     expect(nameLi).toHaveTextContent("이름");
     expect(nameLi).not.toHaveAttribute("aria-current");
 
-    // 2. PIN (current)
     const pinLi = stepper.querySelector('[data-state="current"]');
     expect(pinLi).toHaveTextContent("PIN");
     expect(pinLi).toHaveAttribute("aria-current", "step");

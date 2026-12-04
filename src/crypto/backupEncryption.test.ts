@@ -8,7 +8,6 @@ import {
 } from "./backupEncryption";
 import type { KiyoVaultData } from "@/models/vault";
 
-// 테스트 속도를 위해 반복 횟수를 낮춘다. 실제 값은 파일에 기록된 값을 따른다.
 const TEST_ITERATIONS = 1000;
 
 const vault: KiyoVaultData = {

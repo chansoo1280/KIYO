@@ -1,9 +1,5 @@
 import type { WebsitePreset } from "@/models/websitePreset";
 
-/**
- * Website presets for popular sites
- * Easily extensible array structure for adding more sites
- */
 export const websitePresets: WebsitePreset[] = [
   {
     id: "google",
@@ -33,6 +29,7 @@ export const websitePresets: WebsitePreset[] = [
     packageNames: ["com.kakao.talk"],
   },
   {
+    // 결정: docs/decisions/0005-no-microsoft-icon.md
     id: "microsoft",
     name: "Microsoft",
     aliases: ["microsoft", "마이크로소프트", "outlook", "hotmail"],
@@ -40,8 +37,6 @@ export const websitePresets: WebsitePreset[] = [
     domain: "microsoft.com",
     category: "email",
     packageNames: ["com.microsoft.office.outlook"],
-    // Note: Microsoft 아이콘은 저작권 문제로 제외됨 (TRADEMARK ENFORCEMENT)
-    // 도메인 매칭 + packageNames는 유지, 아이콘만 기본 아이콘으로 fallback
   },
   {
     id: "apple",
@@ -50,7 +45,6 @@ export const websitePresets: WebsitePreset[] = [
     websiteUrl: "https://appleid.apple.com",
     domain: "apple.com",
     category: "email",
-    // Apple has no official Android app for iCloud
   },
   {
     id: "github",
@@ -135,10 +129,6 @@ export const websitePresets: WebsitePreset[] = [
   },
 ];
 
-/**
- * Search presets by query string
- * Matches against name and aliases (case-insensitive, trimmed)
- */
 export function searchPresets(query: string): WebsitePreset[] {
   if (!query || !query.trim()) {
     return [];
@@ -150,13 +140,11 @@ export function searchPresets(query: string): WebsitePreset[] {
     .replace(/\s+/g, "");
 
   return websitePresets.filter((preset) => {
-    // Check name
     const normalizedName = preset.name.toLowerCase().replace(/\s+/g, "");
     if (normalizedName.includes(normalizedQuery)) {
       return true;
     }
 
-    // Check aliases
     return preset.aliases.some((alias) => {
       const normalizedAlias = alias.toLowerCase().replace(/\s+/g, "");
       return normalizedAlias.includes(normalizedQuery);
@@ -164,16 +152,10 @@ export function searchPresets(query: string): WebsitePreset[] {
   });
 }
 
-/**
- * Get preset by ID
- */
 export function getPresetById(id: string): WebsitePreset | undefined {
   return websitePresets.find((preset) => preset.id === id);
 }
 
-/**
- * Get all presets grouped by category
- */
 export function getPresetsByCategory(): Record<string, WebsitePreset[]> {
   return websitePresets.reduce((acc, preset) => {
     const category = preset.category || "other";

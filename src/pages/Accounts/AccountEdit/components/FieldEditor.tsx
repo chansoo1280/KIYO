@@ -9,7 +9,6 @@ interface FieldEditorProps {
   onUpdate: (id: string, patch: Partial<AccountField>) => void;
   onRemove: (id: string) => void;
   onGeneratePassword?: (fieldId: string) => void;
-  /** data-testid for e2e selector (Plan-X: E2E Selector Hardening) */
   testId?: string;
 }
 

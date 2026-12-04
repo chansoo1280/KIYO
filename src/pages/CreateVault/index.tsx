@@ -20,7 +20,6 @@ const CreateVaultPage = () => {
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Q16-a: 입력 변경 시 에러 자동 클리어
   const handleFileNameChange = (value: string) => {
     setFileName(value);
     if (error) setError(null);
@@ -31,7 +30,6 @@ const CreateVaultPage = () => {
     if (error) setError(null);
   };
 
-  // Q15-b: 명시적 validateName() 후 통과 시 setStep(2)
   const handleNext = () => {
     const validation = validateName(fileName);
     if (validation) {
@@ -42,19 +40,17 @@ const CreateVaultPage = () => {
     setStep(2);
   };
 
-  // Q17-b: Step 2 → Step 1 "이전" 시 PIN 클리어 (보안)
   const handleBack = () => {
     setPin("");
     setError(null);
     setStep(1);
   };
 
-  // 비암호화 볼트 생성 (PIN 건너뛰기)
   const handleSkip = async () => {
     setIsSubmitting(true);
     setError(null);
     try {
-      await createDataFile(`${fileName.trim()}.json`); // PIN 없이 호출 → 평문
+      await createDataFile(`${fileName.trim()}.json`);
       navigate("/accounts", { replace: true });
     } catch (err) {
       setError(mapError(err));
@@ -63,14 +59,12 @@ const CreateVaultPage = () => {
     }
   };
 
-  // Q3-c: mapError 통일 (Plan-A1 정식 도입)
   const handleSubmit = async () => {
     setIsSubmitting(true);
     setError(null);
     try {
       await createDataFile(`${fileName.trim()}.json`, pin);
       navigate("/accounts", { replace: true });
-      // 성공 시 state는 unmount로 자동 GC
     } catch (err) {
       setError(mapError(err));
     } finally {

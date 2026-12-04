@@ -3,17 +3,10 @@ package com.kiyo.app.autofill.credential
 import android.app.assist.AssistStructure
 import android.view.autofill.AutofillId
 
-/**
- * 자격증명 추출 유틸리티
- * ViewNode에서 username/password 텍스트 추출
- */
 object CredentialExtractor {
 
     private const val TAG = "CredentialExtractor"
 
-    /**
-     * 특정 필드 ID에서 자격증명(username/password) 추출
-     */
     data class ExtractedCredentials(
         val username: String?,
         val password: String?

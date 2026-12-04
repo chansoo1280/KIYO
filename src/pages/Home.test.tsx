@@ -5,7 +5,6 @@ import Home from "@/pages/Home";
 import { fileTable } from "@/database/fileTable";
 import { useSessionStore } from "@/store/sessionStore";
 
-// Mock dependencies BEFORE importing the component
 vi.mock("@/database/fileTable", () => ({
   fileTable: {
     getAllFiles: vi.fn(),
@@ -20,7 +19,6 @@ vi.mock("@/store/sessionStore", () => ({
   },
 }));
 
-// Mock FileOpenDialog / ConfirmDialog to avoid coupling
 vi.mock("@/components/dialogs/FileOpenDialog", () => ({
   default: () => null,
 }));
@@ -67,7 +65,6 @@ describe("Home (Plan-D PR 1)", () => {
     await waitFor(() => {
       expect(mockFileTable.getAllFiles).toHaveBeenCalled();
     });
-    // redirect 로직 제거됨 — 파일 리스트는 getAllFiles만 호출되고 그 외 side effect 없음
   });
 
   it("③ 파일 리스트가 비어있으면 '기존 파일' 섹션 미표시", async () => {

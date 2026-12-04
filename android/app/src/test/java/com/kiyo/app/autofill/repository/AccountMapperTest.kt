@@ -266,8 +266,6 @@ class AccountMapperTest {
         assertNull(result3)
     }
 
-    // ===== fromCursor corrupt-row guard =====
-
     @Test
     fun `fromCursor returns null when username is null`() {
         every { mockCursor.getString(1) } returns null

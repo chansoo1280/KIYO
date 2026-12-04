@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { SyncErrorBanner } from "@/components/SyncErrorBanner";
 
-// 동적 mock state — selector가 매번 최신 값을 읽도록 useState처럼 사용
 let mockLastSyncError: string | null = null;
 const mockClearSyncError = vi.fn();
 

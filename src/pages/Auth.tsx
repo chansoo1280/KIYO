@@ -42,7 +42,6 @@ const Auth = () => {
         return;
       }
 
-      // Check if biometric key exists and biometry is available
       if (encrypted) {
         try {
           const hasKeyResult = await SecureKey.hasKey();
@@ -81,7 +80,6 @@ const Auth = () => {
     setError("");
 
     try {
-      // Unlock file with PIN - fileStorage handles session internally
       const decrypted = await unlockVault(fileName, pin);
 
       if (!decrypted) {
@@ -90,7 +88,6 @@ const Auth = () => {
         return;
       }
 
-      // Navigate to list page
       navigate(consumePendingRoute("/accounts"), { replace: true });
     } catch (err) {
       console.error("PIN verification failed:", err instanceof Error ? err.message : String(err), err);
@@ -113,18 +110,13 @@ const Auth = () => {
       const result = await SecureKey.unlockKeyWithBiometric();
       const cryptoKeyBase64 = result.key;
 
-      // Get the salt from the file
       const { salt } = await fileTable.getFileInfo(useSessionStore.getState().activeFileName!);
       if (!salt) {
         throw new Error("Salt not found for encrypted file");
       }
 
-      // Import the cryptoKey from base64 and set up session
       await useSessionStore.getState().setCryptoKeyFromBase64(cryptoKeyBase64, salt);
 
-      // 언락으로 cryptoKey가 생겼으므로 암호화 레코드를 복호화해 스토어를 다시 로드한다
-      // (App 마운트 시점엔 키가 없어 레코드가 빈 스텁으로 로드됨)
-      // 이미 확보한 cryptoKey를 재사용 (빈 PIN으로 키를 재파생하면 복호화 실패)
       const { fileData } = await fileTable.getFileInfo(useSessionStore.getState().activeFileName!);
       if (!fileData) {
         throw new Error("File not found after biometric unlock");
@@ -142,13 +134,10 @@ const Auth = () => {
       navigate(consumePendingRoute("/accounts"), { replace: true });
     } catch (err) {
       console.error("Biometric login failed:", err instanceof Error ? err.message : String(err), err);
-      // 저장된 키 데이터 손상(GCM 태그 불일치 등) → 재등록 안내. 나머지(취소 포함)는 PIN 폴백 통일.
       const anyErr = err as { message?: string; data?: { keyCorrupted?: boolean } };
       if (anyErr?.data?.keyCorrupted) {
         setError("저장된 생체인증 키가 손상되었습니다. PIN으로 로그인한 뒤 설정에서 생체인증을 다시 등록해 주세요.");
       } else {
-        // 취소(에러 코드 5 포함)와 실패 모두 PIN 폴백 안내로 통일 — SecureKeyPlugin이
-        // biometricError 플래그를 주지만 message 대소문자가 버전별로 달라 문자열 매칭은 불안정.
         setError("생체인증에 실패했습니다. PIN으로 로그인해 주세요.");
       }
     } finally {
@@ -176,7 +165,6 @@ const Auth = () => {
             PIN 번호로 파일을 잠금 해제하세요.
           </p>
 
-          {/* File info display */}
           <div className="mt-4 p-3 rounded-lg bg-[var(--color-code-bg)] border border-[var(--color-border)]">
             <p className="text-xs font-medium text-[var(--color-text)]">
               파일 정보
@@ -199,7 +187,6 @@ const Auth = () => {
                     )}
 
           <div className="mt-6 space-y-4">
-            {/* Biometric login button */}
             {showBiometricButton && (
               <Button
                 type="button"
@@ -218,7 +205,6 @@ const Auth = () => {
               />
             )}
 
-            {/* PIN input */}
             <div>
               <label
                 htmlFor="pin"
@@ -236,10 +222,7 @@ const Auth = () => {
                 placeholder="4~20자 PIN"
                 maxLength={20}
                 autoFocus
-                // Q5-1 결정: isVerifying 동안 input은 평소 상태 유지. spinner는 Button에만.
               />
-              {/* PIN 강도 표시는 의도적으로 생략 — 이 화면은 기존 PIN 인증용이며
-                  강도 평가는 신규/변경 PIN 입력에서만 의미 있음 (CreateVaultPage, PinChangeDialog). */}
             </div>
             <Button
               type="button"

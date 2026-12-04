@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act } from "@testing-library/react";
 
-// Mock localStorage
 const mockLocalStorage = (() => {
   let store: Record<string, string> = {};
   return {
@@ -18,7 +17,6 @@ describe("settingsStore - autoBackup fields", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     mockLocalStorage.clear();
-    // Reset store by re-importing (zustand persist will reload from localStorage)
     vi.resetModules();
   });
 
@@ -44,7 +42,6 @@ describe("settingsStore - autoBackup fields", () => {
     const state = store.getState();
     expect(state.autoBackupEnabled).toBe(true);
     
-    // localStorage에 저장되었는지 확인
     const stored = JSON.parse(mockLocalStorage.getItem("kiyo-settings") || "{}");
     expect(stored.state.autoBackupEnabled).toBe(true);
   });
@@ -88,6 +85,6 @@ describe("settingsStore - autoBackup fields", () => {
 
     const state = store.getState();
     expect(state.autoBackupEnabled).toBe(false);
-    expect(state.autoBackupUri).toBe("content://test/uri"); // URI는 유지
+    expect(state.autoBackupUri).toBe("content://test/uri");
   });
 });

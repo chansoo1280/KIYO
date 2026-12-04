@@ -22,8 +22,6 @@ describe("Checkbox (Plan-F1)", () => {
     render(<Checkbox label="동의" checked disabled onChange={onChange} />);
     const cb = screen.getByRole("checkbox");
     expect(cb).toBeDisabled();
-    // disabled checkbox는 클릭 자체는 받지만 native disabled 속성이 변경을 막음.
-    // 사용자가 실제로 클릭하는 의미적 효과는 0 → 테스트는 disabled 속성만 확인.
   });
 
   it("④ label prop 렌더 (wrapping label)", () => {

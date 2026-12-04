@@ -10,13 +10,6 @@ import {
   FileStorageErrorCode,
 } from "./fileStorage.error";
 
-/**
- * 헌법 제약에 따라 Store 계층을 직접 import하거나 호출하지 않는
- * 순수 데이터 입출력 함수만 포함한다.
- * 스냅샷 구성, 세션 관리, 스토어 분배 등 Store 의존 로직은
- * Vault Persistence Coordinator(vaultPersistence.ts)에서 담당한다.
- */
-
 export const isKiyoFile = (value: unknown): value is KiyoVaultData => {
   if (!value || typeof value !== "object") return false;
   const data = value as Record<string, unknown>;
@@ -30,10 +23,6 @@ export const isKiyoFile = (value: unknown): value is KiyoVaultData => {
   );
 };
 
-/**
- * 1단계: PIN으로부터 CryptoKey 생성 후 볼트 데이터 암호화
- * @returns { encryptedVaultData, cryptoKey, salt }
- */
 export const createEncryptedVault = async (
   vaultData: KiyoVaultData,
   pin: string
@@ -47,11 +36,6 @@ export const createEncryptedVault = async (
   return { encryptedVaultData, cryptoKey: key, salt };
 };
 
-/**
- * 1.5단계: PIN과 salt로 CryptoKey 생성 후 암호화된 볼트 데이터 복호화
- * createCryptoKey, decryptData 실패는 PIN_MISMATCH로 매핑
- * @returns { decryptedVaultData, cryptoKey }
- */
 export const decryptVaultData = async (
   encryptedData: EncryptedKiyoVaultData,
   pin: string,

@@ -15,28 +15,15 @@ import com.getcapacitor.annotation.CapacitorPlugin
 import com.kiyo.app.BuildConfig
 import java.util.UUID
 
-/**
- * 민감한 값(비밀번호 등)을 클립보드에 넣고 일정 시간 뒤 지운다.
- * Android 권장사항(Secure clipboard handling)을 따른다.
- *  - Android 13+: ClipDescription.EXTRA_IS_SENSITIVE로 붙여넣기 미리보기에서 값을 가림
- *  - 지정 시간 뒤 KIYO가 넣은 값이면 지움(API 28+ clearPrimaryClip, 이전 버전은 빈 값으로 덮어씀)
- *
- * 백그라운드에서는 Android 10+가 클립보드 읽기를 막아 "아직 KIYO 값인지" 확인할 수 없다.
- * 그때는 KIYO가 넣은 값일 가능성이 높으므로 지운다.
- */
 @CapacitorPlugin(name = "KiyoClipboard")
+// 결정: docs/decisions/0004-android-platform-workarounds.md
 class KiyoClipboardPlugin : Plugin() {
 
     companion object {
         private const val LABEL_PREFIX = "kiyo:"
-        // API 33 미만에서도 일부 기기/키보드가 인식하는 키 (ClipDescription.EXTRA_IS_SENSITIVE와 같은 값)
         private const val EXTRA_IS_SENSITIVE_COMPAT = "android.content.extra.IS_SENSITIVE"
         private const val MAX_CLEAR_AFTER_SECONDS = 600
 
-        /**
-         * 디버그 빌드에서만 e2e 테스트가 삭제 시간을 줄일 때 쓴다(릴리스는 앱이 정한 값 그대로).
-         * null이면 앱이 보낸 clearAfterSeconds를 쓴다.
-         */
         @Volatile
         @JvmStatic
         var debugClearAfterSecondsOverride: Int? = null
@@ -87,7 +74,6 @@ class KiyoClipboardPlugin : Plugin() {
         call.resolve()
     }
 
-    /** 지금 클립보드 값이 KIYO가 넣은 것이면 즉시 지운다 (잠금 시 등). */
     @PluginMethod
     fun clear(call: PluginCall) {
         val label = currentLabel
@@ -103,7 +89,6 @@ class KiyoClipboardPlugin : Plugin() {
         pendingClear = null
         try {
             val cm = clipboard()
-            // 포그라운드면 설명을 읽을 수 있다. 다른 값으로 바뀌었으면 건드리지 않는다.
             val description = cm.primaryClipDescription
             if (description != null && description.label?.toString() != label) return
 
@@ -113,7 +98,6 @@ class KiyoClipboardPlugin : Plugin() {
                 cm.setPrimaryClip(ClipData.newPlainText("", ""))
             }
         } catch (_: Exception) {
-            // 클립보드 접근이 막힌 경우 조용히 무시
         }
     }
 

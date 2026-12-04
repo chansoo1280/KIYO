@@ -28,7 +28,7 @@ export const useTemplateStore = create<TemplateState>()(
       addTemplate: async (template) => {
         const newTemplate: Template = {
           ...template,
-          id: String(Date.now()), // Use timestamp as unique ID
+          id: String(Date.now()),
           createdAt: Date.now(),
           updatedAt: Date.now(),
         };
@@ -73,7 +73,6 @@ export const useTemplateStore = create<TemplateState>()(
   )
 );
 
-// Dev/테스트 환경에서 Zustand store 디버그용 노출
 if (import.meta.env.DEV) {
   (window as unknown as Record<string, unknown>).__KIYO_DEBUG__ = {
     ...((window as unknown as Record<string, unknown>).__KIYO_DEBUG__ ?? {}),

@@ -22,7 +22,6 @@ export function useAutoLock() {
   const startedRef = useRef(false);
   const lockedRef = useRef(false);
 
-  // 절대 시간 비교: 마지막 액션 이후 경과 시간이 타임아웃을 넘으면 잠금
   const tick = useCallback(() => {
     if (lockedRef.current) return;
 
@@ -48,7 +47,6 @@ export function useAutoLock() {
     }
   }, [autoLockTimeout]);
 
-  // 타이머 시작/재시작
   const startTimer = useCallback(() => {
     if (lockedRef.current) return;
 
@@ -74,7 +72,6 @@ export function useAutoLock() {
     timerRef.current = setInterval(tick, 1000);
   }, [autoLockTimeout, cryptoKey, tick]);
 
-  // 설정/세션 변경 시 타이머 재시작
   useEffect(() => {
     if (lockedRef.current) return;
 
@@ -86,7 +83,6 @@ export function useAutoLock() {
     startTimer();
   }, [autoLockTimeout, cryptoKey, startTimer]);
 
-  // 사용자 활동 감지 시 마지막 액션 시간 갱신
   useEffect(() => {
     if (!isActiveRef.current || autoLockTimeout === "none" || !cryptoKey) return;
 
@@ -107,7 +103,6 @@ export function useAutoLock() {
     };
   }, [autoLockTimeout, cryptoKey]);
 
-  // 잠금 해제(복원) 시 마지막 액션 시간 초기화 및 잠금 플래그 리셋
   useEffect(() => {
     if (cryptoKey) {
       lastActivityTime.current = Date.now();
@@ -115,7 +110,6 @@ export function useAutoLock() {
     }
   }, [cryptoKey]);
 
-  // 컴포넌트 언마운트 시 타이머 정리
   useEffect(() => {
     return () => {
       if (timerRef.current) {

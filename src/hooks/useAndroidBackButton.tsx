@@ -6,9 +6,8 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import type { PluginListenerHandle } from '@capacitor/core';
 
 const DOUBLE_BACK_EXIT_PATHS = ['/', '/accounts'];
-const DOUBLE_BACK_INTERVAL = 2000; // 2 seconds
+const DOUBLE_BACK_INTERVAL = 2000;
 
-// Toast Portal Component - renders at document.body level
 const ToastPortal: React.FC<{
   message: string | null;
   visible: boolean;
@@ -27,7 +26,6 @@ const ToastPortal: React.FC<{
   );
 };
 
-// Main component for Android back button handling
 function AndroidBackButtonHandler(): React.ReactElement {
   const navigate = useNavigate();
   const location = useLocation();
@@ -38,7 +36,6 @@ function AndroidBackButtonHandler(): React.ReactElement {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [toastVisible, setToastVisible] = useState(false);
 
-  // Clear toast with animation
   const clearToast = useCallback((instant = false) => {
     if (toastTimeout.current) {
       clearTimeout(toastTimeout.current);
@@ -46,53 +43,44 @@ function AndroidBackButtonHandler(): React.ReactElement {
     }
     
     if (!instant && toastVisibleRef.current) {
-      // Trigger fadeOut animation
       toastVisibleRef.current = false;
       setToastVisible(false);
-      // Wait for animation to complete
       setTimeout(() => {
         setToastMessage(null);
       }, 200);
     } else {
-      // Instant removal
       toastVisibleRef.current = false;
       setToastVisible(false);
       setToastMessage(null);
     }
   }, []);
 
-  // Show toast message
   const showToast = useCallback((message: string) => {
-    clearToast(true); // Instant removal before showing new toast
+    clearToast(true);
     setToastMessage(message);
-    // Force reflow then show
     requestAnimationFrame(() => {
       toastVisibleRef.current = true;
       setToastVisible(true);
     });
 
     toastTimeout.current = setTimeout(() => {
-      clearToast(false); // Animate out after timeout
+      clearToast(false);
     }, DOUBLE_BACK_INTERVAL);
   }, [clearToast]);
 
-  // Track pathname changes - clear toast with animation when navigating away
-  // Only run after initial mount (pathnameRef.current !== location.pathname)
   useEffect(() => {
     if (Capacitor.getPlatform() !== 'android') return;
 
-    // Skip on initial mount
     if (pathnameRef.current === location.pathname) {
       pathnameRef.current = location.pathname;
       return;
     }
 
     pathnameRef.current = location.pathname;
-    clearToast(false); // Animate out when navigating away
+    clearToast(false);
     lastBackPress.current = -DOUBLE_BACK_INTERVAL;
   }, [location.pathname, clearToast]);
 
-  // Register back button listener (only once)
   useEffect(() => {
     if (Capacitor.getPlatform() !== 'android') return;
 
@@ -104,18 +92,15 @@ function AndroidBackButtonHandler(): React.ReactElement {
       const isDoubleBack = timeSinceLastPress > 0 && timeSinceLastPress < DOUBLE_BACK_INTERVAL;
 
       if (isExitPath && isDoubleBack) {
-        clearToast(false); // Animate out before exit
+        clearToast(false);
         App.exitApp();
       } else if (isExitPath) {
-        // Exit path: show toast or exit, don't navigate back
         lastBackPress.current = now;
         showToast('한 번 더 누르면 앱이 종료됩니다.');
       } else if (window.history.length > 1) {
-        // Non-exit path: normal back navigation
         navigate(-1);
         lastBackPress.current = now;
       } else {
-        // Non-exit path with no history: exit app
         App.exitApp();
       }
     };
@@ -135,21 +120,19 @@ function AndroidBackButtonHandler(): React.ReactElement {
       cancelled = true;
       listener?.remove();
       listener = null;
-      clearToast(true); // Instant removal on cleanup
+      clearToast(true);
     };
   }, [navigate, showToast, clearToast]);
 
-  // Handle toast animation end - clear message after fadeOut
   useEffect(() => {
     if (!toastVisible && toastMessage) {
       const timer = setTimeout(() => {
         setToastMessage(null);
-      }, 200); // Match animation duration
+      }, 200);
       return () => clearTimeout(timer);
     }
   }, [toastVisible, toastMessage]);
 
-  // Toast portal element
   const toastPortal = useMemo(() => (
     <ToastPortal message={toastMessage} visible={toastVisible} />
   ), [toastMessage, toastVisible]);

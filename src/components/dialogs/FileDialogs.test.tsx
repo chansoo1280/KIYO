@@ -218,24 +218,19 @@ describe("FileCreateDialog - Component Tests", () => {
       />
     );
     
-    // 파일명 입력
     const fileNameInput = screen.getByDisplayValue("new");
     fireEvent.change(fileNameInput, { target: { value: "my-custom-vault" } });
     expect(screen.getByDisplayValue("my-custom-vault")).toBeInTheDocument();
     
-    // 암호화 체크박스 해제
     const checkbox = screen.getByRole("checkbox", { name: "파일 암호화 사용" });
     fireEvent.click(checkbox);
     expect(checkbox).not.toBeChecked();
     
-    // 파일명이 유지되어야 함
     expect(screen.getByDisplayValue("my-custom-vault")).toBeInTheDocument();
     
-    // 다시 체크
     fireEvent.click(checkbox);
     expect(checkbox).toBeChecked();
     
-    // 파일명이 여전히 유지되어야 함
     expect(screen.getByDisplayValue("my-custom-vault")).toBeInTheDocument();
   });
 
@@ -286,19 +281,15 @@ describe("FileCreateDialog - Component Tests", () => {
     );
 
     const createBtn = screen.getByRole("button", { name: "생성" });
-    // 초기 상태: PIN 없음 → disabled
     expect(createBtn).toBeDisabled();
 
-    // PIN input은 type="password"이고 라벨에 htmlFor 없음 → querySelector로 탐색
     const pwdInputs = document.querySelectorAll('input[type="password"]');
     expect(pwdInputs.length).toBeGreaterThanOrEqual(1);
     const pin = pwdInputs[0] as HTMLInputElement;
 
-    // 3자리 입력 → 여전히 disabled (MIN=4 미만)
     fireEvent.change(pin, { target: { value: "123" } });
     expect(createBtn).toBeDisabled();
 
-    // 4자리 입력 → enabled
     fireEvent.change(pin, { target: { value: "1234" } });
     expect(createBtn).not.toBeDisabled();
   });
@@ -316,12 +307,10 @@ describe("FileCreateDialog - Component Tests", () => {
       />
     );
 
-    // 암호화 체크박스 해제
     const checkbox = screen.getByRole("checkbox", { name: "파일 암호화 사용" });
     fireEvent.click(checkbox);
 
     const createBtn = screen.getByRole("button", { name: "생성" });
-    // PIN 없어도 (체크박스 해제 → PIN 입력 안 함) enabled
     expect(createBtn).not.toBeDisabled();
   });
 });

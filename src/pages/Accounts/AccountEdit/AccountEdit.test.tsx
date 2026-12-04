@@ -7,7 +7,6 @@ import AccountEdit from "./index";
 const mockAddAccount = vi.fn();
 const mockUpdateAccount = vi.fn();
 
-// CreateVaultPage.test.tsx 패턴 — 컴포넌트를 MemoryRouter 안에 직접 넣음
 vi.mock("@/store/accountStore", () => ({
   useAccountStore: (selector: (state: unknown) => unknown) =>
     selector({

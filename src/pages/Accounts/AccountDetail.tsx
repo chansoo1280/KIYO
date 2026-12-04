@@ -27,7 +27,6 @@ const AccountDetail = () => {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const { deleteAccount, updateAccount } = useAccountStore();
 
-  // 파일/인증 상태 체크 (훅으로 분리)
   useFileAuthGuard();
 
   const renderFieldValue = (field: AccountField) => {
@@ -77,7 +76,6 @@ const AccountDetail = () => {
       setShowDeleteConfirm(false);
       navigate("/accounts");
     } catch (err) {
-      // 모달을 닫지 않고 에러만 표시 (Plan-A1 결정)
       setDeleteError(mapError(err));
     }
   };

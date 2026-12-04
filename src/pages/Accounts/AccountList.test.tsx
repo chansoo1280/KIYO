@@ -4,7 +4,6 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import AccountList from "./index";
 
-// PR 1: isLoading/initialized는 useSessionStore.initialized로 통합
 const mockAccountStoreState = {
   accounts: [] as Array<{ id: number; title: string; tags: string[]; fields: Array<{ label: string; type: string; value: string }>; favorite: boolean; websiteUrl?: string; domain?: string }>,
   init: vi.fn(),
@@ -44,7 +43,6 @@ vi.mock("@/store/settingsStore", () => ({
     selector(mockSettingsState),
 }));
 
-// 자동백업 안내는 AutoBackupNotice.test.tsx에서 따로 검증한다.
 vi.mock("@/components/AutoBackupNotice", () => ({
   AutoBackupNotice: () => null,
 }));
@@ -118,7 +116,6 @@ describe("AccountList (PR 1: useSessionStore.initialized 통합)", () => {
     mockAccountStoreState.accounts = [];
     renderList();
     const user = userEvent.setup();
-    // 검색 입력은 검색 버튼 클릭 후 나타나므로 먼저 버튼 클릭
     await user.click(screen.getByRole("button", { name: /Search/ }));
     const searchInput = screen.getByPlaceholderText(/제목이나 이메일로 검색/);
     await user.type(searchInput, "존재하지않는사이트");

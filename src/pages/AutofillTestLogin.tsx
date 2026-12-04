@@ -32,7 +32,6 @@ const AutofillTestLogin = () => {
         </p>
 
         <form autoComplete="on" className="mt-6 space-y-4">
-          {/* Email Field */}
           <div>
             <label
               htmlFor="email"
@@ -52,7 +51,6 @@ const AutofillTestLogin = () => {
             />
           </div>
 
-          {/* Password Field */}
           <div>
             <label
               htmlFor="password"
@@ -71,7 +69,6 @@ const AutofillTestLogin = () => {
             />
           </div>
 
-          {/* Login Button — Plan-G2 단일 PR에 inline → Button 마이그레이션 동시 흡수 */}
           <Button
             type="button"
             variant="primary"
@@ -81,7 +78,6 @@ const AutofillTestLogin = () => {
           />
         </form>
 
-        {/* Info Section */}
         <div className="mt-6 p-3 rounded-lg bg-[var(--color-code-bg)] border border-[var(--color-border)]">
           <p className="text-xs font-medium text-[var(--color-text)]">
             Autofill 힌트 설정

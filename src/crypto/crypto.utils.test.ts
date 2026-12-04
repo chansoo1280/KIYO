@@ -10,7 +10,7 @@ import {
 describe("crypto.utils", () => {
   describe("toBase64", () => {
     it("should convert Uint8Array to base64 string", () => {
-      const bytes = new Uint8Array([72, 101, 108, 108, 111]); // "Hello"
+      const bytes = new Uint8Array([72, 101, 108, 108, 111]);
       const result = toBase64(bytes);
       expect(result).toBe("SGVsbG8=");
     });

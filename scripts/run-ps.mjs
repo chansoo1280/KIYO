@@ -1,6 +1,3 @@
-// PowerShell 스크립트를 OS에 맞게 실행한다.
-// Windows: powershell(5.x) 또는 pwsh, macOS/Linux: pwsh(PowerShell 7) 필요.
-// 사용: node scripts/run-ps.mjs <script.ps1> [args...]
 import { spawnSync } from "node:child_process";
 
 const [script, ...args] = process.argv.slice(2);
@@ -17,7 +14,6 @@ for (const shell of candidates) {
     { stdio: "inherit", shell: process.platform === "win32" },
   );
   if (result.error && result.error.code === "ENOENT") continue;
-  // Windows에서 shell:true면 ENOENT 대신 종료 코드 9009(명령 없음)가 나온다.
   if (process.platform === "win32" && result.status === 9009) continue;
   process.exit(result.status ?? 1);
 }

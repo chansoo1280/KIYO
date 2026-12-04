@@ -1,12 +1,7 @@
-/**
- * PresetIcon — Renders the official brand logo for a WebsitePreset.
- * Uses SVGR via Vite to import SVGs as React components (?react suffix).
- */
 import { lazy, Suspense, type FC } from "react";
 import type { WebsitePreset } from "@/models/websitePreset";
 
-// Map preset.id → SVG component (lazy-loaded for code-splitting)
-// Note: Microsoft 아이콘은 저작권 문제로 제외됨 (TRADEMARK ENFORCEMENT)
+// 결정: docs/decisions/0005-no-microsoft-icon.md
 const ICON_COMPONENTS: Record<string, ReturnType<typeof lazy>> = {
   google: lazy(() => import("@/assets/icons/google.svg?react")),
   naver: lazy(() => import("@/assets/icons/naver.svg?react")),
@@ -35,9 +30,6 @@ const PresetIcon: FC<PresetIconProps> = ({ preset, size = 24, className }) => {
 
   return (
     <Suspense fallback={<DefaultIcon size={size} className={className} />}>
-      {/* Apply width/height explicitly — SVGR components spread props to the inner <svg>.
-          The simple-icons SVGs have only viewBox, so without explicit width/height
-          they expand to fill the parent container. */}
       <Icon width={size} height={size} className={className} />
     </Suspense>
   );

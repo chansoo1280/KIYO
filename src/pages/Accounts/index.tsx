@@ -17,7 +17,6 @@ import { AutoBackupNotice } from "@/components/AutoBackupNotice";
 
 const EMAIL_FIELD_LABELS = ["email", "이메일", "아이디/이메일"];
 
-/** 검색과 "이메일 복사"가 같은 필드를 쓰도록 한 곳에서 찾는다. (기본 "로그인" 템플릿은 "아이디/이메일") */
 function findEmailField<T extends { label: string }>(fields: T[]): T | undefined {
   return fields.find((field) => EMAIL_FIELD_LABELS.includes(field.label.toLowerCase()));
 }
@@ -28,7 +27,6 @@ const AccountList = () => {
   const syncStatus = useAccountStore((state) => state.syncStatus);
   const syncError = useAccountStore((state) => state.syncError);
   const syncToAutofill = useAccountStore((state) => state.syncToAutofill);
-  // Q16: initialized는 sessionStore로 통합
   const initialized = useSessionStore((state) => state.initialized);
   const autoBackupEnabled = useSettingsStore(
     (state) => state.autoBackupEnabled,
@@ -39,9 +37,6 @@ const AccountList = () => {
   const [sortOrder, setSortOrder] = useState<"asc" | "desc" | null>(null);
   const [showTemplatePicker, setShowTemplatePicker] = useState(false);
 
-  // 파일/인증 상태 체크 (훅으로 분리). 통과 시점(activeFileName 있고
-  // plaintext || cryptoKey 있음)에 self-load. store-side initialized 가드가
-  // RootRedirect 경로와 중복 호출을 흡수.
   useFileAuthGuard();
 
   const scrollToTop = () => {
@@ -52,9 +47,7 @@ const AccountList = () => {
     navigate(`/accounts/${account.id}`);
   };
 
-  // Get available tags based on filtered accounts (for AND search)
   const availableTags = useMemo(() => {
-    // First, filter accounts by selected tags (AND logic)
     const filteredByTags =
       selectedTags.length === 0
         ? accounts
@@ -62,13 +55,11 @@ const AccountList = () => {
             selectedTags.every((tag) => account.tags.includes(tag)),
           );
 
-    // Then, get unique tags from filtered accounts
     const tagSet = new Set<string>();
     filteredByTags.forEach((account) => {
       account.tags.forEach((tag) => tagSet.add(tag));
     });
 
-    // Sort: selected tags first, then unselected tags
     const tags = Array.from(tagSet);
     return tags.sort((a, b) => {
       const aSelected = selectedTags.includes(a);
@@ -80,23 +71,18 @@ const AccountList = () => {
     });
   }, [accounts, selectedTags]);
 
-  // Toggle tag selection
   const toggleTag = (tag: string) => {
     setSelectedTags((prev) =>
       prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag],
     );
   };
 
-  // Filter and sort accounts (AND logic for tags)
   const filteredAccounts = useMemo(() => {
-    // Filter by selected tags (AND logic) and search query
     const filtered = accounts.filter((account) => {
-      // Tag filter (AND logic)
       const tagMatch =
         selectedTags.length === 0 ||
         selectedTags.every((tag) => account.tags.includes(tag));
 
-      // Search filter (title or email)
       const searchMatch =
         !searchQuery.trim() ||
         account.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -107,13 +93,10 @@ const AccountList = () => {
       return tagMatch && searchMatch;
     });
 
-    // Sort: favorites first, then by title
     return filtered.sort((a, b) => {
-      // First sort by favorite status
       if (a.favorite && !b.favorite) return -1;
       if (!a.favorite && b.favorite) return 1;
 
-      // Then sort by title (based on sortOrder)
       if (sortOrder === "asc") {
         return a.title.localeCompare(b.title);
       } else if (sortOrder === "desc") {
@@ -191,10 +174,8 @@ const AccountList = () => {
         }
       />
 
-      {/* 자동백업 문제 안내 (권한 철회로 꺼짐, 백업 실패, 비밀번호 유실, 폴더 확인 불가) */}
       <AutoBackupNotice />
 
-      {/* 자동 저장 상태 인라인 메시지 (autoBackupEnabled 활성화 시에만 표시) */}
       {autoBackupEnabled && syncStatus === "syncing" && (
         <div className="flex items-center gap-2 text-xs text-[var(--color-text-muted)] mb-2">
           <Spinner size="sm" /> 동기화중…
@@ -213,7 +194,6 @@ const AccountList = () => {
         </div>
       )}
 
-      {/* Search input */}
       {showSearch && (
         <div className="relative">
           <input
@@ -238,7 +218,6 @@ const AccountList = () => {
         </div>
       )}
 
-      {/* Tag filter buttons - only show available tags */}
       {availableTags.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {availableTags.map((tag) => (

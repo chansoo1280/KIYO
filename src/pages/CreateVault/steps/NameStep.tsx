@@ -17,15 +17,12 @@ export const NameStep = ({
 }: NameStepProps) => {
   const validation = validateName(fileName);
   const hasError = validation !== null;
-  // 빈 입력이면 defaultValue로 자동 채움 → disabled 불필요
-  // 단, 위험 문자 defaultValue(예: "my/accounts")는 validateName으로 걸러짐
   const effectiveValue = fileName.trim() === "" ? defaultValue : fileName;
   const effectiveValidation = validateName(effectiveValue);
   const isDisabled = effectiveValidation !== null;
 
   const handleNext = () => {
     if (fileName.trim() === "") {
-      // 빈 입력이면 defaultValue로 채우고 진행
       onFileNameChange(defaultValue);
     }
     onNext();

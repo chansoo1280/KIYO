@@ -18,7 +18,6 @@ describe("PageHeader (Plan-G2)", () => {
 
   it("③ actions optional — 미전달 시 actions 영역 미렌더", () => {
     const { container } = render(<PageHeader title="Settings" />);
-    // <header>에 <h1>만 있어야 함 (actions <div>는 optional 렌더 0)
     const header = container.querySelector("header");
     expect(header?.children.length).toBe(1);
   });
@@ -33,7 +32,6 @@ describe("PageHeader (Plan-G2)", () => {
     const actionBtn = screen.getByTestId("action-btn");
     const header = actionBtn.closest("header");
     expect(header).not.toBeNull();
-    // <h1> 다음 위치에 actions가 있어야 함 (header의 마지막 자식)
     expect(header?.lastElementChild).toBe(actionBtn);
   });
 

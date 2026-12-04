@@ -8,7 +8,6 @@ interface TemplatePickerProps {
   onClose: () => void;
 }
 
-// 빈 상태일 때 표시할 디폴트 템플릿 (데이터로 저장하지 않음)
 const DEFAULT_TEMPLATE: Template = {
   id: "default-template",
   name: "기본 템플릿",
@@ -26,13 +25,11 @@ const TemplatePicker = ({ open, onClose }: TemplatePickerProps) => {
 
   if (!open) return null;
 
-  // 빈 템플릿(name이 없는 것) 제외, 디폴트 템플릿을 항상 첫 번째에 표시
   const validTemplates = templates.filter((t) => t.name?.trim());
   const displayTemplates = [DEFAULT_TEMPLATE, ...validTemplates];
 
   const handleSelect = (template: Template) => {
       onClose();
-      // templateId만 전달하고 AccountEdit에서 템플릿 로드 및 필드 생성 처리
       navigate("/accounts/new", { state: { templateId: template.id } });
     };
 

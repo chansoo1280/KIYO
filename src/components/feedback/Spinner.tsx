@@ -1,15 +1,7 @@
 interface SpinnerProps {
   size?: "sm" | "md" | "lg";
   className?: string;
-  /**
-   * a11y label. 기본 "로딩 중".
-   * `aria-hidden="true"`이면 label 무시 (button 내부 등 장식용).
-   */
   label?: string;
-  /**
-   * true이면 aria-hidden="true" 적용 — button 등 부모의 accessible name에
-   * 영향을 주지 않음. 기본 false.
-   */
   "aria-hidden"?: boolean;
 }
 
@@ -26,7 +18,6 @@ export const Spinner = ({
   "aria-hidden": ariaHidden = false,
 }: SpinnerProps) => {
   if (ariaHidden) {
-    // 장식용: 부모 name에 영향 없도록
     return (
       <div
         aria-hidden="true"

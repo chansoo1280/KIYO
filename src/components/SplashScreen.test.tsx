@@ -4,7 +4,6 @@ import { SplashScreen } from "@/components/SplashScreen";
 
 describe("SplashScreen (Plan-D PR 1)", () => {
   beforeEach(() => {
-    // 각 테스트마다 inline splash DOM을 새로 생성
     const existing = document.getElementById("splash");
     if (existing) existing.remove();
     const div = document.createElement("div");

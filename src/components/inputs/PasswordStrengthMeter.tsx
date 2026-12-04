@@ -9,7 +9,6 @@ interface PasswordStrengthMeterProps {
   className?: string;
 }
 
-/** 자동백업 비밀번호 강도 표시. 표시 전용이며 입력을 막지 않는다. */
 const PasswordStrengthMeter = ({ password, className = "" }: PasswordStrengthMeterProps) => {
   const score = assessPasswordStrength(password);
   const color = STRENGTH_COLORS[score];

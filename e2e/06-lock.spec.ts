@@ -35,7 +35,6 @@ test.describe('잠금 (Lock)', () => {
     test('새로고침하면 키가 사라져 /auth로 이동 → PIN 입력 후 다시 진입 가능', async ({ page }) => {
       await homePage.createFile('test-manual-lock', true, TEST_PIN);
 
-      // cryptoKey는 메모리에만 있으므로 새로고침 시 상실 → 잠금
       await page.reload();
       await page.waitForURL('**/auth', { timeout: 10000 });
       await expect(page.locator('input[type="password"]')).toBeVisible({ timeout: 5000 });
@@ -50,7 +49,6 @@ test.describe('잠금 (Lock)', () => {
   });
 
   test.describe('자동 잠금 (Auto Lock)', () => {
-    // 브라우저 시계를 가짜로 돌려 실제 타이머(useAutoLock)를 검증한다.
     test.beforeEach(async ({ page }) => {
       await page.clock.install();
       await page.goto('/');
@@ -61,15 +59,12 @@ test.describe('잠금 (Lock)', () => {
       await homePage.createFile('test-auto-lock-1m', true, TEST_PIN);
       await setAutoLock(page, accountListPage, '1m');
 
-      // 30초: 아직 잠기지 않음
       await page.clock.runFor(30_000);
       await expect(page).toHaveURL(ACCOUNT_LIST_URL);
 
-      // 마지막 활동 후 1분이 지나면 잠김
       await page.clock.runFor(35_000);
       await page.waitForURL('**/auth', { timeout: 5000 });
 
-      // 다시 PIN으로 열 수 있다
       await page.fill('input[type="password"]', TEST_PIN);
       await page.getByRole('button', { name: '확인' }).click();
       await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 10000 });
@@ -80,10 +75,8 @@ test.describe('잠금 (Lock)', () => {
       await setAutoLock(page, accountListPage, '1m');
 
       await page.clock.runFor(45_000);
-      // 활동(클릭) → 마지막 활동 시각 갱신
       await page.getByRole('heading').first().click();
       await page.clock.runFor(45_000);
-      // 첫 시점부터 90초가 지났지만 마지막 활동 후 45초라 잠기지 않아야 한다
       await expect(page).toHaveURL(ACCOUNT_LIST_URL);
 
       await page.clock.runFor(20_000);
@@ -94,7 +87,6 @@ test.describe('잠금 (Lock)', () => {
       await homePage.createFile('test-auto-lock-none', true, TEST_PIN);
       await setAutoLock(page, accountListPage, 'none');
 
-      // 가장 긴 옵션(30분)보다 길게 흘려도 잠기지 않아야 한다
       await page.clock.runFor(31 * 60_000);
       await expect(page).toHaveURL(ACCOUNT_LIST_URL);
       await expect(accountListPage.addAccountButton).toBeVisible();

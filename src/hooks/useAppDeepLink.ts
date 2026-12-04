@@ -6,14 +6,6 @@ import type { PluginListenerHandle } from "@capacitor/core";
 import { useSessionStore } from "@/store/sessionStore";
 import { routeFromDeepLink, setPendingRoute } from "@/navigation/pendingRoute";
 
-/**
- * kiyo:// 딥링크 처리 (Android).
- * - 콜드 스타트: App.getLaunchUrl()
- * - 실행 중: appUrlOpen 이벤트
- *
- * 볼트가 열려 있으면 바로 이동하고, 아니면 목적지를 보관한 뒤 `/`로 보내
- * RootRedirect → (Auth) 흐름이 끝난 다음 그 경로로 가게 한다.
- */
 export function useAppDeepLink(): void {
   const navigate = useNavigate();
 

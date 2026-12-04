@@ -13,11 +13,7 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import org.json.JSONObject
 
-/**
- * Android Keystore wrapper for SecureKey master key (kiyo_secure_master_key).
- * This key is separate from the autofill master key (kiyo_master_key) and
- * is used to wrap/unwrap the cryptoKey for biometric authentication login.
- */
+// 결정: docs/decisions/0002-biometric-no-cryptoobject.md
 object SecureKeyManager {
     private const val TAG = "SecureKeyManager"
     private const val KEYSTORE_PROVIDER = "AndroidKeyStore"
@@ -26,15 +22,10 @@ object SecureKeyManager {
     private const val KEY_SIZE = 256
     private const val GCM_IV_LENGTH = 12
     private const val GCM_TAG_LENGTH = 16
-    private const val AUTH_VALIDITY_DURATION_SECONDS = 30 * 60 // 30 minutes
+    private const val AUTH_VALIDITY_DURATION_SECONDS = 30 * 60
 
     private var cachedKey: SecretKey? = null
 
-    /**
-     * Get or create the master key from Android Keystore.
-     * Returns cached key if already loaded.
-     * Handles key invalidation due to biometric enrollment changes.
-     */
     @Throws(Exception::class)
     fun getOrCreateKey(): SecretKey {
         if (cachedKey != null) {
@@ -54,12 +45,10 @@ object SecureKeyManager {
         if (!keyExisted) {
             generateNewKey(keyStore)
         } else {
-            // Try to load existing key - if it's invalidated, recreate
             try {
                 val entry = keyStore.getEntry(KEY_ALIAS, null) as KeyStore.SecretKeyEntry
                 cachedKey = entry.secretKey
 
-                // Test if key is usable (not invalidated)
                 testKeyUsability(cachedKey!!)
 
                 Log.d(TAG, "Secure master key loaded from Keystore: ${cachedKey!!.algorithm}")
@@ -68,7 +57,6 @@ object SecureKeyManager {
                 deleteKeyInternal(keyStore)
                 generateNewKey(keyStore)
             } catch (e: Exception) {
-                // Other exceptions - key might be invalidated
                 if (e is java.security.KeyStoreException ||
                     e.message?.contains("invalidated", true) == true) {
                     Log.w(TAG, "Secure master key appears invalidated, recreating: ${e.message}")
@@ -84,19 +72,12 @@ object SecureKeyManager {
     }
 
     private fun testKeyUsability(key: SecretKey) {
-            // Try to initialize cipher with the key to verify it's usable
-            // Note: This may fail with UserNotAuthenticatedException if the key requires
-            // user authentication and the user hasn't authenticated recently.
-            // In that case, the key is still valid - it just needs authentication when actually used.
             try {
                 val cipher = Cipher.getInstance(TRANSFORMATION)
                 cipher.init(Cipher.ENCRYPT_MODE, key)
             } catch (e: java.security.InvalidKeyException) {
-                // Key is not usable (e.g., permanently invalidated)
                 throw e
             } catch (e: android.security.keystore.UserNotAuthenticatedException) {
-                // Key requires user authentication - this is expected in test environments
-                // or when the auth timeout has expired. The key itself is valid.
                 Log.d(TAG, "Key requires user authentication (will prompt when actually used)")
             }
         }
@@ -136,12 +117,6 @@ object SecureKeyManager {
         return false
     }
 
-    /**
-     * Encrypt a plaintext key using the master key.
-     * Returns EncryptedKey with IV and ciphertext (includes GCM tag).
-     * Note: This method is called WITHOUT CryptoObject - actual encryption
-     * with biometric binding happens in BiometricAuthHelper.
-     */
     @Throws(Exception::class)
     fun encrypt(masterKey: SecretKey, plainKey: ByteArray): EncryptedKey {
         val cipher = Cipher.getInstance(TRANSFORMATION)
@@ -151,7 +126,6 @@ object SecureKeyManager {
         require(iv.size == GCM_IV_LENGTH) { "Unexpected IV length: ${iv.size}" }
 
         val ciphertext = cipher.doFinal(plainKey)
-        // ciphertext includes plaintext + GCM tag (16 bytes)
         require(ciphertext.size == plainKey.size + GCM_TAG_LENGTH) {
             "Unexpected ciphertext length: ${ciphertext.size}"
         }
@@ -160,11 +134,6 @@ object SecureKeyManager {
         return EncryptedKey(iv, ciphertext)
     }
 
-    /**
-     * Decrypt an encrypted key using the master key.
-     * Note: This method is called WITHOUT CryptoObject - actual decryption
-     * with biometric binding happens in BiometricAuthHelper.
-     */
     @Throws(Exception::class)
     fun decrypt(masterKey: SecretKey, encrypted: EncryptedKey): ByteArray {
         val cipher = Cipher.getInstance(TRANSFORMATION)
@@ -176,9 +145,6 @@ object SecureKeyManager {
         return plaintext
     }
 
-    /**
-     * Delete the master key from Keystore.
-     */
     @Throws(Exception::class)
     fun deleteKey(): Boolean {
         val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER)
@@ -186,18 +152,12 @@ object SecureKeyManager {
         return deleteKeyInternal(keyStore)
     }
 
-    /**
-     * Clear cached key (for testing).
-     */
     @SuppressLint("VisibleForTests")
     internal fun clearCache() {
         cachedKey = null
         Log.d(TAG, "Secure master key cache cleared")
     }
 
-    /**
-     * Check if master key exists in Keystore (for testing).
-     */
     @SuppressLint("VisibleForTests")
     fun hasKey(): Boolean {
         val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER)

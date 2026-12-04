@@ -30,22 +30,6 @@ import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 import org.junit.runner.RunWith
 
-/**
- * 백업 저장/복원 E2E (e2e 확장 계획 2, 3, 5번).
- *
- *  - 수동 백업: 설정 > 백업 "저장"(시스템 파일 만들기) → 파일이 암호화돼 있는지 확인 → "불러오기"로 복원
- *  - 자동백업 파일: 비밀번호 변경(틀린 PIN 거부 포함) → 파일이 v2 형식이고 다시 써졌는지 →
- *    옛 비밀번호로 복원 실패, 새 비밀번호로 성공 → 자동백업 끄기 후 비밀번호 행이 사라지고 다시 켜면 설정부터
- *  - PIN 변경: 자동백업 파일이 새 PIN으로 다시 써지고, 옛 PIN으로는 복원 실패, 새 PIN으로 성공
- *  - 파일 이름 변경: 새 이름으로 자동백업 파일이 생기고(PIN 없이 키 이동), 옛 이름 파일은 그대로 남으며, 새 파일로 복원 가능
- *  - 백업 세대: 잠금 해제 후 첫 백업 때만 prev1/prev2로 밀고, 세대 파일로도 복원 가능 (docs/specs/auto-backup.md 미결 이슈 7)
- *
- * 파일 화면(DocumentsUI)은 테스트 안에서 UiAutomator로 조작한다([com.kiyo.app.e2e.testutil.DocumentsUiDriver]).
- * 파일 내용은 shell 권한으로 공유 저장소에서 직접 읽어 확인한다.
- * 각 테스트는 고유한 이름의 새 암호화 볼트를 만들어 서로 영향을 주지 않는다.
- *
- * 실행: run-autosave-e2e.ps1 -TestClass com.kiyo.app.backup.BackupRestoreE2ETest
- */
 @RunWith(AndroidJUnit4::class)
 class BackupRestoreE2ETest {
 
@@ -81,7 +65,6 @@ class BackupRestoreE2ETest {
         backupPage = BackupPage(helper, device)
     }
 
-    /** 고유한 새 암호화 볼트(+계정 1개)를 만들고 설정 화면으로 간다. */
     private fun freshVault(prefix: String): Pair<String, TestDataFactory.AccountInfo> {
         val vaultName = "e2e-$prefix-${System.currentTimeMillis() % 1_000_000}"
         val account = TestDataFactory.accountForVault(vaultName)
@@ -121,10 +104,6 @@ class BackupRestoreE2ETest {
         assertFalse("Auto-backup file leaks the account username in plain text", content.contains(username))
     }
 
-    /**
-     * 액티비티를 새로 띄워 WebView를 다시 읽게 한다. 메모리의 볼트 키가 사라져 잠금 화면이 되고,
-     * PIN으로 다시 연다. (테스트는 앱과 같은 프로세스라 force-stop은 쓸 수 없다.)
-     */
     private fun relaunchAndUnlock(pin: String) {
         val intent = Intent().apply {
             setClassName(context.packageName, "${context.packageName}.MainActivity")
@@ -146,7 +125,6 @@ class BackupRestoreE2ETest {
         }
     }
 
-    /** 2a, 2b: 수동 백업 저장 → 파일이 암호화돼 있음 → 불러오기로 복원. */
     @Test
     fun manualBackup_saveAndRestore() {
         val (_, account) = freshVault("bkm")
@@ -163,7 +141,6 @@ class BackupRestoreE2ETest {
         Log.i(TAG, "manualBackup_saveAndRestore PASS")
     }
 
-    /** 2c, 3: 자동백업 비밀번호 변경 → 새 비밀번호로만 복원 → 끄면 비밀번호 행이 사라지고 다시 켜면 설정부터. */
     @Test
     fun autoBackupFile_passwordChangeAndRestore() {
         val (vaultName, account) = freshVault("bka")
@@ -174,7 +151,6 @@ class BackupRestoreE2ETest {
             val before = DeviceOpsHelper.readSharedFile(path)
             assertAutoBackupFormat(before, account.username)
 
-            // 틀린 PIN으로는 바꿀 수 없다
             backupPage.submitAutoBackupPasswordChange(WRONG_PIN, PASSWORD_2)
             if (!helper.waitForText("PIN이 올바르지 않습니다.", 20000)) {
                 throw AssertionError("Password change with a wrong PIN was not rejected")
@@ -196,7 +172,6 @@ class BackupRestoreE2ETest {
             backupPage.submitRestore(TestDataFactory.TEST_PIN, PASSWORD_2)
             backupPage.expectRestoredWithAccount(account.title)
 
-            // 3. 끄기: 비밀번호 행이 사라지고, 다시 켜면 비밀번호 설정부터 시작
             settingsPage.navigateToSettings()
             assertTrue("Could not turn auto-backup off", settingsPage.disableAutoBackupBestEffort())
             if (!helper.waitForText(SettingsPage.AUTO_BACKUP_OFF_TEXT, 5000)) {
@@ -223,7 +198,6 @@ class BackupRestoreE2ETest {
         }
     }
 
-    /** 5: PIN 변경 → 자동백업 파일이 새 PIN으로 다시 써짐 → 옛 PIN으로 복원 실패, 새 PIN으로 성공. */
     @Test
     fun pinChange_rotatesAutoBackupKey() {
         val (vaultName, account) = freshVault("bkp")
@@ -255,11 +229,6 @@ class BackupRestoreE2ETest {
         }
     }
 
-    /**
-     * 파일 이름 변경 (docs/plans/2026-12-04-vault-rename.md):
-     * PIN 없이 이름을 바꿔도 자동백업 키가 새 이름으로 옮겨져 새 이름 백업 파일이 써지고,
-     * 옛 이름 백업 파일은 손대지 않고 남는다. 새 파일은 같은 PIN + 비밀번호로 복원된다.
-     */
     @Test
     fun rename_writesAutoBackupUnderNewNameAndKeepsOldFile() {
         val (vaultName, account) = freshVault("bkr")
@@ -282,7 +251,6 @@ class BackupRestoreE2ETest {
             val newPath = requireSharedFile(newFileName)
             assertAutoBackupFormat(DeviceOpsHelper.readSharedFile(newPath), account.username)
 
-            // 옛 이름 파일은 그대로 남는다
             assertEquals(
                 "Old auto-backup file changed after rename",
                 oldContent,
@@ -298,11 +266,6 @@ class BackupRestoreE2ETest {
         }
     }
 
-    /**
-     * 백업 세대 (docs/specs/auto-backup.md 미결 이슈 7):
-     * 같은 세션 안의 저장은 최신 파일만 덮어쓰고, 잠금 해제 후 첫 백업 때만 이전 세대를 민다.
-     * 최대 두 세대(prev1, prev2)까지 남고, 세대 파일로도 복원된다.
-     */
     @Test
     fun autoBackup_keepsTwoPreviousGenerations() {
         val (vaultName, account) = freshVault("bkg")
@@ -313,7 +276,6 @@ class BackupRestoreE2ETest {
             assertAutoBackupFormat(v1, account.username)
             assertNull("prev1 created on the very first backup", DeviceOpsHelper.findSharedFile("$vaultName.prev1.json"))
 
-            // 1) 다시 열고 첫 백업: 최신 → prev1
             relaunchAndUnlock(TestDataFactory.TEST_PIN)
             settingsPage.navigateToSettings()
             var marker = DeviceOpsHelper.logcatMarker("gen-1")
@@ -324,7 +286,6 @@ class BackupRestoreE2ETest {
             val v2 = DeviceOpsHelper.readSharedFile(path)
             assertNotEquals(v1, v2)
 
-            // 2) 같은 세션의 다음 저장: 세대를 밀지 않는다
             marker = DeviceOpsHelper.logcatMarker("gen-same-session")
             backupPage.changePin(TestDataFactory.TEST_PIN, NEW_PIN)
             waitForAutoBackupWrite(marker)
@@ -332,7 +293,6 @@ class BackupRestoreE2ETest {
             assertNull("prev2 created within one session", DeviceOpsHelper.findSharedFile("$vaultName.prev2.json"))
             val v3 = DeviceOpsHelper.readSharedFile(path)
 
-            // 3) 다시 열고 첫 백업: prev1 → prev2, 최신 → prev1
             relaunchAndUnlock(NEW_PIN)
             settingsPage.navigateToSettings()
             marker = DeviceOpsHelper.logcatMarker("gen-2")
@@ -342,7 +302,6 @@ class BackupRestoreE2ETest {
             assertEquals("prev2 is not the old prev1", v1, DeviceOpsHelper.readSharedFile(prev2Path))
             assertEquals("prev1 is not the previous latest file", v3, DeviceOpsHelper.readSharedFile(prev1Path))
 
-            // 세대 파일(v3: 새 PIN + 비밀번호 2)로 복원
             backupPage.openRestoreDialogAndPick("$vaultName.prev1.json", prev1Path)
             backupPage.submitRestore(NEW_PIN, PASSWORD_2)
             backupPage.expectRestoredWithAccount(account.title)

@@ -14,7 +14,6 @@ interface TemplateFieldEditorProps {
   onMoveDown: (index: number) => void;
   onDelete: (index: number) => void;
   allLabels: string[];
-  /** data-testid for e2e selector (Plan-X: E2E Selector Hardening) */
   testId?: string;
 }
 

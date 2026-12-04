@@ -33,7 +33,7 @@ const Home = () => {
   };
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 마운트 시 파일 목록을 한 번 불러온다
     refreshFiles();
   }, []);
 
@@ -44,10 +44,8 @@ const Home = () => {
     }
     await setupVaultSession({ fileName });
     if (info.encrypted) {
-      // /auth로 이동하여 unlock
       navigate("/auth", { replace: true });
     } else {
-      // plaintext
       await activatePlaintextVault(fileName);
       navigate("/accounts", { replace: true });
     }
@@ -64,7 +62,7 @@ const Home = () => {
     try {
       await deleteVault(pendingDeleteFileName);
       await refreshFiles();
-      setPendingDeleteFileName(null); // 성공 시에만 모달 닫기
+      setPendingDeleteFileName(null);
     } catch (error) {
       const isFileErr = isFileStorageError(error);
       if (isFileErr) {
@@ -79,7 +77,6 @@ const Home = () => {
         );
       }
       setDeleteError(mapError(error));
-      // 에러 발생 시 모달을 유지하고 다시 시도할 수 있도록 pending 유지
     } finally {
       setIsDeleting(false);
     }
@@ -114,8 +111,6 @@ const Home = () => {
       if (isFileStorageError(error)) {
         switch (error.code) {
           case FileStorageErrorCode.INVALID_FILE_FORMAT:
-            // INVALID_JSON, INVALID_FORMAT 등이 INVALID_FILE_FORMAT으로 통합됨
-            // 에러 메시지로 구분 가능: "JSON 파싱 실패" vs "is not KiyoFile" vs "fileName is empty"
             if (error.message.includes("JSON")) {
               throw new Error(
                 "파일 형식이 올바르지 않습니다. (JSON 파싱 오류)",

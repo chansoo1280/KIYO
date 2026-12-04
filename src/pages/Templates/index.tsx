@@ -10,11 +10,8 @@ import { useSessionStore } from "@/store/sessionStore";
 const TemplateList = () => {
   const navigate = useNavigate();
   const templates = useTemplateStore((state) => state.templates);
-  // Q16: initialized는 sessionStore로 통합, isLoading 삭제
   const initialized = useSessionStore((state) => state.initialized);
 
-  // 파일/인증 상태 체크 (훅으로 분리). 통과 시점에 self-load.
-  // store-side initialized 가드가 RootRedirect 경로와 중복 호출을 흡수.
   useFileAuthGuard();
 
   const handleNewTemplate = () => {

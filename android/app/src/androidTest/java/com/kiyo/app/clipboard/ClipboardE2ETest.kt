@@ -27,18 +27,6 @@ import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 import org.junit.runner.RunWith
 
-/**
- * 클립보드 E2E (e2e 확장 계획 1번).
- *
- *  - 계정 목록에서 비밀번호 복사 → 클립보드 값, KIYO 라벨, 민감 표시(EXTRA_IS_SENSITIVE) 확인 → 시간이 지나면 지워짐
- *  - 복사 후 홈으로 나갔다 돌아와도 지워져 있음(백그라운드에서도 네이티브 타이머로 삭제)
- *  - 복사 후 다른 값으로 덮어쓰면 그 값은 지우지 않음
- *
- * 삭제 시간은 앱에서 30초지만, 디버그 빌드에서만 바꿀 수 있는 오버라이드로 테스트 중에는 5초로 줄인다
- * ([KiyoClipboardPlugin.debugClearAfterSecondsOverride]). 릴리스 빌드는 영향 없음.
- *
- * 테스트가 앱과 같은 프로세스에서 돌아서, 앱이 앞에 있을 때 ClipboardManager로 직접 읽을 수 있다.
- */
 @RunWith(AndroidJUnit4::class)
 class ClipboardE2ETest {
 
@@ -95,7 +83,6 @@ class ClipboardE2ETest {
 
     private data class Clip(val text: String?, val label: String?, val sensitive: Boolean)
 
-    /** 메인 스레드에서 클립보드를 읽는다(앱이 앞에 있고 포커스가 있어야 읽힌다). */
     private fun readClip(): Clip? {
         var result: Clip? = null
         InstrumentationRegistry.getInstrumentation().runOnMainSync {

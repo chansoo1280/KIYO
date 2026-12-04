@@ -72,7 +72,6 @@ const FileCreateDialog = ({
       submitLabel={confirmLabel}
       disabled={confirmDisabled}
     >
-      {/* 파일 이름 */}
       <label htmlFor="vault-name-input" className="mt-5 block text-sm font-medium text-[var(--color-text)]">
         파일 이름
       </label>
@@ -88,7 +87,6 @@ const FileCreateDialog = ({
         <span className="text-sm text-[var(--color-text)]">.json</span>
       </div>
 
-      {/* 암호화 여부 */}
       <label className="mt-5 flex items-center gap-3 text-sm font-medium text-[var(--color-text)]" htmlFor="encrypt-checkbox">
         <Checkbox
           label="파일 암호화 사용"
@@ -98,7 +96,6 @@ const FileCreateDialog = ({
         />
       </label>
 
-      {/* PIN */}
       {encrypted && (
         <div className="mt-4">
           <label className="block text-sm font-medium text-[var(--color-text)]">

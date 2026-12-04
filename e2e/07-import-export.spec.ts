@@ -11,7 +11,6 @@ const ACCOUNTS: NewAccount[] = [
   { title: 'Gmail', url: 'https://gmail.com', username: 'myemail@gmail.com', password: 'Gmail456!', note: 'Personal email' },
 ];
 
-/** 설정 → 백업 "저장" → 다이얼로그에서 저장하고, 내려받은 파일 내용을 돌려준다. */
 async function exportBackup(
   page: Page,
   accountListPage: AccountListPage,
@@ -31,7 +30,6 @@ async function exportBackup(
     await checkbox.uncheck();
   }
 
-  // 다운로드 대기는 클릭 전에 setup (동기 fire되는 download 이벤트를 놓치지 않도록)
   const downloadPromise = page.waitForEvent('download');
   await dialog.getByRole('button', { name: '저장' }).click();
   const download = await downloadPromise;
@@ -70,7 +68,6 @@ test.describe('백업 내보내기 / 가져오기 (Import/Export)', () => {
     expect(json.encrypted).not.toBe(true);
     const titles = (json.accounts as Array<{ title: string }>).map((a) => a.title).sort();
     expect(titles).toEqual(ACCOUNTS.map((a) => a.title).sort());
-    // 비밀번호 값까지 들어 있어야 복원 가능
     expect(text).toContain('GitHub123!');
   });
 
@@ -91,13 +88,11 @@ test.describe('백업 내보내기 / 가져오기 (Import/Export)', () => {
     const { download } = await exportBackup(page, accountListPage, { encrypted: true });
     const backupBuffer = await readFile(await download.path());
 
-    // 다른(빈) 볼트로 전환
     await page.getByRole('button', { name: '이동' }).click();
     await expect(page.getByText('파일을 선택하세요', { exact: true })).toBeVisible({ timeout: 5000 });
     await createVault(page, { fileName: 'test-restore-target' });
     await accountListPage.expectAccountCount(0);
 
-    // 설정 → 복원
     await accountListPage.clickSettings();
     await page.getByRole('button', { name: '불러오기' }).click();
     const dialog = page.getByRole('dialog').filter({ hasText: '파일 열기' });
@@ -110,13 +105,11 @@ test.describe('백업 내보내기 / 가져오기 (Import/Export)', () => {
     await expect(dialog).toContainText('test-backup-source-backup.json');
     await expect(dialog).toContainText('암호화: 사용');
 
-    // 틀린 PIN → 에러, 다이얼로그 유지
     await dialog.getByPlaceholder('4~20자 PIN').fill(WRONG_PIN);
     await dialog.getByRole('button', { name: '열기' }).click();
     await expect(dialog.locator('[role="alert"]')).toBeVisible({ timeout: 10000 });
     await expect(dialog).toBeVisible();
 
-    // 올바른 PIN → 복원된 볼트가 열린다
     await dialog.getByPlaceholder('4~20자 PIN').fill(TEST_PIN);
     await dialog.getByRole('button', { name: '열기' }).click();
     await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 10000 });

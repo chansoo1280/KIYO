@@ -17,16 +17,6 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 
-/**
- * Android Autofill Framework 테스트용 네이티브 로그인 화면.
- * Chrome/WebView 의존성 없이 순수 Android Autofill을 테스트할 수 있습니다.
- *
- * 이 Activity는 테스트 APK에만 포함됩니다 (androidTest가 아닌 별도 모듈).
- *
- * Intent Extras:
- * - EXTRA_DOMAIN_HINT: 테스트할 도메인 (예: "example.com", "nomatch.example.com")
- *   없을 경우 기본값 "example.com" 사용
- */
 class AutofillTestHostActivity : Activity() {
 
     companion object {
@@ -39,10 +29,8 @@ class AutofillTestHostActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Get domain hint from intent
         currentDomain = intent.getStringExtra(EXTRA_DOMAIN_HINT) ?: DEFAULT_DOMAIN
 
-        // Edge-to-edge 대응 (API 30+)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val insetsController = WindowInsetsControllerCompat(window, window.decorView)
         insetsController.isAppearanceLightStatusBars = false
@@ -57,7 +45,6 @@ class AutofillTestHostActivity : Activity() {
             setBackgroundColor(Color.parseColor("#1A1A2E"))
         }
 
-        // Insets 처리 (API 30+)
         root.setOnApplyWindowInsetsListener { view, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             view.setPadding(
@@ -69,7 +56,6 @@ class AutofillTestHostActivity : Activity() {
             insets
         }
 
-        // 제목
         val title = TextView(this).apply {
             text = "KIYO Autofill Test"
             textSize = 24f
@@ -93,17 +79,14 @@ class AutofillTestHostActivity : Activity() {
             ).apply { bottomMargin = 32 }
         }
 
-        // Username 필드 - 도메인 힌트 적용
         val usernameLabel = createLabel("Username")
         val usernameField = createEditText(
             hint = "example@email.com",
-            // 도메인에 따라 autofill 힌트 다르게 설정
             autofillHints = buildAutofillHintsForUsername(),
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
             imeOptions = EditorInfo.IME_ACTION_NEXT
         )
 
-        // Password 필드
         val passwordLabel = createLabel("Password")
         val passwordField = createEditText(
             hint = "비밀번호",
@@ -112,7 +95,6 @@ class AutofillTestHostActivity : Activity() {
             imeOptions = EditorInfo.IME_ACTION_DONE
         )
 
-        // Login 버튼
         val loginButton = Button(this).apply {
             text = "Login"
             textSize = 16f
@@ -133,7 +115,6 @@ class AutofillTestHostActivity : Activity() {
             }
         }
 
-        // 정보 텍스트
         val infoText = TextView(this).apply {
             text = buildInfoText()
             textSize = 12f
@@ -156,17 +137,10 @@ class AutofillTestHostActivity : Activity() {
         setContentView(root)
     }
 
-    /**
-     * Username 필드용 autofill 힌트 구성.
-     * 매칭되는 계정이 없는 도메인(nomatch.*)의 경우 USERNAME 힌트만 주고
-     * EMAIL_ADDRESS는 주지 않아서 autofill 매칭을 어렵게 만듦.
-     */
     private fun buildAutofillHintsForUsername(): Array<String> {
         return if (currentDomain.startsWith("nomatch.")) {
-            // 매칭 안 되는 도메인 - USERNAME만 제공 (EMAIL_ADDRESS 제외)
             arrayOf(View.AUTOFILL_HINT_USERNAME)
         } else {
-            // 정상 도메인 - USERNAME + EMAIL_ADDRESS 모두 제공
             arrayOf(View.AUTOFILL_HINT_USERNAME, View.AUTOFILL_HINT_EMAIL_ADDRESS)
         }
     }
