@@ -67,3 +67,21 @@ auto-backup.md는 함수 이름과 처리 순서까지 적었지만 지금 코�
 - `Accounts/index.tsx:203-206` 저장 실패 줄의 "다시 시도"가 저장이 아니라 `syncToAutofill`을 부름. 그리고 저장 상태 줄은 자동백업이 켜져 있을 때만 보임
 - `KeystoreManager.kt:26,76` `kiyo_index_key` 별칭과 `getOrCreateIndexKey()`는 아무도 안 씀(실제 인덱스 키는 `kiyo_index_master_key`). 헌법 §5 허용 목록 밖 별칭이라 지우는 게 깔끔
 - 잠가도 계정·템플릿 store는 메모리에 남음(vault-session.md:122 결정). security.md 5장에는 이 사실이 없음
+
+## 7. 처리 결과 (같은 PR)
+
+| 지적 | 처리 |
+|---|---|
+| H1 내보내기 PIN | 문서를 코드에 맞춤(security.md S-11, vault-export-import.md) |
+| H2 같은 이름 가져오기 | 문서를 코드에 맞춤(번호 붙여 새 볼트) |
+| H3 "동기화됨" | 코드 수정: 문구를 "자동 백업"으로, "자동 백업됨"은 백업 성공 때만, "다시 시도"는 저장을 다시 함. ux.md, auto-backup.md 갱신. ux.md 원칙 2 삭제(4장 상태 표시와 중복) |
+| M1 닫을 때 클립보드 | 코드 수정: `closeDataFile`도 클립보드를 지움 |
+| M2 검증 스키마 | data-structure.md 7장 "입력 검증(미구현)"으로 모으고 security.md S-14 추가 |
+| M3 설정 마이그레이션 | data-structure.md 4장에 미구현으로 표시 |
+| M4 Autofill 키 이름 | security.md 3.1 키 세대 규칙 추가, autofill.md 수정 |
+| M5 옛 FR 번호 | S-11, S-4로 수정 |
+| 헌법 §7 | 보안·저장 형식 변경을 spec-kit 대상에 추가(1.3.1) |
+| interface.md | 구현 지시를 docs/plans/2026-12-04-interface-directives.md로 옮기고 ui.md로 이름 변경, ux.md와 겹치는 범위 밖 항목 정리 |
+| 낮음 항목, autofill.md 추적표 등 | 문서 정리 |
+| 헌법 §2 테스트 도구 | 그대로(testing.md가 기준) |
+| 스펙이 더 필요한 기능(5장) | 이번 PR 범위 밖. TOTP는 보류 |
