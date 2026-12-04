@@ -12,7 +12,7 @@
 
 ## Requirement Completeness
 
-- [ ] [NEEDS CLARIFICATION] 표시가 남아 있지 않다 (1건: 가져온 볼트의 PIN)
+- [x] [NEEDS CLARIFICATION] 표시가 남아 있지 않다 (가져온 볼트의 PIN: 새로 입력, 2026-12-04)
 - [x] 요구사항은 테스트할 수 있고 모호하지 않다
 - [x] 성공 기준은 측정할 수 있다
 - [x] 경계 상황을 적었다
