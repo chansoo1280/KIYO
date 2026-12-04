@@ -81,6 +81,35 @@
 - 같은 테스트가 코드 변경 없이 성공과 실패를 오가면(flaky) 무시하지 않고 GitHub 이슈로 남겨 따로 고친다.
 - 테스트를 지우거나, 건너뛰게 하거나, 기준을 낮춰서 CI를 통과시키지 않는다.
 
+## 테스트 품질 점검
+
+CI가 통과해도 테스트가 실제로 아무것도 확인하지 않으면 의미가 없다. 아래 세 겹으로 가짜 테스트를 걸러낸다.
+
+### 1. 매 PR: 정적 검사 (CI `lint`)
+
+- 단위 테스트(Vitest)와 웹 E2E(Playwright)에 lint 규칙을 건다.
+  - 단언(`expect`)이 없는 테스트 금지
+  - `.skip`, `.only`, `.todo`로 꺼 둔 테스트 금지(Playwright는 CI에서 `forbidOnly`가 이미 켜져 있음)
+  - 잘못 쓴 `expect`(예: `await` 없는 비동기 단언) 금지
+- 도입 방법: `@vitest/eslint-plugin`, `eslint-plugin-playwright`를 devDependency로 추가하고 `eslint.config.js`에서 테스트 파일에만 적용한다.
+
+### 2. 테스트를 추가·수정하는 PR: "깨뜨려 보기"
+
+- 새 테스트는 대상 코드를 일부러 틀리게 바꿨을 때 실패하는지 한 번 확인한다. 실패하지 않으면 그 테스트는 아무것도 확인하지 않는 것이다.
+- 다음에 해당하면 고친다.
+  - 검사 대상 모듈 자체를 mock 해서 mock 결과만 확인하는 테스트
+  - 단언이 "함수가 호출됐다"뿐이고 결과·상태를 보지 않는 테스트
+  - `try/catch`로 실패를 삼키는 테스트, 항상 참인 단언(`expect(true).toBe(true)` 등)
+
+### 3. 릴리스 전: dev에서 테스트 감사
+
+릴리스 1단계(실사용 검토)와 함께 최신 `dev`에서 한다.
+
+- **변이 테스트**: Stryker(`@stryker-mutator/core` + vitest runner)로 핵심 모듈 `src/crypto/`, `src/persistence/`, `src/store/`의 코드를 자동으로 조금씩 바꿔 보고, 테스트가 그 변화를 잡는지 본다. 잡지 못한 변이(survived)가 몰린 곳이 약한 테스트다. 시간이 오래 걸려서 CI에 넣지 않고 수동 실행한다.
+- **커버리지**: `vitest run --coverage`(이미 설치된 `@vitest/coverage-v8`)로 위 모듈의 테스트되지 않은 분기를 확인한다. 커버리지 숫자는 기준으로 쓰지 않고, 빈 곳을 찾는 데만 쓴다.
+- **Android 테스트**: 자동 도구 없이 2번 체크리스트로 훑는다.
+- 결과는 `docs/reviews/YYYY-MM-DD-test-audit.md`로 남기고, 가짜·약한 테스트는 `dev` 대상 PR로 고치거나 GitHub 이슈로 남긴다. 검토 문서는 릴리스 버전 PR에 함께 넣는다.
+
 ## 병합
 
 | PR | 방식 | 이유 |
@@ -95,7 +124,8 @@
    - 결과는 `docs/reviews/YYYY-MM-DD-browser-automation-usability-review.md`로 남긴다.
    - 지적마다 코드로 확인하고 결함 / 의도된 동작 / 웹 전용으로 나눈다(스킬의 "코드로 확인", "문제 분류" 단계).
    - 중요도 "높음" 결함은 릴리스 전에 `dev` 대상 PR로 고친다. 이번에 고치지 않기로 한 결함은 릴리스 PR 설명에 이유와 함께 적는다.
-2. `dev` 대상 PR로 `package.json`의 `version`을 릴리스 버전으로 바꾼다(예: `0.2.0-dev.3` → `0.2.0`). 1단계 검토 문서도 이 PR에 넣는다.
+   - 같은 때 "테스트 품질 점검"의 릴리스 전 테스트 감사도 한다.
+2. `dev` 대상 PR로 `package.json`의 `version`을 릴리스 버전으로 바꾼다(예: `0.2.0-dev.3` → `0.2.0`). 1단계 검토 문서와 테스트 감사 문서도 이 PR에 넣는다.
 3. `dev` → `master` PR을 올리고, PR에서 자동으로 도는 CI와 `android-e2e`가 모두 통과했는지 확인한다.
 4. **실사용 검토(Android)**: 릴리스 PR 브랜치로 앱을 빌드해(`npm run android:build`) 실제 기기에 설치하고, 볼트 열기·잠금, 자동완성, 생체인증, 백업 같은 주요 흐름을 직접 써 본다. 문제가 있으면 `dev`에서 고친 뒤 3단계부터 다시 한다.
 5. 이상이 없으면 merge commit으로 병합한다.
