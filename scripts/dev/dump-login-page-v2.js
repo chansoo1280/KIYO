@@ -1,9 +1,3 @@
-// KIYO Login Page HTML Dump v2 — iframe/shadow DOM 포함, 모달/SPA 대응
-// 사용법:
-//   1) 로그인 페이지 또는 모달이 열린 상태로
-//   2) F12 → Console → 이 코드 붙여넣기 → Enter
-//   3) 전체 outerHTML이 클립보드에 복사됨 + 콘솔에 요약 표시
-
 (function dumpLoginPage() {
   const info = {
     url: location.href,
@@ -14,14 +8,11 @@
     hasShadow: !!document.body?.shadowRoot,
   };
 
-  // iframe 내부까지 재귀 탐색하여 input 수집
   function collectInputs(win, depth, acc) {
     try {
       const doc = win.document;
       if (!doc) return;
-      // 일반 input
       doc.querySelectorAll('input').forEach((el) => acc.push({ ...elToObj(el), _source: `depth${depth}` }));
-      // contenteditable
       doc.querySelectorAll('[contenteditable="true"]').forEach((el) =>
         acc.push({
           type: 'contenteditable',
@@ -33,11 +24,9 @@
           _source: `depth${depth}`,
         })
       );
-      // shadow root
       doc.querySelectorAll('*').forEach((el) => {
         if (el.shadowRoot) collectInputs({ document: el.shadowRoot }, depth + 1, acc);
       });
-      // iframe 재귀
       doc.querySelectorAll('iframe').forEach((f) => {
         try {
           if (f.contentWindow) collectInputs(f.contentWindow, depth + 1, acc);
@@ -77,7 +66,6 @@
     autocomplete: f.autocomplete,
   }));
 
-  // 핵심: outerHTML + iframe HTML 별도 수집
   let mainHTML = document.documentElement.outerHTML;
   const iframeHTMLs = [];
   document.querySelectorAll('iframe').forEach((f, i) => {
@@ -114,7 +102,6 @@
   });
   console.groupEnd();
 
-  // 클립보드: main + 모든 iframe HTML 결합
   const combined = [
     `<!-- MAIN (${location.href}) -->`,
     mainHTML,

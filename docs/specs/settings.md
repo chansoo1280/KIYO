@@ -117,7 +117,7 @@ KIYO 앱의 앱 설정(테마, 폰트, 자동 잠금, 자동백업, Autofill 활
 --|--
 ## 참고 문서
 - `CONSTITUTION.md` — 프로젝트 헌법, §5 보안 규칙, §8 위반 체크리스트
-- `.hermes/specs/vault-persistence/specification.md` — Vault 저장 구조 아키텍처 (자동백업 연계)
+- `docs/specs/vault-persistence.md` — Vault 저장 구조 아키텍처 (자동백업 연계)
 - `src/store/settingsStore.ts` — `useSettingsStore` 구현
 - `src/persistence/vaultPersistence.ts` — `saveVault` 자동백업 로직
 --|--

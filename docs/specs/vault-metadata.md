@@ -91,8 +91,8 @@ KIYO 앱에서 볼트 메타데이터(FileMetadata)의 생성·조회·수정·�
 --|--
 ## 참고 문서
 - `CONSTITUTION.md` — 프로젝트 헌법, §5 보안 규칙, §8 위반 체크리스트
-- `.hermes/specs/vault-persistence/specification.md` — Vault 저장 구조 아키텍처
-- `.hermes/specs/template-crud/specification.md` — 템플릿 CRUD 스펙 (인터페이스 패턴 참조)
+- `docs/specs/vault-persistence.md` — Vault 저장 구조 아키텍처
+- `docs/specs/template-crud.md` — 템플릿 CRUD 스펙 (인터페이스 패턴 참조)
 - `src/models/vault.ts` — `FileMetadata`, `KiyoVaultData` 인터페이스
 - `src/store/metadataStore.ts` — `useMetadataStore` 구현
 --|--

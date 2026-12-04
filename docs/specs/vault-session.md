@@ -126,8 +126,8 @@ KIYO 앱에서 암호화 볼트의 생성·잠금·해제·닫기 전 생명주�
 --|--
 ## 참고 문서
 - `CONSTITUTION.md` — 프로젝트 헌법, §5 보안 규칙, §8 위반 체크리스트
-- `.hermes/specs/security/specification.md` — React/WebView 측 보안 스펙 (FR-4 자동잠금)
-- `.hermes/specs/vault-persistence/specification.md` — Vault 저장 구조 아키텍처
+- `docs/specs/security.md` — React/WebView 측 보안 스펙 (FR-4 자동잠금)
+- `docs/specs/vault-persistence.md` — Vault 저장 구조 아키텍처
 - `src/store/sessionStore.ts` — `SecuritySession`, `partialize`, `clearCryptoKey`
 - `src/hooks/useAutoLock.ts` — 자동 잠금 훅 구현
 - `src/persistence/vaultPersistence.ts` — `createDataFile`, `unlockVault`, `lockVault`, `closeDataFile`

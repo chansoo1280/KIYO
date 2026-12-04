@@ -36,7 +36,7 @@ accountStore ──────→ persistencePort
 
 ### Create
 
-- `.hermes/specs/vault-persistence/specification.md` — 이미 작성됨 (spec 단계 산출물)
+- `docs/specs/vault-persistence.md` — 이미 작성됨 (spec 단계 산출물)
 - `src/persistence/persistencePort.ts` — 저장 요청 인터페이스
 - `src/persistence/persistencePort.test.ts` — 인터페이스 테스트
 - `src/persistence/vaultPersistence.ts` — Vault Persistence Coordinator (스텁 → 구현)

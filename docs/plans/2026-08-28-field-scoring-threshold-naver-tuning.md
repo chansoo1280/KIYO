@@ -4,8 +4,8 @@
 **Branch:** `feature/autofill-reliability`
 **Status:** Draft — awaiting approval
 **Related:**
-- `.hermes/plans/2026-08-24-autofill-field-detection.md` (Phases 1-4 ✅)
-- `.hermes/plans/2026-08-24-autofill-field-detection-Phase5-E2E-verification.md`
+- `docs/plans/2026-08-24-autofill-field-detection.md` (Phases 1-4 ✅)
+- `docs/plans/2026-08-24-autofill-field-detection-Phase5-E2E-verification.md`
 - `docs/brainstorms/2026-08-28-login-page-html-structure-survey.md` (4-site dump analysis)
 - `docs/brainstorms/2026-08-28-autofill-field-detection-improvements.md`
 
@@ -306,8 +306,8 @@ if (ariaLabel.isNotEmpty()) {
 ## Related Documents
 
 ### Plans
-- `.hermes/plans/2026-08-24-autofill-field-detection.md` — Master field detection
-- `.hermes/plans/2026-08-24-autofill-field-detection-Phase5-E2E-verification.md` — E2E 검증
+- `docs/plans/2026-08-24-autofill-field-detection.md` — Master field detection
+- `docs/plans/2026-08-24-autofill-field-detection-Phase5-E2E-verification.md` — E2E 검증
 
 ### Brainstorms
 - `docs/brainstorms/2026-08-28-login-page-html-structure-survey.md` — 4-site dump analysis (Naver, GitHub, Reddit, Google)

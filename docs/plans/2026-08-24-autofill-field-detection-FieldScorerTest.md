@@ -4,7 +4,7 @@
 **Branch:** `feature/autofill-reliability`  
 **Target Test File:** `android/app/src/test/java/com/kiyo/app/autofill/detection/FieldScorerTest.kt` (NEW FILE)  
 **Related:** STRATEGY.md Track 1 — 자동완성 신뢰도
-**Parent Plan:** `.hermes/plans/2026-08-24-autofill-field-detection.md` (master plan)
+**Parent Plan:** `docs/plans/2026-08-24-autofill-field-detection.md` (master plan)
 **Decided:** OTP signal strength = -100, new-password = simple score adjustment (no SaveInfo)
 
 ---

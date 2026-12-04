@@ -107,7 +107,7 @@ autosave는 사실상 in-app(단일 디바이스) 신뢰성 경로이고, SAF ba
 
 - **AGENTS.md / .hermes.md** — Pipeline functions 사용 규칙 (`createEncryptedVault`, `persistVaultRecord`, `setupVaultSession`, `exportVaultFile` 등), React 19 + TS strict, Android 변경 후 `npx cap sync android`.
 - **STRATEGY §1 (autofill)** — autofill은 Keystore 기반, React 토큰 sync 없음 — §2 작업이 autofill 경로를 깨지 않도록 격리.
-- **기존 plan 패턴** — `.hermes/plans/*.md` (autofill reliability 등)와 동일한 형식 사용 예정.
+- **기존 plan 패턴** — `docs/plans/*.md` (autofill reliability 등)와 동일한 형식 사용 예정.
 - **테스트 규약** — Vitest (unit/integration) + JUnit/JVM (Android), 사용자가 E2E는 직접 실행.
 
 ## 7. Options (후속 plan 후보)
@@ -232,7 +232,7 @@ Plan-4 (PIN 정책 완화 + zxcvbn) — 3차, 완료 (구현+검증 완료, 커�
 **작성일:** 2026-08-29 (Plan-2 docs-only 커밋 `9278a596` 직후, 사용자 판단 기반)
 
 ### 11.1 검토 대상
-`.hermes/plans/2026-08-29-saf-picker-cancellation-test.md` — `exportBackupFile` → `KiyoFile.saveFile`이 `cancelled: true`를 반환할 때 `"User cancelled backup"` 메시지로 `FileStorageError(WRITE_FAILED)`를 던지는지 검증하는 mock 기반 통합 테스트 1~2건.
+`docs/plans/2026-08-29-saf-picker-cancellation-test.md` — `exportBackupFile` → `KiyoFile.saveFile`이 `cancelled: true`를 반환할 때 `"User cancelled backup"` 메시지로 `FileStorageError(WRITE_FAILED)`를 던지는지 검증하는 mock 기반 통합 테스트 1~2건.
 
 ### 11.2 비용 대비 효과 재평가
 

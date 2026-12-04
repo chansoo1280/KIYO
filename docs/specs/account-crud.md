@@ -184,8 +184,8 @@ AccountField는 다음 필드를 가져야 한다.
 --|--
 ## 참고 문서
 - `CONSTITUTION.md` — 프로젝트 헌법, §5 보안 규칙, §8 위반 체크리스트
-- `.hermes/specs/vault-persistence/specification.md` — Vault 저장 구조 아키텍처
-- `.hermes/specs/template-crud/specification.md` — 템플릿 CRUD 스펙 (인터페이스 패턴 참조)
+- `docs/specs/vault-persistence.md` — Vault 저장 구조 아키텍처
+- `docs/specs/template-crud.md` — 템플릿 CRUD 스펙 (인터페이스 패턴 참조)
 - `src/store/accountStore.ts` — `useAccountStore` 구현
 - `src/models/account.ts` — `Account`, `AccountField` 인터페이스
 - `src/persistence/vaultPersistence.ts` — Persistence Coordinator 구현

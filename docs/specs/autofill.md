@@ -1,9 +1,9 @@
 # Specification — Autofill (자동완성)
 
 **상태**: Draft (최초 작성)
-**경로**: `.hermes/specs/autofill/specification.md`
+**경로**: `docs/specs/autofill.md`
 **관련 헌법**: `CONSTITUTION.md` §5 보안 규칙, §8 헌법 위반 체크리스트
-**연계 스펙**: `.hermes/specs/security/specification.md` (React 측 보안), `.hermes/specs/android-security/specification.md` (Android Keystore/생체인증)
+**연계 스펙**: `docs/specs/security.md` (React 측 보안), `docs/specs/security.md` (Android Keystore/생체인증)
 **적용 범위**: `android/app/src/main/java/com/kiyo/app/autofill/`, `android/app/src/main/java/com/kiyo/app/capacitor/`, `src/plugins/kiyautofill.ts`, `src/plugins/kiyautofill.web.ts`
 
 ---
@@ -13,7 +13,7 @@
 KIYO 앱의 Android AutofillService 기반 자동완성 기능 요구사항을 단일 진실 공급원으로 명시한다.
 React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillService/SQLCipher DB 간 계정 동기화, 필드 탐지·매칭, FillResponse 구성, 인증 흐름을 포함한다.
 
-무엇을(What)만 정의하며, 어떻게(How)는 Plan 단계(.hermes/plans/)에서 다룬다.
+무엇을(What)만 정의하며, 어떻게(How)는 Plan 단계(docs/plans/)에서 다룬다.
 
 ---
 
@@ -168,12 +168,12 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 
 다음 항목은 본 Autofill 스펙의 범위에 포함하지 않는다:
 
-1. **React/WebView 측 `cryptoKey` 관리**: `.hermes/specs/security/specification.md` (PIN→PBKDF2→AES-GCM, 키 메모리만) 참조.
-2. **Android Keystore 키 관리 세부사항**: `.hermes/specs/android-security/specification.md` (KeystoreManager, DatabaseKeyManager, SecureKeyManager) 참조.
+1. **React/WebView 측 `cryptoKey` 관리**: `docs/specs/security.md` (PIN→PBKDF2→AES-GCM, 키 메모리만) 참조.
+2. **Android Keystore 키 관리 세부사항**: `docs/specs/security.md` (KeystoreManager, DatabaseKeyManager, SecureKeyManager) 참조.
 3. **생체인증 UI/UX 세부사항**: BiometricPrompt 다이얼로그 디자인, 콜백 타이밍 등은 별도 UI 스펙.
 4. **클라우드 동기화 / 백업 서버**: 모든 데이터는 기기 로컬에만 저장.
 5. **iOS / 데스크톱 / 웹 단독 실행**: 타겟은 Android만. iOS Password AutoFill 확장은 `AutofillPlatformBridge`만 새로 구현하고 정책 계층은 재사용하되, 본 스펙에서는 다루지 않음.
-6. **필드 스코어링 상수 값 튜닝 세부사항**: `.hermes/plans/2026-08-24-autofill-field-detection.md` 등 별도 계획 문서 참조.
+6. **필드 스코어링 상수 값 튜닝 세부사항**: `docs/plans/2026-08-24-autofill-field-detection.md` 등 별도 계획 문서 참조.
 
 ---
 

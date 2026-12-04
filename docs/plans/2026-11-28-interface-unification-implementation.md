@@ -2,8 +2,8 @@
 
 **Date:** 2026-11-28  
 **Branch:** `dev`  
-**Specification:** `.hermes/specs/interface/specification.md`  
-**Source Review:** `.hermes/reviews/interface-review-2026-11-27.md`  
+**Specification:** `docs/specs/interface.md`  
+**Source Review:** `docs/reviews/interface-review-2026-11-27.md`  
 
 ## Goal
 

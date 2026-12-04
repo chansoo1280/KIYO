@@ -241,7 +241,7 @@ export interface SaveFileResult {
 
 ## 11. Output
 
-- Plan 문서: `.hermes/plans/2026-08-29-saf-picker-cancellation-test.md`
+- Plan 문서: `docs/plans/2026-08-29-saf-picker-cancellation-test.md`
 - 테스트 추가: `src/database/fileStorage.error.integration.test.ts` (2개 테스트)
 - 코드 변경: **없음** (테스트만)
 - 검증: `npm run test` 통과

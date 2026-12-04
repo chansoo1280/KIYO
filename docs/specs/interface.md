@@ -143,11 +143,11 @@ KIYO React 앱(WebView)의 모든 페이지와 공유 컴포넌트가 일관된 
 ## 참고 문서
 
 - `CONSTITUTION.md` — 프로젝트 헌법, 보안 규칙 및 코딩 표준
-- `.hermes/specs/ui-ux/specification.md` — UI/UX 요구사항 (상태 안내, 로딩/실패/비활성화). 본 스펙과 상호 보완.
-- `.hermes/specs/account-crud/specification.md` — 계정 CRUD 요구사항
-- `.hermes/specs/template-crud/specification.md` — 템플릿 CRUD 요구사항
+- `docs/specs/ux.md` — UI/UX 요구사항 (상태 안내, 로딩/실패/비활성화). 본 스펙과 상호 보완.
+- `docs/specs/account-crud.md` — 계정 CRUD 요구사항
+- `docs/specs/template-crud.md` — 템플릿 CRUD 요구사항
 - `src/components/PageHeader.tsx` — 페이지 헤더 공유 컴포넌트 (Plan-G2)
 - `src/components/BackButton.tsx` — 뒤로 가기 버튼 공유 컴포넌트
 - `src/components/DeleteButton.tsx` — 삭제 버튼 공유 컴포넌트
 - `src/components/Button.tsx` — 범용 버튼 컴포넌트
-- `.hermes/reviews/interface-review-2026-11-27.md` — 인터페이스 리뷰 보고서 (본 스펙의 입력 소스)
+- `docs/reviews/interface-review-2026-11-27.md` — 인터페이스 리뷰 보고서 (본 스펙의 입력 소스)

@@ -150,7 +150,7 @@ STRATEGY §3(UX·접근성·인터랙션 품질)는 5개 카테고리(로딩, �
 - **STRATEGY §1 (autofill)** — 본 Track과 독립, §3 작업이 autofill 경로에 영향 주지 않음
 - **STRATEGY §2 (vault integrity)** — Plan-4(패스프레이즈) 완료. Plan-7(다단계 페이지)과 **자연 통합** — Step 3의 "암호 입력"이 패스프레이즈 strength UI로 들어감
 - **STRATEGY §4 (session & auto-lock)** — 본 Track은 §4와 직접 충돌하지 않음. 다만 자동잠금 카운트다운 UI(`AutoLockIndicator`)는 이미 §3의 a11y 모범 사례이므로, 다른 영역 a11y 작업의 레퍼런스로 활용
-- **`.hermes/plans/` 패턴** — `Goal / 범위 명확화 / Current State (인스펙션) / Relevant Files / Plan / 검증 / 리스크` 구조. 본 brainstorm이 분기할 plan도 동일 형식 권장
+- **`docs/plans/` 패턴** — `Goal / 범위 명확화 / Current State (인스펙션) / Relevant Files / Plan / 검증 / 리스크` 구조. 본 brainstorm이 분기할 plan도 동일 형식 권장
 - **`docs/brainstorms/2026-08-29-vault-file-integrity.md` §12** — Plan-7 메모 단계. 본 brainstorm에서 공식 흡수
 - **사용자 작업 스타일 메모** — "단순화 / 이전과 같게"는 speculative fix 중단 신호. Track 3는 아직 첫 plan 전이므로 **시작 시점에 범위를 좁히는 데 집중**
 

@@ -67,7 +67,7 @@ Tasks 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11 → 12 →
 
 ## Converge (수렴 완료)
 
-- 구현 코드가 보안 스펙(`.hermes/specs/security/specification.md`)의 FR-4(자동 잠금)와 1:1 매핑됨
+- 구현 코드가 보안 스펙(`docs/specs/security.md`)의 FR-4(자동 잠금)와 1:1 매핑됨
 - 헌법 §5 보안 규칙 (키 디스크 미Persist, PBKDF2 100k, 자동잠금, 네트워크 금지) 위반 사항 없음
 - 전체 검증 gates 모두 통과: typecheck ✅ / lint ✅ / test (422개) ✅
 - 수렴 선언 완료: `f406f7ab`

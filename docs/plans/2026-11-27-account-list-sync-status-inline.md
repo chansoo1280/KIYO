@@ -2,7 +2,7 @@
 
 - Date: 2026-11-27
 - Worktree: `dev` (base `origin/dev`)
-- Spec ref: `.hermes/specs/ui-ux/specification.md` (FR-4.5 저장 상태 안내 - 자동 저장)
+- Spec ref: `docs/specs/ux.md` (FR-4.5 저장 상태 안내 - 자동 저장)
 - Scope: **계정 리스트 페이지(`Accounts/index.tsx`)에만** 동기화 상태 인라인 메시지 표시 (`autoBackupEnabled` 활성화 시에만)
 - Status: **Planning**
 
@@ -12,7 +12,7 @@
 
 계정 리스트 페이지(`Accounts/index.tsx`)에서 계정 생성·수정·삭제 시, `autoBackupEnabled` 설정이 활성화된 경우에만 동기화 상태(`동기화중…` / `동기화됨` / `동기화 실패`)를 **인라인 메시지**로 표시하여 사용자가 데이터 persistence 상태를 항상 인지할 수 있도록 한다.
 
-> 스펙 문서(`.hermes/specs/ui-ux/specification.md`) FR-4.5: "앱은 `autoBackupEnabled` 설정이 활성화된 경우에만 '동기화중…' / '동기화됨' / '동기화 실패'를 인라인 메시지로 명시적으로 표시하며, '동기화됨' 메시지는 일정 시간 후 자동으로 사라진다. `autoBackupEnabled`가 비활성화된 경우 인라인 메시지를 표시하지 않는다."
+> 스펙 문서(`docs/specs/ux.md`) FR-4.5: "앱은 `autoBackupEnabled` 설정이 활성화된 경우에만 '동기화중…' / '동기화됨' / '동기화 실패'를 인라인 메시지로 명시적으로 표시하며, '동기화됨' 메시지는 일정 시간 후 자동으로 사라진다. `autoBackupEnabled`가 비활성화된 경우 인라인 메시지를 표시하지 않는다."
 
 ---
 
@@ -197,7 +197,7 @@
 
 ## 11. Output
 
-- Plan 문서: `.hermes/plans/2026-11-27-account-list-sync-status-inline.md` (본 문서)
+- Plan 문서: `docs/plans/2026-11-27-account-list-sync-status-inline.md` (본 문서)
 - 코드 변경: `src/store/accountStore.ts`, `src/pages/Accounts/index.tsx`
 - 검증: `npm run typecheck`, `npm run lint`, `npm run test` 모두 통과
-- 스펙 문서: `.hermes/specs/ui-ux/specification.md` FR-4.5 이미 업데이트 완료 (`autoBackupEnabled` 조건부 표시)
+- 스펙 문서: `docs/specs/ux.md` FR-4.5 이미 업데이트 완료 (`autoBackupEnabled` 조건부 표시)

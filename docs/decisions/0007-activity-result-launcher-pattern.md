@@ -1,4 +1,7 @@
-# Capacitor 플러그인에서 ActivityResultLauncher 패턴 사용 가이드
+# 0007. Capacitor 플러그인에서 ActivityResultLauncher 패턴 사용
+
+- 상태: 유효
+- 관련 코드: `KiyoFilePlugin.kt`, `KiyoAutofillPlugin.kt`
 
 ## 배경
 KIYO 프로젝트에서 Capacitor 플러그인이 Android 액티비티를 실행하고 결과를 받아야 할 때, `ActivityResultLauncher` 패턴을 사용하면 안전하고 일관된 방식으로 처리할 수 있다.

@@ -3,7 +3,7 @@
 **Date:** 2026-08-28  
 **Branch:** `feature/autofill-reliability`  
 **Status:** Phases 1-4 implemented & merged. Phase 5 = manual verification only.  
-**Related:** `.hermes/plans/2026-08-24-autofill-field-detection.md` (master plan)
+**Related:** `docs/plans/2026-08-24-autofill-field-detection.md` (master plan)
 
 ---
 

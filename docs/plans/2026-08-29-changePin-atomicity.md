@@ -223,7 +223,7 @@ await db.transaction(
 
 ## 11. Output
 
-- Plan 문서: `.hermes/plans/2026-08-29-changePin-atomicity.md` (완료)
+- Plan 문서: `docs/plans/2026-08-29-changePin-atomicity.md` (완료)
 - 테스트 추가: **없음** (기존 7개 invariant 테스트로 충분)
 - 코드 변경: **없음** (기존 구현으로 이미 안전)
 - STRATEGY.md §2 갱신: changePin 항목 "✅ atomicity 검증 완료 — 트랜잭션으로 보호됨" 표시

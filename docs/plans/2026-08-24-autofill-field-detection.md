@@ -5,9 +5,9 @@
 **Related:** STRATEGY.md Track 1 — 자동완성 신뢰도  
 **Topic:** Field Detection Improvements
 **Phase Plans:** 
-- Phase 1-2: Constants + Logic (`.hermes/plans/2026-08-24-autofill-field-detection-FieldScoringRules.md` — to be created)
-- Phase 3: FieldScoringRulesTest (`.hermes/plans/2026-08-24-autofill-field-detection-FieldScoringRulesTest.md` — to be created)
-- **Phase 4: FieldScorerTest (`.hermes/plans/2026-08-24-autofill-field-detection-FieldScorerTest.md`)**
+- Phase 1-2: Constants + Logic (`docs/plans/2026-08-24-autofill-field-detection-FieldScoringRules.md` — to be created)
+- Phase 3: FieldScoringRulesTest (`docs/plans/2026-08-24-autofill-field-detection-FieldScoringRulesTest.md` — to be created)
+- **Phase 4: FieldScorerTest (`docs/plans/2026-08-24-autofill-field-detection-FieldScorerTest.md`)**
 - Phase 5: Manual/E2E Verification
 
 ---
@@ -28,7 +28,7 @@ Improve username/password field detection accuracy across common web sites and n
 | **4** | Create `FieldScorerTest.kt` (NEW FILE) | — | `FieldScorerTest.kt` |
 | **5** | Manual + E2E verification | Device/Emulator | — |
 
-> Phase 4 plan: `.hermes/plans/2026-08-24-autofill-field-detection-FieldScorerTest.md`
+> Phase 4 plan: `docs/plans/2026-08-24-autofill-field-detection-FieldScorerTest.md`
 
 ---
 
