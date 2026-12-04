@@ -25,17 +25,6 @@ object ViewNodeExtractor {
         return domain
     }
 
-    fun extractPackageNamesFromStructure(structure: AssistStructure.ViewNode): List<String> {
-        val packages = mutableSetOf<String>()
-
-        traverse(structure) { node ->
-            node.idPackage?.let { packages.add(it.toString()) }
-            false
-        }
-
-        return packages.toList()
-    }
-
     fun extractAppNameFromStructure(structure: AssistStructure.ViewNode): String? {
         var appName: String? = null
 

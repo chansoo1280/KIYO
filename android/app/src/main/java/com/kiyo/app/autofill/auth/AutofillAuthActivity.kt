@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.service.autofill.Dataset
 import android.service.autofill.FillResponse
 import android.util.Log
+import com.kiyo.app.autofill.caller.AutofillCaller
 import android.view.autofill.AutofillManager
 import android.view.autofill.AutofillValue
 import android.widget.RemoteViews
@@ -17,7 +18,6 @@ import com.kiyo.app.R
 import com.kiyo.app.autofill.repository.AutofillRepository
 import com.kiyo.app.autofill.detection.FieldDetector
 import com.kiyo.app.autofill.detection.FieldScorer
-import com.kiyo.app.autofill.viewnode.ViewNodeExtractor
 import com.kiyo.app.security.DatabaseKeyManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -137,24 +137,14 @@ class AutofillAuthActivity : AppCompatActivity() {
 
                 Log.d(TAG, "Authenticated field detection: username=${usernameId != null}, password=${passwordId != null}")
 
-                val domain = ViewNodeExtractor.extractDomainFromStructure(rootViewNode)
-                val extractedPackages = ViewNodeExtractor
-                    .extractPackageNamesFromStructure(rootViewNode)
-                    .filter { !it.equals("com.kiyo.app", ignoreCase = true) }
-                    .toMutableList()
-                if (extractedPackages.isEmpty()) {
-                    val activityComponent = structure.activityComponent?.packageName
-                    if (activityComponent != null &&
-                        !activityComponent.equals("com.kiyo.app", ignoreCase = true) &&
-                        !activityComponent.startsWith("android")
-                    ) {
-                        extractedPackages.add(activityComponent)
-                        Log.d(TAG, "packages empty from idPackage - fell back to activityComponent: $activityComponent")
-                    }
+                val caller = AutofillCaller.fromStructure(structure)
+                if (caller == null) {
+                    Log.w(TAG, "No trusted caller package after authentication")
+                    returnWithNullResponse()
+                    return@launch
                 }
-                val packageNames = extractedPackages.distinct()
-
-                Log.d(TAG, "Authenticated lookup: domain='$domain', packages=$packageNames")
+                val domain = caller.webDomain
+                val packageNames = listOf(caller.packageName)
 
                 val matchingIds = repository.findMatchingAccountIdsByIndex(domain, packageNames)
                 Log.d(TAG, "Index matched ${matchingIds.size} account IDs")

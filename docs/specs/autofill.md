@@ -25,7 +25,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 |------|------|------|
 | AutofillService | Android `AutofillService` 구현, `onFillRequest`/`onSaveRequest` 처리 | `KiyoAutofillService.kt` |
 | 필드 탐지 | WebView/View 노드 탐지, autofillHints·htmlAutocomplete 기반 스코어링, OTP 음성 신호, 신규가입 보너스 | `FieldDetector.kt`, `FieldScorer.kt`, `FieldScoringRules.kt`, `HtmlAttributeExtractor.kt`, `ViewNodeExtractor.kt` |
-| 도메인 매칭 | 와일드카드 서브도메인, 패키지명 접두사 매칭, 대소문자/포트/www 정규화, `findBestMatch` 통합 점수 | `DomainMatcher.kt` |
+| 도메인 매칭 | 와일드카드 서브도메인, 패키지명 정확 일치, 대소문자/포트/www 정규화, `findBestMatch` 통합 점수. 웹 도메인은 알려진 브라우저가 요청할 때만 사용 | `DomainMatcher.kt`, `AutofillCaller.kt` |
 | 인증 | `UserNotAuthenticatedException` → BiometricPrompt/PIN 폴백 → 재요청, auth 캐시 (debug 30s / release 30분) | `KiyoAutofillService.kt` (인증 처리 인라인), `FillResponseBuilder.kt` |
 | 계정 동기화 | React 측 볼트 계정 → Android SQLCipher DB 동기화, 보안 다운그레이드 시 리셋 | `AutofillSyncManager.kt`, `AutofillRepository.kt` |
 | Capacitor 브리지 | `KiyoAutofillPlugin` (TS 정의), `AutofillPlatformBridge` (OS 능력 추상화), 웹 폴백 | `kiyautofill.ts`, `kiyautofill.web.ts`, `AutofillPlatformBridge.kt` |
@@ -76,12 +76,15 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 
 ### AFR-4: 도메인/패키지 매칭
 
-**Given** 웹사이트 도메인 또는 Android 앱 패키지명이 주어진다  
-**When** `DomainMatcher.findBestMatch()`가 호출된다  
+**Given** 자동완성을 요청한 화면이 있다  
+**When** 매칭할 계정을 찾는다  
 **Then** 다음 규칙에 따라 계정을 매칭해야 한다:
+- 요청한 앱은 시스템이 알려 준 실행 중 액티비티의 패키지 이름 하나로 정한다. 화면 노드가 보고한 패키지(`idPackage`)는 쓰지 않는다
+- 패키지 이름은 정확히 같을 때만 맞는다(`com.example.app` ≠ `com.example.app.beta`)
+- 웹 도메인은 요청한 앱이 알려진 브라우저(Chrome, 삼성 인터넷, 웨일, Firefox, Edge, Brave, Opera, Vivaldi, DuckDuckGo)일 때만 쓴다. 다른 앱이 보고한 웹 도메인은 무시한다(앱이 마음대로 넣을 수 있는 값이라 피싱에 쓰일 수 있음, [보안 점검 H-1](../reviews/2026-12-04-security-audit.md))
 - 와일드카드 서브도메인 (`*.example.com` → `api.example.com` 등)
-- 패키지명 접두사 매칭 (`com.example.app` ↔ `com.example.app.beta`)
 - 도메인 정규화 (소문자 변환, `www.` 제거, 포트 제거)
+- 자동 저장(AFR-11)도 같은 규칙으로 패키지와 도메인을 기록한다
 
 ### AFR-5: FillResponse 구성
 
@@ -184,7 +187,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 - [ ] **AC-1**: `isAutofillEnabled()`가 정확한 `AutofillStatus` 반환 (JVM 단위 테스트)
 - [ ] **AC-2**: `requestAutofillEnable()`/`openAutofillSettings()`가 시스템 설정 화면 호출 (코드 리뷰 + E2E)
 - [ ] **AC-3**: OTP 필드(`one-time-code`)가 사용자명 후보에서 제외됨 (JVM 단위 테스트)
-- [ ] **AC-4**: 와일드카드 서브도메인, 패키지명 접두사 매칭, 도메인 정규화 동작 (JVM 단위 테스트, DomainMatcherTest 26/26)
+- [ ] **AC-4**: 와일드카드 서브도메인, 패키지명 정확 일치, 도메인 정규화, 브라우저가 아닌 앱의 웹 도메인 무시 (JVM 단위 테스트 `DomainMatcherTest`, `AutofillCallerTest`)
 - [ ] **AC-5**: 인증 필요 시 `createAuthResponse()`로 생체인증/PIN 프롬프트 데이터셋 반환 (JVM 단위 테스트)
 - [ ] **AC-6**: 인증 취소/실패 시 stale auth 상태 미잔류, PIN 폴백 동작 (JVM 단위 테스트 + E2E)
 - [ ] **AC-7**: auth 캐시 유효시간 만료 후 재인증 요구 (debug 30s / release 30분, E2E)
