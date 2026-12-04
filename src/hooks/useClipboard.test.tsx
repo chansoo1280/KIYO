@@ -1,0 +1,53 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { renderHook, act } from "@testing-library/react";
+
+const copyMock = vi.fn();
+vi.mock("@/plugins/kiyoclipboard", () => ({
+  KiyoClipboard: { copy: (...args: unknown[]) => copyMock(...args), clear: vi.fn() },
+}));
+
+import { useClipboard, CLIPBOARD_CLEAR_SECONDS } from "./useClipboard";
+
+describe("useClipboard", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    copyMock.mockReset();
+    copyMock.mockResolvedValue(undefined);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("민감 표시와 자동 삭제 시간을 담아 플러그인으로 복사한다", async () => {
+    const { result } = renderHook(() => useClipboard());
+    let ok = false;
+    await act(async () => {
+      ok = await result.current.copy("secret");
+    });
+    expect(ok).toBe(true);
+    expect(copyMock).toHaveBeenCalledWith({
+      text: "secret",
+      sensitive: true,
+      clearAfterSeconds: CLIPBOARD_CLEAR_SECONDS,
+    });
+    expect(result.current.copied).toBe(true);
+    expect(result.current.remainingTime).toBe(CLIPBOARD_CLEAR_SECONDS);
+
+    act(() => {
+      vi.advanceTimersByTime(CLIPBOARD_CLEAR_SECONDS * 1000);
+    });
+    expect(result.current.copied).toBe(false);
+    expect(result.current.remainingTime).toBe(0);
+  });
+
+  it("복사 실패 시 false를 돌려준다", async () => {
+    copyMock.mockRejectedValue(new Error("denied"));
+    const { result } = renderHook(() => useClipboard());
+    let ok = true;
+    await act(async () => {
+      ok = await result.current.copy("secret");
+    });
+    expect(ok).toBe(false);
+    expect(result.current.copied).toBe(false);
+  });
+});

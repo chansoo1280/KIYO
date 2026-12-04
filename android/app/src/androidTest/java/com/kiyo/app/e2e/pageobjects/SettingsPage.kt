@@ -257,6 +257,11 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
      */
     fun activateAutofillService(): SettingsPage {
         log("Activating autofill service")
+        // 이미 KIYO가 기본 자동완성 서비스면(CI는 adb로 미리 지정) 시스템 선택 화면 없이 끝낸다.
+        if (helper.isTextPresent("KIYO 자동완성 활성화됨")) {
+            log("Autofill service already enabled (status text visible)")
+            return this
+        }
         val clicked = helper.clickByText("활성화", "enable autofill button") ||
             helper.clickByText("Enable", "enable autofill button (EN)")
         if (!clicked) {
@@ -270,14 +275,20 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
 
         // 시스템 다이얼로그에서 KIYO 선택 (WebView 밖 → UIAutomator)
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-        val dialogAppeared = device.wait(Until.hasObject(By.textContains("KIYO")), 10000) != null
+        // 앱 화면에도 "KIYO" 문구가 있으므로 설정 앱(picker) 안의 항목으로 한정한다.
+        // 콜드 스타트가 느린 에뮬레이터(CI)에서 앱 쪽 "KIYO"를 먼저 눌러 버리던 문제 방지.
+        val pickerPkg = "com.android.settings"
+        val dialogAppeared = device.wait(
+            Until.hasObject(By.pkg(pickerPkg).textContains("KIYO")),
+            20000,
+        ) == true
         Log.i("AUTOFILL_E2E", "Autofill service picker dialog appeared: $dialogAppeared")
         helper.captureScreen("autofill_service_picker")
         helper.dumpViewHierarchy("autofill_service_picker")
 
         // 다이얼로그 목록에서 KIYO 항목 클릭
-        val kiyoItem = device.findObject(By.textContains("KIYO"))
-            ?: device.wait(Until.findObject(By.textContains("KIYO")), 5000)
+        val kiyoItem = device.findObject(By.pkg(pickerPkg).textContains("KIYO"))
+            ?: device.wait(Until.findObject(By.pkg(pickerPkg).textContains("KIYO")), 5000)
         if (kiyoItem != null) {
             kiyoItem.click()
             Log.i("AUTOFILL_E2E", "Selected KIYO in autofill service picker")
@@ -388,13 +399,79 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
         /** 자동 백업 ON 직후 표시되는 success 메시지 (위치 설정 + 첫 백업 완료) */
         const val AUTO_BACKUP_SUCCESS = "자동 백업 위치가 설정되고 첫 백업이 완료되었습니다."
         const val AUTO_BACKUP_SUCCESS_URI_ONLY = "자동 백업 위치가 설정되었습니다."
+        /** "켜기" 직후 뜨는 자동백업 비밀번호 설정 다이얼로그 제목 */
+        const val AUTO_BACKUP_PASSWORD_DIALOG_TITLE = "자동백업 비밀번호 설정"
+        /** 자동백업이 켜진 뒤 보이는 비밀번호 행 라벨 */
+        const val AUTO_BACKUP_PASSWORD_ROW = "자동백업 비밀번호"
+        const val AUTO_BACKUP_PASSWORD_REVEAL_TITLE = "자동백업 비밀번호 보기"
+    }
+
+    /** 현재 열린 폼 다이얼로그(입력 id로 식별)의 submit 버튼 XPath */
+    private fun submitOfFormWith(inputId: String) =
+        "//form[.//input[@id='$inputId']]//button[@type='submit']"
+
+    /**
+     * 자동백업 비밀번호 설정 다이얼로그 처리 (PR #64 이후 "켜기" 첫 단계).
+     * 현재 PIN + 비밀번호 + 확인을 입력하고 "설정"을 누른다.
+     * PIN 검증과 백업 키 생성(PBKDF2 60만 회)이 끝나야 폴더 선택 다이얼로그가 뜬다.
+     */
+    private fun setAutoBackupPassword(pin: String, password: String) {
+        if (!helper.waitForText(AUTO_BACKUP_PASSWORD_DIALOG_TITLE, 5000)) {
+            throw AssertionError("Auto-backup password dialog did not appear after '켜기'")
+        }
+        log("Auto-backup password dialog visible")
+        if (!helper.typeByXPath("//input[@id='autoBackupPin']", pin, "auto-backup current PIN")) {
+            throw AssertionError("Could not type current PIN in auto-backup password dialog")
+        }
+        if (!helper.typeByXPath("//input[@id='autoBackupPassword']", password, "auto-backup password")) {
+            throw AssertionError("Could not type auto-backup password")
+        }
+        if (!helper.typeByXPath("//input[@id='autoBackupPasswordConfirm']", password, "auto-backup password confirm")) {
+            throw AssertionError("Could not type auto-backup password confirm")
+        }
+        if (!helper.clickByXPath(submitOfFormWith("autoBackupPin"), "auto-backup password submit")) {
+            throw AssertionError("Could not submit auto-backup password dialog")
+        }
+        log("Auto-backup password submitted")
+    }
+
+    /**
+     * 자동백업 비밀번호 "보기" → PIN 재확인 → 설정한 비밀번호가 화면에 보이는지 확인.
+     * 비밀번호가 Keystore에 저장됐는지(설정 단계가 실제로 반영됐는지) 검증한다.
+     */
+    fun revealAutoBackupPassword(pin: String, expectedPassword: String): SettingsPage {
+        if (!helper.waitForText(AUTO_BACKUP_PASSWORD_ROW, 5000)) {
+            throw AssertionError("'$AUTO_BACKUP_PASSWORD_ROW' row not visible after enabling auto-backup")
+        }
+        // "보기"는 앱 정보 행에도 있으므로 자동백업 비밀번호 행 안의 버튼으로 한정한다.
+        val revealButton = "//*[normalize-space(text())='$AUTO_BACKUP_PASSWORD_ROW']" +
+            "/ancestor::*[.//button][1]//button[contains(normalize-space(.), '보기')]"
+        if (!helper.clickByXPath(revealButton, "reveal auto-backup password")) {
+            throw AssertionError("Could not click '보기' for auto-backup password")
+        }
+        if (!helper.waitForText(AUTO_BACKUP_PASSWORD_REVEAL_TITLE, 5000)) {
+            throw AssertionError("PIN confirm dialog for reveal did not appear")
+        }
+        if (!helper.typeByXPath("//input[@id='confirmPinInput']", pin, "reveal PIN")) {
+            throw AssertionError("Could not type PIN in reveal dialog")
+        }
+        if (!helper.clickByXPath(submitOfFormWith("confirmPinInput"), "reveal submit")) {
+            throw AssertionError("Could not submit reveal dialog")
+        }
+        if (!helper.waitForText(expectedPassword, 10000)) {
+            helper.dumpViewHierarchy("autosave_reveal_password_missing")
+            helper.captureScreen("autosave_reveal_password_missing")
+            throw AssertionError("Revealed auto-backup password does not match the one that was set")
+        }
+        log("Auto-backup password revealed and matches")
+        return this
     }
 
     /**
      * 자동 저장(자동 백업) 토글을 ON으로 설정.
      *
      * 플로우:
-     *   Settings > Data > "켜기" → 폴더 선택 확인 다이얼로그 → "폴더 선택" → SAF picker →
+     *   Settings > Data > "켜기" → 자동백업 비밀번호 설정(PIN + 비밀번호) → 폴더 선택 확인 다이얼로그 → "폴더 선택" → SAF picker →
      *   instrumentation 내부에서 UiDevice로 사이드 메뉴 → Documents → "Use this folder" 확정.
      *
      * onFolderPickerReady: 더 이상 사용하지 않음 (이전 호스트 ps1 watcher 의존 — 제거됨).
@@ -402,7 +479,12 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
      * 충돌하는 것으로 보임. instrument 내부에서 UiDevice로 picker 운전을 흡수해서 host는
      * `am instrument`만 실행하면 되도록 단순화.
      */
-    fun enableAutoBackup(device: UiDevice, onFolderPickerReady: () -> Unit = {}): SettingsPage {
+    fun enableAutoBackup(
+        device: UiDevice,
+        pin: String,
+        backupPassword: String,
+        onFolderPickerReady: () -> Unit = {},
+    ): SettingsPage {
         log("Enabling auto-backup (Settings > Data > 자동 백업)")
 
         // 1. 현재 상태 확인 — 이미 켜져 있으면 OFF 시킨 뒤 새로 켠다.
@@ -433,8 +515,12 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
             throw AssertionError("Auto-backup toggle button ('${AUTO_BACKUP_TOGGLE_ON}') not clickable")
         }
 
+        // 2-1. 자동백업 비밀번호 설정 (PIN + 비밀번호로 백업 전용 키 생성)
+        setAutoBackupPassword(pin, backupPassword)
+
         // 3. 폴더 선택 확인 다이얼로그가 떠야 한다 ("자동 백업 폴더 선택")
-        if (!helper.waitForText(AUTO_BACKUP_DIALOG_TITLE, 5000)) {
+        //    백업 키 생성(PBKDF2 60만 회)이 에뮬레이터에서 느릴 수 있어 넉넉히 기다린다.
+        if (!helper.waitForText(AUTO_BACKUP_DIALOG_TITLE, 30000)) {
             throw AssertionError("Auto-backup folder picker confirm dialog did not appear")
         }
         log("Auto-backup folder picker dialog visible")
@@ -571,33 +657,49 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
         //    띄운다 — 이게 떠 있으면 USE THIS FOLDER가 가려져 매칭이 안 됨.
         //    권한 다이얼로그가 뜨면 ALLOW를 처리하고, picker가 닫혔으면 return true.
         //
-        //    매칭 전략: 1차 UiDevice.findObject(By.text) → 2차 좌표 기반 탭 (안정적 폴백).
-        //    자식 AlertDialog는 별도 window라 findObject가 못 잡는 경우가 있어 좌표 폴백이 핵심.
-        val useThisFolderCenterX = 540
-        val useThisFolderCenterY = 2298
-        val allowCenterX = 879
-        val allowCenterY = 1388
-
+        //    좌표는 쓰지 않는다(화면 크기/버전마다 달라짐). 버튼 문구나 android:id/button1로 찾는다.
         for (i in 0 until 60) {
-            // 0) 권한 다이얼로그 처리 (최우선) — 텍스트 매칭 + 좌표 폴백
-
-            // 1차: text 매칭
             for (t in listOf("USE THIS FOLDER", "Use this folder", "이 폴더 사용", "이 폴더선택", "USE")) {
                 val obj = device.findObject(By.text(t))
                 if (obj != null) {
                     obj.click()
                     log("Tapped '$t' (Use this folder) by text")
-                    Thread.sleep(1000)
-                    // UiDevice 자식 다이얼로그 못 잡는 케이스 — 좌표 폴백
-                    device.click(allowCenterX, allowCenterY)
-                    log("Tapped ALLOW (access permission dialog) by coordinate ($allowCenterX, $allowCenterY)")
-                    return true
+                    return confirmFolderAccessAndWaitPickerClosed(device)
                 }
             }
             Thread.sleep(500)
         }
         log("'Use this folder' button not found within timeout")
         return false
+    }
+
+    /**
+     * "Allow KIYO to access files in …?" 권한 창의 허용 버튼을 누르고, 파일 화면이 닫혔는지 확인한다.
+     * 권한 창은 별도 창이라 늦게 뜰 수 있어 몇 초 기다린다. 화면이 닫혀야 성공.
+     */
+    private fun confirmFolderAccessAndWaitPickerClosed(device: UiDevice): Boolean {
+        val allowSelectors = listOf(
+            By.text("ALLOW"), By.text("Allow"), By.text("허용"), By.res("android", "button1"),
+        )
+        val deadline = System.currentTimeMillis() + 8000
+        var allowed = false
+        while (!allowed && System.currentTimeMillis() < deadline) {
+            for (sel in allowSelectors) {
+                val btn = device.findObject(sel)
+                if (btn != null) {
+                    btn.click()
+                    log("Tapped folder access ALLOW button")
+                    allowed = true
+                    break
+                }
+            }
+            if (!allowed) Thread.sleep(300)
+        }
+        if (!allowed) log("Folder access ALLOW button not found (dialog may not be shown on this version)")
+
+        val closed = device.wait(Until.gone(By.pkg(java.util.regex.Pattern.compile(".*documentsui.*"))), 10000) == true
+        log("SAF picker closed after confirm: $closed")
+        return closed
     }
 
     /**

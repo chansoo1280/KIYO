@@ -254,6 +254,4 @@ class BiometricUnlockE2ETest {
             disableBiometricViaUi()
         }
     }
-
-
 }

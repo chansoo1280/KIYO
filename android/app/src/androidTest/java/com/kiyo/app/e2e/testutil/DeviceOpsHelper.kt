@@ -90,18 +90,6 @@ object DeviceOpsHelper {
         device.wait(Until.hasObject(By.pkg(APP_PACKAGE).depth(0)), 10000)
     }
 
-    /** 자동완성 서비스 프로세스만 PID 특정 후 kill (am force-stop과 구분) */
-    fun killProcess(packageName: String = APP_PACKAGE): String {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val pidOutput = instrumentation.uiAutomation.executeShellCommand("pidof $packageName")
-            .let { pf -> FileInputStream(pf.fileDescriptor).bufferedReader().readText().trim() }
-        assertTrue("Could not resolve $packageName pid, got: '$pidOutput'", pidOutput.isNotEmpty())
-        val mainPid = pidOutput.split("\\s+".toRegex()).first()
-        instrumentation.uiAutomation.executeShellCommand("kill $mainPid").close()
-        Log.i(TAG, "killed $packageName pid=$mainPid")
-        return mainPid
-    }
-
     // ============ 잠금 화면 상태 실측 (구 DeviceLockHelper — 2026-08-28 통합) ============
 
     /** 기기가 현재 잠겨 있는지 (KeyguardManager.isDeviceLocked) */
@@ -120,6 +108,38 @@ object DeviceOpsHelper {
     }
 
     /** 안전한 잠금화면 없음 보장 (isDeviceSecure=false) — PIN/패턴이 설정돼 있으면 실패 */
+
+    /** logcat에 구분용 마커를 남긴다. 이후 [logcatSince]로 그 뒤 로그만 읽는다. */
+    fun logcatMarker(name: String): String {
+        val marker = "E2E_MARK ${name}-${System.currentTimeMillis()}"
+        Log.i(TAG, marker)
+        return marker
+    }
+
+    /** [marker] 이후에 찍힌 logcat만 돌려준다(마커가 버퍼에서 밀려났으면 최근 5000줄 전체). */
+    fun logcatSince(marker: String): String {
+        val all = readLogcat(5000)
+        val idx = all.lastIndexOf(marker)
+        return if (idx >= 0) all.substring(idx) else all
+    }
+
+    /**
+     * shell 권한으로 명령을 실행하고 출력(stdout)을 돌려준다.
+     * 셸을 거치지 않고 공백으로만 나눠 실행되므로 따옴표, 파이프, 리다이렉트는 쓸 수 없다.
+     */
+    fun shell(command: String): String =
+        InstrumentationRegistry.getInstrumentation().uiAutomation
+            .executeShellCommand(command)
+            .let { pf -> FileInputStream(pf.fileDescriptor).bufferedReader().use { it.readText() } }
+
+    /** 공유 저장소에서 [fileName] 파일을 찾아 경로를 돌려준다(가장 최근 것). 없으면 null. */
+    fun findSharedFile(fileName: String): String? =
+        shell("find /storage/emulated/0 -type f -name $fileName")
+            .lines().map { it.trim() }.filter { it.isNotEmpty() && !it.contains("/Android/") }
+            .maxByOrNull { path -> shell("stat -c %Y $path").trim().toLongOrNull() ?: 0L }
+
+    /** 공유 저장소 파일 내용을 읽는다. */
+    fun readSharedFile(path: String): String = shell("cat $path")
 
     /** logcat 최근 N줄 읽기 */
     fun readLogcat(lines: Int = 500): String {

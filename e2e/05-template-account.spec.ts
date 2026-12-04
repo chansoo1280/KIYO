@@ -70,12 +70,13 @@ test.describe('템플릿으로 계정 생성 (Template to Account)', () => {
     await fieldEditors.nth(3).locator('select').nth(1).selectOption('Visa');
 
     await page.getByRole('button', { name: '저장' }).click();
-    await page.waitForURL('**/accounts/**', { timeout: 10000 });
+    await page.waitForURL(/\/accounts\/\d+$/, { timeout: 10000 });
     await page.waitForLoadState('networkidle');
 
     // 6. 리스트로 돌아가서 계정 확인
+    await expect(page.getByRole('button', { name: '수정' })).toBeVisible(); // 상세 화면이 그려진 뒤에 뒤로 가기
     await page.getByRole('button', { name: '뒤로 가기' }).click();
-    await page.waitForURL('**/accounts', { timeout: 5000 });
+    await page.waitForURL(/\/accounts$/, { timeout: 5000 });
     await page.waitForLoadState('networkidle');
     await accountListPage.expectAccountCount(1);
     await accountListPage.clickAccount('테스트 카드');

@@ -1,22 +1,21 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import {
-  isKiyoFile,
-  openImportedDataFile,
-} from "@/database/fileStorage";
+import { useNavigate } from "react-router-dom";
+import { isKiyoFile } from "@/database/fileStorage";
+import { openImportedDataFile } from "@/persistence/vaultPersistence";
 import { fileTable, type FileRecord } from "@/database/fileTable";
-import { useSessionStore } from "@/store/sessionStore";
 import {
   FileStorageErrorCode,
   isFileStorageError,
 } from "@/database/fileStorage.error";
-import { setupVaultSession } from "@/database/fileStorage";
+import { mapError } from "@/utils/mapError";
+import { deleteVault, setupVaultSession } from "@/persistence/vaultPersistence";
 import FileOpenDialog from "@/components/dialogs/FileOpenDialog";
 import { ConfirmDialog } from "@/components/dialogs/ConfirmDialog";
 import Button from "@/components/Button";
+import { DeleteButton } from "@/components/DeleteButton";
 import { PageShell } from "@/components/PageShell";
-import { Trash2 } from "lucide-react";
-import { activatePlaintextVault } from "@/database/fileStorage";
+import { Lock, LockOpen } from "lucide-react";
+import { activatePlaintextVault } from "@/persistence/vaultPersistence";
 
 const Home = () => {
   const navigate = useNavigate();
@@ -26,6 +25,7 @@ const Home = () => {
     string | null
   >(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const refreshFiles = async () => {
     const all = await fileTable.getAllFiles();
@@ -47,7 +47,7 @@ const Home = () => {
       // /auth로 이동하여 unlock
       navigate("/auth", { replace: true });
     } else {
-      // plaintext 
+      // plaintext
       await activatePlaintextVault(fileName);
       navigate("/accounts", { replace: true });
     }
@@ -60,21 +60,46 @@ const Home = () => {
   const handleConfirmDelete = async () => {
     if (!pendingDeleteFileName) return;
     setIsDeleting(true);
+    setDeleteError(null);
     try {
-      await fileTable.deleteFileRecord(pendingDeleteFileName);
+      await deleteVault(pendingDeleteFileName);
       await refreshFiles();
+      setPendingDeleteFileName(null); // 성공 시에만 모달 닫기
+    } catch (error) {
+      const isFileErr = isFileStorageError(error);
+      if (isFileErr) {
+        console.error(
+          `[Home] 파일 삭제 실패 (${error.code}): ${pendingDeleteFileName}`,
+          error.originalError,
+        );
+      } else {
+        console.error(
+          `[Home] 파일 삭제 실패 (알 수 없는 오류): ${pendingDeleteFileName}`,
+          error instanceof Error ? error : new Error(String(error)),
+        );
+      }
+      setDeleteError(mapError(error));
+      // 에러 발생 시 모달을 유지하고 다시 시도할 수 있도록 pending 유지
     } finally {
       setIsDeleting(false);
-      setPendingDeleteFileName(null);
     }
   };
 
-  const handleOpenFile = async ({ file, pin }: { file: File; pin: string }) => {
+  const handleOpenFile = async ({
+    file,
+    pin,
+    backupPassword,
+  }: {
+    file: File;
+    pin: string;
+    backupPassword?: string;
+  }) => {
     try {
       const data = await openImportedDataFile(
         await file.text(),
         pin,
         file.name,
+        backupPassword,
       );
 
       if (!isKiyoFile(data)) {
@@ -92,15 +117,18 @@ const Home = () => {
             // INVALID_JSON, INVALID_FORMAT 등이 INVALID_FILE_FORMAT으로 통합됨
             // 에러 메시지로 구분 가능: "JSON 파싱 실패" vs "is not KiyoFile" vs "fileName is empty"
             if (error.message.includes("JSON")) {
-              throw new Error("파일 형식이 올바르지 않습니다. (JSON 파싱 오류)", {
-                cause: error,
-              });
+              throw new Error(
+                "파일 형식이 올바르지 않습니다. (JSON 파싱 오류)",
+                { cause: error },
+              );
             }
             throw new Error("지원하지 않는 파일 형식입니다.", { cause: error });
           case FileStorageErrorCode.INVALID_PIN:
             throw new Error("PIN 번호가 올바르지 않습니다.", { cause: error });
           default:
-            throw new Error(`파일 열기 실패: ${error.message}`, { cause: error });
+            throw new Error(`파일 열기 실패: ${error.message}`, {
+              cause: error,
+            });
         }
       }
       throw error;
@@ -135,13 +163,14 @@ const Home = () => {
           </p>
 
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link
-              to="/create-vault"
+            <Button
+              type="button"
+              variant="primary"
+              label="파일 생성"
               data-testid="create-vault-link"
-              className="rounded-full bg-[var(--color-accent)] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--color-accent)]/80"
-            >
-              파일 생성
-            </Link>
+              onClick={() => navigate("/create-vault")}
+              className="rounded-full px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--color-accent)]/80"
+            />
             <Button
               type="button"
               variant="secondary"
@@ -164,29 +193,38 @@ const Home = () => {
             </p>
             <ul className="mt-4 flex flex-col gap-2" data-testid="file-list">
               {files.map((file) => {
-                const sessionActive = useSessionStore.getState().activeFileName;
-                const isActive = file.fileName === sessionActive;
                 return (
                   <li
                     key={file.id}
                     className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--color-border)] px-4 py-3"
                     data-testid="file-list-item"
                   >
+                    {file.encrypted ? (
+                      <Lock
+                        className="h-4 w-4 text-[var(--color-text-muted)]"
+                        aria-label="잠금"
+                        aria-hidden={false}
+                        role="img"
+                      />
+                    ) : (
+                      <LockOpen
+                        className="h-4 w-4 text-[var(--color-text-muted)]"
+                        aria-label="잠금 해제됨"
+                        aria-hidden={false}
+                        role="img"
+                      />
+                    )}
                     <Button
                       type="button"
                       variant="ghost"
                       onClick={() => handleSelectFile(file.fileName)}
                       className="!flex-1 !justify-start !text-left !text-sm !font-medium !text-[var(--color-text-h)]"
-                      label={file.fileName + (isActive ? " active" : "")}
-                      aria-label={`${file.fileName} 활성화`}
+                      label={file.fileName}
+                      aria-label={`${file.fileName} 선택`}
                     />
-                    <Button
-                      type="button"
-                      variant="ghost"
+                    <DeleteButton
                       onClick={() => handleDeleteFile(file.fileName)}
-                      className="!grid !h-9 !w-9 !place-items-center !rounded-full !text-[var(--color-text-muted)] hover:!bg-[var(--color-destructive-bg)] hover:!text-[var(--color-destructive)]"
-                      label={<Trash2 className="h-4 w-4" />}
-                      aria-label={`${file.fileName} 삭제`}
+                      ariaLabel={`${file.fileName} 삭제`}
                     />
                   </li>
                 );
@@ -211,6 +249,7 @@ const Home = () => {
         cancelLabel="취소"
         variant="danger"
         isLoading={isDeleting}
+        error={deleteError}
         onClose={() => {
           if (!isDeleting) setPendingDeleteFileName(null);
         }}

@@ -6,6 +6,7 @@ import type {
   WriteToUriResult,
   ReadFromUriResult,
   PickBackupFolderResult,
+  CheckUriPermissionResult,
 } from "@/plugins/kiyofile";
 
 export class KiyoFileWeb extends WebPlugin implements KiyoFilePlugin {
@@ -51,7 +52,8 @@ export class KiyoFileWeb extends WebPlugin implements KiyoFilePlugin {
     };
   }
 
-  async writeToUri(): Promise<WriteToUriResult> {
+  async writeToUri(options: { uri: string; data: string; fileName?: string; rotate?: boolean }): Promise<WriteToUriResult> {
+    void options;
     console.warn("KiyoFile: writeToUri not available on web");
     return {
       success: false,
@@ -72,5 +74,13 @@ export class KiyoFileWeb extends WebPlugin implements KiyoFilePlugin {
       success: false,
       cancelled: false,
     };
+  }
+
+  async checkUriPermission(): Promise<CheckUriPermissionResult> {
+    return { hasPermission: false, folderAccessible: null };
+  }
+
+  async releaseUriPermission(): Promise<void> {
+    // 웹에는 영구 URI 권한이 없다.
   }
 }

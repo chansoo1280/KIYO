@@ -43,7 +43,7 @@ class DatasetFactory(private val context: Context) {
         var hasValue = false
         usernameId?.let { id ->
             datasetBuilder.setValue(id, AutofillValue.forText(account.username))
-            Log.d(TAG, "Set username value for id=$id: ${account.username}")
+            Log.d(TAG, "Set username value for id=$id")
             hasValue = true
         }
         passwordId?.let { id ->
@@ -56,7 +56,7 @@ class DatasetFactory(private val context: Context) {
         if (hasValue) {
             return datasetBuilder.build()
         } else {
-            Log.d(TAG, "Skipping dataset for account ${account.username}: no field IDs available")
+            Log.d(TAG, "Skipping dataset: no field IDs available")
             return null
         }
     }

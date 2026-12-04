@@ -28,6 +28,14 @@ import javax.crypto.spec.SecretKeySpec
  */
 object KeystoreManager : KeystoreProvider {
     private const val TAG = "KeystoreManager"
+
+    /**
+     * 디버그 빌드 계측(e2e) 테스트 전용: 인증 유효시간(초)을 짧게 바꿔
+     * "인증 만료 → 인증 요구" 흐름을 몇십 초 안에 재현한다. 릴리스 빌드에서는 무시된다.
+     */
+    @Volatile
+    @JvmStatic
+    var debugAuthValiditySecondsOverride: Int? = null
     private const val KEYSTORE_PROVIDER = "AndroidKeyStore"
     /** 레거시(무인덱스) alias — 기존 기기 마이그레이션에서 첫 current_alias로 사용 */
     const val LEGACY_KEY_ALIAS = "kiyo_master_key"
@@ -209,7 +217,11 @@ object KeystoreManager : KeystoreProvider {
             // 디버그 빌드에서는 인증 유효시간을 300초(5분)로 늘려
             // 테스트 플로우(sync → 대기 → fill)에서 캐시 만료 방지.
             // 릴리스 빌드는 항상 30분 (프로덕션 보안 속성 불변).
-            val authValiditySeconds = if (BuildConfig.DEBUG) 300 else 30 * 60
+            val authValiditySeconds = if (BuildConfig.DEBUG) {
+                debugAuthValiditySecondsOverride ?: 300
+            } else {
+                30 * 60
+            }
             builder.setUserAuthenticationRequired(true)
                 .setUserAuthenticationParameters(
                     authValiditySeconds,
@@ -263,6 +275,19 @@ object KeystoreManager : KeystoreProvider {
 
         Log.d(TAG, "Encrypted DB_KEY: iv=${iv.size} bytes, ciphertext=${ciphertext.size} bytes")
         return EncryptedKey(iv, ciphertext)
+    }
+
+    /**
+     * 임의 길이 바이트를 AES-GCM으로 암호화한다 (자동백업 비밀값 저장용).
+     * [encrypt]는 DB 키 전용으로 길이 검증이 엄격해서 별도로 둔다.
+     */
+    @Throws(Exception::class)
+    fun encryptBytes(masterKey: SecretKey, plain: ByteArray): EncryptedKey {
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.ENCRYPT_MODE, masterKey)
+        val iv = cipher.iv
+        require(iv.size == GCM_IV_LENGTH) { "Unexpected IV length: ${iv.size}" }
+        return EncryptedKey(iv, cipher.doFinal(plain))
     }
 
     /**

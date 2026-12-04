@@ -30,6 +30,8 @@ playwright-report/
 .agent/*
 
 .history
-screenshots
 coverage
 .hermes/plan_old
+
+# Claude Code 개인 설정 (spec-kit 설치 시 .claude/ 추가됨)
+.claude/settings.local.json

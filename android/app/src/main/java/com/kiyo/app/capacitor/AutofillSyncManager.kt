@@ -103,21 +103,25 @@ class AutofillSyncManager(
     /**
      * Handle an authentication activity result for a previously stored pending sync.
      */
-    fun handleAuthResult(resultCode: Int, accountsJson: String?, onSuccess: (SyncResult) -> Unit, onCancel: () -> Unit) {
+    fun handleAuthResult(
+        context: Context,
+        resultCode: Int,
+        accountsJson: String?,
+        onSuccess: (SyncResult) -> Unit,
+        onCancel: () -> Unit,
+    ) {
         if (resultCode != android.app.Activity.RESULT_OK || accountsJson == null) {
             Log.d(TAG, "Authentication failed or cancelled - resultCode: $resultCode")
             onCancel()
             return
         }
-        // Authentication succeeded - retry sync
+        // Authentication succeeded - retry the full sync flow.
+        // 인증 직후이므로 auth-required 마스터 키를 쓸 수 있다. 전체 흐름(getKey)을 다시 타야
+        // 인증 전에 중단됐던 DB_KEY 재래핑(보안 업그레이드)이 이번에 완료된다.
         Log.d(TAG, "Authentication succeeded - retrying sync")
         mainScope.launch {
             try {
-                val repository = ensureRepository()
-                val syncResult = repository.syncAndRebuildIndex(accountsJson)
-                onSuccess(
-                    SyncResult(syncResult.first, syncResult.second, syncResult.second == 0, securityUpgrade = false)
-                )
+                onSuccess(syncAccountsFromReact(context, accountsJson))
             } catch (e: android.security.keystore.UserNotAuthenticatedException) {
                 // Still needs auth (shouldn't happen right after successful auth, but handle it)
                 Log.d(TAG, "Still needs auth after authentication attempt")

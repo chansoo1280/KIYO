@@ -4,7 +4,7 @@
 
 .DESCRIPTION
     This script:
-    1. Builds & installs app + test APKs (skipped with -SkipBuild)
+    1. Builds & installs app + test APKs + autofill test host (skipped with -SkipBuild)
     2. Wakes/unlocks the device
     3. Runs the E2E tests via "adb shell am instrument"
     4. Cleans up (clears PIN as a safety net)
@@ -62,19 +62,37 @@ function Write-Success($message) {
     Write-Host "[$(Get-Date -Format 'HH:mm:ss')] $message" -ForegroundColor Green
 }
 
+function Assert-InstrumentationPassed([string[]]$Lines, [string]$Target) {
+    # am instrument -w는 테스트가 실패하거나 프로세스가 죽어도 종료 코드 0을 돌려준다.
+    # 그래서 출력 마지막의 "OK (N tests)" 요약으로 성공을 판정한다.
+    $text = ($Lines | Out-String)
+    if ($text -notmatch '(?m)^OK \(\d+ tests?\)') {
+        throw "Instrumentation did not report success ($Target)"
+    }
+}
+
 # Find adb
-$adb = "${env:ANDROID_HOME}\platform-tools\adb.exe"
-if (-not (Test-Path $adb)) {
-    $adb = "${env:LOCALAPPDATA}\Android\Sdk\platform-tools\adb.exe"
+# Find adb (Windows / macOS / Linux)
+$onWindows = ($env:OS -eq "Windows_NT")
+$adbName = if ($onWindows) { "adb.exe" } else { "adb" }
+$adbCandidates = @()
+if ($env:ANDROID_HOME) { $adbCandidates += (Join-Path (Join-Path $env:ANDROID_HOME "platform-tools") $adbName) }
+if ($env:ANDROID_SDK_ROOT) { $adbCandidates += (Join-Path (Join-Path $env:ANDROID_SDK_ROOT "platform-tools") $adbName) }
+if ($onWindows -and $env:LOCALAPPDATA) { $adbCandidates += (Join-Path $env:LOCALAPPDATA "Android\Sdk\platform-tools\adb.exe") }
+if (-not $onWindows -and $env:HOME) {
+    $adbCandidates += (Join-Path $env:HOME "Library/Android/sdk/platform-tools/adb")
+    $adbCandidates += (Join-Path $env:HOME "Android/Sdk/platform-tools/adb")
 }
-if (-not (Test-Path $adb)) {
-    $adb = "adb.exe"  # Assume in PATH
+$adb = $adbName  # Assume in PATH
+foreach ($candidate in $adbCandidates) {
+    if (Test-Path $candidate) { $adb = $candidate; break }
 }
+$gradlew = if ($onWindows) { "./gradlew.bat" } else { "./gradlew" }
 
 Write-Log "Using adb: $adb"
 
 # Check device
-$devices = & $adb devices
+$devices = & $adb -s emulator-5554 devices
 $deviceLine = $devices | Where-Object { $_.Trim() -match "emulator-\d+\s+device" }
 if (-not $deviceLine) {
     Write-ErrorLog "No emulator device found. Run emulator first."
@@ -93,14 +111,14 @@ else { $targets += $ScenarioClass }   # full run
 if (-not $SkipSetup) {
     # Safety net: clear any existing PIN (tests manage PIN themselves now)
     Write-Log "Clearing existing PIN (safety net; tests manage their own PIN)..."
-    & $adb shell "locksettings clear --old $Pin 0" 2>$null
+    & $adb -s emulator-5554 shell "locksettings clear --old $Pin 0" 2>$null
 
     Write-Log "Waking up device..."
-    & $adb shell "input keyevent KEYCODE_WAKEUP"
+    & $adb -s emulator-5554 shell "input keyevent KEYCODE_WAKEUP"
     Start-Sleep -Milliseconds 1000
 
     Write-Log "Swiping up..."
-    & $adb shell "input swipe 300 1000 300 500"
+    & $adb -s emulator-5554 shell "input swipe 300 1000 300 500"
     Start-Sleep -Milliseconds 500
 }
 
@@ -110,7 +128,7 @@ if (-not $SkipBuild) {
     Write-Log "Building and installing app + test APKs..."
     Push-Location $androidDir
     try {
-        & ./gradlew.bat :app:installDebug :app:installDebugAndroidTest --console=plain
+        & $gradlew :app:installDebug :app:installDebugAndroidTest :autofill-test-host:installDebug --console=plain
         if ($LASTEXITCODE -ne 0) {
             Write-ErrorLog "Build/install failed"
             exit 1
@@ -148,12 +166,13 @@ try {
             }
 
             Write-Log "Running E2E: $classArg $($extraArgs -join ' ')"
-            & $adb shell am instrument -w @extraArgs `
+            & $adb -s emulator-5554 shell am instrument -w @extraArgs `
                 -e class $classArg `
-                "$TestPackage/$Runner"
+                "$TestPackage/$Runner" | Tee-Object -Variable instLines | Out-Host
             if ($LASTEXITCODE -ne 0) {
                 throw "am instrument exited with code $LASTEXITCODE ($classArg)"
             }
+            Assert-InstrumentationPassed $instLines $classArg
             Write-Success "E2E completed: $classArg"
         }
     Write-Success "All E2E runs finished successfully"
@@ -163,7 +182,7 @@ try {
 } finally {
     if (-not $SkipCleanup) {
         Write-Log "Cleaning up PIN (safety net)..."
-        & $adb shell "locksettings clear --old $Pin 0" 2>$null
+        & $adb -s emulator-5554 shell "locksettings clear --old $Pin 0" 2>$null
         Write-Success "PIN cleared"
     }
 }

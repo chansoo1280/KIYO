@@ -19,12 +19,19 @@ vi.mock("@/plugins/kiyofile", () => ({
     pickBackupFolder: vi.fn(),
     writeToUri: vi.fn(),
     readFromUri: vi.fn(),
+    checkUriPermission: vi.fn(),
+    releaseUriPermission: vi.fn(),
   },
 }));
 
 import { Capacitor } from "@capacitor/core";
 import { KiyoFile } from "@/plugins/kiyofile";
-import { pickBackupFolder, writeBackupToUri } from "@/database/fileExport";
+import {
+  checkBackupFolder,
+  pickBackupFolder,
+  releaseBackupFolder,
+  writeBackupToUri,
+} from "@/database/fileExport";
 
 describe("fileStorage - pure functions", () => {
   describe("normalizeDataFileName", () => {
@@ -352,7 +359,18 @@ describe("fileExport - SAF auto-backup functions", () => {
       });
 
       const result = await pickBackupFolder();
-      expect(result).toEqual({ success: false });
+      expect(result).toEqual({ success: false, cancelled: true });
+    });
+
+    it("native일 때 영구 권한을 못 받으면 PERSIST_FAILED를 돌려준다", async () => {
+      vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true);
+      vi.mocked(KiyoFile.pickBackupFolder).mockResolvedValue({
+        success: false,
+        errorCode: "PERSIST_FAILED",
+      });
+
+      const result = await pickBackupFolder();
+      expect(result).toEqual({ success: false, errorCode: "PERSIST_FAILED" });
     });
 
     it("native일 때 성공하면 uri 반환", async () => {
@@ -432,6 +450,20 @@ describe("fileExport - SAF auto-backup functions", () => {
       });
     });
 
+    it("rotate 옵션을 네이티브로 넘긴다 (기본 false)", async () => {
+      vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true);
+      vi.mocked(KiyoFile.writeToUri).mockResolvedValue({ success: true });
+
+      await writeBackupToUri("content://tree", testData, "a.json", { rotate: true });
+      expect(KiyoFile.writeToUri).toHaveBeenLastCalledWith(
+        expect.objectContaining({ fileName: "a.json", rotate: true }),
+      );
+      await writeBackupToUri("content://tree", testData, "a.json");
+      expect(KiyoFile.writeToUri).toHaveBeenLastCalledWith(
+        expect.objectContaining({ rotate: false }),
+      );
+    });
+
     it("예외 발생 시 EXCEPTION 에러 코드 반환", async () => {
       vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true);
       vi.mocked(KiyoFile.writeToUri).mockRejectedValue(new Error("Native exception"));
@@ -440,6 +472,47 @@ describe("fileExport - SAF auto-backup functions", () => {
       expect(result.success).toBe(false);
       expect(result.errorCode).toBe("EXCEPTION");
       expect(result.errorMessage).toBe("Native exception");
+    });
+  });
+
+  describe("checkBackupFolder", () => {
+    it("영구 권한이 없으면 noPermission", async () => {
+      vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true);
+      vi.mocked(KiyoFile.checkUriPermission).mockResolvedValue({ hasPermission: false });
+      expect(await checkBackupFolder("content://tree")).toBe("noPermission");
+    });
+
+    it("권한과 폴더가 모두 있으면 ok", async () => {
+      vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true);
+      vi.mocked(KiyoFile.checkUriPermission).mockResolvedValue({ hasPermission: true, folderAccessible: true });
+      expect(await checkBackupFolder("content://tree")).toBe("ok");
+    });
+
+    it("권한은 있는데 폴더를 확인하지 못하면 folderUnavailable (끄지 않음)", async () => {
+      vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true);
+      vi.mocked(KiyoFile.checkUriPermission).mockResolvedValue({ hasPermission: true, folderAccessible: false });
+      expect(await checkBackupFolder("content://tree")).toBe("folderUnavailable");
+      vi.mocked(KiyoFile.checkUriPermission).mockResolvedValue({ hasPermission: true });
+      expect(await checkBackupFolder("content://tree")).toBe("folderUnavailable");
+    });
+
+    it("확인 자체가 실패하면 folderUnavailable (권한 없음으로 보지 않음)", async () => {
+      vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true);
+      vi.mocked(KiyoFile.checkUriPermission).mockRejectedValue(new Error("boom"));
+      expect(await checkBackupFolder("content://tree")).toBe("folderUnavailable");
+    });
+  });
+
+  describe("releaseBackupFolder", () => {
+    it("uri가 없으면 아무것도 하지 않고, 실패해도 throw하지 않는다", async () => {
+      vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true);
+      vi.mocked(KiyoFile.releaseUriPermission).mockClear();
+      await releaseBackupFolder(null);
+      expect(KiyoFile.releaseUriPermission).not.toHaveBeenCalled();
+
+      vi.mocked(KiyoFile.releaseUriPermission).mockRejectedValue(new Error("x"));
+      await expect(releaseBackupFolder("content://tree")).resolves.toBeUndefined();
+      expect(KiyoFile.releaseUriPermission).toHaveBeenCalledWith({ uri: "content://tree" });
     });
   });
 });

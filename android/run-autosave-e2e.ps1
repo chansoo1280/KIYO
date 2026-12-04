@@ -44,12 +44,34 @@ function Write-Log($message) { Write-Host "[$(Get-Date -Format 'HH:mm:ss')] $mes
 function Write-ErrorLog($message) { Write-Host "[$(Get-Date -Format 'HH:mm:ss')] ERROR: $message" -ForegroundColor Red }
 function Write-Success($message) { Write-Host "[$(Get-Date -Format 'HH:mm:ss')] $message" -ForegroundColor Green }
 
-$adb = "${env:ANDROID_HOME}\platform-tools\adb.exe"
-if (-not (Test-Path $adb)) { $adb = "${env:LOCALAPPDATA}\Android\Sdk\platform-tools\adb.exe" }
-if (-not (Test-Path $adb)) { $adb = "adb.exe" }
+function Assert-InstrumentationPassed([string[]]$Lines, [string]$Target) {
+    # am instrument -w는 테스트가 실패하거나 프로세스가 죽어도 종료 코드 0을 돌려준다.
+    # 그래서 출력 마지막의 "OK (N tests)" 요약으로 성공을 판정한다.
+    $text = ($Lines | Out-String)
+    if ($text -notmatch '(?m)^OK \(\d+ tests?\)') {
+        throw "Instrumentation did not report success ($Target)"
+    }
+}
+
+# Find adb (Windows / macOS / Linux)
+$onWindows = ($env:OS -eq "Windows_NT")
+$adbName = if ($onWindows) { "adb.exe" } else { "adb" }
+$adbCandidates = @()
+if ($env:ANDROID_HOME) { $adbCandidates += (Join-Path (Join-Path $env:ANDROID_HOME "platform-tools") $adbName) }
+if ($env:ANDROID_SDK_ROOT) { $adbCandidates += (Join-Path (Join-Path $env:ANDROID_SDK_ROOT "platform-tools") $adbName) }
+if ($onWindows -and $env:LOCALAPPDATA) { $adbCandidates += (Join-Path $env:LOCALAPPDATA "Android\Sdk\platform-tools\adb.exe") }
+if (-not $onWindows -and $env:HOME) {
+    $adbCandidates += (Join-Path $env:HOME "Library/Android/sdk/platform-tools/adb")
+    $adbCandidates += (Join-Path $env:HOME "Android/Sdk/platform-tools/adb")
+}
+$adb = $adbName  # Assume in PATH
+foreach ($candidate in $adbCandidates) {
+    if (Test-Path $candidate) { $adb = $candidate; break }
+}
+$gradlew = if ($onWindows) { "./gradlew.bat" } else { "./gradlew" }
 Write-Log "Using adb: $adb"
 
-$devices = & $adb devices
+$devices = & $adb -s emulator-5554 devices
 $deviceLine = $devices | Where-Object { $_.Trim() -match "emulator-\d+\s+device" }
 if (-not $deviceLine) {
     Write-ErrorLog "No emulator device found. Run emulator first."
@@ -65,9 +87,9 @@ else { $targets += $ScenarioClass }
 
 if (-not $SkipSetup) {
     Write-Log "Waking up device..."
-    & $adb shell "input keyevent KEYCODE_WAKEUP" 2>$null | Out-Null
+    & $adb -s emulator-5554 shell "input keyevent KEYCODE_WAKEUP" 2>$null | Out-Null
     Start-Sleep -Milliseconds 1000
-    & $adb shell "input swipe 300 1000 300 500" 2>$null | Out-Null
+    & $adb -s emulator-5554 shell "input swipe 300 1000 300 500" 2>$null | Out-Null
     Start-Sleep -Milliseconds 500
 }
 
@@ -76,7 +98,7 @@ if (-not $SkipBuild) {
     Write-Log "Building and installing app + test APKs..."
     Push-Location $androidDir
     try {
-        & ./gradlew.bat :app:installDebug :app:installDebugAndroidTest --console=plain
+        & $gradlew :app:installDebug :app:installDebugAndroidTest --console=plain
         if ($LASTEXITCODE -ne 0) {
             Write-ErrorLog "Build/install failed"
             exit 1
@@ -90,7 +112,7 @@ if (-not $SkipBuild) {
 }
 
 try {
-    & $adb shell am force-stop $AppPackage 2>$null | Out-Null
+    & $adb -s emulator-5554 shell am force-stop $AppPackage 2>$null | Out-Null
 
     if ($VaultName -eq "") {
         $VaultName = "e2e-vault-autosave"
@@ -107,12 +129,13 @@ try {
         Write-Log "Running E2E: $classArg $($extraArgs -join ' ')"
         # Start-Job 없이 직접 실행. 사용자가 picker에서 직접 운전할 수 있도록
         # -eDebug 옵션으로 background instrumentation을 시작하지 않음.
-        & $adb shell am instrument -w @extraArgs `
+        & $adb -s emulator-5554 shell am instrument -w @extraArgs `
             -e class $classArg `
-            "$TestPackage/$Runner"
+            "$TestPackage/$Runner" | Tee-Object -Variable instLines | Out-Host
         if ($LASTEXITCODE -ne 0) {
             throw "am instrument exited with code $LASTEXITCODE ($classArg)"
         }
+        Assert-InstrumentationPassed $instLines $classArg
         Write-Success "E2E completed: $classArg"
     }
 

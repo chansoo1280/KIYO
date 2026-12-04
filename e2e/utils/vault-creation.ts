@@ -1,4 +1,4 @@
-import { type Page, expect } from '@playwright/test';
+import { type Page } from '@playwright/test';
 
 export interface CreateVaultOptions {
   /** 파일 이름 (확장자 제외). 미지정 시 timestamp 기반 자동 생성. */
@@ -83,21 +83,4 @@ export async function createVault(
   await page.waitForLoadState('networkidle');
 
   return { fileName, pin: encrypted ? pin : undefined, encrypted };
-}
-
-/**
- * /create-vault 페이지로 직접 이동 (이미 page 있는 경우).
- * Step 1부터 시작.
- */
-export async function getToCreateVaultPage(page: Page): Promise<void> {
-  if (page.url().endsWith('/create-vault')) {
-    return;
-  }
-  const link = page.getByTestId('create-vault-link');
-  if ((await link.count()) > 0) {
-    await link.first().click();
-  } else {
-    await page.goto('/create-vault');
-  }
-  await expect(page).toHaveURL('**/create-vault');
 }

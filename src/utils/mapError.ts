@@ -40,6 +40,10 @@ export function mapError(err: unknown): string {
       case FileStorageErrorCode.INVALID_PIN:
       case FileStorageErrorCode.PIN_MISMATCH:
         return "PIN 번호가 올바르지 않습니다.";
+      case FileStorageErrorCode.BACKUP_PASSWORD_REQUIRED:
+        return "자동백업 파일입니다. 자동백업 비밀번호도 입력해 주세요.";
+      case FileStorageErrorCode.BACKUP_CREDENTIALS_MISMATCH:
+        return "PIN 또는 자동백업 비밀번호가 올바르지 않습니다.";
       case FileStorageErrorCode.INVALID_SALT:
       case FileStorageErrorCode.SALT_MISMATCH:
         return "암호화 솔트가 유효하지 않습니다.";

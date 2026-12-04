@@ -8,18 +8,19 @@ export interface SettingsState {
   theme: "light" | "dark";
   fontSize: FontSize;
   autoLockTimeout: AutoLockTimeout;
-  biometricEnabled: boolean;
   autofillEnabled: boolean;
   autoBackupEnabled: boolean;
   autoBackupUri: string | null;
+  /** 다음에 한 번 보여 줄 자동백업 안내. 폴더 권한이 사라져 자동백업을 껐을 때 "permissionRevoked". */
+  autoBackupNotice: "permissionRevoked" | null;
   setTheme: (theme: "light" | "dark") => Promise<void>;
   toggleTheme: () => Promise<void>;
   setFontSize: (fontSize: FontSize) => Promise<void>;
   setAutoLockTimeout: (timeout: AutoLockTimeout) => Promise<void>;
-  setBiometricEnabled: (enabled: boolean) => Promise<void>;
   setAutofillEnabled: (enabled: boolean) => Promise<void>;
   setAutoBackupEnabled: (enabled: boolean) => Promise<void>;
   setAutoBackupUri: (uri: string | null) => Promise<void>;
+  setAutoBackupNotice: (notice: "permissionRevoked" | null) => void;
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -29,10 +30,10 @@ export const useSettingsStore = create<SettingsState>()(
         theme: "light" as "light" | "dark",
         fontSize: "medium" as FontSize,
         autoLockTimeout: "none" as AutoLockTimeout,
-        biometricEnabled: false,
         autofillEnabled: false,
         autoBackupEnabled: false,
         autoBackupUri: null,
+        autoBackupNotice: null,
 
         setTheme: async (theme: "light" | "dark") => {
           set({ theme });
@@ -71,10 +72,6 @@ export const useSettingsStore = create<SettingsState>()(
           // Persist to localStorage via zustand persist middleware
         },
 
-        setBiometricEnabled: async (enabled: boolean) => {
-          set({ biometricEnabled: enabled });
-        },
-
         setAutofillEnabled: async (enabled: boolean) => {
           set({ autofillEnabled: enabled });
         },
@@ -85,6 +82,10 @@ export const useSettingsStore = create<SettingsState>()(
 
         setAutoBackupUri: async (uri: string | null) => {
           set({ autoBackupUri: uri });
+        },
+
+        setAutoBackupNotice: (notice: "permissionRevoked" | null) => {
+          set({ autoBackupNotice: notice });
         },
       }),
       {
@@ -115,10 +116,10 @@ export const useSettingsStore = create<SettingsState>()(
           theme: state.theme,
           fontSize: state.fontSize,
           autoLockTimeout: state.autoLockTimeout,
-          biometricEnabled: state.biometricEnabled,
           autofillEnabled: state.autofillEnabled,
           autoBackupEnabled: state.autoBackupEnabled,
           autoBackupUri: state.autoBackupUri,
+          autoBackupNotice: state.autoBackupNotice,
         }),
       },
     ),

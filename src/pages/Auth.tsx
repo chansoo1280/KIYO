@@ -1,21 +1,24 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Fingerprint } from "lucide-react";
+import { Fingerprint } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useSessionStore } from "@/store/sessionStore";
 import {
-  unlockFile,
+  unlockVault,
   closeDataFile,
   loadVaultToStores,
-} from "@/database/fileStorage";
+} from "@/persistence/vaultPersistence";
 import { fileTable } from "@/database/fileTable";
 import { SecureKey } from "@/plugins/kiyosecurekey";
 import { MIN_PIN_LENGTH } from "@/crypto/pinStrength";
 import { mapError } from "@/utils/mapError";
 import Button from "@/components/Button";
+import { BackButton } from "@/components/BackButton";
 import { Input } from "@/components/inputs";
+import { PageHeader } from "@/components/PageHeader";
 import { PageShell } from "@/components/PageShell";
 import type { EncryptedKiyoVaultData } from "@/crypto/encryption";
 import { decryptData } from "@/crypto/encryption";
+import { consumePendingRoute } from "@/navigation/pendingRoute";
 
 const Auth = () => {
   const navigate = useNavigate();
@@ -79,7 +82,7 @@ const Auth = () => {
 
     try {
       // Unlock file with PIN - fileStorage handles session internally
-      const decrypted = await unlockFile(fileName, pin);
+      const decrypted = await unlockVault(fileName, pin);
 
       if (!decrypted) {
         setError("PIN 번호가 올바르지 않습니다.");
@@ -88,7 +91,7 @@ const Auth = () => {
       }
 
       // Navigate to list page
-      navigate("/accounts", { replace: true });
+      navigate(consumePendingRoute("/accounts"), { replace: true });
     } catch (err) {
       console.error("PIN verification failed:", err instanceof Error ? err.message : String(err), err);
       setError(mapError(err));
@@ -136,7 +139,7 @@ const Auth = () => {
       );
       await loadVaultToStores(decrypted);
 
-      navigate("/accounts", { replace: true });
+      navigate(consumePendingRoute("/accounts"), { replace: true });
     } catch (err) {
       console.error("Biometric login failed:", err instanceof Error ? err.message : String(err), err);
       // 저장된 키 데이터 손상(GCM 태그 불일치 등) → 재등록 안내. 나머지(취소 포함)는 PIN 폴백 통일.
@@ -160,27 +163,7 @@ const Auth = () => {
 
   return (
     <PageShell maxWidth="sm">
-      <header className="flex items-center gap-4">
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={handleBackToHome}
-            className="!h-10 !w-10 !rounded-xl !p-0 !text-[var(--color-text)] hover:!bg-[var(--color-code-bg)] hover:!text-[var(--color-text-h)]"
-            label={<ArrowLeft className="h-5 w-5" />}
-            aria-label="첫 화면으로 돌아가기"
-          />
-          <div className="grid h-14 w-14 place-items-center rounded-3xl bg-[var(--color-accent)] text-3xl font-bold text-white shadow-sm">
-            K
-          </div>
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-eyebrow text-[var(--color-accent)]">
-              Security
-            </p>
-            <h1 className="mt-1 text-4xl font-semibold text-[var(--color-text-h)]">
-              KIYO
-            </h1>
-          </div>
-        </header>
+    <PageHeader title="KIYO" leftActions={<BackButton onClick={handleBackToHome} ariaLabel="첫 화면으로 돌아가기" />} />
 
         <section className="rounded-4xl border border-[var(--color-border)] bg-[var(--color-bg)] p-7 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-eyebrow text-[var(--color-accent)]">
@@ -198,7 +181,7 @@ const Auth = () => {
             <p className="text-xs font-medium text-[var(--color-text)]">
               파일 정보
             </p>
-            <p className="mt-1 text-sm text-[var(--color-text-h)] truncate">
+            <p className="mt-1 text-sm text-[var(--color-text-h)] truncate" title={fileName ?? ""}>
               {fileName}
             </p>
             <p className="mt-1 text-xs text-[var(--color-text)]">
