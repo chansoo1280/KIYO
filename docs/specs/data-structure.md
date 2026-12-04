@@ -63,6 +63,9 @@ interface KiyoVaultData {
 
 비밀이 아닌 값만 둔다. 볼트 키, PIN은 여기에 두지 않는다.
 
+- `kiyo-session`은 persist `migrate`로 옛 항목을 옮긴다(`migrateLastAutofillCount`).
+- `kiyo-settings`는 버전과 마이그레이션이 없다(미구현). 항목 이름이나 값 형식을 바꾸면 옛 값은 그대로 읽히거나 무시된다.
+
 ## 5. Android 네이티브 저장소
 
 ### Autofill DB `kiyo_autofill.db` (SQLCipher, DB_KEY, `user_version` 6)
