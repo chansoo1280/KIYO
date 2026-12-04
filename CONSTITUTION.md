@@ -144,17 +144,10 @@ type: `feat` | `fix` | `docs` | `chore` | `refactor` | `test` | `style` | `perf`
 - `fix(settings): 설정 행의 긴 URI 줄바꿈 처리`
 - `docs(readme): 계정정보 관리앱 설명으로 README 개요 수정`
 
-### 브랜치 전략
-- 메인 브랜치: `v2` (원격 origin)
-- 개발 브랜치: `dev` (기본 작업 브랜치)
-- 기능 브랜치: `feat/*`, `fix/*` 등
-- PR 기반 병합, 메인 브랜치 직접 push 금지
-
-### 커밋 전 체크
-1. `npm run lint` 통과
-2. `npm run typecheck` 통과
-3. `npm run test` 통과
-4. Android 변경 시 `npx cap sync android` 실행
+### 작업 흐름
+브랜치, PR, 병합 방식, 릴리스, 버전 규칙은 필수 스펙 문서 `docs/specs/workflow.md`(§10)를 따른다. 헌법은 아래 원칙만 정한다.
+- 모든 변경은 `dev` 대상 PR로 들어가며, `dev`와 `master`에 직접 push 하지 않는다.
+- 커밋 전에 `npm run lint`, `npm run typecheck`, `npm run test`를 통과한다.
 
 ---
 
@@ -195,6 +188,7 @@ type: `feat` | `fix` | `docs` | `chore` | `refactor` | `test` | `style` | `perf`
 | `docs/specs/security.md` | 위협 모델, 키 종류와 보관 위치(Keystore alias), KDF 횟수, 잠금·인증 흐름, 캡처 차단·클립보드 | 키, 암호화, 인증, 권한 |
 | `docs/specs/data-structure.md` | 볼트 파일 형식과 버전, IndexedDB 테이블, Autofill·인덱스 DB 스키마, localStorage 항목, 하위 호환 규칙 | 저장 형식, 스키마 |
 | `docs/specs/ux.md` | 화면 목록과 이동 흐름, 주요 사용자 흐름, 로딩·오류·빈 상태 표시, 문구 원칙 | 화면, 흐름, 표시 |
+| `docs/specs/workflow.md` | 브랜치, PR, 병합 방식, PR 전 확인(CI·Android E2E), 릴리스 순서, 버전 규칙 | 브랜치·병합·릴리스·버전·CI 규칙 |
 | `docs/specs/<기능>.md` | 기능별 동작 (예: `auto-backup.md`) | 해당 기능 |
 
 ---
@@ -217,4 +211,4 @@ type: `feat` | `fix` | `docs` | `chore` | `refactor` | `test` | `style` | `perf`
 
 ---
 
-*버전: 1.1.1 | 작성: KIYO 프로젝트 | 적용 범위: 전체 레포지토리 (src/, android/, e2e/)*
+*버전: 1.2.0 | 작성: KIYO 프로젝트 | 적용 범위: 전체 레포지토리 (src/, android/, e2e/)*
