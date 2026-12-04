@@ -246,6 +246,7 @@ keyBytes = PBKDF2-SHA256(
 - 웹 e2e: `e2e/15-restore-auto-backup-file.spec.ts`(자동백업 세대 파일 복원, 지원하지 않는 형식)
 - 웹 e2e: `e2e/16-vault-file-versions.spec.ts`(파일 형식 버전별 복원). `e2e/fixtures/vault-files/`에 커밋해 둔 샘플(평문 v1, 암호화 v1, `passwordSetAt` 없는 옛 자동백업 v2, 세대 파일 자동백업 v2)을 그대로 불러와 옛 파일을 계속 열 수 있는지 본다. 모르는 버전은 고르는 순간 막는지도 본다. 새 형식을 만들면 `generate.mjs`에 샘플을 추가한다(기존 샘플은 다시 만들지 않는다).
 - Android e2e: `BackupRestoreE2ETest.autoBackup_keepsTwoPreviousGenerations`(세션별 세대 순환, 세대 파일 복원). 폴더 권한 철회는 에뮬레이터에서 안정적으로 재현하기 어려워 통합 테스트로만 확인한다.
+- Android e2e: `AutoBackupPinHintE2ETest`(PIN 없는 볼트에서 자동 백업 "켜기"가 막히고 PIN 설정 안내가 보이는지, Security에서 PIN을 정하면 안내가 사라지고 "켜기"가 풀리는지). 웹에서는 "지원 안 함 (웹)" 분기라 이 안내가 나오지 않는다.
 
 ## 10. 변경 이력 (처음 정리할 때의 미결 이슈와 해결)
 
