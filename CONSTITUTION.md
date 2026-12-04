@@ -212,10 +212,9 @@ type: `feat` | `fix` | `docs` | `chore` | `refactor` | `test` | `style` | `perf`
 | `docs/brainstorms/`, `docs/debug/` | 아이디어 정리, 디버깅 기록 |
 | `docs/STRATEGY.md`, `docs/GLOSSARY.md` | 전략, 용어집 |
 | `scripts/dev/` | 개발 보조 스크립트 (앱에 포함되지 않음) |
-| `openwiki/` | 자동 생성 위키. 이 규칙의 대상이 아니며 `AGENTS.md`의 OpenWiki 지침을 따른다 |
 
 - 프로젝트 문서는 `docs/` 밖(예: `.hermes/`, 루트 `specs/`)에 두지 않는다.
 
 ---
 
-*버전: 1.1.0 | 작성: KIYO 프로젝트 | 적용 범위: 전체 레포지토리 (src/, android/, e2e/)*
+*버전: 1.1.1 | 작성: KIYO 프로젝트 | 적용 범위: 전체 레포지토리 (src/, android/, e2e/)*
