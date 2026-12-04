@@ -16,6 +16,7 @@ import android.service.autofill.FillResponse
 import android.service.autofill.SaveCallback
 import android.service.autofill.SaveRequest
 import android.util.Log
+import com.kiyo.app.autofill.caller.AutofillCaller
 import android.view.autofill.AutofillId
 import android.view.autofill.AutofillManager
 import android.view.autofill.AutofillValue
@@ -95,21 +96,13 @@ class KiyoAutofillService : AutofillService() {
 
                 val rootViewNode = structure.getWindowNodeAt(0).rootViewNode
 
-                val extractedPackages = ViewNodeExtractor.extractPackageNamesFromStructure(rootViewNode)
-                val fillContext = fillContexts.last()
-                val activityPackageName = fillContext.structure?.activityComponent?.packageName
-                val allPackages = mutableListOf<String>()
-                allPackages.addAll(extractedPackages)
-                activityPackageName?.let { allPackages.add(it) }
-                val packageNames = allPackages
-                    .filter { !it.equals("com.kiyo.app", ignoreCase = true) && !it.startsWith("android") }
-                    .distinct()
-                Log.d(TAG, "Extracted packages from structure: $extractedPackages, from activityComponent: $activityPackageName, final packageNames: $packageNames")
-                if (packageNames.isEmpty()) {
-                    Log.w(TAG, "No valid package names after filtering, skipping autofill")
+                val caller = AutofillCaller.fromStructure(structure)
+                if (caller == null) {
+                    Log.w(TAG, "No trusted caller package, skipping autofill")
                     handler.post { callback.onSuccess(null) }
                     return@launch
                 }
+                val packageNames = listOf(caller.packageName)
 
                 if (BuildConfig.DEBUG) {
                     ViewNodeTraversal.dumpViewNodeTree(rootViewNode, 0)
@@ -139,8 +132,7 @@ class KiyoAutofillService : AutofillService() {
                     return@launch
                 }
 
-                val domain = ViewNodeExtractor.extractDomainFromStructure(rootViewNode)
-                Log.d(TAG, "Extracted domain: '$domain', packages: $packageNames")
+                val domain = caller.webDomain
 
                 val indexKey = DatabaseKeyManager.getIndexKey(this@KiyoAutofillService)
                 indexRepo = AutofillRepository.createForIndexOnly(this@KiyoAutofillService, indexKey)
@@ -254,11 +246,12 @@ class KiyoAutofillService : AutofillService() {
 
                 val rootViewNode = structure.getWindowNodeAt(0).rootViewNode
 
-                val packageNames = ViewNodeExtractor.extractPackageNamesFromStructure(rootViewNode)
-                if (packageNames.contains("com.kiyo.app")) {
-                    Log.d(TAG, "Skipping save for KIYO app (com.kiyo.app)")
+                val caller = AutofillCaller.fromStructure(structure)
+                if (caller == null) {
+                    Log.d(TAG, "Skipping save: no trusted caller package")
                     return@launch
                 }
+                val packageNames = listOf(caller.packageName)
 
                 val usernameCandidate = FieldDetector.findBestFieldCandidate(
                     rootViewNode,
@@ -279,9 +272,9 @@ class KiyoAutofillService : AutofillService() {
                 val extractedData = CredentialExtractor.extractCredentialsFromFields(rootViewNode, usernameId, passwordId)
                 val username = extractedData.username
                 val password = extractedData.password
-                val domain = ViewNodeExtractor.extractDomainFromStructure(rootViewNode)
+                val domain = caller.webDomain
 
-                Log.d(TAG, "Extracted credentials: username=${username != null}, password=${password != null}, domain=$domain, packages=$packageNames")
+                Log.d(TAG, "Extracted credentials: username=${username != null}, password=${password != null}")
 
                 if (username == null || password == null) {
                     Log.d(TAG, "No username or password found to save")

@@ -158,7 +158,7 @@ class DomainMatcher {
                 val account = AccountMapper().fromCursor(c) ?: continue
                 val packageList = account.packageNames
                 val matches = packageList.any { accountPackage ->
-                    packageName.equals(accountPackage) || packageName.startsWith("$accountPackage.")
+                    packageName == accountPackage
                 }
                 if (matches) {
                     accounts.add(account)
@@ -209,12 +209,7 @@ class DomainMatcher {
                 val packageAccounts = findByPackageName(db, packageName)
                 for (account in packageAccounts) {
                     val packageNames = account.packageNames
-                    val score = when {
-                        packageNames.contains(packageName) -> 80
-                        packageNames.any { packageName.startsWith("$it.") } -> 60
-                        else -> 40
-                    }
-                    candidates.add(account to score)
+                    candidates.add(account to 80)
                 }
             }
         }
@@ -315,7 +310,7 @@ class DomainMatcher {
         }
         if (storedPackages.isEmpty()) return false
         return queryPackages.any { qpkg ->
-            storedPackages.any { spkg -> spkg == qpkg || qpkg.startsWith("$spkg.") }
+            storedPackages.any { spkg -> spkg == qpkg }
         }
     }
 

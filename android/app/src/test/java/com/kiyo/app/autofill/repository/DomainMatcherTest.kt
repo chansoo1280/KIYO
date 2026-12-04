@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -278,7 +279,7 @@ class DomainMatcherTest {
     }
 
     @Test
-    fun `findByPackageName supports prefix matching for app families`() = runTest {
+    fun `findByPackageName does not match by package prefix`() = runTest {
         val packageName = "com.example.app.beta"
         val accountWithBasePackage = AutofillRepository.AutofillAccount(
             id = 1,
@@ -291,8 +292,16 @@ class DomainMatcherTest {
 
         val result = domainMatcher.findByPackageName(mockDb, packageName)
 
-        assertEquals(1, result.size)
-        assertEquals("testuser", result[0].username)
+        assertTrue(result.isEmpty())
+    }
+
+    @Test
+    fun `matchesPackage requires exact package name`() {
+        val stored = "[\"com.example.app\"]"
+
+        assertTrue(domainMatcher.matchesPackage(stored, listOf("com.example.app")))
+        assertFalse(domainMatcher.matchesPackage(stored, listOf("com.example.app.phish")))
+        assertFalse(domainMatcher.matchesPackage(stored, listOf("com.example")))
     }
 
     @Test
