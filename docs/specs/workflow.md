@@ -53,5 +53,7 @@
 - `package.json`의 `version`이 유일한 기준이다. Android `versionName`은 빌드 때 이 값을 읽는다.
 - SemVer를 따른다. 정식 출시 전에는 `0.y.z`를 쓴다.
 - `dev`에서는 다음 릴리스 버전 뒤에 `-dev.N`을 붙인다(예: `0.2.0-dev.1`). 릴리스 직후 `dev`는 다음 마이너의 `-dev.1`로 올린다.
-- Android `versionCode`는 스토어에 올릴 때마다 1씩 올리며, 빌드 환경변수 `KIYO_VERSION_CODE`로 넣는다(기본값 1).
+- Android `versionCode`는 `versionName`과 따로 관리하는 정수다. Play 스토어는 이 값으로 새 빌드를 판단하므로 업로드할 때마다 직전 값보다 1 크게 하고, 한 번 쓴 값은 다시 쓰지 않는다. `-dev.N` 같은 개발 빌드도 스토어 트랙에 올리면 똑같이 올린다.
+- `versionCode`는 빌드 환경변수 `KIYO_VERSION_CODE`로 넣는다. 스토어에 올리지 않는 빌드는 기본값 1을 쓴다.
+- 스토어에 올린 빌드는 `v<versionName>` 태그 메시지에 `versionCode`를 적어 다음 값을 알 수 있게 한다.
 - 자세한 배경은 `docs/plans/2026-08-24-versioning-strategy.md`를 참고하되, 이 문서와 다르면 이 문서를 따른다.
