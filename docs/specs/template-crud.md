@@ -10,7 +10,7 @@ KIYO 앱에서 계정 템플릿의 생성·조회·수정·삭제(CRUD) 기능�
 - 템플릿 데이터는 볼트 데이터(KiyoVaultData)의 일부로, 계정·메타데이터와 함께 하나의 AES-GCM 블록으로 암호화되어 Dexie IndexedDB(앱 내부 DB)에 저장된다.
 - 템플릿의 인메모리 상태는 Zustand `useTemplateStore`가 관리한다. Store는 FileStorage를 직접 import하거나 호출하지 않으며, Persistence Coordinator(`vaultPersistence.ts`)를 통해 자동 저장된다.
 - 내장 템플릿(`BUILTIN_TEMPLATES`)은 볼트 생성 시(`createDataFile`) 초기 템플릿으로 주입되며, 실행 중에도 CRUD 대상이 될 수 있다.
-- 헌법(speckit-constitution)의 보안 규칙과 아키텍처 제약을 준수해야 한다. (Store–FileStorage 순환 의존 제거, 암호화 키 메모리 전용, vault data 전체 객체 암호화)
+- 헌법(`CONSTITUTION.md`)의 보안 규칙과 아키텍처 제약을 따른다(Store와 FileStorage는 Coordinator를 거쳐서만 통신, 암호화 키는 메모리에만, 볼트 전체 객체 암호화).
 
 ## Current Storage (현재 저장 공간)
 

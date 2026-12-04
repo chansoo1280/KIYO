@@ -1,9 +1,9 @@
 # Specification — Autofill (자동완성)
 
-**상태**: Draft (최초 작성)
+**상태**: 구현됨 (`dev` 2026-12-04 기준). 구현되지 않은 항목은 해당 위치에 "미구현"으로 표시한다.
 **경로**: `docs/specs/autofill.md`
 **관련 헌법**: `CONSTITUTION.md` §5 보안 규칙, §8 헌법 위반 체크리스트
-**연계 스펙**: `docs/specs/security.md` (React 측 보안), `docs/specs/security.md` (Android Keystore/생체인증)
+**연계 스펙**: `docs/specs/security.md` (키, 생체인증, Keystore)
 **적용 범위**: `android/app/src/main/java/com/kiyo/app/autofill/`, `android/app/src/main/java/com/kiyo/app/capacitor/`, `src/plugins/kiyautofill.ts`, `src/plugins/kiyautofill.web.ts`
 
 ---
@@ -218,16 +218,3 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 | 네트워크 | fetch/XHR 금지 | AndroidManifest 인터넷 권한 미부여 | 인터넷 권한 미부여, 네트워크 라이브러리 금지 |
 
 각 계층은 자체 키 관리 범위를 가진다. Capacitor 브리지로 키 자료를 넘기는 경우는 `docs/specs/security.md`의 "키 자료가 브리지를 넘는 경우"에 적힌 것으로 한정한다.
-
----
-
-## 구현-스펙 차이점 (구현 전 확인 필요)
-
-| 항목 | 스펙 요구사항 | 현재 구현 | 상태 |
-|------|-------------|---------|------|
-| Bridge 정책 로직 제외 | Bridge는 OS 능력만, 정책은 SyncManager 소관 | `AutofillPlatformBridge` 정의 완료, `AutofillSyncManager` 별도 클래스로 추출 | ✅ 해결됨 |
-| fill 요청 추상화 미도입 | `onAutofillRequest`/`FillContext` 추상화 도입 안 함 | `KiyoAutofillService`가 직접 처리, 추상화 미도입 | ✅ 해결됨 |
-| `syncAutofillToken()` | deprecated/no-op | 코드베이스에 전혀 존재하지 않음 (검색 결과 0건) | ✅ 해결됨 |
-| 네트워크 차단 | AndroidManifest 권한 없음 | 권한 제거 완료 (커밋 `c0ee0e45`) | ✅ 해결됨 |
-| 계정 저장 (`onSaveRequest`) | `onSaveRequest`로 사용자명/비밀번호 추출 → SQLCipher upsert | `KiyoAutofillService.onSaveRequest()` 완전 구현됨 (사용자명/비밀번호 추출, 로그인 폼 판별, SQLCipher upsert) | ✅ 해결됨 |
-| FillResponseBuilder / DatasetFactory | 스펙에서 참조 | 실제 파일 존재, `KiyoAutofillService`에서 사용 | ✅ 해결됨 |

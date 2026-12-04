@@ -22,6 +22,7 @@
 | `/accounts/new`, `/accounts/:id/edit` | 계정 편집 | 템플릿 선택, 필드 편집, 웹사이트 프리셋, 비밀번호 생성기 |
 | `/accounts/:id` | 계정 상세 | 필드 보기, 복사(30초 뒤 클립보드 삭제) |
 | `/templates`, `/templates/new`, `/templates/:id/edit` | 템플릿 | 목록, 편집 |
+| `/autofill-test` | 자동완성 테스트 로그인 | 개발 빌드에만 있다. 자동완성 동작을 손으로 확인하는 로그인 폼 |
 | `/settings` | 설정 | Security(PIN 변경, 생체인증, 자동 잠금, 이름 변경), UI(테마, 글자 크기), Data(백업, 복원, 자동백업), Autofill |
 
 - 하단 탭: Templates / List / Settings.
