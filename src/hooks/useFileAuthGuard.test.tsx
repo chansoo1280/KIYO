@@ -34,6 +34,7 @@ const createMockSessionState = (overrides: Partial<SessionState> = {}): SessionS
   cryptoKey: null,
   salt: null,
   initialized: false,
+  lockReason: null,
   lastSyncError: null,
   lastSyncErrorTime: null,
   lastSyncTime: null,
