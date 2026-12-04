@@ -63,6 +63,8 @@ CI가 통과해도 테스트가 실제로 아무것도 확인하지 않으면 �
   - 대상: `src/crypto/`, `src/persistence/`, `src/store/` (테스트 파일 제외)
   - 오래 걸려서 CI에 넣지 않고 수동 실행한다. 결과 HTML은 `reports/mutation/`에 생기며 커밋하지 않는다. 특정 파일만 보려면 `npx stryker run --mutate <파일>`.
   - 점수는 기준으로 쓰지 않는다. 화면 색상·문구 같은 표시용 상수의 변이는 잡음이므로 무시하고, 로직(조건, 경계값, 오류 처리)의 변이만 본다.
+  - 화면 색상처럼 테스트로 확인할 대상이 아닌 상수는 `// Stryker disable all: <사유>` ... `// Stryker restore all`로 감싸 제외한다(헌법 §3의 도구 지시 주석, 사유 필수). 예: `src/crypto/pinStrength.ts`의 `STRENGTH_COLORS`.
+  - 결과가 원래 코드와 같아지는 변이(동등 변이, 예: 빈 문자열이면 어차피 0점인데 빈 문자열 검사를 없애는 변이)는 남아도 고치지 않는다.
 - **커버리지**: `npx vitest run --coverage`(`@vitest/coverage-v8`)로 위 모듈의 테스트되지 않은 분기를 찾는다. 숫자는 기준으로 쓰지 않는다.
 - **Android 테스트**: 자동 도구 없이 2번 기준으로 훑는다.
 - 결과는 `docs/reviews/YYYY-MM-DD-test-audit.md`로 남긴다. 가짜·약한 테스트는 `dev` 대상 PR로 고치거나 GitHub 이슈로 남긴다.

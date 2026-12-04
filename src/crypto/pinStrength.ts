@@ -19,6 +19,7 @@ export const STRENGTH_LABELS: Record<PinStrengthScore, string> = {
   4: "매우 강함",
 };
 
+// Stryker disable all: 화면 색상 값은 테스트가 아니라 화면 검토로 확인
 export const STRENGTH_COLORS: Record<PinStrengthScore, string> = {
   0: "var(--color-error)",
   1: "var(--color-warning)",
@@ -26,6 +27,7 @@ export const STRENGTH_COLORS: Record<PinStrengthScore, string> = {
   3: "var(--color-accent)",
   4: "var(--color-success)",
 };
+// Stryker restore all
 export function assessPasswordStrength(password: string): PinStrengthScore {
   if (!password) return 0;
   return zxcvbn.check(password.slice(0, 100)).score as PinStrengthScore;
