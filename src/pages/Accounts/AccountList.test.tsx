@@ -47,8 +47,8 @@ vi.mock("@/components/AutoBackupNotice", () => ({
   AutoBackupNotice: () => null,
 }));
 
-vi.mock("@/hooks/useClipboard", () => ({
-  useClipboard: () => ({ copy: vi.fn() }),
+vi.mock("@/plugins/kiyoclipboard", () => ({
+  KiyoClipboard: { copy: vi.fn().mockResolvedValue(undefined), clear: vi.fn() },
 }));
 
 vi.mock("@/hooks/useFileAuthGuard", () => ({
@@ -157,5 +157,29 @@ describe("AccountList (PR 1: useSessionStore.initialized 통합)", () => {
     renderList();
     expect(screen.getByText("동기화 실패: 저장에 실패했습니다.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /다시 시도/ })).toBeInTheDocument();
+  });
+
+  it("⑩ 비밀번호 복사 → 누른 버튼만 '복사됨'으로 바뀌고 상태 문구를 알린다", async () => {
+    mockSessionState.initialized = true;
+    mockAccountStoreState.accounts = [
+      {
+        id: 1,
+        title: "Example",
+        tags: [],
+        favorite: false,
+        fields: [
+          { label: "이메일", type: "text", value: "a@example.com" },
+          { label: "비밀번호", type: "password", value: "pw" },
+        ],
+      },
+    ];
+    renderList();
+    const passwordButton = screen.getByRole("button", { name: "비밀번호 복사" });
+    const emailButton = screen.getByRole("button", { name: "이메일 복사" });
+    await userEvent.click(passwordButton);
+    expect(passwordButton).toHaveAttribute("data-copied", "true");
+    expect(passwordButton).toHaveTextContent("복사됨");
+    expect(emailButton).not.toHaveAttribute("data-copied");
+    expect(screen.getByRole("status")).toHaveTextContent("30초 뒤 클립보드에서 지워집니다");
   });
 });

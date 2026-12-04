@@ -20,7 +20,7 @@ import {
 import { useAccountStore } from "@/store/accountStore";
 import { useTemplateStore } from "@/store/templateStore";
 import { useMetadataStore } from "@/store/metadataStore";
-import { useSessionStore } from "@/store/sessionStore";
+import { useSessionStore, type LockReason } from "@/store/sessionStore";
 import { useSettingsStore } from "@/store/settingsStore";
 import type { KiyoVaultData, FileMetadata } from "@/models/vault";
 import { APP_VERSION } from "@/constants/appVersion";
@@ -175,8 +175,8 @@ export async function loadVault(
   return fileData as KiyoVaultData;
 }
 
-export async function lockVault(): Promise<void> {
-  await useSessionStore.getState().clearCryptoKey();
+export async function lockVault(reason?: LockReason): Promise<void> {
+  await useSessionStore.getState().clearCryptoKey(reason);
   clearBackupKeyCache();
   resetBackupRotation();
   try {

@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { useClipboard } from "@/hooks/useClipboard";
+import { CLIPBOARD_CLEAR_SECONDS, useClipboard } from "@/hooks/useClipboard";
 import { EYE_OPEN_SVG, EYE_CLOSED_SVG, GENERATE_SVG } from "@/components/icons";
-import { Copy } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 
 interface PasswordFieldProps {
   mode: "view" | "edit";
@@ -19,7 +19,7 @@ export function PasswordField({
   onCopy,
 }: PasswordFieldProps) {
   const [isVisible, setIsVisible] = useState(false);
-  const { copy } = useClipboard();
+  const { copy, copied } = useClipboard();
   const handleCopy = onCopy ?? ((v: string) => copy(v));
 
   if (mode === "view") {
@@ -40,11 +40,22 @@ export function PasswordField({
           <button
             type="button"
             onClick={() => handleCopy(value)}
-            className="rounded-md bg-[var(--color-accent-bg)] px-3 py-1.5"
+            className="flex items-center gap-1 rounded-md bg-[var(--color-accent-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--color-accent)]"
             aria-label="비밀번호 복사"
+            data-copied={copied ? "true" : undefined}
           >
-            <Copy size={14} strokeWidth={2} />
+            {copied ? (
+              <>
+                <Check size={14} strokeWidth={2} />
+                복사됨
+              </>
+            ) : (
+              <Copy size={14} strokeWidth={2} />
+            )}
           </button>
+          <span role="status" className="sr-only">
+            {copied ? `복사했습니다. ${CLIPBOARD_CLEAR_SECONDS}초 뒤 클립보드에서 지워집니다.` : ""}
+          </span>
         </div>
       </div>
     );

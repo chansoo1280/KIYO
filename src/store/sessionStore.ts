@@ -16,11 +16,14 @@ const migrateLastAutofillCount = (state: unknown): unknown => {
   return state;
 };
 
+export type LockReason = "auto";
+
 export interface SessionState {
   activeFileName: string | null;
   cryptoKey: CryptoKey | null;
   salt: Uint8Array | null;
   initialized: boolean;
+  lockReason: LockReason | null;
   lastSyncError: string | null;
   lastSyncErrorTime: number | null;
   lastSyncTime: number | null;
@@ -36,7 +39,7 @@ export interface SessionState {
   }) => Promise<void>;
   setCryptoKey: (key: CryptoKey, salt: Uint8Array) => Promise<void>;
   setCryptoKeyFromBase64: (keyBase64: string, salt: Uint8Array) => Promise<void>;
-  clearCryptoKey: () => Promise<void>;
+  clearCryptoKey: (reason?: LockReason) => Promise<void>;
   clearSession: () => Promise<void>;
   setSyncError: (error: string | null) => void;
   clearSyncError: () => void;
@@ -52,6 +55,7 @@ export const useSessionStore = create<SessionState>()(
         cryptoKey: null,
         salt: null,
         initialized: false,
+        lockReason: null,
         lastSyncError: null,
         lastSyncErrorTime: null,
         lastSyncTime: null,
@@ -62,25 +66,26 @@ export const useSessionStore = create<SessionState>()(
             activeFileName: fileName,
             cryptoKey: cryptoKey ?? state.cryptoKey,
             salt: salt ?? state.salt,
+            lockReason: cryptoKey ? null : state.lockReason,
           }));
         },
 
         setCryptoKey: async (key, salt) => {
-          set({ cryptoKey: key, salt });
+          set({ cryptoKey: key, salt, lockReason: null });
         },
 
         setCryptoKeyFromBase64: async (keyBase64, salt) => {
           const keyData = fromBase64(keyBase64);
           const key = await importKey(keyData, "AES-GCM", ["encrypt", "decrypt"]);
-          set({ cryptoKey: key, salt });
+          set({ cryptoKey: key, salt, lockReason: null });
         },
 
-        clearCryptoKey: async () => {
-          set({ cryptoKey: null });
+        clearCryptoKey: async (reason) => {
+          set({ cryptoKey: null, lockReason: reason ?? null });
         },
 
         clearSession: async () => {
-          set({ activeFileName: null, cryptoKey: null, salt: null, initialized: false });
+          set({ activeFileName: null, cryptoKey: null, salt: null, initialized: false, lockReason: null });
         },
 
         setSyncError: (error: string | null) => {
