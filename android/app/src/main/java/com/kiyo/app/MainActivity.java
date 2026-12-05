@@ -1,7 +1,6 @@
 package com.kiyo.app;
 
 import android.os.Bundle;
-import android.content.Intent;
 import android.view.WindowManager;
 
 import com.getcapacitor.BridgeActivity;
@@ -9,7 +8,6 @@ import com.kiyo.app.capacitor.KiyoAutofillPlugin;
 import com.kiyo.app.capacitor.KiyoBackupSecretPlugin;
 import com.kiyo.app.capacitor.KiyoClipboardPlugin;
 import com.kiyo.app.capacitor.KiyoFilePlugin;
-import com.kiyo.app.autofill.auth.AutofillAuthActivity;
 import com.kiyo.app.securekey.SecureKeyPlugin;
 
 public class MainActivity extends BridgeActivity {
@@ -33,14 +31,6 @@ public class MainActivity extends BridgeActivity {
                 WindowManager.LayoutParams.FLAG_SECURE
             );
         }
-        
-        handleAutofillAuthIntent(getIntent());
-    }
-
-    @Override
-    protected void onNewIntent(Intent intent) {
-        super.onNewIntent(intent);
-        handleAutofillAuthIntent(intent);
     }
 
     private static boolean isRunningInstrumentationTest() {
@@ -49,12 +39,6 @@ public class MainActivity extends BridgeActivity {
             return true;
         } catch (ClassNotFoundException e) {
             return false;
-        }
-    }
-
-    private void handleAutofillAuthIntent(Intent intent) {
-        if (intent != null && "autofill_auth_required".equals(intent.getStringExtra("reason"))) {
-            AutofillAuthActivity.startAuthForSync(this);
         }
     }
 }

@@ -34,8 +34,6 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import kotlin.collections.any
 import kotlin.jvm.Volatile
-import android.content.Intent
-import com.kiyo.app.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -56,14 +54,6 @@ class KiyoAutofillService : AutofillService() {
         executor.shutdown()
         super.onDestroy()
         Log.d(TAG, "AutofillService destroyed")
-    }
-
-    private fun openKiyoApp() {
-        val intent = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            putExtra("reason", "autofill_auth_required")
-        }
-        startActivity(intent)
     }
 
     override fun onFillRequest(
