@@ -28,7 +28,7 @@ export const useSettingsStore = create<SettingsState>()(
       (set, get) => ({
         theme: "light" as "light" | "dark",
         fontSize: "medium" as FontSize,
-        autoLockTimeout: "none" as AutoLockTimeout,
+        autoLockTimeout: "30m" as AutoLockTimeout,
         autofillEnabled: false,
         autoBackupEnabled: false,
         autoBackupUri: null,

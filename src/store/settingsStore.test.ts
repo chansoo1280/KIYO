@@ -24,6 +24,20 @@ describe("settingsStore - autoBackup fields", () => {
     vi.useRealTimers();
   });
 
+  it("저장된 설정이 없으면 자동 잠금 기본값은 30분", async () => {
+    const { useSettingsStore: store } = await import("@/store/settingsStore");
+    expect(store.getState().autoLockTimeout).toBe("30m");
+  });
+
+  it("이미 저장된 자동 잠금 값은 그대로 유지", async () => {
+    mockLocalStorage.setItem(
+      "kiyo-settings",
+      JSON.stringify({ state: { autoLockTimeout: "none" }, version: 0 }),
+    );
+    const { useSettingsStore: store } = await import("@/store/settingsStore");
+    expect(store.getState().autoLockTimeout).toBe("none");
+  });
+
   it("autoBackupEnabled와 autoBackupUri 초기값이 false/null", async () => {
     const { useSettingsStore: store } = await import("@/store/settingsStore");
     const state = store.getState();
