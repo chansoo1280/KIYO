@@ -239,7 +239,7 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 **Definition**: A single encrypted JSON file in the Files table (Dexie + native). One PIN unlocks one vault. Distinct from **Account** (a record inside a vault) and **SecuritySession** (the in-memory unlocked state of one vault).
 
 **Used in**:
-- `src/database/fileStorage.ts` — Encrypted vault I/O (`createEncryptedVault`, `decryptVaultData`)
+- `src/persistence/vaultEnvelope.ts` — Encrypted vault I/O (`createEncryptedVault`, `decryptVaultData`)
 - `src/persistence/vaultPersistence.ts` — Vault lifecycle (create, unlock, save, backup, rename, delete)
 - `src/models/vault.ts` — `KiyoVaultData` type (decrypted vault contents)
 - `src/store/accountStore.ts` — Accounts live inside a vault
@@ -523,7 +523,7 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 **Used in**:
 - `src/persistence/vaultPersistence.ts` — Implementation
 - `src/pages/CreateVault/index.tsx` — Create vault page
-- `src/database/fileStorage.jsonCompat.integration.test.ts` — Integration tests
+- `src/persistence/vaultFileCompat.integration.test.ts` — Integration tests
 
 **Antipattern**: Calling with empty fileName — throws "fileName is empty" via `normalizeDataFileName` guard.
 
@@ -553,7 +553,7 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 - `pickBackupFolder`: SAF folder picker for auto-backup destination.
 
 **Used in**:
-- `src/database/fileExport.ts` — All implementations (`exportBackupFile`, `writeBackupToUri`, `readBackupFromUri`, `pickBackupFolder`)
+- `src/files/externalFile.ts` — All implementations (`exportBackupFile`, `writeBackupToUri`, `readBackupFromUri`, `pickBackupFolder`)
 - `src/pages/Settings/components/DataSection.tsx` — Backup/restore UI, auto-backup setup (`pickBackupFolder`)
 
 **Antipattern**: Calling web-incompatible functions (`pickBackupFolder`, `writeBackupToUri`) without `isNativeFileStorageAvailable()` guard.
@@ -568,8 +568,8 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 
 **Used in**:
 - `src/database/fileStorage.error.ts` — Definition and factories
-- `src/database/fileStorage.ts` — Thrown/caught in pipeline functions
-- `src/database/fileExport.ts` — Thrown/caught in export/import
+- `src/persistence/vaultEnvelope.ts` — Thrown/caught in pipeline functions
+- `src/files/externalFile.ts` — Thrown/caught in export/import
 
 **Antipattern**: Throwing raw `Error` in storage layer — always wrap via `FileStorageError.create()` for consistent handling.
 
@@ -582,7 +582,7 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 **Definition**: Normalizes vault file names: trims whitespace, defaults to `"kiyo-data"`, ensures `.json` suffix. Pure function, no side effects. Used by `createDataFile`, `exportBackupFile`, and import flows.
 
 **Used in**:
-- `src/database/fileExport.ts` — Implementation; `exportBackupFile` input normalization
+- `src/files/externalFile.ts` — Implementation; `exportBackupFile` input normalization
 - `src/persistence/vaultPersistence.ts` — `createDataFile` input normalization
 
 **Antipattern**: Passing unnormalized names to `fileTable.upsertFileRecord` — PK collision or missing extension.
@@ -610,9 +610,9 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 **Definition**: Type guard that validates an unknown value as `KiyoVaultData` (decrypted vault structure). Checks for version 1, string `fileName`, number `updatedAt`, and arrays for `accounts`, `templates`, `metadata`. Used to validate imported/decrypted data before loading into stores.
 
 **Used in**:
-- `src/database/fileStorage.ts` — Implementation
+- `src/persistence/vaultEnvelope.ts` — Implementation
 - `src/persistence/vaultPersistence.ts` — Called in `openImportedDataFile`
-- `src/database/fileStorage.test.ts` — Type guard tests
+- `src/persistence/vaultEnvelope.test.ts` — Type guard tests
 
 **Antipattern**: Using as encryption format check — it validates decrypted structure only; use `isEncryptedKiyoVaultData` for on-disk format.
 
@@ -640,7 +640,7 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 
 **Used in**:
 - `src/models/vault.ts` — Type definition
-- `src/database/fileStorage.ts` — `decryptVaultData`
+- `src/persistence/vaultEnvelope.ts` — `decryptVaultData`
 - `src/persistence/vaultPersistence.ts` — `loadVaultToStores`, `buildSnapshotFromStores`
 - `src/crypto/encryption.ts` — `encryptData`/`decryptData` input/output
 
@@ -657,7 +657,7 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 **Used in**:
 - `src/crypto/encryption.ts` — Type definition, `isEncryptedKiyoVaultData` guard (also declared in `src/models/vault.ts`)
 - `src/database/fileTable.ts` — `upsertFileRecord`, `getFileInfo` return type
-- `src/database/fileStorage.ts` — `createEncryptedVault` output, `decryptVaultData` input
+- `src/persistence/vaultEnvelope.ts` — `createEncryptedVault` output, `decryptVaultData` input
 - `src/pages/Auth.tsx` — Biometric unlock flow
 
 **Antipattern**: Treating as decrypted data — always decrypt via `decryptVaultData` before accessing accounts/templates.
@@ -685,7 +685,7 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 **Definition**: The Dexie table row for the `files` table (v15+). PK = `id` (which equals `fileName`). Fields: `{ id, fileName, fileData (JSON string), encrypted, salt?, createdAt, updatedAt }`. This is the on-disk IndexedDB row — distinct from `FileMetadata` (inside encrypted blob) and `ActiveFileInfo` (parsed runtime type).
 
 **Used in**:
-- `src/database/db.ts` — Dexie schema definition (type also declared in `src/database/fileTable.ts`)
+- `src/database/db.ts` — Dexie schema definition (re-exported from `src/database/fileTable.ts`)
 - `src/database/fileTable.ts` — CRUD methods, `getFileRecord`, `getAllFiles`
 - `src/persistence/vaultPersistence.ts` — `upsertFileRecord` calls
 - `src/pages/RootRedirect.test.tsx` — Test mocks

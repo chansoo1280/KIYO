@@ -44,8 +44,8 @@ vi.mock("@/plugins/kiyoclipboard", () => ({
 
 const writeBackupToUri = vi.fn();
 const exportBackupFile = vi.fn().mockResolvedValue({ success: true });
-vi.mock("@/database/fileExport", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/database/fileExport")>();
+vi.mock("@/files/externalFile", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/files/externalFile")>();
   return {
     ...actual,
     writeBackupToUri: (...args: unknown[]) => writeBackupToUri(...args),

@@ -3,7 +3,7 @@ import { KiyoFile } from "@/plugins/kiyofile";
 import {
   FileExportError,
   FileExportErrorCode,
-} from "./fileExport.error";
+} from "./externalFile.error";
 import type { KiyoVaultData } from "@/models/vault";
 import type { EncryptedKiyoVaultData } from "@/crypto/encryption";
 import type { EncryptedKiyoBackupData } from "@/crypto/backupEncryption";

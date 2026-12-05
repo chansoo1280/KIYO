@@ -10,13 +10,13 @@
 
 | ID | 심각도 | 내용 | 처리 |
 |----|--------|------|------|
-| F-1 | 중간 | 헌법·스펙의 "FileStorage" 계층과 실제 파일이 다르고, `src/database/`에 IndexedDB가 아닌 모듈이 섞여 있다 | 결정 필요 |
+| F-1 | 중간 | 헌법·스펙의 "FileStorage" 계층과 실제 파일이 다르고, `src/database/`에 IndexedDB가 아닌 모듈이 섞여 있다 | 고침 (사용자 결정) |
 | F-2 | 중간 | Coordinator 규칙(FR-1)을 자동으로 막는 장치가 없었고, 실제 위반 1건이 있었다 | 이 PR에서 고침 |
 | F-3 | 낮음 | 어디서도 쓰지 않는 코드·파일 | 이 PR에서 고침 |
-| F-4 | 낮음 | 이름 규칙 혼재 (플러그인 파일 오타, 페이지·테스트 파일 이름) | 오타는 고침, 나머지 결정 필요 |
+| F-4 | 낮음 | 이름 규칙 혼재 (플러그인 파일 오타, 페이지·테스트 파일 이름) | 고침 (테스트 이름은 사용자 결정) |
 | F-5 | 낮음 | Android 패키지 경계 (`securekey` / `security` / `capacitor`) | 결정 필요 |
 | F-6 | 낮음 | `docs/` 밖 문서 (`.afk/`) | 이 PR에서 고침 |
-| F-7 | 정보 | 소스 파일 텍스트를 읽어 검사하는 테스트 (`App.simple.test.tsx`) | 결정 필요 |
+| F-7 | 정보 | 소스 파일 텍스트를 읽어 검사하는 테스트 (`App.simple.test.tsx`) | 삭제 (사용자 결정) |
 | F-8 | 정보 | 화면이 `fileTable`을 직접 읽음 | 조치 없음 |
 
 ## F-1. "FileStorage" 계층 이름과 `src/database/` 역할 혼재 (중간)
@@ -31,6 +31,15 @@
 - `database/fileStorage.ts`(+ `.error.ts`, 테스트) → `persistence/vaultEnvelope.ts` (Coordinator만 쓰는 암호화 봉투. `isKiyoFile`은 화면도 쓰므로 함께 export)
 - `database/fileExport.ts`(+ `.error.ts`) → `src/files/externalFile.ts` (네이티브 파일 입출력)
 - 영향: import 약 12곳, 동작 변경 없음. 지금 열린 PR이 없어 충돌 위험이 낮다.
+
+결정(2026-12-05): 권장안대로 고쳤다.
+- 헌법 §4: FileStorage = `src/database/`(`db.ts`, `fileTable.ts`). 헌법 버전 1.4.1.
+- `database/fileStorage.ts` → `persistence/vaultEnvelope.ts`. `FileStorageError`는 `fileTable.ts`도 쓰므로 `database/fileStorage.error.ts`에 그대로 둔다(이제 이름이 FileStorage 계층과 맞다).
+- `database/fileExport.ts`, `fileExport.error.ts` → `files/externalFile.ts`, `files/externalFile.error.ts`. 오류 클래스 이름 `FileExportError`는 그대로.
+- `database/fileStorage.test.ts`는 대상별로 나눴다: `files/externalFile.test.ts`(파일명 정규화, SAF 함수), `persistence/vaultEnvelope.test.ts`(`isKiyoFile`), `crypto/encryption.test.ts`(`isEncryptedKiyoVaultData` 형식 판정). 테스트 수는 그대로.
+- `database/fileStorage.jsonCompat.integration.test.ts` → `persistence/vaultFileCompat.integration.test.ts` (Store와 Coordinator를 함께 돌리는 통합 테스트라 `database/`에 맞지 않음).
+- `vault-persistence.md`의 "fileStorage" 함수 표는 실제로 `vaultPersistence.ts`(Coordinator) 함수라 제목을 고쳤다. `vault-export-import.md`, `auto-backup.md`, `account-crud.md`, `template-crud.md`, `GLOSSARY.md`, `.hermes.md` 경로도 고쳤다.
+- 함께 발견: `src/test/unit.setup.ts`가 없는 모듈(`@/database/accountTable`, `templateTable`)을 mock하고 있어 지웠다.
 
 ## F-2. Coordinator 규칙을 막는 장치 없음 (중간, 고침)
 
@@ -60,6 +69,7 @@
 - 페이지: `pages/Auth.tsx`, `Home.tsx`, `RootRedirect.tsx`는 파일 하나, `Accounts/`, `CreateVault/`, `Settings/`, `Templates/`는 폴더 + `index.tsx`. 하위 컴포넌트가 있는 화면만 폴더로 두는 방식이면 문제없다.
 - 테스트 파일 이름: `Accounts/index.tsx`의 테스트는 `Accounts/AccountList.test.tsx`, `AccountEdit/index.tsx`의 테스트는 `AccountEdit/AccountEdit.test.tsx`, `TemplateEdit/index.tsx`의 테스트는 `TemplateEdit/index.test.tsx`로 세 가지 방식이 섞여 있다. `testing.md`는 "대상 파일 옆"만 정한다.
 - 권장: 페이지 폴더 방식은 그대로 두고, 테스트 이름은 `index.tsx` 대상이면 `index.test.tsx`로 통일(파일 이름 변경 2건, 동작 영향 없음).
+- 결정(2026-12-05): 통일했다. `Accounts/AccountList.test.tsx` → `Accounts/index.test.tsx`, `AccountEdit/AccountEdit.test.tsx` → `AccountEdit/index.test.tsx`. `clipboard.md`, `account-search.md` 경로도 고침.
 
 ## F-5. Android 패키지 경계 (낮음)
 
@@ -77,6 +87,7 @@
 
 - `src/App.simple.test.tsx`는 `App.tsx` 파일 내용을 문자열로 읽어 `useEffect`가 없는지, 특정 라우트 문자열이 있는지 본다. 동작이 아니라 글자를 검사하므로 `testing.md`의 "가짜 테스트" 경계에 있다. 라우트 동작은 `RootRedirect.test.tsx`와 웹 E2E가 이미 확인한다.
 - 권장: 삭제. 남기려면 `App`을 렌더해 `/`와 `/home` 라우트가 실제로 동작하는지 보는 테스트로 바꾼다.
+- 결정(2026-12-05): 삭제했다.
 
 ## F-8. 화면이 `fileTable`을 직접 읽음 (정보)
 
@@ -85,5 +96,9 @@
 
 ## 처리 결과
 
-- F-2, F-3, F-4(오타), F-6: 이 점검과 같은 PR에서 고침. `npm run lint`, `npm run typecheck`, `npx vitest run`(59 파일, 622 테스트) 통과.
-- F-1, F-4(나머지), F-5, F-7: 사용자 결정 대기.
+- F-2, F-3, F-4(오타), F-6: 이 점검과 같은 PR에서 고침.
+- F-1: 문서 수정 + 두 파일 이동 (사용자 결정, 같은 PR).
+- F-7: 삭제 (사용자 결정, 같은 PR).
+- F-4(나머지): `index.test.tsx`로 통일 (사용자 결정, 같은 PR).
+- F-5: 사용자 결정 대기.
+- 확인: `npm run lint`, `npm run typecheck`, `npx vitest run` 통과.

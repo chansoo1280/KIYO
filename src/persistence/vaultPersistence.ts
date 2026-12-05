@@ -6,13 +6,13 @@ import {
 } from "@/crypto/encryption";
 import { fromBase64 } from "@/crypto/crypto.utils";
 import { registerSaveHandler } from "@/persistence/persistencePort";
-import { decryptVaultData, createEncryptedVault, isKiyoFile } from "@/database/fileStorage";
+import { decryptVaultData, createEncryptedVault, isKiyoFile } from "@/persistence/vaultEnvelope";
 import { fileTable } from "@/database/fileTable";
 import {
   exportBackupFile,
   normalizeDataFileName,
   writeBackupToUri,
-} from "@/database/fileExport";
+} from "@/files/externalFile";
 import {
   FileStorageError,
   FileStorageErrorCode,

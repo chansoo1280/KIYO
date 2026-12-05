@@ -472,3 +472,115 @@ describe("encryption (KIYO encryption.ts)", () => {
     });
   });
 });
+
+describe("isEncryptedKiyoVaultData - 볼트 파일 형식 판정", () => {
+  const createValidEncryptedFile = (
+    overrides: Parameters<typeof createTestEncryptedFile>[0] = {},
+  ) => createTestEncryptedFile(overrides);
+
+  describe("정상 입력", () => {
+    it("올바른 EncryptedKiyoFile 객체는 true를 반환한다", () => {
+      const validFile = createValidEncryptedFile();
+      expect(isEncryptedKiyoVaultData(validFile)).toBe(true);
+    });
+
+    it("모든 필수 필드가 문자열이면 true를 반환한다", () => {
+      const validFile = createValidEncryptedFile({
+        salt: "salt",
+        iv: "iv",
+        ciphertext: "ciphertext",
+      });
+      expect(isEncryptedKiyoVaultData(validFile)).toBe(true);
+    });
+
+    it("빈 문자열도 문자열이므로 true를 반환한다", () => {
+      const validFile = createValidEncryptedFile({
+        salt: "",
+        iv: "",
+        ciphertext: "",
+      });
+      expect(isEncryptedKiyoVaultData(validFile)).toBe(true);
+    });
+  });
+
+  describe("잘못된 입력 타입", () => {
+    it.each([
+      { input: null, description: "null" },
+      { input: undefined, description: "undefined" },
+      { input: "not an object", description: "문자열" },
+      { input: 123, description: "숫자" },
+      { input: [], description: "배열" },
+      { input: {}, description: "빈 객체" },
+      {
+        input: {
+          version: 1,
+          fileName: "test.json",
+          updatedAt: Date.now(),
+          accounts: [],
+          templates: [],
+          metadata: [],
+        },
+        description: "KiyoDataFile 객체 (encrypted가 없음)",
+      },
+    ])("$description은 false를 반환한다", ({ input }) => {
+      expect(isEncryptedKiyoVaultData(input)).toBe(false);
+    });
+  });
+
+  describe("필수 필드 누락 및 타입 오류", () => {
+    it.each([
+      { field: "version", value: undefined, description: "version이 없으면" },
+      { field: "version", value: 2, description: "version이 1이 아니면" },
+      { field: "version", value: "1", description: "version이 문자열이면" },
+      { field: "version", value: 0, description: "version이 0이면" },
+      { field: "version", value: -1, description: "version이 음수면" },
+      {
+        field: "encrypted",
+        value: undefined,
+        description: "encrypted가 없으면",
+      },
+      {
+        field: "encrypted",
+        value: false,
+        description: "encrypted가 true가 아니면",
+      },
+      {
+        field: "encrypted",
+        value: "true",
+        description: "encrypted가 문자열이면",
+      },
+      { field: "salt", value: undefined, description: "salt가 없으면" },
+      { field: "salt", value: 123, description: "salt가 문자열이 아니면" },
+      { field: "salt", value: null, description: "salt가 null이면" },
+      { field: "iv", value: undefined, description: "iv가 없으면" },
+      { field: "iv", value: 123, description: "iv가 문자열이 아니면" },
+      { field: "iv", value: undefined, description: "iv가 undefined면" },
+      {
+        field: "ciphertext",
+        value: undefined,
+        description: "ciphertext가 없으면",
+      },
+      {
+        field: "ciphertext",
+        value: 123,
+        description: "ciphertext가 문자열이 아니면",
+      },
+    ])("$description false를 반환한다", ({ field, value }) => {
+      const invalidFile = createValidEncryptedFile({
+        [field]: value as never,
+      });
+      expect(isEncryptedKiyoVaultData(invalidFile)).toBe(false);
+    });
+  });
+
+  describe("경계값", () => {
+    it("빈 문자열 salt/iv/ciphertext도 유효한 문자열로 처리된다", () => {
+      const validFile = createValidEncryptedFile({
+        salt: "",
+        iv: "",
+        ciphertext: "",
+      });
+      expect(isEncryptedKiyoVaultData(validFile)).toBe(true);
+    });
+  });
+});
