@@ -166,6 +166,26 @@ class BiometricUnlockE2ETest {
     }
 
     @Test
+    fun unrecognizedFingerThenEnrolledFinger_unlocks() {
+        val scenario = "retryBio"
+        setupBiometricVault(scenario)
+        try {
+            restartToAuthScreen()
+
+            authPage.tapFingerprintLogin {
+                Log.i(MARKER_TAG, "${nextMarker(scenario)} WRONG_THEN_FINGER")
+            }
+
+            if (!helper.waitForText(AccountsPage.MARKER_TEXT, 30000)) {
+                throw AssertionError("Accounts list did not load after an unrecognized finger followed by the enrolled finger")
+            }
+            Log.i(TAG, "$scenario: unlocked after one unrecognized read — PASS")
+        } finally {
+            disableBiometricViaUi()
+        }
+    }
+
+    @Test
     fun cancelBiometric_fallsBackToPin() {
         val scenario = "cancelBio"
         setupBiometricVault(scenario)
