@@ -5,15 +5,15 @@ import { useNavigate } from "react-router-dom";
 import Button from "@/components/Button";
 import { SettingsSection } from "@/components/SettingsSection";
 import { SettingsRow } from "@/components/SettingsRow";
-import { isKiyoFile } from "@/database/fileStorage";
+import { isKiyoFile } from "@/persistence/vaultEnvelope";
 import { backupDataFile, openImportedDataFile, saveStoresToFile } from "@/persistence/vaultPersistence";
-import { checkBackupFolder, pickBackupFolder, releaseBackupFolder } from "@/database/fileExport";
+import { checkBackupFolder, pickBackupFolder, releaseBackupFolder } from "@/files/externalFile";
 import ExportFileDialog from "@/components/dialogs/ExportFileDialog";
 import FileOpenDialog from "@/components/dialogs/FileOpenDialog";
-import { isNativeFileStorageAvailable } from "@/database/fileExport";
+import { isNativeFileStorageAvailable } from "@/files/externalFile";
 import { fileTable } from "@/database/fileTable";
 import { verifyPin } from "@/crypto/encryption";
-import { SecureKey } from "@/plugins/kiyosecurekey";
+import { KiyoSecureKey } from "@/plugins/kiyosecurekey";
 import {
   clearBackupSecrets,
   getBackupPassword,
@@ -61,7 +61,7 @@ export function DataSection() {
   }, [autoBackupEnabled]);
 
   useEffect(() => {
-    SecureKey.hasKey()
+    KiyoSecureKey.hasKey()
       .then((r) => setHasBiometricKey(r.exists))
       .catch(() => setHasBiometricKey(false));
   }, []);
@@ -235,7 +235,7 @@ export function DataSection() {
   };
 
   const handleRevealWithBiometric = async () => {
-    await SecureKey.unlockKeyWithBiometric();
+    await KiyoSecureKey.unlockKeyWithBiometric();
     await revealPassword();
   };
 

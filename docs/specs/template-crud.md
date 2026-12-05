@@ -154,7 +154,7 @@ TemplateField는 다음 필드를 가져야 한다.
 2. `useTemplateStore`가 `init`/`getAll`/`getTemplate`/`addTemplate`/`updateTemplate`/`deleteTemplate`/`clearTemplates`를 모두 제공한다.
 3. 템플릿 생성·수정·삭제 후 자동 저장(requestSave → Persistence Coordinator → IndexedDB upsert)이 동작한다.
 4. 내장 템플릿(`BUILTIN_TEMPLATES`)은 볼트 생성 시 초기 데이터로 주입되며, 실행 중에도 CRUD 대상이 될 수 있다. 내장 템플릿 식별 기능을 지원해야 한다.
-5. Store는 FileStorage(`fileStorage.ts` 등)를 직접 import하지 않는다. (Persistence Coordinator 경유)
+5. Store는 FileStorage(`src/database/`)를 직접 import하지 않는다. (Persistence Coordinator 경유)
 6. 암호화 키는 메모리에만 존재하며, 디스크에 persist되지 않는다.
 7. `npm run typecheck`, `npm run lint`, `npm run test`가 모두 통과한다.
 

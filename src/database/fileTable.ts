@@ -10,7 +10,7 @@ import {
 
 export type { FileRecord };
 
-import { normalizeDataFileName } from "@/database/fileExport";
+import { normalizeDataFileName } from "@/files/externalFile";
 
 export type ActiveFileInfo =
   | { encrypted: true; fileData: EncryptedKiyoVaultData; salt: Uint8Array; activeFileName: string }

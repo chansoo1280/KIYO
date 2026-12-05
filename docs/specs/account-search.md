@@ -44,5 +44,5 @@ Google, Naver, Kakao, Microsoft, Apple, GitHub, Discord, Instagram, Facebook, X 
 
 ## 4. 테스트
 
-- 단위: `src/pages/Accounts/AccountList.test.tsx`
+- 단위: `src/pages/Accounts/index.test.tsx`
 - 웹 E2E: `e2e/08-search.spec.ts`

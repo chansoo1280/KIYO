@@ -10,7 +10,7 @@ import { SettingsSection } from "@/components/SettingsSection";
 import { SettingsRow } from "@/components/SettingsRow";
 import { PinChangeDialog } from "./PinChangeDialog";
 import { VaultRenameDialog } from "./VaultRenameDialog";
-import { SecureKey } from "@/plugins/kiyosecurekey";
+import { KiyoSecureKey } from "@/plugins/kiyosecurekey";
 import { exportKey } from "@/crypto/encryption";
 import { toBase64 } from "@/crypto/crypto.utils";
 
@@ -80,7 +80,7 @@ export function SecuritySection() {
 
   const checkBiometryAvailability = useCallback(async () => {
     try {
-      const result = await SecureKey.isBiometryAvailable();
+      const result = await KiyoSecureKey.isBiometryAvailable();
       return result;
     } catch (err) {
       console.warn("Biometry availability check failed:", err instanceof Error ? err.message : String(err), err);
@@ -90,7 +90,7 @@ export function SecuritySection() {
 
   const checkBiometricKeyExists = useCallback(async (): Promise<boolean> => {
     try {
-      const result = await SecureKey.hasKey();
+      const result = await KiyoSecureKey.hasKey();
       return result.exists;
     } catch (err) {
       console.warn("Biometric key check failed:", err instanceof Error ? err.message : String(err), err);
@@ -127,7 +127,7 @@ export function SecuritySection() {
       setShowBiometricSetupDialog(true);
     } else {
       try {
-        await SecureKey.deleteKey();
+        await KiyoSecureKey.deleteKey();
         setBiometricKeyExists(false);
         setSecurityMessage("생체인증이 비활성화되었습니다. 저장된 키가 삭제되었습니다.");
       } catch (err) {
@@ -155,7 +155,7 @@ export function SecuritySection() {
       const keyData = await exportKey(cryptoKey);
       const keyBase64 = toBase64(keyData);
 
-      await SecureKey.storeKey({ key: keyBase64 });
+      await KiyoSecureKey.storeKey({ key: keyBase64 });
       await setBiometricKeyExists(true);
       setSecurityMessage("생체인증이 활성화되었습니다.");
     } catch (err) {

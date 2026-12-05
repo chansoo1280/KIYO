@@ -34,7 +34,7 @@ vi.mock("@/plugins/kiyoautofill", () => ({
 
 const deleteKey = vi.fn();
 vi.mock("@/plugins/kiyosecurekey", () => ({
-  SecureKey: { deleteKey: () => deleteKey() },
+  KiyoSecureKey: { deleteKey: () => deleteKey() },
 }));
 
 const clipboardClear = vi.fn();
@@ -44,8 +44,8 @@ vi.mock("@/plugins/kiyoclipboard", () => ({
 
 const writeBackupToUri = vi.fn();
 const exportBackupFile = vi.fn().mockResolvedValue({ success: true });
-vi.mock("@/database/fileExport", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/database/fileExport")>();
+vi.mock("@/files/externalFile", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/files/externalFile")>();
   return {
     ...actual,
     writeBackupToUri: (...args: unknown[]) => writeBackupToUri(...args),

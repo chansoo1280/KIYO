@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { isKiyoFile } from "@/database/fileStorage";
+import { isKiyoFile } from "@/persistence/vaultEnvelope";
 import { openImportedDataFile } from "@/persistence/vaultPersistence";
 import { fileTable, type FileRecord } from "@/database/fileTable";
 import {

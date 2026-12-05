@@ -85,7 +85,7 @@ React App (WebView) ◄──Capacitor Bridge──► Android Native (AutofillS
 ```
 
 ### 레이어 분리 및 의존성 방향
-- **Vault Persistence Coordinator**: Store(accountStore, templateStore 등)와 FileStorage(database/fileStorage)는 서로를 직접 알지 않음. 두 계층을 모두 아는 Coordinator만이 중재함.
+- **Vault Persistence Coordinator**: Store(accountStore, templateStore 등)와 FileStorage(`src/database/`: `db.ts` 스키마, `fileTable.ts` 접근)는 서로를 직접 알지 않음. 두 계층을 모두 아는 Coordinator만이 중재함.
 - 자동 저장(저장·불러오기·잠금·해제)은 Coordinator를 통해 수행
 - Android Native (Kotlin)는 Capacitor 브리지를 통해 React와만 통신 (직접 UI 접근 금지)
 
@@ -208,4 +208,4 @@ type: `feat` | `fix` | `docs` | `chore` | `refactor` | `test` | `style` | `perf`
 
 ---
 
-*버전: 1.4.0 | 작성: KIYO 프로젝트 | 적용 범위: 전체 레포지토리 (src/, android/, e2e/)*
+*버전: 1.4.1 | 작성: KIYO 프로젝트 | 적용 범위: 전체 레포지토리 (src/, android/, e2e/)*

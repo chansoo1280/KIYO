@@ -28,8 +28,8 @@ vi.mock("@capacitor/core", async (importOriginal) => {
 const writeBackupToUri = vi.fn();
 const checkBackupFolder = vi.fn();
 const releaseBackupFolder = vi.fn();
-vi.mock("@/database/fileExport", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/database/fileExport")>();
+vi.mock("@/files/externalFile", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/files/externalFile")>();
   return {
     ...actual,
     writeBackupToUri: (...args: unknown[]) => writeBackupToUri(...args),
