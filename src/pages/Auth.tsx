@@ -19,6 +19,28 @@ import { PageShell } from "@/components/PageShell";
 import type { EncryptedKiyoVaultData } from "@/crypto/encryption";
 import { decryptData } from "@/crypto/encryption";
 import { consumePendingRoute } from "@/navigation/pendingRoute";
+import {
+  FileStorageErrorCode,
+  isFileStorageError,
+} from "@/database/fileStorage.error";
+import {
+  getPinLockRemainingMs,
+  recordPinFailure,
+  resetPinAttempts,
+} from "@/security/pinAttemptLimiter";
+
+const isWrongPinError = (err: unknown) =>
+  isFileStorageError(err) &&
+  (err.code === FileStorageErrorCode.PIN_MISMATCH ||
+    err.code === FileStorageErrorCode.INVALID_PIN);
+
+const formatRemaining = (ms: number) => {
+  const totalSeconds = Math.ceil(ms / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  if (minutes === 0) return `${seconds}초`;
+  return seconds === 0 ? `${minutes}분` : `${minutes}분 ${seconds}초`;
+};
 
 const Auth = () => {
   const navigate = useNavigate();
@@ -28,6 +50,16 @@ const Auth = () => {
   const [isVerifying, setIsVerifying] = useState(false);
   const [biometryAvailable, setBiometryAvailable] = useState<{ available: boolean; type: string }>({ available: false, type: "none" });
   const [showBiometricButton, setShowBiometricButton] = useState(false);
+  const [lockRemainingMs, setLockRemainingMs] = useState(() => getPinLockRemainingMs());
+  const isPinLocked = lockRemainingMs > 0;
+
+  useEffect(() => {
+    if (!isPinLocked) return;
+    const timer = window.setInterval(() => {
+      setLockRemainingMs(getPinLockRemainingMs());
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [isPinLocked]);
 
   useEffect(() => {
     const checkFileAndNavigate = async () => {
@@ -66,6 +98,12 @@ const Auth = () => {
   };
 
   const handleVerifyPin = async () => {
+    const remaining = getPinLockRemainingMs();
+    if (remaining > 0) {
+      setLockRemainingMs(remaining);
+      return;
+    }
+
     if (pin.length < MIN_PIN_LENGTH) {
       setError(`PIN은 ${MIN_PIN_LENGTH}자 이상 입력해주세요.`);
       return;
@@ -84,14 +122,19 @@ const Auth = () => {
 
       if (!decrypted) {
         setError("PIN 번호가 올바르지 않습니다.");
+        setLockRemainingMs(recordPinFailure());
         setIsVerifying(false);
         return;
       }
 
+      resetPinAttempts();
       navigate(consumePendingRoute("/accounts"), { replace: true });
     } catch (err) {
       console.error("PIN verification failed:", err instanceof Error ? err.message : String(err), err);
       setError(mapError(err));
+      if (isWrongPinError(err)) {
+        setLockRemainingMs(recordPinFailure());
+      }
     } finally {
       setIsVerifying(false);
     }
@@ -131,6 +174,8 @@ const Auth = () => {
       );
       await loadVaultToStores(decrypted);
 
+      resetPinAttempts();
+      setLockRemainingMs(0);
       navigate(consumePendingRoute("/accounts"), { replace: true });
     } catch (err) {
       console.error("Biometric login failed:", err instanceof Error ? err.message : String(err), err);
@@ -196,6 +241,16 @@ const Auth = () => {
                       </div>
                     )}
 
+          {isPinLocked && (
+            <div
+              className="mt-4 p-3 rounded-lg border border-[var(--color-accent-border)] bg-[var(--color-accent-bg)] text-sm text-[var(--color-text-h)]"
+              role="status"
+              data-testid="pin-lockout"
+            >
+              PIN을 여러 번 틀렸어요. {formatRemaining(lockRemainingMs)} 뒤에 다시 시도해 주세요.
+            </div>
+          )}
+
           <div className="mt-6 space-y-4">
             {showBiometricButton && (
               <Button
@@ -239,6 +294,7 @@ const Auth = () => {
               variant="primary"
               onClick={handleVerifyPin}
               loading={isVerifying}
+              disabled={isPinLocked}
               className="!w-full !rounded-full !bg-[var(--color-accent)] !px-5 !py-3 !text-sm !font-semibold !text-white"
               label={isVerifying ? "확인 중..." : "확인"}
             />
