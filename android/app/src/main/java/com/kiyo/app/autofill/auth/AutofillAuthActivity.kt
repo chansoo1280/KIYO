@@ -28,15 +28,6 @@ class AutofillAuthActivity : AppCompatActivity() {
 
     companion object {
         private const val TAG = "AutofillAuthActivity"
-
-        @JvmStatic
-        fun startAuthForSync(context: android.content.Context) {
-            val intent = android.content.Intent(context, AutofillAuthActivity::class.java).apply {
-                putExtra("reason", "autofill_auth_required")
-                addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            context.startActivity(intent)
-        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

@@ -37,7 +37,7 @@ KIYO 앱의 앱 설정(테마, 폰트, 자동 잠금, 자동백업, Autofill 활
 |------|------|------|------|
 | `theme` | `"light" \| "dark"` | Y | 앱 테마 |
 | `fontSize` | `FontSize` ("small" \| "medium" \| "large") | Y | 글자 크기 |
-| `autoLockTimeout` | `AutoLockTimeout` | Y | 자동 잠금 시간 (none/1m/10m/30m) |
+| `autoLockTimeout` | `AutoLockTimeout` | Y | 자동 잠금 시간 (none/1m/10m/30m). 저장된 값이 없으면 `30m` |
 | `autofillEnabled` | boolean | Y | Android Autofill 서비스 활성화 여부 |
 | `autoBackupEnabled` | boolean | Y | 자동백업 활성화 여부 |
 | `autoBackupUri` | string \| null | N | 자동백업 대상 SAF URI |

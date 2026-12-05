@@ -344,6 +344,39 @@ describe("볼트 보안 흐름", () => {
     });
   });
 
+  describe("lockVault", () => {
+    it("잠그면 복호화된 계정·템플릿을 메모리에서 비우고, 다시 열면 그대로 돌아온다", async () => {
+      await openImportedDataFile(JSON.stringify(await v1FileFor(vault("l.json", 2), "1111")), "1111", "l.json");
+      expect(useAccountStore.getState().accounts).toHaveLength(2);
+      const templateCount = useTemplateStore.getState().templates.length;
+
+      await lockVault();
+      expect(useAccountStore.getState().accounts).toEqual([]);
+      expect(useTemplateStore.getState().templates).toEqual([]);
+      expect(useMetadataStore.getState().metadata).toEqual([]);
+      expect(useSessionStore.getState().initialized).toBe(false);
+      expect((await fileTable.getFileInfo("l.json")).encrypted).toBe(true);
+
+      const reopened = await unlockVault("l.json", "1111");
+      expect(reopened?.accounts).toHaveLength(2);
+      expect(useAccountStore.getState().accounts).toHaveLength(2);
+      expect(useTemplateStore.getState().templates).toHaveLength(templateCount);
+    });
+
+    it("잠긴 동안 저장이 호출돼도 파일을 덮어쓰지 않는다", async () => {
+      await openImportedDataFile(JSON.stringify(await v1FileFor(vault("l.json", 2), "1111")), "1111", "l.json");
+      await lockVault();
+      const before = (await fileTable.getFileInfo("l.json")).fileData;
+
+      await saveStoresToFile();
+
+      const after = await fileTable.getFileInfo("l.json");
+      expect(after.encrypted).toBe(true);
+      expect(after.fileData).toEqual(before);
+      expect((await unlockVault("l.json", "1111"))?.accounts).toHaveLength(2);
+    });
+  });
+
   describe("changePin", () => {
     it("파일 이름이 없으면 예외", async () => {
       await expect(changePin("", "2222")).rejects.toThrow();

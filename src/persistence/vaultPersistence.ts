@@ -78,6 +78,11 @@ export async function saveVault(
   const session = useSessionStore.getState();
   const settings = useSettingsStore.getState();
 
+  if (session.salt && !session.cryptoKey) {
+    console.warn("[saveVault] skipped: encrypted vault is locked");
+    return;
+  }
+
   if (session.cryptoKey && session.salt) {
     const encrypted = await encryptData(snapshot, session.cryptoKey, session.salt);
     await fileTable.upsertFileRecord(fileName, encrypted);
@@ -184,6 +189,10 @@ export async function loadVault(
 
 export async function lockVault(reason?: LockReason): Promise<void> {
   await useSessionStore.getState().clearCryptoKey(reason);
+  useSessionStore.setState({ initialized: false });
+  useAccountStore.setState({ accounts: [] });
+  useTemplateStore.setState({ templates: [] });
+  useMetadataStore.setState({ metadata: [] });
   clearBackupKeyCache();
   resetBackupRotation();
   try {

@@ -130,16 +130,25 @@ describe("vaultPersistence (Persistence Coordinator)", () => {
     );
 
     mockUseAccountStore.getState = vi.fn(() => accountState);
+    mockUseAccountStore.setState = vi.fn((partial) => {
+      Object.assign(accountState, partial);
+    });
     mockUseAccountStore.mockImplementation((selector) =>
       selector(accountState as unknown as AccountState)
     );
 
     mockUseTemplateStore.getState = vi.fn(() => templateState);
+    mockUseTemplateStore.setState = vi.fn((partial) => {
+      Object.assign(templateState, partial);
+    });
     mockUseTemplateStore.mockImplementation((selector) =>
       selector(templateState as unknown as TemplateState)
     );
 
     mockUseMetadataStore.getState = vi.fn(() => metadataState);
+    mockUseMetadataStore.setState = vi.fn((partial) => {
+      Object.assign(metadataState, partial);
+    });
     mockUseMetadataStore.mockImplementation((selector) =>
       selector(metadataState as unknown as MetadataState)
     );
@@ -222,6 +231,10 @@ describe("vaultPersistence (Persistence Coordinator)", () => {
     await expect(lockVault()).resolves.toBeUndefined();
     const sessionStore = mockUseSessionStore.getState();
     expect(sessionStore.clearCryptoKey).toHaveBeenCalled();
+    expect(mockUseAccountStore.setState).toHaveBeenCalledWith({ accounts: [] });
+    expect(mockUseTemplateStore.setState).toHaveBeenCalledWith({ templates: [] });
+    expect(mockUseMetadataStore.setState).toHaveBeenCalledWith({ metadata: [] });
+    expect(mockUseAccountStore.getState().clearAccounts).not.toHaveBeenCalled();
   });
 
   it("unlockVault should throw when file not found", async () => {

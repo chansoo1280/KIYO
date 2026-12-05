@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import com.kiyo.app.BuildConfig
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -70,6 +71,12 @@ class KiyoAutofillPlugin : Plugin() {
         ) { result ->
             handleAuthResult(result)
         }
+    }
+
+    private fun rejectOutsideDebug(call: PluginCall): Boolean {
+        if (BuildConfig.DEBUG) return false
+        call.reject("Not available in release builds")
+        return true
     }
 
     // 결정: docs/decisions/0003-autofill-key-lifecycle.md
@@ -199,13 +206,8 @@ class KiyoAutofillPlugin : Plugin() {
 
     @PluginMethod
     fun openAppForAuth(call: PluginCall) {
-        val context = getContext() ?: return call.reject("Context is null")
         try {
-            val intent = Intent(context, Class.forName("com.kiyo.app.MainActivity")).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                putExtra("reason", "autofill_auth_required")
-            }
-            authActivityLauncher.launch(intent)
+            authActivityLauncher.launch(authIntent())
             call.resolve()
         } catch (e: Exception) {
             Log.e(TAG, "Error opening app for auth", e)
@@ -244,6 +246,7 @@ class KiyoAutofillPlugin : Plugin() {
 
     @PluginMethod
     fun getAccounts(call: PluginCall) {
+        if (rejectOutsideDebug(call)) return
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val repository = ensureRepositoryInitialized()
@@ -287,6 +290,7 @@ class KiyoAutofillPlugin : Plugin() {
 
     @PluginMethod
     fun updateAccount(call: PluginCall) {
+        if (rejectOutsideDebug(call)) return
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val repository = ensureRepositoryInitialized()
@@ -335,6 +339,7 @@ class KiyoAutofillPlugin : Plugin() {
 
     @PluginMethod
     fun deleteAccount(call: PluginCall) {
+        if (rejectOutsideDebug(call)) return
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val repository = ensureRepositoryInitialized()
@@ -357,6 +362,7 @@ class KiyoAutofillPlugin : Plugin() {
 
     @PluginMethod
     fun toggleFavorite(call: PluginCall) {
+        if (rejectOutsideDebug(call)) return
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val repository = ensureRepositoryInitialized()
@@ -457,6 +463,7 @@ class KiyoAutofillPlugin : Plugin() {
 
     @PluginMethod
     fun syncAccountsForTest(call: PluginCall) {
+        if (rejectOutsideDebug(call)) return
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val repository = ensureRepositoryInitialized()
@@ -493,7 +500,6 @@ class KiyoAutofillPlugin : Plugin() {
                 accountsJsonArray.put(account)
 
                 val accountsJson = accountsJsonArray.toString()
-                Log.d(TAG, "Test sync: $accountsJson")
 
                 val result = repository.syncAccountsFromReact(accountsJson)
                 call.resolve(JSObject().apply {

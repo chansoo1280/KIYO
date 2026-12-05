@@ -9,9 +9,6 @@ const AutofillTestLogin = () => {
   const [password, setPassword] = useState("");
 
   const handleLogin = () => {
-    if (import.meta.env.DEV) {
-      console.log("Login attempt:", { email, password });
-    }
     alert(`로그인 시도\n이메일: ${email}\n비밀번호: ${password}`);
   };
 
