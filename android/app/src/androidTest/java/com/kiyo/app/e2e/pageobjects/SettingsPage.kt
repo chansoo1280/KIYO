@@ -62,7 +62,7 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
                 val deleted = helper.waitForTextContains("저장된 키가 삭제되었습니다", 10000)
                 val failed = helper.waitForTextContains("생체인증 비활성화에 실패했습니다", 10000)
                 if (failed) {
-                    throw AssertionError("Existing biometric key delete failed during re-enrollment: SecureKey.deleteKey() failed")
+                    throw AssertionError("Existing biometric key delete failed during re-enrollment: KiyoSecureKey.deleteKey() failed")
                 }
                 if (!deleted) {
                     throw AssertionError("Existing biometric key delete failed during re-enrollment: no confirmation message")

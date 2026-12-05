@@ -81,7 +81,7 @@ vi.mock("@/plugins/kiyoautofill", () => ({
 }));
 
 vi.mock("@/plugins/kiyosecurekey", () => ({
-  SecureKey: {
+  KiyoSecureKey: {
     storeKey: vi.fn().mockResolvedValue(undefined),
     unlockKeyWithBiometric: vi.fn().mockResolvedValue({ key: "mock-key" }),
     deleteKey: vi.fn().mockResolvedValue(undefined),

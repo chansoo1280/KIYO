@@ -83,6 +83,6 @@ class MyPlugin : Plugin() {
 ## 향후 적용 가능 영역
 
 - 파일 접근 권한 요청 후 콜백
-- 생체인증 키 저장/언락 (`SecureKeyPlugin` 확장 시)
+- 생체인증 키 저장/언락 (`KiyoSecureKeyPlugin` 확장 시)
 - 시스템 설정 화면 이동 후 결과 확인
 - 기타 `startActivityForResult`가 필요한 네이티브 기능

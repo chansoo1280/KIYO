@@ -57,7 +57,7 @@ KIYO 앱에서 암호화 볼트의 생성·잠금·해제·닫기 전 생명주�
 ### FR-4: 볼트 닫기 (Close)
 **Given** 볼트가 열려 있는 상태  
 **When** `closeDataFile()`가 호출된다  
-**Then** 세션이 완전히 초기화된다. activeFileName, cryptoKey, salt가 메모리에서 제거되고, 각 스토어(계정, 템플릿, 메타데이터)는 클리어된다. Android 플랫폼에서는 Autofill 계정과 SecureKey도 함께 클리어된다.
+**Then** 세션이 완전히 초기화된다. activeFileName, cryptoKey, salt가 메모리에서 제거되고, 각 스토어(계정, 템플릿, 메타데이터)는 클리어된다. Android 플랫폼에서는 Autofill 계정과 생체인증 키(`KiyoSecureKey`)도 함께 클리어된다.
 
 ### FR-5: 자동 잠금 (Auto-lock)
 **Given** 자동 잠금 설정이 `1m` / `10m` / `30m` 중 하나로 설정되어 있다  

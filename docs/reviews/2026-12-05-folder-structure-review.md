@@ -14,7 +14,7 @@
 | F-2 | 중간 | Coordinator 규칙(FR-1)을 자동으로 막는 장치가 없었고, 실제 위반 1건이 있었다 | 이 PR에서 고침 |
 | F-3 | 낮음 | 어디서도 쓰지 않는 코드·파일 | 이 PR에서 고침 |
 | F-4 | 낮음 | 이름 규칙 혼재 (플러그인 파일 오타, 페이지·테스트 파일 이름) | 고침 (테스트 이름은 사용자 결정) |
-| F-5 | 낮음 | Android 패키지 경계 (`securekey` / `security` / `capacitor`) | 결정 필요 |
+| F-5 | 낮음 | Android 패키지 경계 (`securekey` / `security` / `capacitor`) | 고침 (사용자 결정) |
 | F-6 | 낮음 | `docs/` 밖 문서 (`.afk/`) | 이 PR에서 고침 |
 | F-7 | 정보 | 소스 파일 텍스트를 읽어 검사하는 테스트 (`App.simple.test.tsx`) | 삭제 (사용자 결정) |
 | F-8 | 정보 | 화면이 `fileTable`을 직접 읽음 | 조치 없음 |
@@ -76,6 +76,11 @@
 - Capacitor 플러그인 5개 중 4개(`KiyoAutofillPlugin`, `KiyoFilePlugin`, `KiyoClipboardPlugin`, `KiyoBackupSecretPlugin`)는 `capacitor/`에, `SecureKeyPlugin`만 `securekey/`에 있고 이름에 `Kiyo` 접두사도 없다.
 - Keystore 관련 코드가 `security/`(Autofill DB 키)와 `securekey/`(생체 잠금 해제 키)로 나뉘어 있다. 용도별 분리(헌법 §5 Keystore 분리)로 볼 수 있어 그 자체는 문제가 아니다.
 - 권장: 출시 전에는 옮기지 않는다. 플러그인 이름은 JS 쪽 `registerPlugin` 이름과 묶여 있어 바꾸면 브리지·Android E2E까지 닿는다. 출시 후 정리할 때 `SecureKeyPlugin`만 `capacitor/`로 옮기는 정도가 적당하다.
+- 결정(2026-12-05): 지금 옮기고 이름도 바꿨다.
+  - `securekey/SecureKeyPlugin.kt` → `capacitor/KiyoSecureKeyPlugin.kt`, 브리지 이름 `SecureKey` → `KiyoSecureKey` (`@CapacitorPlugin`, `MainActivity` 등록, `src/plugins/kiyosecurekey.ts`의 `registerPlugin`과 export 이름, 웹 폴백 `KiyoSecureKeyWeb`).
+  - `SecureKeyManager`, `BiometricAuthHelper`는 `securekey/`에 그대로 둔다(Keystore 키 관리, 브리지 아님).
+  - Keystore 별칭 `kiyo_secure_master_key`와 SharedPreferences 키는 바꾸지 않아 이미 등록된 생체 잠금 해제는 그대로 쓸 수 있다.
+  - 브리지 이름이 바뀌므로 릴리스 전 기기 확인(workflow.md)에서 생체 잠금 해제 등록·해제를 꼭 확인한다. Android E2E(`BiometricUnlockE2ETest`)는 `master` 대상 PR에서 돈다.
 - `android/run-*.ps1` 세 개는 `scripts/`가 아니라 `android/`에 있지만 `package.json` 스크립트와 `testing.md`가 이 위치를 쓰므로 그대로 둔다.
 
 ## F-6. `docs/` 밖 문서 (낮음, 고침)
@@ -100,5 +105,5 @@
 - F-1: 문서 수정 + 두 파일 이동 (사용자 결정, 같은 PR).
 - F-7: 삭제 (사용자 결정, 같은 PR).
 - F-4(나머지): `index.test.tsx`로 통일 (사용자 결정, 같은 PR).
-- F-5: 사용자 결정 대기.
+- F-5: 패키지 이동 + 이름 변경 (사용자 결정, 같은 PR).
 - 확인: `npm run lint`, `npm run typecheck`, `npx vitest run` 통과.

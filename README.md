@@ -135,7 +135,7 @@ npm run test:e2e:autosave:fast
 - 다중 데이터 파일 생성/열기/백업/가져오기
 - PIN 기반 인증 및 세션 관리
 - Android AutofillService (API 26+) - 필드 탐지, 도메인/패키지 매칭, FillResponse
-- Capacitor 플러그인 브리지 (KiyoAutofill, SecureKey, KiyoFile)
+- Capacitor 플러그인 브리지 (KiyoAutofill, KiyoSecureKey, KiyoFile, KiyoClipboard, KiyoBackupSecret)
 - IndexedDB (Dexie) 로컬 데이터베이스 (`files` 테이블, 볼트 전체 암호화 JSON)
 - 계정 CRUD, 즐겨찾기, 태그, 템플릿
 - 비밀번호 생성기

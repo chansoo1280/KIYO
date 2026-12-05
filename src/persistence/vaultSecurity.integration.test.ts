@@ -34,7 +34,7 @@ vi.mock("@/plugins/kiyoautofill", () => ({
 
 const deleteKey = vi.fn();
 vi.mock("@/plugins/kiyosecurekey", () => ({
-  SecureKey: { deleteKey: () => deleteKey() },
+  KiyoSecureKey: { deleteKey: () => deleteKey() },
 }));
 
 const clipboardClear = vi.fn();

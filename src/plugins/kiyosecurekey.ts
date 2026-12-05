@@ -17,7 +17,7 @@ export interface BiometryAvailability {
   type: "fingerprint" | "face" | "none";
 }
 
-export interface SecureKeyPlugin {
+export interface KiyoSecureKeyPlugin {
   storeKey(options: StoreKeyOptions): Promise<void>;
   unlockKeyWithBiometric(): Promise<UnlockKeyResult>;
   deleteKey(): Promise<void>;
@@ -25,8 +25,8 @@ export interface SecureKeyPlugin {
   isBiometryAvailable(): Promise<BiometryAvailability>;
 }
 
-const SecureKey = registerPlugin<SecureKeyPlugin>("SecureKey", {
-  web: () => import("./kiyosecurekey.web").then((m) => new m.SecureKeyWeb()),
+const KiyoSecureKey = registerPlugin<KiyoSecureKeyPlugin>("KiyoSecureKey", {
+  web: () => import("./kiyosecurekey.web").then((m) => new m.KiyoSecureKeyWeb()),
 });
 
-export { SecureKey };
+export { KiyoSecureKey };

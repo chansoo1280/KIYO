@@ -335,13 +335,13 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 
 ---
 
-### SecureKeyPlugin
+### KiyoSecureKeyPlugin
 
-**Definition**: Capacitor plugin (Kotlin) bridging React `SecureKey` TS plugin to native `BiometricAuthHelper`. Exposes `storeKey`, `unlockKeyWithBiometric`, `deleteKey`, `hasKey`, `isBiometryAvailable` without `vaultId` (global key).
+**Definition**: Capacitor plugin (Kotlin) bridging React `KiyoSecureKey` TS plugin to native `BiometricAuthHelper`. Exposes `storeKey`, `unlockKeyWithBiometric`, `deleteKey`, `hasKey`, `isBiometryAvailable` without `vaultId` (global key).
 
 **Used in**:
 - `src/plugins/kiyosecurekey.ts` — TS plugin definition
-- `android/app/src/main/java/com/kiyo/app/securekey/SecureKeyPlugin.kt` — Native plugin implementation
+- `android/app/src/main/java/com/kiyo/app/capacitor/KiyoSecureKeyPlugin.kt` — Native plugin implementation
 - `android/app/src/main/java/com/kiyo/app/securekey/BiometricAuthHelper.kt` — Called for biometric operations
 
 **Antipattern**: Passing `vaultId` — biometric key is global (removed 2026-09-04).
@@ -356,7 +356,7 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 
 **Used in**:
 - `android/app/src/main/java/com/kiyo/app/securekey/BiometricAuthHelper.kt` — `authenticate()`, `storeKey`, `unlockKeyWithBiometric`, `deleteKey`, `hasKey`, `isBiometryAvailable`
-- `android/app/src/main/java/com/kiyo/app/securekey/SecureKeyPlugin.kt` — Capacitor bridge for biometric unlock
+- `android/app/src/main/java/com/kiyo/app/capacitor/KiyoSecureKeyPlugin.kt` — Capacitor bridge for biometric unlock
 
 **Antipattern**: Using for autofill auth — autofill uses `kiyo_master_key` with standard Keystore auth, not CryptoObject. Assuming per-vault keys — there is only one global biometric key.
 
@@ -393,12 +393,12 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 
 ### Capacitor Bridge
 
-**Definition**: The communication layer between React (WebView) and Android Native. KIYO uses `KiyoAutofillPlugin` (TS) ↔ `KiyoAutofillPlugin` (Kotlin) for autofill sync, and `SecureKeyPlugin` for biometric vault unlock. What crosses the bridge: autofill sync sends decrypted account data (including passwords) to the native SQLCipher DB, and biometric enrollment (`SecureKey.storeKey`) sends the vault key as base64 once, to be wrapped by `kiyo_secure_master_key`. Both are listed exceptions in `docs/specs/security.md`.
+**Definition**: The communication layer between React (WebView) and Android Native. KIYO uses `KiyoAutofillPlugin` (TS) ↔ `KiyoAutofillPlugin` (Kotlin) for autofill sync, and `KiyoSecureKeyPlugin` for biometric vault unlock. What crosses the bridge: autofill sync sends decrypted account data (including passwords) to the native SQLCipher DB, and biometric enrollment (`KiyoSecureKey.storeKey`) sends the vault key as base64 once, to be wrapped by `kiyo_secure_master_key`. Both are listed exceptions in `docs/specs/security.md`.
 
 **Used in**:
 - `src/plugins/kiyoautofill.ts` — TS plugin definition
 - `android/app/src/main/java/com/kiyo/app/capacitor/KiyoAutofillPlugin.kt` — Native plugin implementation
-- `src/plugins/kiyosecurekey.ts` / `android/app/src/main/java/com/kiyo/app/securekey/SecureKeyPlugin.kt` — Biometric bridge
+- `src/plugins/kiyosecurekey.ts` / `android/app/src/main/java/com/kiyo/app/capacitor/KiyoSecureKeyPlugin.kt` — Biometric bridge
 
 **Antipattern**: Sending keys across the bridge outside the documented paths above. `dbKey` never leaves the native process.
 
@@ -622,11 +622,11 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 
 ### vaultId (bridge) — DEPRECATED
 
-**Definition**: Former identifier used in Capacitor bridge calls (`SecureKey` plugin) to reference a vault file. **Removed** — biometric key is now global (single key for all vaults). The native `BiometricAuthHelper` uses a single `ENCRYPTED_KEY_KEY` in SharedPreferences regardless of vault.
+**Definition**: Former identifier used in Capacitor bridge calls (`KiyoSecureKey` plugin) to reference a vault file. **Removed** — biometric key is now global (single key for all vaults). The native `BiometricAuthHelper` uses a single `ENCRYPTED_KEY_KEY` in SharedPreferences regardless of vault.
 
 **Used in**:
 - *Removed from:* `src/plugins/kiyosecurekey.ts`, `src/pages/Auth.tsx`, `src/pages/Settings/components/SecuritySection.tsx`
-- *Removed from native:* `SecureKeyPlugin.kt`, `BiometricAuthHelper.kt`
+- *Removed from native:* `KiyoSecureKeyPlugin.kt`, `BiometricAuthHelper.kt`
 
 **Antipattern**: Assuming per-vault biometric keys — there is only one global biometric-protected key.
 

@@ -13,7 +13,7 @@ import FileOpenDialog from "@/components/dialogs/FileOpenDialog";
 import { isNativeFileStorageAvailable } from "@/files/externalFile";
 import { fileTable } from "@/database/fileTable";
 import { verifyPin } from "@/crypto/encryption";
-import { SecureKey } from "@/plugins/kiyosecurekey";
+import { KiyoSecureKey } from "@/plugins/kiyosecurekey";
 import {
   clearBackupSecrets,
   getBackupPassword,
@@ -61,7 +61,7 @@ export function DataSection() {
   }, [autoBackupEnabled]);
 
   useEffect(() => {
-    SecureKey.hasKey()
+    KiyoSecureKey.hasKey()
       .then((r) => setHasBiometricKey(r.exists))
       .catch(() => setHasBiometricKey(false));
   }, []);
@@ -235,7 +235,7 @@ export function DataSection() {
   };
 
   const handleRevealWithBiometric = async () => {
-    await SecureKey.unlockKeyWithBiometric();
+    await KiyoSecureKey.unlockKeyWithBiometric();
     await revealPassword();
   };
 

@@ -27,7 +27,7 @@ import { APP_VERSION } from "@/constants/appVersion";
 import { devAccounts } from "@/constants/devAccounts";
 import { BUILTIN_TEMPLATES } from "@/constants/builtinTemplates";
 import { KiyoAutofill } from "@/plugins/kiyoautofill";
-import { SecureKey } from "@/plugins/kiyosecurekey";
+import { KiyoSecureKey } from "@/plugins/kiyosecurekey";
 import { KiyoClipboard } from "@/plugins/kiyoclipboard";
 import {
   decryptBackupData,
@@ -240,7 +240,7 @@ export const closeDataFile = async (): Promise<void> => {
   useMetadataStore.getState().clearMetadata();
   if (Capacitor.getPlatform() === "android") {
     try { await KiyoAutofill.clearAllAccounts(); } catch {}
-    try { await SecureKey.deleteKey(); } catch {}
+    try { await KiyoSecureKey.deleteKey(); } catch {}
   }
 };
 
