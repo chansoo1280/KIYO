@@ -4,7 +4,7 @@
 **경로**: `docs/specs/autofill.md`
 **관련 헌법**: `CONSTITUTION.md` §5 보안 규칙, §8 헌법 위반 체크리스트
 **연계 스펙**: `docs/specs/security.md` (키, 생체인증, Keystore)
-**적용 범위**: `android/app/src/main/java/com/kiyo/app/autofill/`, `android/app/src/main/java/com/kiyo/app/capacitor/`, `src/plugins/kiyautofill.ts`, `src/plugins/kiyautofill.web.ts`
+**적용 범위**: `android/app/src/main/java/com/kiyo/app/autofill/`, `android/app/src/main/java/com/kiyo/app/capacitor/`, `src/plugins/kiyoautofill.ts`, `src/plugins/kiyoautofill.web.ts`
 
 ---
 
@@ -28,7 +28,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 | 도메인 매칭 | 와일드카드 서브도메인, 패키지명 정확 일치, 대소문자/포트/www 정규화, `findBestMatch` 통합 점수. 웹 도메인은 알려진 브라우저가 요청할 때만 사용 | `DomainMatcher.kt`, `AutofillCaller.kt` |
 | 인증 | `UserNotAuthenticatedException` → BiometricPrompt/PIN 폴백 → 재요청, auth 캐시 (debug 30s / release 30분) | `KiyoAutofillService.kt` (인증 처리 인라인), `FillResponseBuilder.kt` |
 | 계정 동기화 | React 측 볼트 계정 → Android SQLCipher DB 동기화, 보안 다운그레이드 시 리셋 | `AutofillSyncManager.kt`, `AutofillRepository.kt` |
-| Capacitor 브리지 | `KiyoAutofillPlugin` (TS 정의), `AutofillPlatformBridge` (OS 능력 추상화), 웹 폴백 | `kiyautofill.ts`, `kiyautofill.web.ts`, `AutofillPlatformBridge.kt` |
+| Capacitor 브리지 | `KiyoAutofillPlugin` (TS 정의), `AutofillPlatformBridge` (OS 능력 추상화), 웹 폴백 | `kiyoautofill.ts`, `kiyoautofill.web.ts`, `AutofillPlatformBridge.kt` |
 | 키 보호 | `kiyo_master_key[_N]` (Autofill DB_KEY 래핑), `kiyo_index_master_key` (인덱스 키 래핑, 인증 불필요), `DatabaseKeyManager` (DataStore alias 포인터 + 암호화 블롭) | `KeystoreManager.kt`, `DatabaseKeyManager.kt` |
 | 네트워크 | AndroidManifest에 인터넷 권한 미부여, fetch/XHR 금지 | `AndroidManifest.xml` |
 

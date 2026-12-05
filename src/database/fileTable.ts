@@ -1,4 +1,4 @@
-import { db } from "@/database/db";
+import { db, type FileRecord } from "@/database/db";
 import { toBase64, fromBase64 } from "@/crypto/crypto.utils";
 import { isEncryptedKiyoVaultData } from "@/crypto/encryption";
 import type { KiyoVaultData } from "@/models/vault";
@@ -8,15 +8,7 @@ import {
   FileStorageErrorCode,
 } from "./fileStorage.error";
 
-export interface FileRecord {
-  id: string;
-  fileName: string;
-  fileData: string;
-  encrypted: boolean;
-  salt?: string;
-  createdAt: number;
-  updatedAt: number;
-}
+export type { FileRecord };
 
 import { normalizeDataFileName } from "@/database/fileExport";
 

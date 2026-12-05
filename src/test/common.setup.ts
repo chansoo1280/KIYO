@@ -49,7 +49,7 @@ vi.mock("@capacitor/filesystem", () => ({
     UTF8: "utf8",
   },
 }));
-vi.mock("@/plugins/kiyautofill", () => ({
+vi.mock("@/plugins/kiyoautofill", () => ({
   KiyoAutofill: {
     isAutofillEnabled: vi.fn().mockResolvedValue({
       enabled: false,

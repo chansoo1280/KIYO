@@ -26,7 +26,7 @@ import type { KiyoVaultData, FileMetadata } from "@/models/vault";
 import { APP_VERSION } from "@/constants/appVersion";
 import { devAccounts } from "@/constants/devAccounts";
 import { BUILTIN_TEMPLATES } from "@/constants/builtinTemplates";
-import { KiyoAutofill } from "@/plugins/kiyautofill";
+import { KiyoAutofill } from "@/plugins/kiyoautofill";
 import { SecureKey } from "@/plugins/kiyosecurekey";
 import { KiyoClipboard } from "@/plugins/kiyoclipboard";
 import {
