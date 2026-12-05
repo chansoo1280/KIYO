@@ -116,8 +116,7 @@ class BiometricAuthHelper internal constructor(
             }
 
             override fun onAuthenticationFailed() {
-                Log.e(TAG, "onAuthenticationFailed")
-                deferred.completeExceptionally(BiometricAuthException(-1, "Biometric authentication failed"))
+                Log.d(TAG, "onAuthenticationFailed")
             }
         }
 
