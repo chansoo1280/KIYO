@@ -2,7 +2,7 @@ import {
   checkBackupFolder,
   releaseBackupFolder,
   type BackupFolderCheck,
-} from "@/database/fileExport";
+} from "@/files/externalFile";
 import { clearBackupSecrets, getBackupPassword } from "@/persistence/backupSecrets";
 import { useAutoBackupStatusStore } from "@/store/autoBackupStatusStore";
 import { useSettingsStore } from "@/store/settingsStore";

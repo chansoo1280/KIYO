@@ -17,10 +17,10 @@ KIYO 앱에서 암호화 볼트의 외부 파일 내보내기(Export)와 가져�
 |------|------|------|
 | 내보내기 함수 | `backupDataFile(fileName, pin?)` | `src/persistence/vaultPersistence.ts` |
 | 가져오기 함수 | `openImportedDataFile(data, pin, fileName)` | `src/persistence/vaultPersistence.ts` |
-| 파일 내보내기(실행) | `exportBackupFile(fileName, data)` (SAF 또는 웹 다운로드) | `src/database/fileExport.ts` |
+| 파일 내보내기(실행) | `exportBackupFile(fileName, data)` (SAF 또는 웹 다운로드) | `src/files/externalFile.ts` |
 | 파일 저장소 | `fileTable` (Dexie IndexedDB) | `src/database/fileTable.ts` |
-| 암호화/복호화 | `encryptData`, `decryptVaultData`, `createEncryptedVault` | `src/crypto/encryption.ts`, `src/database/fileStorage.ts` |
-| 파일명 정규화 | `normalizeDataFileName(fileName)` | `src/database/fileExport.ts` |
+| 암호화/복호화 | `encryptData`, `decryptVaultData`, `createEncryptedVault` | `src/crypto/encryption.ts`, `src/persistence/vaultEnvelope.ts` |
+| 파일명 정규화 | `normalizeDataFileName(fileName)` | `src/files/externalFile.ts` |
 
 --|--
 
@@ -68,7 +68,7 @@ KIYO 앱에서 암호화 볼트의 외부 파일 내보내기(Export)와 가져�
 2. **개별 계정/템플릿 단위 내보내기/가져오기**: 볼트 전체 단위만 지원.
 3. **Android 네이티브(Kotlin) 코드**: 본 스펙은 React/WebView 측에 집중.
 4. **파일 공유 (이메일, 메신저 등)**: 파일 시스템 저장만 담당.
-5. **`importBackup` 함수**: `fileExport.ts`에 주석 처리된 미완성 함수가 있으나, 기능 자체가 필요 없음. 가져오기는 HTML `<input type="file">`을 통해 외부 파일을 직접 읽어 `openImportedDataFile`로 처리하므로 별도 `importBackup` 함수는 사용하지 않음.
+5. **`importBackup` 함수**: 없음. 기능 자체가 필요 없음. 가져오기는 HTML `<input type="file">`을 통해 외부 파일을 직접 읽어 `openImportedDataFile`로 처리하므로 별도 `importBackup` 함수는 사용하지 않음.
 
 ## Acceptance Criteria
 이 spec이 완료됐다고 판단할 조건:
@@ -93,5 +93,5 @@ KIYO 앱에서 암호화 볼트의 외부 파일 내보내기(Export)와 가져�
 - `docs/specs/security.md` — 보안 스펙 (S-11 내보내기·가져오기)
 - `docs/specs/vault-persistence.md` — Vault 저장 구조 아키텍처
 - `src/persistence/vaultPersistence.ts` — `backupDataFile`, `openImportedDataFile` 구현
-- `src/database/fileExport.ts` — `exportBackupFile`, `normalizeDataFileName` 구현
+- `src/files/externalFile.ts` — `exportBackupFile`, `normalizeDataFileName` 구현
 --|--

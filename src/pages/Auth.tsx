@@ -8,7 +8,7 @@ import {
   loadVaultToStores,
 } from "@/persistence/vaultPersistence";
 import { fileTable } from "@/database/fileTable";
-import { SecureKey } from "@/plugins/kiyosecurekey";
+import { KiyoSecureKey } from "@/plugins/kiyosecurekey";
 import { MIN_PIN_LENGTH } from "@/crypto/pinStrength";
 import { mapError } from "@/utils/mapError";
 import Button from "@/components/Button";
@@ -76,9 +76,9 @@ const Auth = () => {
 
       if (encrypted) {
         try {
-          const hasKeyResult = await SecureKey.hasKey();
+          const hasKeyResult = await KiyoSecureKey.hasKey();
           if (hasKeyResult.exists) {
-            const bioResult = await SecureKey.isBiometryAvailable();
+            const bioResult = await KiyoSecureKey.isBiometryAvailable();
             if (bioResult.available) {
               setBiometryAvailable(bioResult);
               setShowBiometricButton(true);
@@ -150,7 +150,7 @@ const Auth = () => {
     setError("");
 
     try {
-      const result = await SecureKey.unlockKeyWithBiometric();
+      const result = await KiyoSecureKey.unlockKeyWithBiometric();
       const cryptoKeyBase64 = result.key;
 
       const { salt } = await fileTable.getFileInfo(useSessionStore.getState().activeFileName!);

@@ -28,12 +28,13 @@ KIYO의 볼트 데이터는 다음 세 저장 공간에 분산되어 존재한�
 볼트 저장 구조는 다음 세 계층으로 분리되어야 하며, 인접하지 않은 두 계층은 서로를 직접 참조하지 않아야 한다.
 
 1. **Store 계층**: Zustand store들(account, template, metadata, session 등). 볼트 데이터의 인메모리 상태와 CRUD 연산을 담당한다.
-2. **FileStorage 계층**: Dexie IndexedDB 기반의 볼트 파일 영구 저장소. 암호화된 볼트 데이터의 읽기/쓰기를 담당한다.
-3. **Persistence Coordinator**: Store 계층과 FileStorage 계층 사이를 중재하는 조정 계층. 볼트 저장, 불러오기, 잠금, 해제 요청을 조정한다.
+2. **FileStorage 계층**: Dexie IndexedDB 기반의 볼트 파일 영구 저장소(`src/database/db.ts`, `src/database/fileTable.ts`). 암호화된 볼트 데이터의 읽기/쓰기를 담당한다.
+3. **Persistence Coordinator**: Store 계층과 FileStorage 계층 사이를 중재하는 조정 계층(`src/persistence/`. 볼트 암호화 봉투는 `vaultEnvelope.ts`). 볼트 저장, 불러오기, 잠금, 해제 요청을 조정한다.
 
 - **Store는 FileStorage를 직접 import하거나 호출하지 않아야 한다.**
 - **FileStorage는 Store를 직접 import하거나 호출하지 않아야 한다.**
 - **Store와 FileStorage 간의 모든 상호작용은 Persistence Coordinator를 통해 수행되어야 한다.**
+- 위 두 import 금지는 `eslint.config.js`의 `no-restricted-imports`로 막는다(`src/store/**` → `@/database/*` 금지, `src/database/**` → `@/store/*`·`@/persistence/*` 금지, 테스트 파일 제외).
 
 ### FR-2: 자동 저장 기능
 
@@ -85,7 +86,7 @@ Store와 FileStorage가 서로를 직접 부르지 않도록(FR-1) Persistence C
 | `lockVault` | `() => Promise<void>` | 현재 볼트를 잠근다. 메모리에서 암호화 키를 제거한다. | sessionStore의 cryptoKey/salt 클리어 |
 | `unlockVault` | `() => Promise<void>` | 현재 볼트의 잠금을 해제한다. PIN 기반 키 유도로 메모리에 로드한다. | sessionStore에 cryptoKey/salt 설정 |
 
-#### fileStorage (Dexie IndexedDB 데이터 입출력, Store 미참조)
+#### 스냅샷 구성·분배 (`vaultPersistence.ts`, Coordinator 내부)
 
 | 함수 | 시그니처 | 설명 | 부작용 |
 |------|----------|------|--------|

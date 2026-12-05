@@ -1,4 +1,4 @@
-package com.kiyo.app.securekey
+package com.kiyo.app.capacitor
 
 import android.app.Activity
 import android.content.Context
@@ -9,22 +9,25 @@ import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
+import com.kiyo.app.securekey.BiometricAuthException
+import com.kiyo.app.securekey.BiometricAuthHelper
+import com.kiyo.app.securekey.BiometricAuthHelperFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-@CapacitorPlugin(name = "SecureKey")
-class SecureKeyPlugin : Plugin() {
+@CapacitorPlugin(name = "KiyoSecureKey")
+class KiyoSecureKeyPlugin : Plugin() {
 
     companion object {
-        private const val TAG = "SecureKeyPlugin"
+        private const val TAG = "KiyoSecureKeyPlugin"
     }
 
     private var biometricAuthHelper: BiometricAuthHelper? = null
 
     override fun load() {
         super.load()
-        Log.d(TAG, "SecureKey plugin loaded")
+        Log.d(TAG, "KiyoSecureKey plugin loaded")
     }
 
     private fun ensureBiometricHelper(): BiometricAuthHelper {

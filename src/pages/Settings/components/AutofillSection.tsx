@@ -8,7 +8,7 @@ import {
   type AutofillStatus,
   type SyncAccountsResult,
   type ClearAccountsResult,
-} from "@/plugins/kiyautofill";
+} from "@/plugins/kiyoautofill";
 import { useAccountStore } from "@/store/accountStore";
 import { useSessionStore } from "@/store/sessionStore";
 import { useSettingsStore } from "@/store/settingsStore";

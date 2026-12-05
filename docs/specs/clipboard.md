@@ -31,7 +31,7 @@
 
 ## 5. 테스트
 
-- 단위: `src/hooks/useClipboard.test.tsx`, `src/pages/Accounts/AccountList.test.tsx`
+- 단위: `src/hooks/useClipboard.test.tsx`, `src/pages/Accounts/index.test.tsx`
 - 통합: `src/persistence/vaultSecurity.integration.test.ts`(닫을 때 지움)
 - 웹 E2E: `e2e/13-clipboard.spec.ts`
 - Android E2E: `android/app/src/androidTest/java/com/kiyo/app/clipboard/`

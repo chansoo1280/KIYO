@@ -8,7 +8,7 @@ import type { KiyoVaultData } from "@/models/vault";
 import {
   FileStorageError,
   FileStorageErrorCode,
-} from "./fileStorage.error";
+} from "@/database/fileStorage.error";
 
 export const isKiyoFile = (value: unknown): value is KiyoVaultData => {
   if (!value || typeof value !== "object") return false;

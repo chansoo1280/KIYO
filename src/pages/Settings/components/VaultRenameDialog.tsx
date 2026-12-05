@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { FormDialog } from "@/components/dialogs/FormDialog";
 import { Input } from "@/components/inputs";
 import { validateName } from "@/constants/fileName";
-import { normalizeDataFileName } from "@/database/fileExport";
+import { normalizeDataFileName } from "@/files/externalFile";
 import { fileTable } from "@/database/fileTable";
 
 export const DUPLICATE_NAME_MESSAGE = "이미 같은 이름의 파일이 있습니다.";

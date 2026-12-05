@@ -8,7 +8,7 @@ vi.mock("@/database/fileTable", () => ({
 }));
 
 vi.mock("@/plugins/kiyosecurekey", () => ({
-  SecureKey: { hasKey: vi.fn().mockResolvedValue({ exists: false }) },
+  KiyoSecureKey: { hasKey: vi.fn().mockResolvedValue({ exists: false }) },
 }));
 
 const unlockVaultMock = vi.fn();

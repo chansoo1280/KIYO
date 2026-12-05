@@ -16,7 +16,7 @@ vi.mock("@/database/fileTable", () => ({
   },
 }));
 
-vi.mock("@/database/fileStorage", () => ({
+vi.mock("@/persistence/vaultEnvelope", () => ({
   decryptVaultData: vi.fn(),
   createEncryptedVault: vi.fn(),
   isKiyoFile: vi.fn(),
@@ -38,7 +38,7 @@ vi.mock("@/store/metadataStore", () => ({
   useMetadataStore: vi.fn(),
 }));
 
-import { decryptVaultData } from "@/database/fileStorage";
+import { decryptVaultData } from "@/persistence/vaultEnvelope";
 import { useSessionStore } from "@/store/sessionStore";
 import { useAccountStore } from "@/store/accountStore";
 import { useTemplateStore } from "@/store/templateStore";

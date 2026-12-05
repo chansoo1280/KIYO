@@ -67,7 +67,7 @@ export interface AutofillPlatformBridge {
 }
 
 const KiyoAutofill = registerPlugin<KiyoAutofillPlugin>("KiyoAutofill", {
-  web: () => import("./kiyautofill.web").then((m) => new m.KiyoAutofillWeb()),
+  web: () => import("./kiyoautofill.web").then((m) => new m.KiyoAutofillWeb()),
 });
 
 export { KiyoAutofill };

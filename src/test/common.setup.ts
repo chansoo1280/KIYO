@@ -49,7 +49,7 @@ vi.mock("@capacitor/filesystem", () => ({
     UTF8: "utf8",
   },
 }));
-vi.mock("@/plugins/kiyautofill", () => ({
+vi.mock("@/plugins/kiyoautofill", () => ({
   KiyoAutofill: {
     isAutofillEnabled: vi.fn().mockResolvedValue({
       enabled: false,
@@ -81,7 +81,7 @@ vi.mock("@/plugins/kiyautofill", () => ({
 }));
 
 vi.mock("@/plugins/kiyosecurekey", () => ({
-  SecureKey: {
+  KiyoSecureKey: {
     storeKey: vi.fn().mockResolvedValue(undefined),
     unlockKeyWithBiometric: vi.fn().mockResolvedValue({ key: "mock-key" }),
     deleteKey: vi.fn().mockResolvedValue(undefined),

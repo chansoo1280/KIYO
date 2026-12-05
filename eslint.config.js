@@ -40,6 +40,28 @@ export default defineConfig([
     },
   },
   {
+    // 참고: docs/specs/vault-persistence.md FR-1
+    files: ['src/store/**/*.{ts,tsx}'],
+    ignores: ['src/**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [{ group: ['@/database/*', '../database/*'], message: 'Store는 저장 계층을 직접 부르지 않는다. @/persistence 를 쓴다(vault-persistence.md FR-1).' }] },
+      ],
+    },
+  },
+  {
+    // 참고: docs/specs/vault-persistence.md FR-1
+    files: ['src/database/**/*.{ts,tsx}'],
+    ignores: ['src/**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [{ group: ['@/store/*', '../store/*', '@/persistence/*', '../persistence/*'], message: '저장 계층은 Store나 Coordinator를 알지 않는다(vault-persistence.md FR-1).' }] },
+      ],
+    },
+  },
+  {
     // 참고: docs/specs/testing.md "가짜 테스트 걸러내기"
     files: ['src/**/*.test.{ts,tsx}'],
     plugins: { vitest },

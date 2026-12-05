@@ -8,7 +8,7 @@ import com.kiyo.app.capacitor.KiyoAutofillPlugin;
 import com.kiyo.app.capacitor.KiyoBackupSecretPlugin;
 import com.kiyo.app.capacitor.KiyoClipboardPlugin;
 import com.kiyo.app.capacitor.KiyoFilePlugin;
-import com.kiyo.app.securekey.SecureKeyPlugin;
+import com.kiyo.app.capacitor.KiyoSecureKeyPlugin;
 
 public class MainActivity extends BridgeActivity {
 
@@ -17,7 +17,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(KiyoFilePlugin.class);
         registerPlugin(KiyoClipboardPlugin.class);
         registerPlugin(KiyoBackupSecretPlugin.class);
-        registerPlugin(SecureKeyPlugin.class);
+        registerPlugin(KiyoSecureKeyPlugin.class);
     }
 
     @Override

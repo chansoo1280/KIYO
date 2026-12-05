@@ -9,7 +9,7 @@ import {
   isEncryptedKiyoExportData,
 } from "@/crypto/exportEncryption";
 import { isEncryptedKiyoVaultData } from "@/crypto/encryption";
-import { isKiyoFile } from "@/database/fileStorage";
+import { isKiyoFile } from "@/persistence/vaultEnvelope";
 
 type PickedFileKind = "export" | "autoBackup" | "encrypted" | "plain";
 
