@@ -28,7 +28,7 @@ vi.mock("@capacitor/core", async (importOriginal) => {
 });
 
 const clearAllAccounts = vi.fn();
-vi.mock("@/plugins/kiyautofill", () => ({
+vi.mock("@/plugins/kiyoautofill", () => ({
   KiyoAutofill: { clearAllAccounts: () => clearAllAccounts() },
 }));
 

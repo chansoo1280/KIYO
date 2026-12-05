@@ -7,7 +7,7 @@ import type {
   SyncAccountsResult,
   CountResult,
   ClearAccountsResult,
-} from "@/plugins/kiyautofill";
+} from "@/plugins/kiyoautofill";
 
 export class KiyoAutofillWeb extends WebPlugin implements KiyoAutofillPlugin {
   async isAutofillEnabled(): Promise<AutofillStatus> {

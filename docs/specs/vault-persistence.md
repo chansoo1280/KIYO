@@ -34,6 +34,7 @@ KIYO의 볼트 데이터는 다음 세 저장 공간에 분산되어 존재한�
 - **Store는 FileStorage를 직접 import하거나 호출하지 않아야 한다.**
 - **FileStorage는 Store를 직접 import하거나 호출하지 않아야 한다.**
 - **Store와 FileStorage 간의 모든 상호작용은 Persistence Coordinator를 통해 수행되어야 한다.**
+- 위 두 import 금지는 `eslint.config.js`의 `no-restricted-imports`로 막는다(`src/store/**` → `@/database/*` 금지, `src/database/**` → `@/store/*`·`@/persistence/*` 금지, 테스트 파일 제외).
 
 ### FR-2: 자동 저장 기능
 

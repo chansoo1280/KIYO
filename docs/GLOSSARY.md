@@ -42,7 +42,7 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 **Used in**:
 - `android/app/src/main/java/com/kiyo/app/autofill/service/KiyoAutofillService.kt` — Main service implementation
 - `android/app/src/main/java/com/kiyo/app/autofill/repository/AutofillRepository.kt` — Data access for autofill
-- `src/plugins/kiyautofill.ts` — Capacitor bridge TS wrapper
+- `src/plugins/kiyoautofill.ts` — Capacitor bridge TS wrapper
 
 **Antipattern**: Assuming React auth state (SecuritySession) is visible to AutofillService.
 
@@ -55,7 +55,7 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 **Definition**: Capacitor plugin (TS + Kotlin) bridging React and native for autofill sync. Exposes `syncAccounts`, `getAutofillStatus`, `clearAllAccounts` to React. Native implementation creates `AutofillRepository` with keys from `DatabaseKeyManager` per-request.
 
 **Used in**:
-- `src/plugins/kiyautofill.ts` — TS plugin definition
+- `src/plugins/kiyoautofill.ts` — TS plugin definition
 - `android/app/src/main/java/com/kiyo/app/capacitor/KiyoAutofillPlugin.kt` — Native plugin implementation
 
 **Antipattern**: Caching `AutofillRepository` across calls — each call must create fresh repository to pick up current key state.
@@ -396,7 +396,7 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 **Definition**: The communication layer between React (WebView) and Android Native. KIYO uses `KiyoAutofillPlugin` (TS) ↔ `KiyoAutofillPlugin` (Kotlin) for autofill sync, and `SecureKeyPlugin` for biometric vault unlock. What crosses the bridge: autofill sync sends decrypted account data (including passwords) to the native SQLCipher DB, and biometric enrollment (`SecureKey.storeKey`) sends the vault key as base64 once, to be wrapped by `kiyo_secure_master_key`. Both are listed exceptions in `docs/specs/security.md`.
 
 **Used in**:
-- `src/plugins/kiyautofill.ts` — TS plugin definition
+- `src/plugins/kiyoautofill.ts` — TS plugin definition
 - `android/app/src/main/java/com/kiyo/app/capacitor/KiyoAutofillPlugin.kt` — Native plugin implementation
 - `src/plugins/kiyosecurekey.ts` / `android/app/src/main/java/com/kiyo/app/securekey/SecureKeyPlugin.kt` — Biometric bridge
 

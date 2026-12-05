@@ -4,7 +4,7 @@ import type { Account } from "@/models/account";
 import { useSessionStore } from "@/store/sessionStore";
 import { requestSave } from "@/persistence/persistencePort";
 import { Capacitor } from "@capacitor/core";
-import { KiyoAutofill } from "@/plugins/kiyautofill";
+import { KiyoAutofill } from "@/plugins/kiyoautofill";
 import { useSettingsStore } from "@/store/settingsStore";
 import { mapError } from "@/utils/mapError";
 
