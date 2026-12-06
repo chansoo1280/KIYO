@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, fireEvent } from "@testing-library/react";
+import { render, fireEvent, screen } from "@testing-library/react";
 import { TagInput } from "@/components/inputs/TagInput";
 
 const renderTagInput = (props: Partial<Parameters<typeof TagInput>[0]> = {}) =>
@@ -103,11 +103,9 @@ describe("TagInput", () => {
     const { container } = renderTagInput();
     const input = container.querySelector("input")!;
 
-    // 글자 비어 있으면 앞에서 8개
     const suggestions = container.querySelectorAll('[data-testid^="tag-suggest-"]');
     expect(suggestions).toHaveLength(8);
 
-    // "w"로 시작하는 것만
     fireEvent.change(input, { target: { value: "w" } });
     const filtered = container.querySelectorAll('[data-testid^="tag-suggest-"]');
     expect(filtered).toHaveLength(1);
@@ -141,5 +139,67 @@ describe("TagInput", () => {
     fireEvent.keyDown(input, { key: "Enter" });
 
     expect(onChange).toHaveBeenCalledWith(["work"]);
+  });
+
+  it("붙여넣기: 쉼표가 없으면 입력칸에 그대로 들어가고 바로 확정하지 않는다", () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <TagInput tags={[]} onChange={onChange} suggestions={[]} />,
+    );
+    const input = container.querySelector("input")!;
+
+    const notPrevented = fireEvent.paste(input, {
+      clipboardData: { getData: () => "single" },
+    });
+
+    expect(notPrevented).toBe(true);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("붙여넣기: 기존 태그와 붙여넣은 값 안의 중복을 모두 거른다", () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <TagInput tags={["a"]} onChange={onChange} suggestions={[]} />,
+    );
+    const input = container.querySelector("input")!;
+
+    fireEvent.paste(input, {
+      clipboardData: { getData: () => "a, b, b, c" },
+    });
+
+    expect(onChange).toHaveBeenCalledWith(["a", "b", "c"]);
+  });
+
+  it("입력 중 추천을 눌러도 입력칸이 포커스를 잃지 않아 입력 중이던 글자가 태그로 확정되지 않는다", () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <TagInput tags={[]} onChange={onChange} suggestions={["work"]} />,
+    );
+    const input = container.querySelector("input")!;
+    fireEvent.change(input, { target: { value: "wo" } });
+
+    const suggestion = screen.getByRole("button", { name: "태그 추가: work" });
+    const notPrevented = fireEvent.mouseDown(suggestion);
+    fireEvent.click(suggestion);
+
+    expect(notPrevented).toBe(false);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith(["work"]);
+    expect(input.value).toBe("");
+  });
+
+  it("라벨이 입력칸과 연결된다", () => {
+    render(<TagInput tags={[]} onChange={vi.fn()} suggestions={[]} />);
+
+    expect(screen.getByLabelText("태그")).toHaveAttribute("placeholder", "태그 입력 후 엔터");
+  });
+
+  it("삭제 버튼으로 해당 태그만 지운다", () => {
+    const onChange = vi.fn();
+    render(<TagInput tags={["work", "finance"]} onChange={onChange} suggestions={[]} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "work 태그 삭제" }));
+
+    expect(onChange).toHaveBeenCalledWith(["finance"]);
   });
 });

@@ -202,7 +202,7 @@ const FileOpenDialog = ({
             data-testid="restore-export-password"
           />
           <p className="mt-2 text-xs text-[var(--color-text-muted)]" data-testid="restore-export-pin-hint">
-            가져오면 이 비밀번호가 볼트 PIN이 돼요. 설정 &gt; PIN 변경에서 짧은 PIN으로 바꿀 수 있어요.
+            가져오면 이 비밀번호가 볼트 PIN이 돼요. 설정 &gt; 보안 &gt; PIN 변경에서 짧은 PIN으로 바꿀 수 있어요.
           </p>
         </div>
       )}

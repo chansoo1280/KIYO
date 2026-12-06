@@ -86,7 +86,7 @@ export class TemplateEditPage {
     this.page = page;
     this.nameInput = page.locator('input[placeholder="예: 로그인, API 키, 신용카드"]');
     this.descriptionInput = page.locator('textarea[placeholder="이 템플릿에 대한 설명을 입력하세요."]');
-    this.addFieldButton = page.getByRole('button', { name: '+ 필드 추가' });
+    this.addFieldButton = page.getByRole('button', { name: '필드 추가' });
     this.saveButton = page.getByRole('button', { name: '저장' });
     this.cancelButton = page.getByRole('button', { name: '뒤로 가기' });
     this.deleteButton = page.getByRole('button', { name: '삭제' }).first();

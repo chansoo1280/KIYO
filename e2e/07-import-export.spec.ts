@@ -5,6 +5,7 @@ import { TEST_PIN } from './fixtures/test-data';
 import { HomePage, AccountListPage } from './pages/HomePage';
 import { createAccount, ACCOUNT_LIST_URL, type NewAccount } from './utils/account-helpers';
 import { createVault } from './utils/vault-creation';
+import { moveToOtherFile } from './utils/settings-helpers';
 
 const EXPORT_PASSWORD = 'export-pass-12';
 
@@ -18,7 +19,7 @@ async function exportBackup(
   accountListPage: AccountListPage,
   options: { encrypted: boolean; password?: string },
 ): Promise<{ download: Download; text: string }> {
-  await accountListPage.clickSettings();
+  await accountListPage.openSettingsSection('데이터');
   await page.getByRole('button', { name: '저장' }).first().click();
 
   const dialog = page.getByRole('dialog').filter({ hasText: '백업 파일 저장' });
@@ -91,13 +92,12 @@ test.describe('백업 내보내기 / 가져오기 (Import/Export)', () => {
     const { download } = await exportBackup(page, accountListPage, { encrypted: true });
     const backupBuffer = await readFile(await download.path());
 
-    await page.getByRole('button', { name: '이동' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: '이동' }).click();
+    await moveToOtherFile(page);
     await expect(page.getByText('파일을 선택하세요', { exact: true })).toBeVisible({ timeout: 5000 });
     await createVault(page, { fileName: 'test-restore-target' });
     await accountListPage.expectAccountCount(0);
 
-    await accountListPage.clickSettings();
+    await accountListPage.openSettingsSection('데이터');
     await page.getByRole('button', { name: '불러오기' }).click();
     const dialog = page.getByRole('dialog').filter({ hasText: '파일 열기' });
     await expect(dialog).toBeVisible({ timeout: 5000 });

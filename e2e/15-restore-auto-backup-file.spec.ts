@@ -64,7 +64,7 @@ async function makeAutoBackupFile(vaultFileName: string, pin: string, password: 
 }
 
 async function openRestoreDialog(page: Page) {
-  await new AccountListPage(page).clickSettings();
+  await new AccountListPage(page).openSettingsSection('데이터');
   await page.getByRole('button', { name: '불러오기' }).click();
   const dialog = page.getByRole('dialog').filter({ hasText: '파일 열기' });
   await expect(dialog).toBeVisible({ timeout: 5000 });
