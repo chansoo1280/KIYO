@@ -12,6 +12,7 @@ import {
   type ClearAccountsResult,
 } from "@/plugins/kiyoautofill";
 import { useAccountStore } from "@/store/accountStore";
+import { selectAutofillSyncAccounts } from "@/models/account";
 import { useSessionStore } from "@/store/sessionStore";
 import { useSettingsStore } from "@/store/settingsStore";
 import { mapError } from "@/utils/mapError";
@@ -78,7 +79,7 @@ export const AutofillSection: React.FC = () => {
     setSyncing(true);
     setError(null);
     try {
-      const accountsJson = JSON.stringify(accounts);
+      const accountsJson = JSON.stringify(selectAutofillSyncAccounts(accounts));
       const result: SyncAccountsResult =
         await KiyoAutofill.syncAccountsFromReact({
           accountsJson,

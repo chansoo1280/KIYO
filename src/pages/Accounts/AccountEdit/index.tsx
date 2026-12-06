@@ -1,6 +1,7 @@
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import type { Account, AccountField } from "@/models/account";
+import { isAutofillEnabled, toStoredAutofillEnabled } from "@/models/account";
 import { useAccountStore } from "@/store/accountStore";
 import { useTemplateStore } from "@/store/templateStore";
 import { BLANK_TEMPLATE_FIELDS } from "@/models/template";
@@ -97,6 +98,28 @@ const AccountEdit = () => {
   const [packageName, setPackageName] = useState(
     effectiveAccount.packageNames?.join(", ") ?? effectiveAccount.packageName ?? ""
   );
+
+  const initialAutofillEnabledValue = (() => {
+    if (!isNew) return isAutofillEnabled(effectiveAccount);
+    if (!effectiveAccount.templateId || effectiveAccount.templateId === "default-template") return true;
+    const template = templates.find((t) => t.id === String(effectiveAccount.templateId));
+    return template ? isAutofillEnabled(template) : true;
+  })();
+
+  const [autofillEnabled, setAutofillEnabled] = useState<boolean>(initialAutofillEnabledValue);
+  const [initialAutofillEnabled, setInitialAutofillEnabled] = useState<boolean>(initialAutofillEnabledValue);
+
+  useEffect(() => {
+    const next = (() => {
+      if (!isNew) return isAutofillEnabled(effectiveAccount);
+      if (!effectiveAccount.templateId || effectiveAccount.templateId === "default-template") return true;
+      const template = templates.find((t) => t.id === String(effectiveAccount.templateId));
+      return template ? isAutofillEnabled(template) : true;
+    })();
+    setAutofillEnabled(next);
+    setInitialAutofillEnabled(next);
+  }, [isNew, effectiveAccount, templates]);
+
   const [passwordGeneratorOpen, setPasswordGeneratorOpen] = useState<
     string | null
   >(null);
@@ -195,6 +218,7 @@ const AccountEdit = () => {
       domain: domain || undefined,
       packageName: packageNames[0] || undefined,
       packageNames: packageNames.length > 0 ? packageNames : undefined,
+      autofillEnabled: toStoredAutofillEnabled(autofillEnabled),
     };
 
     let savedAccount = updatedAccount;
@@ -221,6 +245,7 @@ const AccountEdit = () => {
     websiteUrl,
     domain,
     packageName,
+    autofillEnabled,
     isNew,
     addAccount,
     updateAccount,
@@ -262,6 +287,9 @@ const AccountEdit = () => {
           tagSuggestions={suggestions}
           packageName={packageName}
           onPackageNameChange={setPackageName}
+          autofillEnabled={autofillEnabled}
+          onAutofillEnabledChange={setAutofillEnabled}
+          showAutofillSyncHint={autofillEnabled !== initialAutofillEnabled}
         />
 
         <WebsiteSelector

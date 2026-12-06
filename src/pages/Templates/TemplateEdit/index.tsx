@@ -9,7 +9,9 @@ import { PageShell } from "@/components/PageShell";
 import { PageHeader } from "@/components/PageHeader";
 import { useTemplateStore } from "@/store/templateStore";
 import type { Template, TemplateField } from "@/models/template";
+import { isAutofillEnabled, toStoredAutofillEnabled } from "@/models/account";
 import { mapError } from "@/utils/mapError";
+import { Switch } from "@/components/Switch";
 import { Input } from "@/components/inputs";
 import IconPicker from "./components/IconPicker";
 import { TemplateFieldEditor } from "./components/TemplateFieldEditor";
@@ -34,6 +36,7 @@ const TemplateEdit = () => {
           description: template.description || "",
           icon: template.icon,
           sortOrder: template.sortOrder,
+          autofillEnabled: toStoredAutofillEnabled(isAutofillEnabled(template)),
           fields: template.fields.map((f) => ({ ...f })),
         };
       }
@@ -43,6 +46,7 @@ const TemplateEdit = () => {
       description: "",
       icon: "📋",
       sortOrder: templates.length,
+      autofillEnabled: undefined,
       fields: [],
     };
   });
@@ -212,6 +216,27 @@ const TemplateEdit = () => {
                   placeholder="이 템플릿에 대한 설명을 입력하세요."
                   rows={2}
                   className="resize-none"
+                />
+              </div>
+
+              <div className="flex items-center justify-between mt-2">
+                <div>
+                  <p className="text-sm font-medium text-[var(--color-text)]">
+                    자동완성 사용 기본값
+                  </p>
+                  <p className="text-xs text-[var(--color-text-muted)]">
+                    이 템플릿으로 만든 계정의 자동완성 사용 초기값
+                  </p>
+                </div>
+                <Switch
+                  label="자동완성 사용 기본값"
+                  checked={isAutofillEnabled(form)}
+                  onChange={(v) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      autofillEnabled: toStoredAutofillEnabled(v),
+                    }))
+                  }
                 />
               </div>
 

@@ -6,6 +6,7 @@ export interface Template {
   description?: string;
   icon: string;
   sortOrder: number;
+  autofillEnabled?: boolean;
   fields: TemplateField[];
   createdAt: number;
   updatedAt: number;

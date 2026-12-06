@@ -48,8 +48,9 @@ KIYO의 계정 데이터는 다음 세 저장 공간에 분산되어 존재한�
 | `updatedAt` | number | Y | 마지막 수정 타임스탬프 (epoch ms, 호출자가 제공) |
 | `websiteUrl` | string | N | 사용자 입력 URL |
 | `domain` | string | N | 정규화된 도메인 (웹 자동완성 매칭용) |
-| `packageName` | string | N | Android 패키지명 (앱 자동완성 매칭용) |
-| `packageNames` | string[] | N | 다중 Android 패키지명 |
+|| `packageName` | string | N | Android 패키지명 (앱 자동완성 매칭용) ||
+|| `packageNames` | string[] | N | 다중 Android 패키지명 ||
+|| `autofillEnabled` | boolean? | N | 자동완성 사용 여부. `false`면 자동완성 동기화에서 제외. 없거나 `true`면 켜짐 ||
 
 AccountField는 다음 필드를 가져야 한다.
 

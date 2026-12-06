@@ -140,4 +140,52 @@ describe("TemplateEdit (Plan-B-3 + Plan-A1 catch 회귀)", () => {
     expect(mockDeleteTemplate).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("templates-list")).not.toBeInTheDocument();
   });
+
+  describe("TemplateEdit - 자동완성 사용 기본값 스위치 (FR-12 US3)", () => {
+    beforeEach(() => {
+      mockCreateTemplate.mockReset();
+      mockUpdateTemplate.mockReset();
+      mockDeleteTemplate.mockReset();
+      mockLoadTemplates.mockReset();
+    });
+
+    it("기존 템플릿: 스위치 켜짐", () => {
+      renderEdit();
+      const switchEl = screen.getByRole("switch", {
+        name: /^자동완성 사용 기본값 (켜짐|꺼짐)$/,
+      });
+      expect(switchEl).toHaveAttribute("aria-checked", "true");
+    });
+
+    it("끄고 저장하면 updateTemplate에 autofillEnabled: false", async () => {
+      const user = userEvent.setup();
+      renderEdit();
+      const switchEl = screen.getByRole("switch", {
+        name: /^자동완성 사용 기본값 (켜짐|꺼짐)$/,
+      });
+      await user.click(switchEl);
+      await user.click(screen.getByRole("button", { name: "저장" }));
+      await waitFor(() => {
+        expect(mockUpdateTemplate).toHaveBeenCalledTimes(1);
+      });
+      const saved = mockUpdateTemplate.mock.calls[0][1];
+      expect(saved.autofillEnabled).toBe(false);
+    });
+
+    it("다시 켜고 저장하면 autofillEnabled가 undefined", async () => {
+      const user = userEvent.setup();
+      renderEdit();
+      const switchEl = screen.getByRole("switch", {
+        name: /^자동완성 사용 기본값 (켜짐|꺼짐)$/,
+      });
+      await user.click(switchEl); // 켜짐 → 꺼짐
+      await user.click(switchEl); // 꺼짐 → 켜짐
+      await user.click(screen.getByRole("button", { name: "저장" }));
+      await waitFor(() => {
+        expect(mockUpdateTemplate).toHaveBeenCalledTimes(1);
+      });
+      const saved = mockUpdateTemplate.mock.calls[0][1];
+      expect(saved.autofillEnabled).toBeUndefined();
+    });
+  });
 });

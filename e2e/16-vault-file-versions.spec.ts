@@ -158,4 +158,47 @@ test.describe('복원: 파일 형식 버전별 샘플', () => {
       await expect(dialog).toBeHidden();
     }
   });
+
+  test('평문 볼트 v1 (autofillEnabled=false): 계정 목록에 보이고 편집 화면 스위치는 꺼짐', async ({ page }) => {
+    const dialog = await openRestoreDialog(page);
+    await pickFile(dialog, 'v1-plain-autofill-disabled.json', sample('v1-plain-autofill-disabled.json'));
+    await expect(dialog).toContainText('사용 안 함');
+    await dialog.getByRole('button', { name: '열기' }).click();
+    await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 20000 });
+
+    const list = new AccountListPage(page);
+    await list.expectAccountCount(1);
+    await list.clickAccount('V1 Autofill Disabled Account');
+    await page.waitForURL(/\/accounts\/\d+$/, { timeout: 5000 });
+
+    await page.getByRole('button', { name: '수정' }).click();
+    await page.waitForURL(/\/accounts\/\d+\/edit$/, { timeout: 5000 });
+
+    await expect(page.getByRole('switch', { name: /^자동완성 사용 (켜짐|꺼짐)$/ })).toHaveAttribute('aria-checked', 'false');
+    await expect(page.getByLabel('웹사이트 URL (자동완성용)')).toBeHidden();
+
+    await page.getByRole('button', { name: '뒤로 가기' }).click();
+    await page.waitForURL(/\/accounts\/\d+$/, { timeout: 5000 });
+    await page.getByRole('button', { name: '뒤로 가기' }).click();
+    await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 5000 });
+  });
+
+  test('기존 샘플(autofillEnabled 값 없음)으로 연 계정의 편집 스위치는 켜짐', async ({ page }) => {
+    const dialog = await openRestoreDialog(page);
+    await pickFile(dialog, 'v1-plain.json', sample('v1-plain.json'));
+    await expect(dialog).toContainText('사용 안 함');
+    await dialog.getByRole('button', { name: '열기' }).click();
+    await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 20000 });
+
+    const list = new AccountListPage(page);
+    await list.expectAccountCount(1);
+    await list.clickAccount('V1 Plain Account');
+    await page.waitForURL(/\/accounts\/\d+$/, { timeout: 5000 });
+
+    await page.getByRole('button', { name: '수정' }).click();
+    await page.waitForURL(/\/accounts\/\d+\/edit$/, { timeout: 5000 });
+
+    await expect(page.getByRole('switch', { name: /^자동완성 사용 (켜짐|꺼짐)$/ })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByLabel('웹사이트 URL (자동완성용)')).toBeVisible();
+  });
 });

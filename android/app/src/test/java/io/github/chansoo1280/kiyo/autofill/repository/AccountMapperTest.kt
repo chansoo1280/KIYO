@@ -320,4 +320,58 @@ class AccountMapperTest {
         assertEquals("Test Account", result.title)
         assertEquals("example.com", result.domain)
     }
+
+    @Test
+    fun `parseReactAccount returns null when autofillEnabled is false`() {
+        val json = JSONObject().apply {
+            put("title", "Test Account")
+            put("fields", JSONArray().apply {
+                put(JSONObject().apply { put("type", "email"); put("value", "test@example.com") })
+                put(JSONObject().apply { put("type", "password"); put("value", "secret123") })
+            })
+            put("autofillEnabled", false)
+            put("favorite", false)
+        }
+
+        val result = mapper.parseReactAccount(json)
+
+        assertNull(result)
+    }
+
+    @Test
+    fun `parseReactAccount parses when autofillEnabled is true`() {
+        val json = JSONObject().apply {
+            put("title", "Test Account")
+            put("fields", JSONArray().apply {
+                put(JSONObject().apply { put("type", "email"); put("value", "test@example.com") })
+                put(JSONObject().apply { put("type", "password"); put("value", "secret123") })
+            })
+            put("autofillEnabled", true)
+            put("favorite", false)
+        }
+
+        val result = mapper.parseReactAccount(json)
+
+        assertNotNull(result)
+        assertEquals("test@example.com", result!!.username)
+        assertEquals("secret123", result.password)
+    }
+
+    @Test
+    fun `parseReactAccount parses when autofillEnabled key missing`() {
+        val json = JSONObject().apply {
+            put("title", "Test Account")
+            put("fields", JSONArray().apply {
+                put(JSONObject().apply { put("type", "email"); put("value", "test@example.com") })
+                put(JSONObject().apply { put("type", "password"); put("value", "secret123") })
+            })
+            put("favorite", false)
+        }
+
+        val result = mapper.parseReactAccount(json)
+
+        assertNotNull(result)
+        assertEquals("test@example.com", result!!.username)
+        assertEquals("secret123", result.password)
+    }
 }
