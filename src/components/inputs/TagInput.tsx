@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useId } from "react";
 import { TagChip } from "@/components/TagChip";
 
 interface TagInputProps {
@@ -19,6 +19,8 @@ export function TagInput({
   dataFieldValue,
 }: TagInputProps) {
   const [inputValue, setInputValue] = useState("");
+  const generatedId = useId();
+  const inputId = id ?? generatedId;
 
   const addTag = useCallback(
     (tag: string) => {
@@ -56,12 +58,16 @@ export function TagInput({
   };
 
   const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
-    e.preventDefault();
     const text = e.clipboardData.getData("text");
-    const parts = text.split(",");
-    const newTags = parts.map((p) => p.trim()).filter(Boolean);
-    const uniqueNewTags = newTags.filter((t) => !tags.includes(t));
-    onChange([...tags, ...uniqueNewTags]);
+    if (!text.includes(",")) return;
+    e.preventDefault();
+    const merged = [...tags];
+    for (const part of `${inputValue}${text}`.split(",")) {
+      const trimmed = part.trim();
+      if (trimmed && !merged.includes(trimmed)) merged.push(trimmed);
+    }
+    if (merged.length !== tags.length) onChange(merged);
+    setInputValue("");
   };
 
   const handleBlur = () => {
@@ -87,7 +93,7 @@ export function TagInput({
   return (
     <div className="mt-2">
       {label && (
-        <label className="block text-sm font-medium text-[var(--color-text)] mb-1">
+        <label htmlFor={inputId} className="block text-sm font-medium text-[var(--color-text)] mb-1">
           {label}
         </label>
       )}
@@ -101,7 +107,7 @@ export function TagInput({
           />
         ))}
         <input
-          id={id}
+          id={inputId}
           value={inputValue}
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
@@ -113,7 +119,10 @@ export function TagInput({
         />
       </div>
       {visibleSuggestions.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 mt-1.5">
+        <div
+          className="flex flex-wrap gap-1.5 mt-1.5"
+          onMouseDown={(e) => e.preventDefault()}
+        >
           {visibleSuggestions.map((tag) => (
             <TagChip
               key={`suggest-${tag}`}

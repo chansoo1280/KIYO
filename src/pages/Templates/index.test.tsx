@@ -44,7 +44,6 @@ describe("Templates index", () => {
 
     expect(screen.getByText("등록된 템플릿이 없습니다.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "템플릿 추가" })).toBeInTheDocument();
-    // 헤더에는 추가 버튼이 없어야 함 (템플릿이 없을 때) → "템플릿 추가" 버튼이 빈 상태에 하나만 있음
     expect(screen.getAllByRole("button", { name: /템플릿 추가/ })).toHaveLength(1);
   });
 

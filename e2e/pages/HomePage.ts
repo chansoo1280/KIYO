@@ -1,5 +1,6 @@
 import { type Page, type Locator, expect } from '@playwright/test';
 import { createVault } from '../utils/vault-creation';
+import { openSettingsSection, type SettingsSectionName } from '../utils/settings-helpers';
 
 export class HomePage {
   readonly page: Page;
@@ -123,5 +124,9 @@ export class AccountListPage {
     await settingsTab.waitFor({ state: 'visible', timeout: 10000 });
     await settingsTab.click();
     await this.page.waitForLoadState('networkidle');
+  }
+
+  async openSettingsSection(name: SettingsSectionName): Promise<void> {
+    await openSettingsSection(this.page, name);
   }
 }

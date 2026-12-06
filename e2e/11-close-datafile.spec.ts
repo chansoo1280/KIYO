@@ -3,6 +3,7 @@ import { clearIndexedDB } from './fixtures/indexeddb.fixture';
 import { createVault } from './utils/vault-creation';
 import { expectDbFilesContain, expectStoresReset } from './utils/db-helpers';
 import { HOME_URL } from './utils/account-helpers';
+import { moveToOtherFile, openSettingsSection } from './utils/settings-helpers';
 
 test.describe('closeDataFile (multi-vault: 이전 vault 행 보존)', () => {
   test.beforeEach(async ({ page }) => {
@@ -40,18 +41,11 @@ test.describe('closeDataFile (multi-vault: 이전 vault 행 보존)', () => {
     });
   });
 
-  test.describe('Settings 페이지 - "파일변경" 버튼', () => {
-    test('암호화 볼트 생성 → Settings 진입 → "파일변경" 클릭 시 Home으로 이동하고 파일 선택 화면 표시', async ({ page }) => {
+  test.describe('설정 파일 페이지 - "다른 파일로 이동"', () => {
+    test('암호화 볼트 생성 → 설정 파일 페이지에서 "이동" 확인 시 Home으로 이동하고 파일 선택 화면 표시', async ({ page }) => {
       await createVault(page, { fileName: 'test-settings-file-change' });
 
-      await page.getByRole('button', { name: 'Settings' }).click();
-      await page.waitForURL('**/settings', { timeout: 5000 });
-      await page.waitForLoadState('networkidle');
-
-      const fileChangeRow = page.locator('text=파일변경').locator('..');
-      await expect(fileChangeRow.getByRole('button', { name: '이동' })).toBeVisible({ timeout: 5000 });
-      await fileChangeRow.getByRole('button', { name: '이동' }).click();
-      await page.getByRole('dialog').getByRole('button', { name: '이동' }).click();
+      await moveToOtherFile(page);
 
       await page.waitForLoadState('networkidle');
       await expect(page.getByText('파일을 선택하세요', { exact: true })).toBeVisible({ timeout: 5000 });
@@ -63,20 +57,13 @@ test.describe('closeDataFile (multi-vault: 이전 vault 행 보존)', () => {
       await expectStoresReset(page, 'Settings - 파일변경 후 (암호화 볼트)');
     });
 
-    test('비암호화 볼트에서도 Settings → "파일변경" 동작 확인', async ({ page }) => {
+    test('비암호화 볼트에서도 "다른 파일로 이동" 동작 확인', async ({ page }) => {
       await createVault(page, {
         fileName: 'test-unencrypted-file-change',
         encrypted: false,
       });
 
-      await page.getByRole('button', { name: 'Settings' }).click();
-      await page.waitForURL('**/settings', { timeout: 5000 });
-      await page.waitForLoadState('networkidle');
-
-      const fileChangeRow = page.locator('text=파일변경').locator('..');
-      await expect(fileChangeRow.getByRole('button', { name: '이동' })).toBeVisible({ timeout: 5000 });
-      await fileChangeRow.getByRole('button', { name: '이동' }).click();
-      await page.getByRole('dialog').getByRole('button', { name: '이동' }).click();
+      await moveToOtherFile(page);
 
       await page.waitForURL(HOME_URL, { timeout: 5000 });
       await page.waitForLoadState('networkidle');
@@ -92,17 +79,16 @@ test.describe('closeDataFile (multi-vault: 이전 vault 행 보존)', () => {
     test('"취소" 클릭 시 대화상자만 닫히고 설정 화면에 남는다', async ({ page }) => {
       await createVault(page, { fileName: 'test-move-cancel' });
 
-      await page.getByRole('button', { name: 'Settings' }).click();
-      await page.waitForURL('**/settings', { timeout: 5000 });
-      await page.waitForLoadState('networkidle');
+      await openSettingsSection(page, '파일');
+      await page.getByRole('button', { name: '이동', exact: true }).click();
+      const dialog = page.getByRole('dialog').filter({ hasText: '다른 파일로 이동' });
+      await expect(dialog).toBeVisible({ timeout: 5000 });
+      await dialog.getByRole('button', { name: '취소' }).click();
 
-      const fileChangeRow = page.locator('text=파일변경').locator('..');
-      await fileChangeRow.locator('button:has-text("이동")').click();
-      await page.getByRole('dialog').getByRole('button', { name: '취소' }).click();
-
-      await expect(page.getByRole('dialog')).not.toBeVisible();
-      await expect(page).toHaveURL('**/settings');
-      await expect(page.getByText('파일변경')).toBeVisible();
+      await expect(dialog).not.toBeVisible();
+      await expect(page).toHaveURL(/\/settings\/file$/);
+      await expect(page.getByText('다른 파일로 이동')).toBeVisible();
+      await expectDbFilesContain(page, ['test-move-cancel.json']);
     });
   });
 
@@ -130,16 +116,10 @@ test.describe('closeDataFile (multi-vault: 이전 vault 행 보존)', () => {
       await expectDbFilesContain(page, ['vault-one.json', 'vault-two.json']);
     });
 
-    test('Settings에서 "파일변경" 후 다시 볼트 생성 시 정상 동작 + 이전 vault 보존', async ({ page }) => {
+    test('설정에서 "다른 파일로 이동" 후 다시 볼트 생성 시 정상 동작 + 이전 vault 보존', async ({ page }) => {
       await createVault(page, { fileName: 'vault-settings-one' });
 
-      await page.getByRole('button', { name: 'Settings' }).click();
-      await page.waitForURL('**/settings', { timeout: 5000 });
-      await page.waitForLoadState('networkidle');
-
-      const fileChangeRow = page.locator('text=파일변경').locator('..');
-      await fileChangeRow.locator('button:has-text("이동")').click();
-      await page.getByRole('dialog').getByRole('button', { name: '이동' }).click();
+      await moveToOtherFile(page);
 
       await page.waitForLoadState('networkidle');
       await expect(page.getByText('파일을 선택하세요')).toBeVisible({ timeout: 5000 });

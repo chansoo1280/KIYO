@@ -3,6 +3,7 @@ import { clearIndexedDB } from './fixtures/indexeddb.fixture';
 import { TEST_PIN } from './fixtures/test-data';
 import { createVault } from './utils/vault-creation';
 import { createAccount, ACCOUNT_LIST_URL, HOME_URL } from './utils/account-helpers';
+import { moveToOtherFile, openSettingsSection } from './utils/settings-helpers';
 
 async function dbFileNames(page: Page): Promise<string[]> {
   return page.evaluate(async () => {
@@ -19,8 +20,7 @@ async function dbFileNames(page: Page): Promise<string[]> {
 }
 
 async function openSettings(page: Page) {
-  await page.getByRole('button', { name: 'Settings' }).click();
-  await page.waitForURL('**/settings', { timeout: 5000 });
+  await openSettingsSection(page, '파일');
   await expect(page.getByTestId('settings-rename-vault')).toBeVisible({ timeout: 5000 });
 }
 
@@ -39,15 +39,19 @@ test.describe('파일 이름 변경', () => {
     await page.evaluate(() => localStorage.clear());
   });
 
-  test('"파일 이름 변경" 행은 Security 섹션에서 PIN 행 바로 위에 있다', async ({ page }) => {
+  test('"파일 이름 변경"은 설정의 파일 페이지에 있는 아이콘 버튼이다', async ({ page }) => {
     await createVault(page, { fileName: 'order-check' });
     await openSettings(page);
 
-    const renameRow = page.getByTestId('settings-rename-vault').locator('xpath=ancestor::div[contains(@class,"justify-between")][1]');
+    const renameButton = page.getByTestId('settings-rename-vault');
+    await expect(renameButton).toHaveAccessibleName('파일 이름 변경');
+    await expect(renameButton).toHaveText('');
+    const renameRow = renameButton.locator('xpath=ancestor::div[contains(@class,"justify-between")][1]');
     await expect(renameRow).toContainText('파일 이름 변경');
-    const nextRow = renameRow.locator('xpath=following-sibling::*[1]');
-    await expect(nextRow).toContainText('PIN');
-    await expect(nextRow.getByRole('button')).toHaveText(/변경|설정/);
+
+    await openSettingsSection(page, '보안');
+    await expect(page.getByTestId('settings-rename-vault')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'PIN 변경' })).toBeVisible();
   });
 
   test('암호화 파일 이름을 바꾸면 목록·잠금 화면에 새 이름이 보이고, 같은 PIN으로 데이터가 그대로 열린다', async ({ page }) => {
@@ -81,9 +85,7 @@ test.describe('파일 이름 변경', () => {
     await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 10000 });
     await expect(page.locator('article[role="button"]').filter({ hasText: 'Rename Keep' })).toBeVisible();
 
-    await openSettings(page);
-    await page.locator('text=파일변경').locator('..').getByRole('button', { name: '이동' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: '이동' }).click();
+    await moveToOtherFile(page);
     await page.waitForURL(HOME_URL, { timeout: 5000 });
     await expect(page.getByTestId('file-list-item')).toHaveCount(1);
     await expect(page.getByText('after-rename.json')).toBeVisible();

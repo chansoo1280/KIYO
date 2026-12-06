@@ -272,7 +272,7 @@ export function DataSection() {
 
   return (
     <>
-      <SettingsSection title="데이터">
+      <SettingsSection>
         <SettingsRow label="백업">
           <Button variant="primary" onClick={handleBackupClick} label={<Download className="h-5 w-5" />} aria-label="저장" className="min-w-[60px]" />
         </SettingsRow>
@@ -284,7 +284,7 @@ export function DataSection() {
             {getAutoBackupStatus()}
             {nativeAvailable && !isEncryptedVault && (
               <p className="mt-1 text-xs text-[var(--color-text-muted)]" data-testid="auto-backup-pin-hint">
-                PIN 없이 만든 볼트는 자동 백업을 켤 수 없어요. Security의 PIN "설정"으로 PIN을 정하면 켤 수 있습니다.
+                PIN 없이 만든 파일은 자동 백업을 켤 수 없어요. 설정의 보안에서 PIN을 정하면 켤 수 있습니다.
               </p>
             )}
           </div>
