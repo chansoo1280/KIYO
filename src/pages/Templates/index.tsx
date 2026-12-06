@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, FileText } from "lucide-react";
+import { Plus, FileText, Pencil } from "lucide-react";
 import BottomTabs from "@/components/BottomTabs";
 import Button from "@/components/Button";
 import { PageShell } from "@/components/PageShell";
@@ -111,7 +111,8 @@ const TemplateList = () => {
                     variant="ghost"
                     size="sm"
                     onClick={() => handleEditTemplate(template.id)}
-                    label="수정"
+                    label={<Pencil className="h-5 w-5" />}
+                    aria-label="수정"
                   />
                 </div>
               </div>

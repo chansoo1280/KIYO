@@ -1,5 +1,7 @@
 import { FieldEditor } from "./FieldEditor";
 import type { AccountField } from "@/models/account";
+import Button from "@/components/Button";
+import { Plus } from "lucide-react";
 
 interface AccountFieldsSectionProps {
   fields: AccountField[];
@@ -20,13 +22,13 @@ export function AccountFieldsSection({
     <>
       <div className="mt-6 flex items-center justify-between">
         <p className="text-sm font-semibold text-[var(--color-text)]">항목</p>
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={onAddField}
-          className="rounded-md bg-[var(--color-accent-bg)] px-3 py-2 text-sm font-semibold text-[var(--color-accent)]"
-        >
-          + 항목 추가
-        </button>
+          label={<Plus className="h-5 w-5" />}
+          aria-label="항목 추가"
+        />
       </div>
 
       <div className="mt-3 space-y-3" data-testid="account-field-editor-list">

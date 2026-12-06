@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Button from "@/components/Button";
+import { Plus } from "lucide-react";
 import { BackButton } from "@/components/BackButton";
 import { DeleteButton } from "@/components/DeleteButton";
 import { SaveButton } from "@/components/SaveButton";
@@ -233,7 +234,8 @@ const TemplateEdit = () => {
                 variant="secondary"
                 size="sm"
                 onClick={addField}
-                label="+ 필드 추가"
+                label={<Plus className="h-5 w-5" />}
+                aria-label="필드 추가"
               />
             </div>
 

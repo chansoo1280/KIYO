@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ArrowRightLeft, Info } from "lucide-react";
 import BottomTabs from "@/components/BottomTabs";
 import Button from "@/components/Button";
 import { PageShell } from "@/components/PageShell";
@@ -50,10 +51,10 @@ const Settings = () => {
 
         <div className="flex flex-col gap-3">
           <SettingsRow label="파일변경">
-            <Button variant="primary" onClick={() => setShowMoveConfirm(true)} label="이동" />
+            <Button variant="primary" onClick={() => setShowMoveConfirm(true)} label={<ArrowRightLeft className="h-5 w-5" />} aria-label="이동" />
           </SettingsRow>
           <SettingsRow label="앱 정보">
-            <Button variant="ghost" onClick={() => setShowAppInfoDialog(true)} label="보기" />
+            <Button variant="ghost" onClick={() => setShowAppInfoDialog(true)} label={<Info className="h-5 w-5" />} aria-label="보기" />
           </SettingsRow>
         </div>
 

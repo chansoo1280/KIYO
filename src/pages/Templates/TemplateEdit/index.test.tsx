@@ -87,7 +87,7 @@ describe("TemplateEdit (Plan-B-3 + Plan-A1 catch 회귀)", () => {
     expect(screen.getByRole("button", { name: "삭제" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "뒤로 가기" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "저장" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "+ 필드 추가" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "필드 추가" })).toBeInTheDocument();
   });
 
   it("② 저장 catch — Plan-A1 mapError 경로: updateTemplate reject 시 setErrors([mapError(err)])로 가시화", async () => {

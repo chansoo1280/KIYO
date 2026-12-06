@@ -3,9 +3,10 @@ import { useSessionStore } from "@/store/sessionStore";
 import { useSettingsStore } from "@/store/settingsStore";
 import { useNavigate } from "react-router-dom";
 import Button from "@/components/Button";
-import { Switch } from "@/components/Switch";
 import { SettingsSection } from "@/components/SettingsSection";
 import { SettingsRow } from "@/components/SettingsRow";
+import { Switch } from "@/components/Switch";
+import { Download, Upload, Eye, Pencil, RotateCw, FolderOpen } from "lucide-react";
 import { isKiyoFile } from "@/persistence/vaultEnvelope";
 import { backupDataFile, openImportedDataFile, saveStoresToFile } from "@/persistence/vaultPersistence";
 import { checkBackupFolder, pickBackupFolder, releaseBackupFolder } from "@/files/externalFile";
@@ -273,10 +274,10 @@ export function DataSection() {
     <>
       <SettingsSection title="Data">
         <SettingsRow label="백업">
-          <Button variant="primary" onClick={handleBackupClick} label="저장" className="min-w-[60px]" />
+          <Button variant="primary" onClick={handleBackupClick} label={<Download className="h-5 w-5" />} aria-label="저장" className="min-w-[60px]" />
         </SettingsRow>
         <SettingsRow label="복원">
-          <Button variant="ghost" onClick={handleRestoreClick} label="불러오기" />
+          <Button variant="ghost" onClick={handleRestoreClick} label={<><Upload className="h-4 w-4" />불러오기</>} />
         </SettingsRow>
         <div className="flex items-center justify-between gap-3 min-w-0 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] px-4 py-4 text-sm text-[var(--color-text)]">
           <div className="break-words min-w-0 max-w-full">
@@ -300,16 +301,8 @@ export function DataSection() {
           <>
             <SettingsRow label="자동백업 비밀번호">
               <div className="flex gap-2">
-                <Button
-                  variant="ghost"
-                  onClick={() => setShowRevealDialog(true)}
-                  label="보기"
-                />
-                <Button
-                  variant="ghost"
-                  onClick={() => setPasswordDialogMode("change")}
-                  label="변경"
-                />
+                <Button variant="ghost" onClick={() => setShowRevealDialog(true)} label={<Eye className="h-5 w-5" />} aria-label="보기" />
+                <Button variant="ghost" onClick={() => setPasswordDialogMode("change")} label={<Pencil className="h-5 w-5" />} aria-label="변경" />
               </div>
             </SettingsRow>
             {backupStatus !== "idle" && backupStatus !== "ok" && (
@@ -320,11 +313,7 @@ export function DataSection() {
               >
                 <span className="min-w-0 break-words">{AUTO_BACKUP_STATUS_TEXT[backupStatus]}</span>
                 {backupStatus === "passwordMissing" && (
-                  <Button
-                    variant="primary"
-                    onClick={() => setPasswordDialogMode("set")}
-                    label="다시 설정"
-                  />
+                  <Button variant="primary" onClick={() => setPasswordDialogMode("set")} label={<><RotateCw className="h-4 w-4" />다시 설정</>} />
                 )}
               </div>
             )}
@@ -383,7 +372,7 @@ export function DataSection() {
             </p>
             <div className="flex gap-3 justify-end">
               <Button variant="ghost" onClick={handleFolderDialogCancel} label="취소" />
-              <Button variant="primary" onClick={handlePickFolderConfirm} label="폴더 선택" />
+              <Button variant="primary" onClick={handlePickFolderConfirm} label={<><FolderOpen className="h-4 w-4" />폴더 선택</>} />
             </div>
           </div>
         </div>

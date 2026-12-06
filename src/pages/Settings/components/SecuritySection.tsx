@@ -7,6 +7,7 @@ import { changePin, renameVault } from "@/persistence/vaultPersistence";
 import Button from "@/components/Button";
 import { Switch } from "@/components/Switch";
 import { Input } from "@/components/inputs";
+import { Pencil, KeyRound } from "lucide-react";
 import { SettingsSection } from "@/components/SettingsSection";
 import { SettingsRow } from "@/components/SettingsRow";
 import { PinChangeDialog } from "./PinChangeDialog";
@@ -181,7 +182,8 @@ export function SecuritySection() {
         <Button
           variant="primary"
           onClick={handlePinChangeClick}
-          label={isEncrypted ? "변경" : "설정"}
+          label={isEncrypted ? <Pencil className="h-5 w-5" /> : <KeyRound className="h-5 w-5" />}
+          aria-label={isEncrypted ? "PIN 변경" : "PIN 설정"}
         />
       </SettingsRow>
       <SettingsRow label="자동잠금">

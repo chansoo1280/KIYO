@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from "react";
-import { Search, ArrowUp, ArrowDown, ArrowUpDown, Star, Plus, Check, KeyRound, AtSign } from "lucide-react";
+import { Search, ArrowUp, ArrowDown, ArrowUpDown, Star, Plus, Check, KeyRound, AtSign, RotateCw } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import type { Account } from "@/models/account";
 import { useAccountStore } from "@/store/accountStore";
@@ -234,8 +234,7 @@ const AccountList = () => {
       {autoBackupEnabled && syncStatus === "failed" && (
         <div className="flex items-center gap-2 text-xs text-[var(--color-error)] mb-2">
           자동 백업 실패: {syncError}
-          <Button size="sm" variant="ghost" label="다시 시도" onClick={() => void retrySave()}>
-          </Button>
+          <Button size="sm" variant="ghost" label={<RotateCw className="h-5 w-5" />} aria-label="다시 시도" onClick={() => void retrySave()} />
         </div>
       )}
 

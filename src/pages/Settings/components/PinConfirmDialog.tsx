@@ -2,6 +2,7 @@ import { useState } from "react";
 import { FormDialog } from "@/components/dialogs/FormDialog";
 import { Input } from "@/components/inputs";
 import Button from "@/components/Button";
+import { Fingerprint } from "lucide-react";
 
 interface PinConfirmDialogProps {
   open: boolean;
@@ -78,7 +79,7 @@ export const PinConfirmDialog = ({
           autoFocus
         />
         {onBiometric && (
-          <Button variant="ghost" type="button" onClick={handleBiometric} label="생체인증으로 확인" />
+          <Button variant="ghost" type="button" onClick={handleBiometric} label={<><Fingerprint className="h-4 w-4" aria-hidden="true" />생체인증으로 확인</>} />
         )}
       </div>
     </FormDialog>

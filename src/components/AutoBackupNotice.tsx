@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Button from "@/components/Button";
+import { Check, Settings } from "lucide-react";
 import { checkAutoBackupPassword, verifyAutoBackupFolder } from "@/persistence/autoBackup";
 import {
   AUTO_BACKUP_REVOKED_NOTICE,
@@ -30,7 +31,7 @@ export function AutoBackupNotice() {
         className="mb-2 flex items-center justify-between gap-3 rounded-2xl border border-[var(--color-border)] px-4 py-3 text-xs text-[var(--color-error)]"
       >
         <span className="min-w-0 break-words">{AUTO_BACKUP_REVOKED_NOTICE}</span>
-        <Button size="sm" variant="ghost" label="확인" onClick={() => setNotice(null)} />
+        <Button size="sm" variant="ghost" label={<Check className="h-5 w-5" />} aria-label="확인" onClick={() => setNotice(null)} />
       </div>
     );
   }
@@ -45,7 +46,7 @@ export function AutoBackupNotice() {
     >
       <span className="min-w-0 break-words">{AUTO_BACKUP_STATUS_TEXT[status]}</span>
       {status !== "failed" && (
-        <Button size="sm" variant="ghost" label="설정" onClick={() => navigate("/settings")} />
+        <Button size="sm" variant="ghost" label={<Settings className="h-5 w-5" />} aria-label="설정" onClick={() => navigate("/settings")} />
       )}
     </div>
   );

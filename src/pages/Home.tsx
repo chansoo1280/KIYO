@@ -14,7 +14,7 @@ import { ConfirmDialog } from "@/components/dialogs/ConfirmDialog";
 import Button from "@/components/Button";
 import { DeleteButton } from "@/components/DeleteButton";
 import { PageShell } from "@/components/PageShell";
-import { Lock, LockOpen } from "lucide-react";
+import { Lock, LockOpen, FilePlus, FolderOpen } from "lucide-react";
 import { activatePlaintextVault } from "@/persistence/vaultPersistence";
 
 const Home = () => {
@@ -163,7 +163,7 @@ const Home = () => {
             <Button
               type="button"
               variant="primary"
-              label="파일 생성"
+              label={<><FilePlus className="h-4 w-4" aria-hidden="true" />파일 생성</>}
               data-testid="create-vault-link"
               onClick={() => navigate("/create-vault")}
               className="rounded-full px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--color-accent)]/80"
@@ -172,7 +172,7 @@ const Home = () => {
               type="button"
               variant="secondary"
               onClick={() => setShowOpenDialog(true)}
-              label="파일 선택"
+              label={<><FolderOpen className="h-4 w-4" aria-hidden="true" />파일 선택</>}
             />
           </div>
         </section>

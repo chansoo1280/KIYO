@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Capacitor } from "@capacitor/core";
 import Button from "@/components/Button";
+import { ExternalLink } from "lucide-react";
 import { Switch } from "@/components/Switch";
 import { SettingsSection } from "@/components/SettingsSection";
 import { SettingsRow } from "@/components/SettingsRow";
@@ -231,7 +232,8 @@ export const AutofillSection: React.FC = () => {
                   variant="ghost"
                   onClick={openAutofillSettings}
                   disabled={loading}
-                  label="설정"
+                  label={<ExternalLink className="h-5 w-5" />}
+                  aria-label="설정"
                 />
               ) : (
                 <Button

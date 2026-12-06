@@ -49,8 +49,8 @@ test.describe('closeDataFile (multi-vault: 이전 vault 행 보존)', () => {
       await page.waitForLoadState('networkidle');
 
       const fileChangeRow = page.locator('text=파일변경').locator('..');
-      await expect(fileChangeRow.locator('button:has-text("이동")')).toBeVisible({ timeout: 5000 });
-      await fileChangeRow.locator('button:has-text("이동")').click();
+      await expect(fileChangeRow.getByRole('button', { name: '이동' })).toBeVisible({ timeout: 5000 });
+      await fileChangeRow.getByRole('button', { name: '이동' }).click();
       await page.getByRole('dialog').getByRole('button', { name: '이동' }).click();
 
       await page.waitForLoadState('networkidle');
@@ -74,8 +74,8 @@ test.describe('closeDataFile (multi-vault: 이전 vault 행 보존)', () => {
       await page.waitForLoadState('networkidle');
 
       const fileChangeRow = page.locator('text=파일변경').locator('..');
-      await expect(fileChangeRow.locator('button:has-text("이동")')).toBeVisible({ timeout: 5000 });
-      await fileChangeRow.locator('button:has-text("이동")').click();
+      await expect(fileChangeRow.getByRole('button', { name: '이동' })).toBeVisible({ timeout: 5000 });
+      await fileChangeRow.getByRole('button', { name: '이동' }).click();
       await page.getByRole('dialog').getByRole('button', { name: '이동' }).click();
 
       await page.waitForURL(HOME_URL, { timeout: 5000 });

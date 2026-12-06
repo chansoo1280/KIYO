@@ -11,7 +11,7 @@ import { mapError } from "@/utils/mapError";
 import { BackButton } from "@/components/BackButton";
 import { DeleteButton } from "@/components/DeleteButton";
 import Button from "@/components/Button";
-import { Star } from "lucide-react";
+import { Star, Pencil } from "lucide-react";
 import { TagChip } from "@/components/TagChip";
 import { PageShell } from "@/components/PageShell";
 import { PageHeader } from "@/components/PageHeader";
@@ -122,7 +122,8 @@ const AccountDetail = () => {
                 type="button"
                 variant="primary"
                 onClick={() => navigate(`/accounts/${account.id}/edit`)}
-                label="수정"
+                label={<Pencil className="h-5 w-5" />}
+                aria-label="수정"
                 className="min-w-[60px]"
               />
               <DeleteButton onClick={() => setShowDeleteConfirm(true)} />
