@@ -99,7 +99,7 @@ export class AccountListPage {
   }
 
   async clickAccount(name: string): Promise<void> {
-    await this.accountItems.filter({ hasText: name }).first().getByText(name, { exact: true }).click();
+    await this.accountItems.filter({ hasText: name }).first().getByTestId('account-title').click();
     await this.page.waitForURL(/\/accounts\/\d+$/, { timeout: 5000 });
     await this.page.waitForLoadState('networkidle');
   }
@@ -108,8 +108,7 @@ export class AccountListPage {
     const accounts = await this.accountItems.all();
     const names: string[] = [];
     for (const account of accounts) {
-      // eslint-disable-next-line no-restricted-syntax -- 계정 카드 제목에 testid가 아직 없어 클래스 셀렉터를 쓴다
-      const title = await account.locator('p.truncate.text-sm.font-semibold').textContent();
+      const title = await account.getByTestId('account-title').textContent();
       if (title) names.push(title.trim());
     }
     return names;

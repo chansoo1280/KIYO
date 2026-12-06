@@ -27,6 +27,7 @@ export interface Account {
   packageName?: string;
   packageNames?: string[];
   autofillEnabled?: boolean;
+  iconId?: string;
 }
 
 export const isAutofillEnabled = (x: { autofillEnabled?: boolean }): boolean =>

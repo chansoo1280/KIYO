@@ -201,4 +201,28 @@ test.describe('복원: 파일 형식 버전별 샘플', () => {
     await expect(page.getByRole('switch', { name: /^자동완성 사용 (켜짐|꺼짐)$/ })).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByLabel('웹사이트 URL (자동완성용)')).toBeVisible();
   });
+
+  test('아이콘 값이 있는 평문 볼트 v1: 은행 아이콘·첫 글자·GitHub 아이콘이 각 카드에 보인다', async ({ page }) => {
+    const dialog = await openRestoreDialog(page);
+    await pickFile(dialog, 'v1-plain-account-icons.json', sample('v1-plain-account-icons.json'));
+    await expect(dialog).toContainText('사용 안 함');
+    await dialog.getByRole('button', { name: '열기' }).click();
+    await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 20000 });
+
+    const list = new AccountListPage(page);
+    await list.expectAccountCount(3);
+
+    const account1 = list.accountItems.filter({ hasText: 'Icon Bank Account' }).first();
+    await expect(account1.getByRole('img', { name: '은행 아이콘' })).toBeVisible();
+    await expect(account1.getByTestId('account-title')).toHaveText('Icon Bank Account');
+
+    const account2 = list.accountItems.filter({ hasText: 'Unknown Future Icon' }).first();
+    await expect(account2.getByTestId('account-title')).toHaveText('Unknown Future Icon');
+    await expect(account2.getByTestId('account-initial')).toContainText('U');
+    await expect(account2.getByRole('img', { name: '알 수 없는 아이콘' })).not.toBeVisible();
+
+    const account3 = list.accountItems.filter({ hasText: 'GitHub Account' }).first();
+    await expect(account3.getByRole('img', { name: 'GitHub 아이콘' })).toBeVisible();
+    await expect(account3.getByTestId('account-title')).toHaveText('GitHub Account');
+  });
 });

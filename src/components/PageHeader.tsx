@@ -5,6 +5,7 @@ interface PageHeaderProps {
   leftActions?: ReactNode;
   actions?: ReactNode;
   titleVariant?: "default" | "tag";
+  titleIcon?: ReactNode;
 }
 
 const TITLE_CLASS: Record<NonNullable<PageHeaderProps["titleVariant"]>, string> = {
@@ -17,11 +18,13 @@ export function PageHeader({
   leftActions,
   actions,
   titleVariant = "default",
+  titleIcon,
 }: PageHeaderProps) {
   return (
     <header className="flex items-center justify-between gap-3">
       <div className="flex min-w-0 items-center gap-3">
         {leftActions}
+        {titleIcon}
         <h1 className={TITLE_CLASS[titleVariant]}>{title}</h1>
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}

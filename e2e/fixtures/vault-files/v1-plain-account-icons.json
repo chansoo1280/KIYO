@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "fileName": "v1-plain-account-icons.json",
+  "updatedAt": 1785542400000,
+  "accounts": [
+    {
+      "id": 1,
+      "templateId": "legacy-template",
+      "title": "Icon Bank Account",
+      "tags": [
+        "old"
+      ],
+      "favorite": true,
+      "fields": [
+        {
+          "id": "f1",
+          "label": "제목",
+          "type": "text",
+          "value": "Icon Bank Account",
+          "order": 0
+        },
+        {
+          "id": "f2",
+          "label": "아이디/이메일",
+          "type": "email",
+          "value": "legacy-user@example.com",
+          "order": 1
+        },
+        {
+          "id": "f3",
+          "label": "비밀번호",
+          "type": "password",
+          "value": "Legacy!234",
+          "order": 2
+        }
+      ],
+      "createdAt": 1785542400000,
+      "updatedAt": 1785542400000,
+      "packageName": "com.example.legacy",
+      "iconId": "generic:bank"
+    },
+    {
+      "id": 2,
+      "templateId": "legacy-template",
+      "title": "Unknown Future Icon",
+      "tags": [
+        "old"
+      ],
+      "favorite": true,
+      "fields": [
+        {
+          "id": "f1",
+          "label": "제목",
+          "type": "text",
+          "value": "Icon Bank Account",
+          "order": 0
+        },
+        {
+          "id": "f2",
+          "label": "아이디/이메일",
+          "type": "email",
+          "value": "legacy-user@example.com",
+          "order": 1
+        },
+        {
+          "id": "f3",
+          "label": "비밀번호",
+          "type": "password",
+          "value": "Legacy!234",
+          "order": 2
+        }
+      ],
+      "createdAt": 1785542400000,
+      "updatedAt": 1785542400000,
+      "packageName": "com.example.legacy",
+      "iconId": "generic:unknown-future"
+    },
+    {
+      "id": 3,
+      "templateId": "legacy-template",
+      "title": "GitHub Account",
+      "tags": [
+        "old"
+      ],
+      "favorite": true,
+      "fields": [
+        {
+          "id": "f1",
+          "label": "제목",
+          "type": "text",
+          "value": "Icon Bank Account",
+          "order": 0
+        },
+        {
+          "id": "f2",
+          "label": "아이디/이메일",
+          "type": "email",
+          "value": "legacy-user@example.com",
+          "order": 1
+        },
+        {
+          "id": "f3",
+          "label": "비밀번호",
+          "type": "password",
+          "value": "Legacy!234",
+          "order": 2
+        }
+      ],
+      "createdAt": 1785542400000,
+      "updatedAt": 1785542400000,
+      "packageName": "com.example.legacy",
+      "domain": "github.com",
+      "websiteUrl": "https://github.com"
+    }
+  ],
+  "templates": [
+    {
+      "id": "legacy-template",
+      "name": "Legacy Template",
+      "icon": "🔑",
+      "sortOrder": 0,
+      "fields": [
+        {
+          "label": "제목",
+          "type": "text",
+          "defaultValue": ""
+        },
+        {
+          "label": "아이디/이메일",
+          "type": "email",
+          "defaultValue": ""
+        },
+        {
+          "label": "비밀번호",
+          "type": "password",
+          "defaultValue": ""
+        }
+      ],
+      "createdAt": 1785542400000,
+      "updatedAt": 1785542400000
+    }
+  ],
+  "metadata": [
+    {
+      "id": 1,
+      "version": "0.1.0",
+      "createdAt": 1785542400000
+    }
+  ]
+}
