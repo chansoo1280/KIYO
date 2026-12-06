@@ -40,7 +40,7 @@ export class AccountListPage {
 
   constructor(page: Page) {
     this.page = page;
-    this.addAccountButton = page.locator('button[aria-label="Add account"]').first();
+    this.addAccountButton = page.getByRole('button', { name: /Add account|계정 추가/ }).first();
     this.searchButton = page.getByRole('button', { name: /Search|검색/ });
     this.searchInput = page.locator('input[placeholder="제목이나 이메일로 검색..."]');
     this.sortButton = page.getByRole('button', { name: /Sort|정렬/ });
