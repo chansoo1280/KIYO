@@ -6,7 +6,7 @@
 
 ## Summary
 
-`Account`에 선택 필드 `iconId`를 더한다. 아이콘 목록 상수(서비스 13 + 일반 12), 보일 아이콘을 정하는 함수 하나, 아이콘을 그리는 컴포넌트 하나, 계정 아바타 컴포넌트 하나를 만든다. 목록 카드 아바타를 바꾸고, 계정 편집 화면에 아이콘 행과 선택 창을 더한다.
+`Account`에 선택 필드 `iconId`를 더한다. 아이콘 목록 상수(서비스 13 + 일반 12), 보일 아이콘을 정하는 함수 하나, 아이콘을 그리는 컴포넌트 하나, 계정 아바타 컴포넌트 하나를 만든다. 목록 카드 아바타를 바꾸고, 상세 화면 제목 왼쪽에 같은 아바타를 두고, 계정 편집 화면에 아이콘 행과 선택 창을 더한다.
 
 ## Technical Context
 
@@ -49,6 +49,7 @@ export function resolveAccountIconId(
 
 - props: `account: Pick<Account, "title" | "iconId" | "domain" | "websiteUrl">`, `size?: "sm" | "md"`(목록은 `md`=`h-10 w-10`, 아이콘 20px), `children?`(즐겨찾기 배지 자리).
 - `resolveAccountIconId`가 값을 주면 `<AccountIcon>`, 아니면 첫 글자. 바깥 `div` 클래스는 지금 목록 아바타 클래스를 그대로 옮긴다.
+- 상세(`AccountDetail.tsx`): `PageHeader`(`src/components/PageHeader.tsx`)에 선택 prop `titleIcon?: ReactNode`를 더하고 `leftActions`와 `<h1>` 사이에 렌더한다(다른 화면은 넘기지 않으므로 그대로). `AccountDetail`은 `titleIcon={<AccountAvatar account={account} />}`을 넘긴다.
 - 목록(`Accounts/index.tsx`)은 기존 `div`를 `<AccountAvatar account={account}>{즐겨찾기 Star}</AccountAvatar>`로 바꾼다.
 
 ### 5. 편집 화면
@@ -66,7 +67,7 @@ export function resolveAccountIconId(
 | §1 비목표(네트워크 사용 안 함) | 통과. 모든 그림은 번들, 네트워크 요청 없음 |
 | §3 주석 금지 | 통과. `PresetIcon.tsx`의 기존 결정 포인터 주석만 유지 |
 | §6 테스트 | 단위, web e2e, 호환 샘플 추가 |
-| §10 필수 스펙 갱신 | `data-structure.md`, `account-crud.md`, `ui.md`(FR-15 "미구현" 문구 삭제) |
+| §10 필수 스펙 갱신 | `data-structure.md`, `account-crud.md`, `ui.md`(FR-15 "미구현" 문구 삭제, 상세 화면 아이콘 추가) |
 
 ## 위험
 

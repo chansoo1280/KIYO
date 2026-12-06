@@ -40,6 +40,12 @@
   - 테스트(`src/pages/Accounts/index.test.tsx`, 기존 모킹을 따른다): 도메인 `github.com` 계정 카드에 "GitHub 아이콘"이 있다. 도메인 없는 계정은 첫 글자. 즐겨찾기 배지 테스트가 그대로 통과.
   - 완료 조건: `npx vitest run src/pages/Accounts/index.test.tsx` 통과.
 
+- [ ] T007b [US1] 상세 화면 제목 아이콘
+  - `src/components/PageHeader.tsx`: `PageHeaderProps`에 `titleIcon?: ReactNode` 추가. `{leftActions}`와 `<h1>` 사이에 `{titleIcon}`. 다른 곳은 바꾸지 않는다.
+  - `src/pages/Accounts/AccountDetail.tsx`: `<PageHeader title={account.title} titleIcon={<AccountAvatar account={account} />} … />`.
+  - 테스트(`src/pages/Accounts/AccountDetail.test.tsx`, 기존 모킹을 따른다): 도메인 `github.com` 계정 상세에 "GitHub 아이콘"이 있다. 도메인 없는 계정은 헤더에 첫 글자가 있다. 기존 테스트가 그대로 통과.
+  - 완료 조건: `npx vitest run src/pages/Accounts/AccountDetail.test.tsx src/components` 통과.
+
 ## Phase 4: 편집 화면
 
 - [ ] T008 [US2] 새 파일 `src/pages/Accounts/AccountEdit/components/AccountIconPicker.tsx` ([plan.md](plan.md) 설계 5)
@@ -66,7 +72,7 @@
   - `e2e/16-vault-file-versions.spec.ts`에 케이스: 불러오기로 열면 목록에 "은행 아이콘", 첫 글자, "GitHub 아이콘"이 각 카드에 보인다.
   - 완료 조건: `npx playwright test e2e/16-vault-file-versions.spec.ts --trace off` 통과.
 - [ ] T012 [US1][US2] web e2e(새 `e2e/18-account-icons.spec.ts`, 003이 17을 썼다면. 아니면 다음 빈 번호)
-  - 시나리오 1: 볼트 생성 → "로그인" 템플릿으로 계정, "자주 쓰는 사이트에서 선택"에서 GitHub 선택, 저장 → 목록 카드에 `getByRole("img", { name: "GitHub 아이콘" })`.
+  - 시나리오 1: 볼트 생성 → "로그인" 템플릿으로 계정, "자주 쓰는 사이트에서 선택"에서 GitHub 선택, 저장 → 목록 카드에 `getByRole("img", { name: "GitHub 아이콘" })`, 카드를 눌러 상세 화면 헤더에도 같은 이미지.
   - 시나리오 2: 그 계정 편집 → "아이콘 변경" → "은행" → 저장 → 목록에 "은행 아이콘", "GitHub 아이콘" 없음 → 편집 → "아이콘 변경" → "자동" → 저장 → 다시 "GitHub 아이콘".
   - 시나리오 3(네트워크 없음): 테스트 시작에 `page.on("request")`로 `http(s)://`가 `localhost`/`127.0.0.1`이 아닌 요청을 모아 시나리오 1 끝에 0건인지 확인.
   - 완료 조건: `npx playwright test e2e/<파일> --trace off` 통과.
@@ -76,10 +82,10 @@
 - [ ] T013 같은 PR에서 스펙 갱신:
   - `docs/specs/data-structure.md` 1장 Account에 `iconId?`와 값 형식. 003을 아직 안 했다면 2장 "형식을 바꾸면 버전을 올리고" 뒤에 "선택 필드 추가는 버전을 올리지 않고 샘플과 테스트만 더한다"를 덧붙인다.
   - `docs/specs/account-crud.md`: 아이콘 선택과 자동 규칙.
-  - `docs/specs/ui.md` FR-15 제목의 "(미구현, spec-kit 별도 진행)" 삭제.
+  - `docs/specs/ui.md` FR-15 제목의 "(미구현, spec-kit 별도 진행)" 삭제, 상세 화면 제목 왼쪽에도 보인다는 문장 추가.
   - 이 폴더 `spec.md` Status를 `Implemented`로, 이 파일의 체크 표시 갱신.
 - [ ] T014 확인 명령 전부 통과: `npx tsc -b`, `npx eslint .`, `npx vitest run`, `npx playwright test --trace off`. PR 제목 `feat(accounts): 계정 서비스 아이콘`, 대상 `dev`. 설명에 변경 요약, 실행한 명령, "Android 기기 미확인".
 
 ## 의존 관계
 
-T001 → T002 → T003 → T004 → T005 → T006 → T007 → T008 → T009 → T010 → (T011, T012 병렬) → T013 → T014.
+T001 → T002 → T003 → T004 → T005 → T006 → T007 → T007b → T008 → T009 → T010 → (T011, T012 병렬) → T013 → T014.
