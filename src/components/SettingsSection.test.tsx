@@ -42,4 +42,10 @@ describe("SettingsSection (Plan-G1)", () => {
     expect(innerContainer).not.toBeNull();
     expect(innerContainer?.children.length).toBe(2);
   });
+
+  it("⑥ title이 없으면 <h2>를 렌더하지 않는다", () => {
+    render(<SettingsSection>x</SettingsSection>);
+    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
+    expect(screen.getByText("x")).toBeInTheDocument();
+  });
 });
