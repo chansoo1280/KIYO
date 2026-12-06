@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Capacitor } from "@capacitor/core";
 import Button from "@/components/Button";
+import { Switch } from "@/components/Switch";
 import { SettingsSection } from "@/components/SettingsSection";
 import { SettingsRow } from "@/components/SettingsRow";
 import {
@@ -198,32 +199,11 @@ export const AutofillSection: React.FC = () => {
             </div>
           }
         >
-          <button
-            type="button"
-            role="switch"
-            aria-checked={autofillEnabled}
-            aria-label={autofillEnabled ? "자동완성 사용 켜짐" : "자동완성 사용 꺼짐"}
-            onClick={handleAutofillToggle}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                handleAutofillToggle();
-              }
-            }}
-            className={`relative w-11 h-6 rounded-full transition-colors ${
-              autofillEnabled
-                ? "bg-[var(--color-accent)]"
-                : "bg-[var(--color-border)]"
-            }`}
-          >
-            <span
-              className={`absolute top-0.5 left-0.5 transition-transform duration-200 ${
-                autofillEnabled ? "translate-x-5" : "translate-x-0"
-              }`}
-            >
-              <span className="block w-5 h-5 rounded-full bg-white shadow" />
-            </span>
-          </button>
+          <Switch
+            checked={autofillEnabled}
+            onChange={handleAutofillToggle}
+            label="자동완성 사용"
+          />
         </SettingsRow>
       )}
       {autofillEnabled && (

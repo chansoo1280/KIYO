@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useSettingsStore } from "@/store/settingsStore";
 import { Input } from "@/components/inputs";
+import { Switch } from "@/components/Switch";
 import { SettingsSection } from "@/components/SettingsSection";
 import { SettingsRow } from "@/components/SettingsRow";
 
@@ -27,30 +28,11 @@ export function UISection() {
   return (
     <SettingsSection title="UI">
       <SettingsRow label="다크모드">
-        <button
-          type="button"
-          role="switch"
-          aria-checked={theme === "dark"}
-          onClick={handleThemeToggle}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              handleThemeToggle();
-            }
-          }}
-          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)] focus:ring-offset-2 ${
-            theme === "dark"
-              ? "bg-[var(--color-accent)]"
-              : "bg-[var(--color-border)]"
-          }`}
-          aria-label={theme === "dark" ? "다크모드 켜짐" : "다크모드 꺼짐"}
-        >
-          <span
-            className={`inline-block h-4 w-4 transform rounded-full bg-[var(--color-bg)] transition-transform ${
-              theme === "dark" ? "translate-x-6" : "translate-x-1"
-            }`}
-          />
-        </button>
+        <Switch
+          checked={theme === "dark"}
+          onChange={handleThemeToggle}
+          label="다크모드"
+        />
       </SettingsRow>
       <SettingsRow label="글자크기">
         <Input

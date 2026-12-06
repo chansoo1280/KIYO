@@ -11,6 +11,7 @@ import { mapError } from "@/utils/mapError";
 import { BackButton } from "@/components/BackButton";
 import { DeleteButton } from "@/components/DeleteButton";
 import Button from "@/components/Button";
+import { Star } from "lucide-react";
 import { PageShell } from "@/components/PageShell";
 import { PageHeader } from "@/components/PageHeader";
 
@@ -142,17 +143,23 @@ const AccountDetail = () => {
                 ))}
               </div>
             </div>
-            <Button
+            <button
               type="button"
-              variant="ghost"
               onClick={() => void updateAccount({ ...account, favorite: !account.favorite })}
-              className={
+              aria-pressed={account.favorite}
+              aria-label="즐겨찾기"
+              className={`inline-flex items-center justify-center rounded-full border px-3 py-1 text-sm transition-colors ${
                 account.favorite
-                  ? "!rounded-full !border !border-[var(--color-accent)] !bg-[var(--color-accent-bg)] !px-3 !py-1 !text-sm !text-[var(--color-accent)]"
-                  : "!rounded-full !border !border-[var(--color-border)] !bg-[var(--color-bg)] !px-3 !py-1 !text-sm !text-[var(--color-text-h)]"
-              }
-              label={account.favorite ? "★ Favorite" : "☆ Favorite"}
-            />
+                  ? "!border !border-[var(--color-accent)] !bg-[var(--color-accent-bg)] !text-[var(--color-accent)]"
+                  : "!border !border-[var(--color-border)] !bg-[var(--color-bg)] !text-[var(--color-text-h)]"
+              }`}
+            >
+              <Star
+                fill={account.favorite ? "currentColor" : "none"}
+                stroke={account.favorite ? "none" : "currentColor"}
+                className="w-4 h-4"
+              />
+            </button>
           </div>
 
           <div className="mt-6 space-y-3">

@@ -61,7 +61,7 @@ describe("AccountDetail (Plan-A1)", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Gmail" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "수정" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "삭제" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Favorite/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "즐겨찾기" })).toBeInTheDocument();
   });
 
   it("② 삭제 버튼 클릭 → ConfirmDialog 열림", async () => {
@@ -120,7 +120,7 @@ describe("AccountDetail (Plan-A1)", () => {
     const user = userEvent.setup();
     renderDetail();
 
-    await user.click(screen.getByRole("button", { name: /Favorite/ }));
+    await user.click(screen.getByRole("button", { name: "즐겨찾기" }));
 
     await waitFor(() => {
       expect(mockUpdateAccount).toHaveBeenCalled();

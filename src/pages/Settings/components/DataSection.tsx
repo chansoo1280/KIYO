@@ -3,6 +3,7 @@ import { useSessionStore } from "@/store/sessionStore";
 import { useSettingsStore } from "@/store/settingsStore";
 import { useNavigate } from "react-router-dom";
 import Button from "@/components/Button";
+import { Switch } from "@/components/Switch";
 import { SettingsSection } from "@/components/SettingsSection";
 import { SettingsRow } from "@/components/SettingsRow";
 import { isKiyoFile } from "@/persistence/vaultEnvelope";
@@ -287,11 +288,11 @@ export function DataSection() {
             )}
           </div>
           <div className="flex-shrink-0">
-            <Button
-              variant="ghost"
-              onClick={() => handleAutoBackupToggle(!autoBackupEnabled)}
+            <Switch
+              label="자동 백업"
+              checked={autoBackupEnabled}
               disabled={!nativeAvailable || !isEncryptedVault}
-              label={autoBackupEnabled ? "해제" : "켜기"}
+              onChange={handleAutoBackupToggle}
             />
           </div>
         </div>

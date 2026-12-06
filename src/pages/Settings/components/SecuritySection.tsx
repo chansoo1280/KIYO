@@ -5,6 +5,7 @@ import { useSessionStore } from "@/store/sessionStore";
 import { fileTable } from "@/database/fileTable";
 import { changePin, renameVault } from "@/persistence/vaultPersistence";
 import Button from "@/components/Button";
+import { Switch } from "@/components/Switch";
 import { Input } from "@/components/inputs";
 import { SettingsSection } from "@/components/SettingsSection";
 import { SettingsRow } from "@/components/SettingsRow";
@@ -212,12 +213,17 @@ export function SecuritySection() {
 
       <div className="space-y-3 mt-4">
         <SettingsRow label="생체인증 로그인">
-          <Button
-            variant="ghost"
-            onClick={() => handleBiometricToggle(!biometricKeyExists)}
+          <Switch
+            label="생체인증 로그인"
+            checked={biometricKeyExists}
             disabled={!isEncrypted}
-            label={biometricKeyExists ? "사용 중" : "사용 안 함"}
+            onChange={handleBiometricToggle}
           />
+          {!isEncrypted && (
+            <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+              PIN을 설정한 파일에서만 쓸 수 있어요.
+            </p>
+          )}
         </SettingsRow>
       </div>
 
