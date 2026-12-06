@@ -19,12 +19,12 @@ interface KiyoVaultData {
 ```
 
 ### Account (`src/models/account.ts`)
-`id`(number), `templateId`, `title`, `description?`, `tags[]`, `favorite`, `fields: AccountField[]`, `createdAt`, `updatedAt`, `websiteUrl?`, `domain?`, `packageName?`(구버전), `packageNames?[]`
+`id`(number), `templateId`, `title`, `description?`, `tags[]`, `favorite`, `fields: AccountField[]`, `createdAt`, `updatedAt`, `websiteUrl?`, `domain?`, `packageName?`(구버전), `packageNames?[]`, `autofillEnabled?`
 
 `AccountField`: `id`, `accountId?`, `label`, `type`, `value`, `order`, `options?[]`
 
 ### Template (`src/models/template.ts`)
-`id`(string), `name`, `description?`, `icon`, `sortOrder`, `fields: TemplateField[]`, `createdAt`, `updatedAt`
+`id`(string), `name`, `description?`, `icon`, `sortOrder`, `autofillEnabled?`, `fields: TemplateField[]`, `createdAt`, `updatedAt`
 
 `TemplateField`: `id?`, `label`, `type`, `defaultValue?`, `options?[]`, `order?`
 
@@ -45,7 +45,7 @@ interface KiyoVaultData {
 
 - `salt`, `iv`, `ciphertext`는 base64. salt 16바이트, iv 12바이트, iv는 저장마다 새로 만든다.
 - `kdf.iterations`는 100,000~10,000,000 정수만 받아들인다(v2, v3).
-- 하위 호환: 위 네 형식은 모두 계속 열 수 있어야 한다. `e2e/fixtures/vault-files/`의 샘플과 `e2e/16-vault-file-versions.spec.ts`가 이를 검증한다. 형식을 바꾸면 버전을 올리고 샘플과 테스트를 더한다.
+- 하위 호환: 위 네 형식은 모두 계속 열 수 있어야 한다. `e2e/fixtures/vault-files/`의 샘플과 `e2e/16-vault-file-versions.spec.ts`가 이를 검증한다. 형식을 바꾸면 버전을 올리고 샘플과 테스트를 더한다. 선택 필드 추가(`autofillEnabled` 등)는 볼트 파일 버전을 올리지 않고 샘플과 테스트만 더한다.
 
 ## 3. IndexedDB (Dexie, `src/database/db.ts`)
 

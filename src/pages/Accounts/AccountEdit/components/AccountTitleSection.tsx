@@ -1,6 +1,7 @@
 import { processWebsiteUrl } from "@/utils/urlUtils";
 import type { WebsitePreset } from "@/models/websitePreset";
 import PresetIcon from "@/components/PresetIcon";
+import { Switch } from "@/components/Switch";
 import { Input } from "@/components/inputs";
 import { TagInput } from "@/components/inputs";
 
@@ -18,6 +19,9 @@ interface AccountTitleSectionProps {
   tagSuggestions: string[];
   packageName: string;
   onPackageNameChange: (name: string) => void;
+  autofillEnabled: boolean;
+  onAutofillEnabledChange: (enabled: boolean) => void;
+  showAutofillSyncHint: boolean;
 }
 
 export function AccountTitleSection({
@@ -34,6 +38,9 @@ export function AccountTitleSection({
   tagSuggestions,
   packageName,
   onPackageNameChange,
+  autofillEnabled,
+  onAutofillEnabledChange,
+  showAutofillSyncHint,
 }: AccountTitleSectionProps) {
   return (
     <>
@@ -46,8 +53,29 @@ export function AccountTitleSection({
         data-field-value="true"
       />
 
-      <Input
-        label="웹사이트 URL (자동완성용)"
+      <div className="flex items-center justify-between mt-2">
+        <div>
+          <p className="text-sm font-medium text-[var(--color-text)]">자동완성 사용</p>
+          <p className="text-xs text-[var(--color-text-muted)]">
+            끄면 이 계정은 자동완성 후보에 나오지 않습니다
+          </p>
+        </div>
+        <Switch
+          label="자동완성 사용"
+          checked={autofillEnabled}
+          onChange={onAutofillEnabledChange}
+        />
+      </div>
+      {showAutofillSyncHint && (
+        <p className="mt-1 text-left text-xs text-[var(--color-text-muted)]">
+          저장한 뒤 설정 &gt; 자동완성에서 '동기화'를 눌러야 자동완성에 반영됩니다
+        </p>
+      )}
+
+      {autofillEnabled && (
+        <>
+          <Input
+            label="웹사이트 URL (자동완성용)"
         id="account-website-url"
         value={websiteUrl}
         onChange={(e) => {
@@ -107,8 +135,9 @@ export function AccountTitleSection({
             </button>
           </div>
         )}
-      </div>
-
+          </div>
+        </>
+      )}
       <TagInput
         tags={tags}
         onChange={onTagsChange}

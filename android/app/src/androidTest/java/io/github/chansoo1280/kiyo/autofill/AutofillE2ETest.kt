@@ -279,4 +279,49 @@ class AutofillE2ETest {
             DeviceOpsHelper.clearIfSet(context, testPin)
         }
     }
+
+    @Test
+    fun disabledAccountExcluded() {
+        Log.e("DEBUG", "=== disabledAccountExcluded: START ===")
+        val env = ensureEnvironment()
+
+        // Create a second account with same domain but autofill disabled
+        val disabledUsername = "disabled-${env.account.username}"
+        env.accountsPage.navigateToAccounts()
+        env.accountsPage.clickAddAccount()
+        val accountEditPage = env.accountEditPage.waitForLoad()
+
+        accountEditPage.fillAccount(
+            com.kiyo.app.e2e.testutil.TestDataFactory.AccountData(
+                title = "Disabled Account",
+                websiteUrl = env.account.domain,
+                username = disabledUsername,
+                password = "disabledpass123",
+            )
+        )
+
+        // Disable autofill for this account
+        accountEditPage.setAutofillEnabled(false)
+        env.accountsPage = accountEditPage.save()
+
+        // Sync accounts
+        env.settingsPage.navigateToSettings()
+        if (!env.settingsPage.clickSyncAccounts()) {
+            throw AssertionError("Sync accounts failed")
+        }
+
+        // Launch autofill and verify only the enabled account appears
+        env.autofillLogin.launch(env.account.domain)
+        env.autofillLogin.clickUsernameField(env.account.username)
+        assertTrue(
+            "Enabled account should appear in autofill dropdown",
+            env.autofillLogin.waitForDropdown(env.account.username)
+        )
+        assertTrue(
+            "Disabled account should NOT appear in autofill dropdown",
+            !env.autofillLogin.isDropdownVisible(disabledUsername)
+        )
+
+        Log.e("DEBUG", "=== disabledAccountExcluded: PASS ===")
+    }
 }

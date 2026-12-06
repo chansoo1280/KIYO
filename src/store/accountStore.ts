@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { devtools } from "zustand/middleware";
 import type { Account } from "@/models/account";
+import { isAutofillEnabled, selectAutofillSyncAccounts } from "@/models/account";
 import { useSessionStore } from "@/store/sessionStore";
 import { requestSave } from "@/persistence/persistencePort";
 import { Capacitor } from "@capacitor/core";
@@ -147,7 +148,7 @@ export const useAccountStore = create<AccountState>()(
             return;
           }
 
-          const accounts = await get().getAutofillAccounts();
+          const accounts = selectAutofillSyncAccounts(get().accounts);
           const accountsJson = JSON.stringify(accounts);
           const result = await KiyoAutofill.syncAccountsFromReact({
             accountsJson,
@@ -183,6 +184,7 @@ export const useAccountStore = create<AccountState>()(
         const autofillAccounts = [];
 
         for (const account of accounts) {
+          if (!isAutofillEnabled(account)) continue;
           let username = "";
           let password = "";
 

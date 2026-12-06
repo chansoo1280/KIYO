@@ -112,6 +112,14 @@ const samples = {
   'v2-auto-backup.prev2.json': async () =>
     autoBackupV2(legacyVault('v2-auto-backup.json', 'V2 Generation Account'), Date.UTC(2026, 11, 1, 3)),
   'v3-export.json': async () => exportV3(legacyVault('v3-export.json', 'V3 Export Account')),
+  'v1-plain-autofill-disabled.json': async () => {
+    const base = legacyVault('v1-plain-autofill-disabled.json', 'V1 Autofill Disabled Account');
+    return {
+      ...base,
+      accounts: [{ ...base.accounts[0], autofillEnabled: false }],
+      templates: [{ ...base.templates[0], autofillEnabled: false }],
+    };
+  },
 };
 
 for (const [name, make] of Object.entries(samples)) {

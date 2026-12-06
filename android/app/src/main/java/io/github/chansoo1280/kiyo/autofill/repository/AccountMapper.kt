@@ -34,6 +34,7 @@ class AccountMapper {
 
     fun parseReactAccount(json: JSONObject): AutofillAccount? {
         try {
+            if (json.has("autofillEnabled") && !json.optBoolean("autofillEnabled", true)) return null
             val packageNamesFromArray = if (json.has("packageNames")) {
                 val arr = json.getJSONArray("packageNames")
                 val list = mutableListOf<String>()

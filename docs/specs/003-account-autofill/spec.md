@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-06
 
-**Status**: Clarified (사용자 확인 대기)
+**Status**: Implemented
 
 **Input**: [ui.md](../ui.md) FR-12. 계정마다 자동완성 후보에 넣을지 고르게 한다. 근거는 2026-12-05 UI 리뷰와 그 뒤 사용자 결정(2026-12-06). 구현 계획은 [plan.md](plan.md), 작업 목록은 [tasks.md](tasks.md).
 

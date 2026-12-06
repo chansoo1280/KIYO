@@ -1,22 +1,31 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useParams } from "react-router-dom";
 import AccountEdit from "./index";
+
+vi.mock("react-router-dom", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react-router-dom")>();
+  return {
+    ...actual,
+    useParams: vi.fn(() => ({ id: undefined })),
+  };
+});
 
 const mockAddAccount = vi.fn();
 const mockUpdateAccount = vi.fn();
+let mockAccounts: unknown[] = [];
 
 vi.mock("@/store/accountStore", () => ({
   useAccountStore: (selector: (state: unknown) => unknown) =>
     selector({
-      accounts: [],
+      accounts: mockAccounts,
       addAccount: mockAddAccount,
       updateAccount: mockUpdateAccount,
     }),
 }));
 
-const mockTemplates: { id: string; name: string; fields: unknown[]; description: string; icon: string; sortOrder: number }[] = [];
+const mockTemplates: { id: string; name: string; fields: unknown[]; description: string; icon: string; sortOrder: number; createdAt: number; updatedAt: number; autofillEnabled?: boolean }[] = [];
 
 vi.mock("@/store/templateStore", () => ({
   useTemplateStore: (selector: (state: unknown) => unknown) =>
@@ -41,6 +50,7 @@ describe("AccountEdit (Plan-A1)", () => {
   beforeEach(() => {
     mockAddAccount.mockReset();
     mockUpdateAccount.mockReset();
+    mockAccounts = [];
   });
 
   it("① 신규 계정: 제목 + 저장 → addAccount 호출", async () => {
@@ -124,5 +134,127 @@ describe("AccountEdit - 직접 입력", () => {
     );
     expect(labels).toEqual(["내용"]);
     expect(document.querySelector("textarea[data-field-value]")).not.toBeNull();
+  });
+});
+
+describe("AccountEdit - 자동완성 사용 스위치 (FR-12)", () => {
+  beforeEach(() => {
+    mockAddAccount.mockReset();
+    mockUpdateAccount.mockReset();
+    mockAccounts = [];
+  });
+
+  it("① 새 계정: 스위치 켜짐, 웹사이트 URL 입력 보임", () => {
+    renderPage();
+    const switchEl = screen.getByRole("switch", { name: /^자동완성 사용 (켜짐|꺼짐)$/ });
+    expect(switchEl).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByLabelText("웹사이트 URL (자동완성용)")).toBeInTheDocument();
+  });
+
+  it("② 스위치 끄면 웹사이트 URL·패키지명 입력과 사이트 선택 버튼 숨김", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const switchEl = screen.getByRole("switch", { name: /^자동완성 사용 (켜짐|꺼짐)$/ });
+    await user.click(switchEl);
+    expect(screen.queryByLabelText("웹사이트 URL (자동완성용)")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("안드로이드 패키지명 (자동완성용)")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /자주 쓰는 사이트에서 선택/ })).not.toBeInTheDocument();
+  });
+
+  it("③ 수정: 켜진 계정을 끄고 저장하면 updateAccount에 autofillEnabled: false, 원래 값 유지", async () => {
+    const user = userEvent.setup();
+    vi.mocked(useParams).mockReturnValue({ id: "1" });
+    mockAccounts.push({
+      id: 1,
+      templateId: "login",
+      title: "테스트",
+      tags: [],
+      favorite: false,
+      fields: [
+        { id: "f1", accountId: 1, label: "이메일", type: "email", value: "test@example.com", order: 1 },
+        { id: "f2", accountId: 1, label: "비밀번호", type: "password", value: "secret123", order: 2 },
+      ],
+      createdAt: 0,
+      updatedAt: 0,
+      websiteUrl: "https://example.com",
+      domain: "example.com",
+      packageName: "com.example.app",
+      packageNames: ["com.example.app"],
+      autofillEnabled: true,
+    });
+    renderPage("/accounts/1");
+    await user.type(screen.getByRole("textbox", { name: /제목|타이틀|title/i }), "수정");
+    const switchEl = screen.getByRole("switch", { name: /^자동완성 사용 (켜짐|꺼짐)$/ });
+    await user.click(switchEl);
+    await user.click(screen.getByRole("button", { name: "저장" }));
+    await waitFor(() => {
+      expect(mockUpdateAccount).toHaveBeenCalledTimes(1);
+    });
+    const saved = mockUpdateAccount.mock.calls[0][0];
+    expect(saved.autofillEnabled).toBe(false);
+    expect(saved.websiteUrl).toBe("https://example.com");
+    expect(saved.packageNames).toEqual(["com.example.app"]);
+  });
+
+  it("④ 수정: 꺼진 계정을 켜고 저장하면 autofillEnabled가 undefined", async () => {
+    const user = userEvent.setup();
+    vi.mocked(useParams).mockReturnValue({ id: "1" });
+    mockAccounts.push({
+      id: 1,
+      templateId: "login",
+      title: "테스트",
+      tags: [],
+      favorite: false,
+      fields: [
+        { id: "f1", accountId: 1, label: "이메일", type: "email", value: "test@example.com", order: 1 },
+        { id: "f2", accountId: 1, label: "비밀번호", type: "password", value: "secret123", order: 2 },
+      ],
+      createdAt: 0,
+      updatedAt: 0,
+      autofillEnabled: false,
+    });
+    renderPage("/accounts/1");
+    const switchEl = screen.getByRole("switch", { name: /^자동완성 사용 (켜짐|꺼짐)$/ });
+    expect(switchEl).toHaveAttribute("aria-checked", "false");
+    await user.click(switchEl);
+    await user.click(screen.getByRole("button", { name: "저장" }));
+    await waitFor(() => {
+      expect(mockUpdateAccount).toHaveBeenCalledTimes(1);
+    });
+    const saved = mockUpdateAccount.mock.calls[0][0];
+    expect(saved.autofillEnabled).toBeUndefined();
+  });
+
+  it("⑤ 템플릿이 꺼지면 새 계정 스위치도 꺼짐", () => {
+    vi.mocked(useParams).mockReturnValue({ id: undefined });
+    mockTemplates.push({
+      id: "login",
+      name: "로그인",
+      description: "",
+      icon: "",
+      sortOrder: 0,
+      fields: [],
+      createdAt: 0,
+      updatedAt: 0,
+      autofillEnabled: false,
+    });
+    render(
+      <MemoryRouter initialEntries={[{ pathname: "/accounts/new", state: { templateId: "login" } }]}>
+        <AccountEdit />
+      </MemoryRouter>,
+    );
+    const switchEl = screen.getByRole("switch", { name: /^자동완성 사용 (켜짐|꺼짐)$/ });
+    expect(switchEl).toHaveAttribute("aria-checked", "false");
+  });
+
+  it("⑥ 스위치 토글 시 안내 문장 표시/숨김", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const switchEl = screen.getByRole("switch", { name: /^자동완성 사용 (켜짐|꺼짐)$/ });
+    expect(screen.queryByText(/설정 > 자동완성에서 '동기화'/)).not.toBeInTheDocument();
+    await user.click(switchEl);
+    expect(screen.getByText(/설정 > 자동완성에서 '동기화'/)).toBeInTheDocument();
+    await user.click(switchEl);
+    expect(screen.queryByText(/설정 > 자동완성에서 '동기화'/)).not.toBeInTheDocument();
   });
 });

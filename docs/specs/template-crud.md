@@ -36,6 +36,7 @@ KIYO의 템플릿 데이터는 다음 세 저장 공간에 분산되어 존재�
 | `fields` | TemplateField[] | Y | 템플릿이 정의하는 입력 필드 목록 |
 | `createdAt` | number | Y | 생성 타임스탬프 (epoch ms) |
 | `updatedAt` | number | Y | 마지막 수정 타임스탬프 (epoch ms) |
+| `autofillEnabled` | boolean? | N | 이 템플릿으로 만든 새 계정의 자동완성 사용 초기값. 없거나 `true`면 켜짐 |
 
 TemplateField는 다음 필드를 가져야 한다.
 

@@ -26,6 +26,16 @@ export interface Account {
   domain?: string;
   packageName?: string;
   packageNames?: string[];
+  autofillEnabled?: boolean;
 }
+
+export const isAutofillEnabled = (x: { autofillEnabled?: boolean }): boolean =>
+  x.autofillEnabled !== false;
+
+export const toStoredAutofillEnabled = (enabled: boolean): false | undefined =>
+  enabled ? undefined : false;
+
+export const selectAutofillSyncAccounts = (accounts: Account[]): Account[] =>
+  accounts.filter(isAutofillEnabled);
 
 export type FontSize = "small" | "medium" | "large";
