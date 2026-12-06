@@ -1,0 +1,37 @@
+import { Check, Copy } from "lucide-react";
+import { CLIPBOARD_CLEAR_SECONDS, useClipboard } from "@/hooks/useClipboard";
+
+interface CopyValueButtonProps {
+  value: string;
+  label: string;
+}
+
+export function CopyValueButton({ value, label }: CopyValueButtonProps) {
+  const { copy, copied } = useClipboard();
+  if (!value) return null;
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => void copy(value)}
+        className="flex shrink-0 items-center gap-1 rounded-md bg-[var(--color-accent-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--color-accent)]"
+        aria-label={`${label} 복사`}
+        data-copied={copied ? "true" : undefined}
+      >
+        {copied ? (
+          <>
+            <Check size={14} strokeWidth={2} />
+            복사됨
+          </>
+        ) : (
+          <Copy size={14} strokeWidth={2} />
+        )}
+      </button>
+      <span role="status" className="sr-only">
+        {copied ? `복사했습니다. ${CLIPBOARD_CLEAR_SECONDS}초 뒤 클립보드에서 지워집니다.` : ""}
+      </span>
+    </>
+  );
+}
+
+export default CopyValueButton;

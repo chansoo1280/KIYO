@@ -9,6 +9,8 @@
   --color-accent: var(--accent);
   --color-accent-bg: var(--accent-bg);
   --color-accent-border: var(--accent-border);
+  --color-accent-second: var(--accent-second);
+  --color-accent-second-bg: var(--accent-second-bg);
   --color-social-bg: var(--social-bg);
   --color-success: var(--success);
   --color-warning: var(--warning);
@@ -48,6 +50,8 @@
   --accent: #aa3bff;
   --accent-bg: rgba(170, 59, 255, 0.1);
   --accent-border: rgba(170, 59, 255, 0.5);
+  --accent-second: #5d9bd5;
+  --accent-second-bg: rgba(93, 155, 213, 0.12);
   --social-bg: rgba(244, 243, 236, 0.5);
   --shadow:
     rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
@@ -95,6 +99,8 @@
     --accent: #c084fc;
     --accent-bg: rgba(192, 132, 252, 0.15);
     --accent-border: rgba(192, 132, 252, 0.5);
+    --accent-second: #7db3e6;
+    --accent-second-bg: rgba(125, 179, 230, 0.15);
     --social-bg: rgba(47, 48, 58, 0.5);
     --error: #c02c2c;
     --error-bg: rgba(239, 68, 68, 0.18);
@@ -116,6 +122,8 @@
   --accent: #8d56c5;
   --accent-bg: rgba(192, 132, 252, 0.15);
   --accent-border: rgba(192, 132, 252, 0.5);
+  --accent-second: #7db3e6;
+  --accent-second-bg: rgba(125, 179, 230, 0.15);
   --social-bg: rgba(47, 48, 58, 0.5);
   --error: #bd3232;
   --error-bg: rgba(239, 68, 68, 0.18);
@@ -136,6 +144,8 @@
   --accent: #aa3bff;
   --accent-bg: rgba(170, 59, 255, 0.1);
   --accent-border: rgba(170, 59, 255, 0.5);
+  --accent-second: #5d9bd5;
+  --accent-second-bg: rgba(93, 155, 213, 0.12);
   --social-bg: rgba(244, 243, 236, 0.5);
   --shadow:
     rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;

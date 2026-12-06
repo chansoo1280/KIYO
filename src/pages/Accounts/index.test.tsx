@@ -217,4 +217,48 @@ describe("AccountList (PR 1: useSessionStore.initialized 통합)", () => {
     expect(emailButton).not.toHaveAttribute("data-copied");
     expect(screen.getByRole("status")).toHaveTextContent("30초 뒤 클립보드에서 지워집니다");
   });
+  it("⑪ 즐겨찾기는 제목 줄이 아니라 아바타 모서리의 배지로 표시된다", () => {
+    mockSessionState.initialized = true;
+    mockAccountStoreState.accounts = [
+      { id: 1, title: "Fav", tags: [], favorite: true, fields: [] },
+      { id: 2, title: "Plain", tags: [], favorite: false, fields: [] },
+    ];
+    renderList();
+    const badges = screen.getAllByRole("img", { name: "즐겨찾기" });
+    expect(badges).toHaveLength(1);
+    expect(badges[0].parentElement).toHaveTextContent("F");
+  });
+
+  it("⑫ 계정이 있으면 목록 아래에 큰 '계정 추가' 버튼이 있고, 없으면 빈 상태 버튼만 있다", () => {
+    mockSessionState.initialized = true;
+    mockAccountStoreState.accounts = [
+      { id: 1, title: "A", tags: [], favorite: false, fields: [] },
+    ];
+    const { unmount } = renderList();
+    expect(screen.getByTestId("add-account-inline")).toBeInTheDocument();
+    unmount();
+    mockAccountStoreState.accounts = [];
+    renderList();
+    expect(screen.queryByTestId("add-account-inline")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /계정 추가/ })).toHaveLength(1);
+  });
+
+  it("⑬ 스크롤 전에는 '맨 위로' 버튼을 보이지 않는다", () => {
+    mockSessionState.initialized = true;
+    mockAccountStoreState.accounts = [
+      { id: 1, title: "A", tags: [], favorite: false, fields: [] },
+    ];
+    renderList();
+    expect(screen.queryByRole("button", { name: "Scroll to top" })).not.toBeInTheDocument();
+  });
+
+  it("⑭ 헤더의 검색·정렬 버튼은 하나의 묶음이다", () => {
+    mockSessionState.initialized = true;
+    renderList();
+    const header = screen.getByRole("banner");
+    expect(header.children).toHaveLength(2);
+    expect(header.lastElementChild).toContainElement(screen.getByRole("button", { name: "Search" }));
+    expect(header.lastElementChild).toContainElement(screen.getByRole("button", { name: "Sort" }));
+  });
 });
+

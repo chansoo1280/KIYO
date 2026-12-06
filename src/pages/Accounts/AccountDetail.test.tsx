@@ -4,6 +4,10 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import AccountDetail from "./AccountDetail";
 
+vi.mock("@/plugins/kiyoclipboard", () => ({
+  KiyoClipboard: { copy: vi.fn().mockResolvedValue(undefined), clear: vi.fn() },
+}));
+
 const mockDeleteAccount = vi.fn();
 const mockUpdateAccount = vi.fn();
 
@@ -124,4 +128,11 @@ describe("AccountDetail (Plan-A1)", () => {
     const calledWith = mockUpdateAccount.mock.calls[0][0];
     expect(calledWith.favorite).toBe(true);
   });
+  it("⑥ 텍스트 필드(이메일 등)에도 복사 버튼이 있다", async () => {
+    renderDetail();
+    const button = screen.getByRole("button", { name: "email 복사" });
+    await userEvent.click(button);
+    expect(button).toHaveAttribute("data-copied", "true");
+  });
 });
+

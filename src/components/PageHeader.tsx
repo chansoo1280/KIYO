@@ -4,14 +4,27 @@ interface PageHeaderProps {
   title: string;
   leftActions?: ReactNode;
   actions?: ReactNode;
+  titleVariant?: "default" | "tag";
 }
 
-export function PageHeader({ title, leftActions, actions }: PageHeaderProps) {
+const TITLE_CLASS: Record<NonNullable<PageHeaderProps["titleVariant"]>, string> = {
+  default: "truncate text-3xl font-semibold text-[var(--color-text-h)]",
+  tag: "truncate rounded-full border border-[var(--color-accent-border)] bg-[var(--color-accent-bg)] px-5 py-2 text-xl font-bold text-[var(--color-accent)]",
+};
+
+export function PageHeader({
+  title,
+  leftActions,
+  actions,
+  titleVariant = "default",
+}: PageHeaderProps) {
   return (
     <header className="flex items-center justify-between gap-3">
-      {leftActions}
-      <h1 className="text-3xl font-semibold text-[var(--color-text-h)]">{title}</h1>
-      {actions}
+      <div className="flex min-w-0 items-center gap-3">
+        {leftActions}
+        <h1 className={TITLE_CLASS[titleVariant]}>{title}</h1>
+      </div>
+      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
     </header>
   );
 }

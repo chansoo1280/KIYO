@@ -32,7 +32,35 @@ describe("PageHeader (Plan-G2)", () => {
     const actionBtn = screen.getByTestId("action-btn");
     const header = actionBtn.closest("header");
     expect(header).not.toBeNull();
-    expect(header?.lastElementChild).toBe(actionBtn);
+    expect(header?.lastElementChild?.contains(actionBtn)).toBe(true);
+    expect(header?.children.length).toBe(2);
+  });
+
+  it("⑥ 액션 여러 개는 하나의 묶음(오른쪽 덩어리)으로 감싼다", () => {
+    const { container } = render(
+      <PageHeader
+        title="My accounts"
+        actions={
+          <>
+            <button>a</button>
+            <button>b</button>
+          </>
+        }
+      />,
+    );
+    const header = container.querySelector("header");
+    expect(header?.children.length).toBe(2);
+    expect(header?.lastElementChild?.children.length).toBe(2);
+  });
+
+  it("⑦ leftActions는 제목과 같은 왼쪽 덩어리에 들어간다", () => {
+    const { container } = render(
+      <PageHeader title="상세" leftActions={<button data-testid="back" />} actions={<button />} />,
+    );
+    const header = container.querySelector("header");
+    expect(header?.children.length).toBe(2);
+    expect(header?.firstElementChild?.contains(screen.getByTestId("back"))).toBe(true);
+    expect(header?.firstElementChild?.contains(screen.getByRole("heading", { level: 1 }))).toBe(true);
   });
 
   it("⑤ header className 보존 — flex items-center justify-between gap-3", () => {
