@@ -59,7 +59,7 @@ export async function createAccount(
   account: NewAccount,
   templateName = '로그인',
 ): Promise<void> {
-  await page.getByRole('button', { name: 'Add account' }).click();
+  await page.getByRole('button', { name: /Add account|계정 추가/ }).first().click();
   await page.getByRole('dialog').filter({ hasText: '템플릿 선택' }).getByRole('button', { name: templateName }).click();
   await page.waitForURL('**/accounts/new**', { timeout: 10000 });
   await page.waitForSelector('input[placeholder="항목 이름"]', { timeout: 15000 });

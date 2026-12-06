@@ -4,6 +4,7 @@ import type { AccountField } from "@/models/account";
 import { useAccountStore } from "@/store/accountStore";
 import { PasswordField } from "@/components/PasswordField";
 import { FieldCard } from "@/components/FieldCard";
+import { CopyValueButton } from "@/components/CopyValueButton";
 import { ConfirmDialog } from "@/components/dialogs/ConfirmDialog";
 import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
 import { mapError } from "@/utils/mapError";
@@ -51,16 +52,22 @@ const AccountDetail = () => {
 
     if (field.type === "textarea") {
       return (
-        <p className="whitespace-pre-wrap text-sm font-semibold text-[var(--color-text-h)]">
-          {field.value}
-        </p>
+        <div className="flex items-start justify-between gap-3">
+          <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-sm font-semibold text-[var(--color-text-h)]">
+            {field.value}
+          </p>
+          <CopyValueButton value={field.value} label={field.label} />
+        </div>
       );
     }
 
     return (
-      <span className="text-sm font-semibold text-[var(--color-text-h)]">
-        {field.value}
-      </span>
+      <div className="flex items-center justify-between gap-3">
+        <span className="min-w-0 flex-1 break-words text-sm font-semibold text-[var(--color-text-h)]">
+          {field.value}
+        </span>
+        <CopyValueButton value={field.value} label={field.label} />
+      </div>
     );
   };
 

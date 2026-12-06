@@ -26,7 +26,7 @@ test.describe('계정 CRUD (Account CRUD)', () => {
     test('계정 생성 버튼 클릭 → 필수 필드 입력 → 저장 → 리스트에 표시', async ({ page }) => {
       await createVault(page, { fileName: 'test-account-crud' });
 
-      await page.getByRole('button', { name: 'Add account' }).click();
+      await page.getByRole('button', { name: /Add account|계정 추가/ }).first().click();
       await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5000 });
       await page.getByRole('dialog').filter({ hasText: '템플릿 선택' }).getByRole('button', { name: '로그인' }).click();
 

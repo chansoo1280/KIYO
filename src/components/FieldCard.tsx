@@ -12,7 +12,7 @@ export function FieldCard({ label, density = "compact", testId, children }: Fiel
   return (
     <div
       data-testid={testId}
-      className={`rounded-2xl border border-[var(--color-border)] bg-[var(--color-code-bg)] ${paddingClass}`}
+      className={`rounded-2xl border border-[var(--color-border)] bg-[var(--color-code-bg)] text-left ${paddingClass}`}
     >
       {label && (
         <>
