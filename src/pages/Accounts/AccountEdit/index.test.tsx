@@ -3,6 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useParams } from "react-router-dom";
 import AccountEdit from "./index";
+import { KiyoAutofill } from "@/plugins/kiyoautofill";
 
 vi.mock("react-router-dom", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react-router-dom")>();
@@ -256,5 +257,28 @@ describe("AccountEdit - 자동완성 사용 스위치 (FR-12)", () => {
     expect(screen.getByText(/설정 > 자동완성에서 '동기화'/)).toBeInTheDocument();
     await user.click(switchEl);
     expect(screen.queryByText(/설정 > 자동완성에서 '동기화'/)).not.toBeInTheDocument();
+  });
+
+  it("⑦ 스위치를 바꿔 저장해도 자동완성 동기화는 호출하지 않는다", async () => {
+    const user = userEvent.setup();
+    vi.mocked(useParams).mockReturnValue({ id: "1" });
+    vi.mocked(KiyoAutofill.syncAccountsFromReact).mockClear();
+    mockAccounts.push({
+      id: 1,
+      templateId: "login",
+      title: "테스트",
+      tags: [],
+      favorite: false,
+      fields: [],
+      createdAt: 0,
+      updatedAt: 0,
+    });
+    renderPage("/accounts/1");
+    await user.click(screen.getByRole("switch", { name: /^자동완성 사용 (켜짐|꺼짐)$/ }));
+    await user.click(screen.getByRole("button", { name: "저장" }));
+    await waitFor(() => {
+      expect(mockUpdateAccount).toHaveBeenCalledTimes(1);
+    });
+    expect(KiyoAutofill.syncAccountsFromReact).not.toHaveBeenCalled();
   });
 });
