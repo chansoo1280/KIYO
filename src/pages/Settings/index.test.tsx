@@ -1,17 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import Settings from "@/pages/Settings";
-
-vi.mock("@/persistence/vaultPersistence", () => ({
-  closeDataFile: vi.fn().mockResolvedValue(undefined),
-}));
 
 vi.mock("@/hooks/useFileAuthGuard", () => ({
   useFileAuthGuard: () => undefined,
 }));
-
-import { closeDataFile } from "@/persistence/vaultPersistence";
 
 const renderSettings = () =>
   render(
@@ -20,43 +14,49 @@ const renderSettings = () =>
     </MemoryRouter>,
   );
 
-describe("Settings - 파일변경 이동 확인", () => {
+describe("Settings 목록 페이지", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("(a) '이동' 클릭 시 대화상자 표시, closeDataFile 미호출", () => {
+  it("6개 설정 행이 모두 표시된다", () => {
     renderSettings();
 
-    fireEvent.click(screen.getByRole("button", { name: /이동/ }));
-
-    const dialog = screen.getByRole("dialog");
-    expect(dialog).toBeVisible();
-    expect(within(dialog).getByText(/다른 파일로 이동/)).toBeVisible();
-    expect(within(dialog).getByText(/현재 파일이 잠기고 닫힙니다/)).toBeVisible();
-    expect(within(dialog).getByText(/자동완성/)).toBeVisible();
-    expect(within(dialog).getByText(/생체인증/)).toBeVisible();
-    expect(closeDataFile).not.toHaveBeenCalled();
+    const rows = [
+      "보안",
+      "파일",
+      "데이터",
+      "화면",
+      "자동완성",
+      "앱 정보",
+    ];
+    for (const label of rows) {
+      expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
+    }
   });
 
-  it("(b) '취소' 클릭 시 closeDataFile 미호출, 대화상자 닫힘", () => {
+  it("각 행은 해당 경로의 링크와 연결되어 있다", () => {
     renderSettings();
 
-    fireEvent.click(screen.getByRole("button", { name: /이동/ }));
-    const dialog = screen.getByRole("dialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: /취소/ }));
+    const cases: Array<[string, string]> = [
+      ["보안", "/settings/security"],
+      ["파일", "/settings/file"],
+      ["데이터", "/settings/data"],
+      ["화면", "/settings/display"],
+      ["자동완성", "/settings/autofill"],
+      ["앱 정보", "/settings/about"],
+    ];
 
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(closeDataFile).not.toHaveBeenCalled();
+    for (const [label, href] of cases) {
+      const button = screen.getByRole("button", { name: label });
+      const link = button.closest("a");
+      expect(link).not.toBeNull();
+      expect(link).toHaveAttribute("href", href);
+    }
   });
 
-  it("(c) '이동' 확인 클릭 시 closeDataFile 호출", () => {
+  it("PageHeader 제목은 '설정'이다", () => {
     renderSettings();
-
-    fireEvent.click(screen.getByRole("button", { name: /이동/ }));
-    const dialog = screen.getByRole("dialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: /이동/ }));
-
-    expect(closeDataFile).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("heading", { level: 1, name: "설정" })).toBeInTheDocument();
   });
 });

@@ -272,7 +272,7 @@ export function DataSection() {
 
   return (
     <>
-      <SettingsSection title="Data">
+      <SettingsSection title="데이터">
         <SettingsRow label="백업">
           <Button variant="primary" onClick={handleBackupClick} label={<Download className="h-5 w-5" />} aria-label="저장" className="min-w-[60px]" />
         </SettingsRow>

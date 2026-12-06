@@ -12,6 +12,12 @@ const Settings = lazy(() => import("@/pages/Settings"));
 const TemplateList = lazy(() => import("@/pages/Templates"));
 const TemplateEdit = lazy(() => import("@/pages/Templates/TemplateEdit"));
 const CreateVaultPage = lazy(() => import("@/pages/CreateVault"));
+const SecurityPage = lazy(() => import("@/pages/Settings/SecurityPage"));
+const FilePage = lazy(() => import("@/pages/Settings/FilePage"));
+const DataPage = lazy(() => import("@/pages/Settings/DataPage"));
+const DisplayPage = lazy(() => import("@/pages/Settings/DisplayPage"));
+const AutofillPage = lazy(() => import("@/pages/Settings/AutofillPage"));
+const AppInfo = lazy(() => import("@/pages/Settings/AppInfo"));
 import { AutoLockIndicator } from "@/components/AutoLockIndicator";
 import { SyncErrorBanner } from "@/components/SyncErrorBanner";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
@@ -46,6 +52,12 @@ function App() {
         <Route path="/accounts/:id" element={<AccountDetail />} />
         <Route path="/accounts/:id/edit" element={<AccountEdit />} />
         <Route path="/settings" element={<Settings />} />
+<Route path="/settings/security" element={<SecurityPage />} />
+<Route path="/settings/file" element={<FilePage />} />
+<Route path="/settings/data" element={<DataPage />} />
+<Route path="/settings/display" element={<DisplayPage />} />
+<Route path="/settings/autofill" element={<AutofillPage />} />
+<Route path="/settings/about" element={<AppInfo />} />
         {AutofillTestLogin && (
           <Route
             path="/autofill-test"

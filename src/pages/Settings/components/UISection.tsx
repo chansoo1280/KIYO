@@ -26,7 +26,7 @@ export function UISection() {
   };
 
   return (
-    <SettingsSection title="UI">
+    <SettingsSection title="화면">
       <SettingsRow label="다크모드">
         <Switch
           checked={theme === "dark"}

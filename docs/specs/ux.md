@@ -23,8 +23,7 @@
 | `/accounts/:id` | 계정 상세 | 필드 보기, 복사(30초 뒤 클립보드 삭제) |
 | `/templates`, `/templates/new`, `/templates/:id/edit` | 템플릿 | 목록, 편집 |
 | `/autofill-test` | 자동완성 테스트 로그인 | 개발 빌드에만 있다. 자동완성 동작을 손으로 확인하는 로그인 폼 |
-| `/settings` | 설정 | Security(PIN 변경, 생체인증, 자동 잠금, 이름 변경), UI(테마, 글자 크기), Data(백업, 복원, 자동백업), Autofill |
-| `/settings` | 설정 목록 | 보안, 파일, 데이터, 화면, 자동완성, 앱 정보 행. 각 행은 섹션 상세 페이지로 이동([ui.md](ui.md) FR-14, 구현 전) |
+| `/settings` | 설정 목록 | 보안, 파일, 데이터, 화면, 자동완성, 앱 정보 행. 각 행은 섹션 상세 페이지로 이동. 상세 경로: /settings/security, /settings/file, /settings/data, /settings/display, /settings/autofill, /settings/about |
 
 - 하단 탭: Templates / List / Settings.
 - 볼트가 잠겨 있으면 계정 화면에 들어갈 수 없고 인증 화면으로 보낸다(`useFileAuthGuard`, `useLockRedirect`). 잠긴 상태에서는 계정 정보를 화면에 표시하지 않는다.

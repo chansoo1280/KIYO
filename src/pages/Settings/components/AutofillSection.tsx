@@ -157,7 +157,7 @@ export const AutofillSection: React.FC = () => {
 
   if (Capacitor.getPlatform() !== "android") {
     return (
-      <SettingsSection title="Autofill">
+      <SettingsSection title="자동완성">
         <SettingsRow label="자동완성 서비스">
           <span className="text-xs text-[var(--color-text-muted)]">
             Android에서만 사용 가능
@@ -188,7 +188,7 @@ export const AutofillSection: React.FC = () => {
   const showAutofillToggle = Capacitor.getPlatform() === "android";
 
   return (
-    <SettingsSection title="Autofill">
+    <SettingsSection title="자동완성">
       {showAutofillToggle && (
         <SettingsRow
           label={
