@@ -156,7 +156,7 @@ export function SecuritySection() {
   }, [cryptoKey]);
 
   return (
-    <SettingsSection title="보안">
+    <SettingsSection>
       <SettingsRow label="PIN">
         <Button
           variant="primary"
@@ -193,18 +193,24 @@ export function SecuritySection() {
       )}
 
       <div className="space-y-3 mt-4">
-        <SettingsRow label="생체인증 로그인">
+        <SettingsRow
+          label={
+            <>
+              생체인증 로그인
+              {!isEncrypted && (
+                <p className="mt-1 text-xs text-[var(--color-text-muted)]" data-testid="biometric-pin-hint">
+                  PIN을 설정한 파일에서만 쓸 수 있어요.
+                </p>
+              )}
+            </>
+          }
+        >
           <Switch
             label="생체인증 로그인"
             checked={biometricKeyExists}
             disabled={!isEncrypted}
             onChange={handleBiometricToggle}
           />
-          {!isEncrypted && (
-            <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-              PIN을 설정한 파일에서만 쓸 수 있어요.
-            </p>
-          )}
         </SettingsRow>
       </div>
 

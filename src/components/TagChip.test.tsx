@@ -7,22 +7,26 @@ describe("TagChip", () => {
     vi.clearAllMocks();
   });
 
-  it("기본 칩: label만 표시, aria-label은 label 그대로", () => {
-    render(<TagChip label="work" />);
+  it("표시용 칩: 버튼이 아니고 label만 보인다", () => {
+    render(<TagChip label="work" testId="tag-chip-work" />);
 
-    const button = screen.getByRole("button", { name: "work" });
-    expect(button).toBeInTheDocument();
-    expect(button.getAttribute("aria-pressed")).toBeNull();
+    expect(screen.getByTestId("tag-chip-work").tagName).toBe("SPAN");
+    expect(screen.getByText("work")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("삭제 가능 칩: x 버튼 클릭 시 onRemove 호출, aria-label에 '태그 삭제'", () => {
+  it("삭제 가능 칩: x 버튼만 누를 수 있고 클릭 시 onRemove 호출", () => {
     const onRemove = vi.fn();
     render(<TagChip label="finance" onRemove={onRemove} />);
 
-    const button = screen.getByRole("button", { name: "finance 태그 삭제" });
-    expect(button).toBeInTheDocument();
+    const buttons = screen.getAllByRole("button");
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0]).toHaveAccessibleName("finance 태그 삭제");
 
-    fireEvent.click(button);
+    fireEvent.click(screen.getByText("finance"));
+    expect(onRemove).not.toHaveBeenCalled();
+
+    fireEvent.click(buttons[0]);
     expect(onRemove).toHaveBeenCalledTimes(1);
   });
 
@@ -42,12 +46,14 @@ describe("TagChip", () => {
 
     const button = screen.getByRole("button", { name: "태그 필터: work" });
     expect(button).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(button);
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  it("onClick과 onRemove 모두 없으면 role이 button이 아님", () => {
-    render(<TagChip label="work" />);
+  it("선택된 칩의 점은 배경과 구분되는 흰색이다", () => {
+    render(<TagChip label="work" onClick={vi.fn()} selected testId="chip" />);
 
-    const el = screen.getByText("work");
-    expect(el.getAttribute("role")).toBeNull();
+    const dot = screen.getByTestId("chip").querySelector("span[aria-hidden='true']");
+    expect(dot?.className).toContain("bg-white");
   });
 });

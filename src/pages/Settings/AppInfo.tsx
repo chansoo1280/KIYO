@@ -20,9 +20,6 @@ export function AppInfo() {
 
       <section className="space-y-4">
         <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-6 shadow-sm">
-          <h2 className="text-lg font-semibold text-[var(--color-text-h)] mb-4">
-            앱 정보
-          </h2>
           <div className="space-y-3 text-sm text-[var(--color-text)]">
             <div className="flex justify-between">
               <span className="text-[var(--color-text-muted)]">버전</span>
