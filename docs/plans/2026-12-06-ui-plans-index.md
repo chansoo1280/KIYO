@@ -10,15 +10,15 @@
 | [FR-10 버튼 아이콘화](2026-12-06-ui-fr10-icon-buttons.md) | FR-10 | 생략 | 중간(넓음) |
 | [FR-14 설정 목록·상세 분리](2026-12-06-ui-fr14-settings-split.md) | FR-14 | 생략 | 중간 |
 | [FR-18 템플릿 목록 화면](2026-12-06-ui-fr18-template-list.md) | FR-18 | 생략 | 낮음 |
-| [FR-12 계정별 자동완성 사용](2026-12-06-ui-fr12-account-autofill.md) | FR-12 | **필수** | 높음 |
-| [FR-15 계정 서비스 아이콘](2026-12-06-ui-fr15-service-icons.md) | FR-15 | **필수** | 높음 |
+| [FR-12 계정별 자동완성 사용](2026-12-06-ui-fr12-account-autofill.md) | FR-12 | **필수** → [003-account-autofill](../specs/003-account-autofill/tasks.md) | 높음 |
+| [FR-15 계정 서비스 아이콘](2026-12-06-ui-fr15-service-icons.md) | FR-15 | **필수** → [004-service-icons](../specs/004-service-icons/tasks.md) | 높음 |
 
 ## 권장 순서
 
 1. FR-13 → FR-11 → FR-9 (서로 독립. 작은 것부터)
 2. FR-18 → FR-10 (FR-10은 FR-11, FR-14, FR-18이 만지는 버튼도 다루므로 그 뒤에 한다. 먼저 하면 충돌한다)
 3. FR-14 (FR-13, FR-11, FR-10 뒤. 설정 화면을 가장 많이 옮긴다)
-4. FR-12, FR-15 (저장 형식이 바뀐다. 나머지가 병합된 뒤 spec-kit 절차로 따로 진행)
+4. FR-12, FR-15 (저장 형식이 바뀐다. 나머지가 병합된 뒤 진행. 스펙·계획·작업 목록은 `docs/specs/003-account-autofill/`, `docs/specs/004-service-icons/`에 있고 `tasks.md`를 따라 구현한다. FR-12 → FR-15 순서 권장)
 
 한 계획 = 한 브랜치 = 한 PR로 한다. 여러 계획을 한 PR에 섞지 않는다.
 

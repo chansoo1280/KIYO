@@ -1,3 +1,5 @@
+import { X } from "lucide-react";
+
 interface TagChipProps {
   label: string;
   onRemove?: () => void;
@@ -7,51 +9,62 @@ interface TagChipProps {
   "aria-label"?: string;
 }
 
+const focusRing =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-offset-2";
+
 export function TagChip({
   label,
   onRemove,
   onClick,
   selected = false,
   testId,
-  "aria-label": ariaLabelOverride,
+  "aria-label": ariaLabel,
 }: TagChipProps) {
-  const isRemovable = !!onRemove;
-  const isClickable = !!onClick;
+  const chipClass = `inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-bold uppercase transition-colors ${
+    selected
+      ? "border-[var(--color-accent)] bg-[var(--color-accent)] text-white"
+      : "border-[var(--color-accent-border)] bg-[var(--color-accent-bg)] text-[var(--color-accent)]"
+  }`;
 
-  const defaultAriaLabel = isRemovable
-    ? `${label} 태그 삭제`
-    : isClickable
-      ? `태그 필터: ${label}`
-      : label;
-
-  return (
-    <button
-      type="button"
-      role={isClickable ? "button" : undefined}
-      aria-pressed={isClickable ? selected : undefined}
-      aria-label={ariaLabelOverride ?? defaultAriaLabel}
-      onClick={onClick || onRemove}
-      data-testid={testId}
-      className={`inline-flex items-center gap-1.5 rounded-full border border-[var(--color-accent-border)] px-2.5 py-0.5 text-xs font-bold uppercase transition-colors ${
-        selected
-          ? "bg-[var(--color-accent)] text-white border-[var(--color-accent)]"
-          : "bg-[var(--color-accent-bg)] text-[var(--color-accent)]"
-      } ${isRemovable || isClickable ? "hover:opacity-80 focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)] focus:ring-offset-2" : ""}`}
-    >
+  const content = (
+    <>
       <span
-        className="h-1.5 w-1.5 rounded-full bg-[var(--color-accent)]"
+        className={`h-1.5 w-1.5 rounded-full ${selected ? "bg-white" : "bg-[var(--color-accent)]"}`}
         aria-hidden="true"
       />
       {label}
-      {isRemovable && (
-        <span
-          className="ml-1 text-[var(--color-accent)]"
-          aria-hidden="true"
+    </>
+  );
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        aria-pressed={selected}
+        aria-label={ariaLabel ?? `태그 필터: ${label}`}
+        onClick={onClick}
+        data-testid={testId}
+        className={`${chipClass} hover:opacity-80 ${focusRing}`}
+      >
+        {content}
+      </button>
+    );
+  }
+
+  return (
+    <span className={chipClass} data-testid={testId}>
+      {content}
+      {onRemove && (
+        <button
+          type="button"
+          aria-label={ariaLabel ?? `${label} 태그 삭제`}
+          onClick={onRemove}
+          className={`-mr-1 ml-0.5 inline-flex h-4 w-4 items-center justify-center rounded-full hover:opacity-70 ${focusRing}`}
         >
-          ✕
-        </span>
+          <X className="h-3 w-3" aria-hidden="true" />
+        </button>
       )}
-    </button>
+    </span>
   );
 }
 

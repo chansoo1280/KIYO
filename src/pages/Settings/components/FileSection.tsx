@@ -1,67 +1,76 @@
 import { useState } from "react";
-import { ArrowRightLeft } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { ArrowRightLeft, Pencil } from "lucide-react";
 import Button from "@/components/Button";
 import { SettingsSection } from "@/components/SettingsSection";
 import { SettingsRow } from "@/components/SettingsRow";
 import { ConfirmDialog } from "@/components/dialogs/ConfirmDialog";
 import { VaultRenameDialog } from "./VaultRenameDialog";
 import { closeDataFile, renameVault } from "@/persistence/vaultPersistence";
-import { useNavigate } from "react-router-dom";
-import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
 import { useSessionStore } from "@/store/sessionStore";
+import { mapError } from "@/utils/mapError";
 
 export function FileSection() {
   const [showRenameDialog, setShowRenameDialog] = useState(false);
   const [showMoveConfirm, setShowMoveConfirm] = useState(false);
   const [isMoving, setIsMoving] = useState(false);
+  const [moveError, setMoveError] = useState<string | null>(null);
+  const [fileMessage, setFileMessage] = useState("");
   const navigate = useNavigate();
   const activeFileName = useSessionStore((state) => state.activeFileName ?? "");
 
   const handleRenameClick = () => {
+    setFileMessage("");
     setShowRenameDialog(true);
   };
 
   const handleRenameConfirm = async (newName: string) => {
     await renameVault(newName);
     setShowRenameDialog(false);
+    setFileMessage("파일 이름이 변경되었습니다.");
   };
 
-  const handleFileChange = async () => {
+  const handleMoveClick = () => {
+    setFileMessage("");
+    setMoveError(null);
+    setShowMoveConfirm(true);
+  };
+
+  const handleMoveConfirm = async () => {
     setIsMoving(true);
+    setMoveError(null);
     try {
       await closeDataFile();
       navigate("/", { state: { selectFile: true }, replace: true });
+    } catch (err) {
+      setMoveError(mapError(err));
     } finally {
       setIsMoving(false);
     }
   };
 
-  const handleMoveConfirm = async () => {
-    setShowMoveConfirm(false);
-    setIsMoving(true);
-    await handleFileChange();
-  };
-
-  useFileAuthGuard();
-
   return (
-    <SettingsSection title="파일">
+    <SettingsSection>
       <SettingsRow label="파일 이름 변경">
         <Button
           variant="primary"
           onClick={handleRenameClick}
-          label="변경"
+          label={<Pencil className="h-5 w-5" />}
+          aria-label="파일 이름 변경"
           data-testid="settings-rename-vault"
         />
       </SettingsRow>
       <SettingsRow label="다른 파일로 이동">
         <Button
           variant="primary"
-          onClick={() => setShowMoveConfirm(true)}
+          onClick={handleMoveClick}
           label={<ArrowRightLeft className="h-5 w-5" />}
           aria-label="이동"
         />
       </SettingsRow>
+      {fileMessage && (
+        <p className="text-sm font-medium text-[var(--color-accent)]">{fileMessage}</p>
+      )}
 
       <ConfirmDialog
         open={showMoveConfirm}
@@ -73,14 +82,17 @@ export function FileSection() {
         cancelLabel="취소"
         variant="primary"
         isLoading={isMoving}
+        error={moveError}
       />
 
-      <VaultRenameDialog
-        open={showRenameDialog}
-        currentFileName={activeFileName}
-        onClose={() => setShowRenameDialog(false)}
-        onConfirm={handleRenameConfirm}
-      />
+      {showRenameDialog && (
+        <VaultRenameDialog
+          open
+          currentFileName={activeFileName}
+          onClose={() => setShowRenameDialog(false)}
+          onConfirm={handleRenameConfirm}
+        />
+      )}
     </SettingsSection>
   );
 }

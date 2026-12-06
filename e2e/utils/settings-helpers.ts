@@ -1,0 +1,36 @@
+import { type Page, expect } from '@playwright/test';
+
+export type SettingsSectionName = '보안' | '파일' | '데이터' | '화면' | '자동완성' | '앱 정보';
+
+const SECTION_PATHS: Record<SettingsSectionName, string> = {
+  보안: '/settings/security',
+  파일: '/settings/file',
+  데이터: '/settings/data',
+  화면: '/settings/display',
+  자동완성: '/settings/autofill',
+  '앱 정보': '/settings/about',
+};
+
+export async function openSettingsList(page: Page): Promise<void> {
+  const settingsTab = page.locator('button[aria-label="Settings"]').first();
+  await settingsTab.waitFor({ state: 'visible', timeout: 10000 });
+  await settingsTab.click();
+  await page.waitForURL(/\/settings$/, { timeout: 5000 });
+  await page.waitForLoadState('networkidle');
+}
+
+export async function openSettingsSection(page: Page, name: SettingsSectionName): Promise<void> {
+  await openSettingsList(page);
+  await page.getByRole('link', { name, exact: true }).click();
+  await page.waitForURL(`**${SECTION_PATHS[name]}`, { timeout: 5000 });
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible({ timeout: 5000 });
+  await page.waitForLoadState('networkidle');
+}
+
+export async function moveToOtherFile(page: Page): Promise<void> {
+  await openSettingsSection(page, '파일');
+  await page.getByRole('button', { name: '이동', exact: true }).click();
+  const dialog = page.getByRole('dialog').filter({ hasText: '다른 파일로 이동' });
+  await expect(dialog).toBeVisible({ timeout: 5000 });
+  await dialog.getByRole('button', { name: '이동', exact: true }).click();
+}
