@@ -14,5 +14,5 @@ class TemplatePickerDialog(helper: WebViewTestHelper) : BasePage(helper) {
         return AccountCreatePage(helper)
     }
 
-    fun selectDefaultTemplate(): AccountCreatePage = selectTemplate("기본 템플릿")
+    fun selectLoginTemplate(): AccountCreatePage = selectTemplate("로그인")
 }

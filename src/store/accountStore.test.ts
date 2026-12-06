@@ -129,3 +129,35 @@ describe("accountStore - retrySave", () => {
     expect(useAccountStore.getState().syncError).toBe("디스크 가득 참");
   });
 });
+
+describe("accountStore - getAutofillAccounts", () => {
+  it("숨김 텍스트 필드는 자동완성 비밀번호로 쓰지 않는다", async () => {
+    useAccountStore.getState().init([
+      {
+        ...mockAccount,
+        id: 1,
+        title: "카드",
+        fields: [
+          { id: "c1", label: "카드명", type: "text", value: "My Card", order: 1 },
+          { id: "c2", label: "CVC", type: "secret", value: "123", order: 2 },
+        ],
+      },
+      {
+        ...mockAccount,
+        id: 2,
+        title: "로그인",
+        domain: "example.com",
+        fields: [
+          { id: "l1", label: "아이디/이메일", type: "email", value: "me@example.com", order: 1 },
+          { id: "l2", label: "비밀번호", type: "password", value: "pw-1234", order: 2 },
+          { id: "l3", label: "API Key", type: "secret", value: "sk-xyz", order: 3 },
+        ],
+      },
+    ]);
+
+    const result = await useAccountStore.getState().getAutofillAccounts();
+
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({ title: "로그인", username: "me@example.com", password: "pw-1234" });
+  });
+});

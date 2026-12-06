@@ -39,6 +39,16 @@ const AccountDetail = () => {
       );
     }
 
+    if (field.type === "secret") {
+      return (
+        <PasswordField
+          mode="view"
+          value={field.value}
+          valueName="값"
+        />
+      );
+    }
+
     if (field.type === "textarea") {
       return (
         <p className="whitespace-pre-wrap text-sm font-semibold text-[var(--color-text-h)]">

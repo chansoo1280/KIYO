@@ -111,3 +111,18 @@ describe("AccountEdit (Plan-A1)", () => {
     expect(screen.queryByTestId("account-edit-error")).not.toBeInTheDocument();
   });
 });
+
+describe("AccountEdit - 직접 입력", () => {
+  it("빈 양식은 내용(긴 텍스트) 필드 하나로 시작한다", () => {
+    render(
+      <MemoryRouter initialEntries={[{ pathname: "/accounts/new", state: { templateId: "default-template" } }]}>
+        <AccountEdit />
+      </MemoryRouter>,
+    );
+    const labels = Array.from(document.querySelectorAll('input[placeholder="항목 이름"]')).map(
+      (el) => (el as HTMLInputElement).value,
+    );
+    expect(labels).toEqual(["내용"]);
+    expect(document.querySelector("textarea[data-field-value]")).not.toBeNull();
+  });
+});

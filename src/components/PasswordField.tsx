@@ -9,6 +9,7 @@ interface PasswordFieldProps {
   onChange?: (value: string) => void;
   onGenerate?: () => void;
   onCopy?: (value: string) => void;
+  valueName?: string;
 }
 
 export function PasswordField({
@@ -17,6 +18,7 @@ export function PasswordField({
   onChange,
   onGenerate,
   onCopy,
+  valueName = "비밀번호",
 }: PasswordFieldProps) {
   const [isVisible, setIsVisible] = useState(false);
   const { copy, copied } = useClipboard();
@@ -33,7 +35,7 @@ export function PasswordField({
             type="button"
             onClick={() => setIsVisible(!isVisible)}
             className="text-[var(--color-text)] hover:text-[var(--color-accent)] transition-colors"
-            aria-label={isVisible ? "비밀번호 숨기기" : "비밀번호 보이기"}
+            aria-label={isVisible ? `${valueName} 숨기기` : `${valueName} 보이기`}
           >
             {isVisible ? EYE_CLOSED_SVG : EYE_OPEN_SVG}
           </button>
@@ -41,7 +43,7 @@ export function PasswordField({
             type="button"
             onClick={() => handleCopy(value)}
             className="flex items-center gap-1 rounded-md bg-[var(--color-accent-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--color-accent)]"
-            aria-label="비밀번호 복사"
+            aria-label={`${valueName} 복사`}
             data-copied={copied ? "true" : undefined}
           >
             {copied ? (
@@ -75,7 +77,7 @@ export function PasswordField({
           type="button"
           onClick={() => setIsVisible(!isVisible)}
           className="text-[var(--color-text)] hover:text-[var(--color-accent)] transition-colors"
-          aria-label={isVisible ? "비밀번호 숨기기" : "비밀번호 보이기"}
+          aria-label={isVisible ? `${valueName} 숨기기` : `${valueName} 보이기`}
         >
           {isVisible ? EYE_CLOSED_SVG : EYE_OPEN_SVG}
         </button>

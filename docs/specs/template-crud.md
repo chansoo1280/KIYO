@@ -43,7 +43,7 @@ TemplateField는 다음 필드를 가져야 한다.
 |------|------|------|------|
 | `id` | string | N | 필드 고유 식별자 (선택) |
 | `label` | string | Y | 필드 라벨 (예: "아이디/이메일") |
-| `type` | FieldType | Y | 필드 타입 (text/email/password/textarea/url/number/totp/select/date 등) |
+| `type` | FieldType | Y | 필드 타입 ([data-structure.md](data-structure.md) 필드 타입) |
 | `defaultValue` | string | N | 기본값 |
 | `options` | string[] | N | 선택 타입(select 등)의 옵션 목록 |
 | `order` | number | N | 필드 내 표시 순서 |
@@ -87,6 +87,22 @@ TemplateField는 다음 필드를 가져야 한다.
 - 실행 중에는 내장 템플릿도 `useTemplateStore`의 CRUD 대상이 될 수 있다. (수정·삭제 제한 없음)
 - 내장 템플릿과 사용자 정의 템플릿을 식별할 수 있어야 한다. (구현에서 식별 가능한 id 스키마를 사용)
 - 내장 템플릿의 수정·삭제는 볼트 생성 시점에만 수행되는 것은 아니며, 실행 중에도 가능함.
+- 내장 템플릿 구성을 바꿔도 기존 볼트의 템플릿은 바뀌지 않는다. 새 볼트에만 들어간다(결정 2026-12-06, [002-builtin-templates](002-builtin-templates/spec.md)).
+
+| 템플릿 | 필드 (종류) |
+| --- | --- |
+| 🔐 로그인 | 아이디/이메일(email), 비밀번호(password), 메모(textarea) |
+| 🔑 API 키 | 서비스명(text), API Key(secret), API Secret(secret), 엔드포인트(url), 메모(textarea) |
+| 💳 신용/체크카드 | 카드명(text), 카드번호(secret), 유효기간 (MM/YY)(text), CVC(secret), 카드 비밀번호 (앞 2자리)(secret), 카드 종류(select: Visa, Mastercard, Amex, JCB, BC, UnionPay, 국내 전용, 기타), 메모(textarea) |
+| 🏦 은행 계좌 | 은행명(text), 계좌번호(text), 예금주(text), 계좌 비밀번호(secret), 메모(textarea) |
+| 📶 Wi-Fi | SSID(text), 비밀번호(secret), 보안 방식(select: WPA3, WPA2/WPA3, WPA2, WPA, WEP, 없음(개방)), 메모(textarea) |
+
+- 로그인 외 내장 템플릿에는 `password` 종류를 쓰지 않는다. 숨겨야 하는 값은 `secret`으로 둬서 비밀번호 생성 버튼과 자동완성에서 뺀다.
+
+### FR-7a: 템플릿 선택 화면의 "직접 입력"
+
+- 계정 추가 시 템플릿 선택 화면 맨 앞에 고정 항목 "직접 입력"(id `default-template`)이 있다. "내용"(textarea) 필드 하나로 시작하는 빈 양식이다. 자유 메모도 이것으로 쓴다(내장 "보안 메모" 템플릿은 없앰).
+- 볼트의 템플릿을 모두 지워도 이 항목으로 계정을 만들 수 있다.
 
 ### FR-8: 자동 저장 연동
 
@@ -164,3 +180,4 @@ TemplateField는 다음 필드를 가져야 한다.
 - **템플릿 삭제 시 참조 계정 경고**: **결정 완료: 불필요** (계정과 템플릿은 완전히 분리됨, 참조 무결성 체크 없음)
 - **템플릿 필드 타입(FieldType) 확장**: **결정 완료: 커스텀 타입 추가 불가** (기존 정의된 타입만 사용)
 - **템플릿 값 검증**: [data-structure.md](data-structure.md) 7장(미구현)
+- **신분증 등 새 내장 템플릿**: 추가하지 않음(사용자, 2026-12-06). 신분증 사본은 추후 이미지 첨부 기능과 함께 논의한다.

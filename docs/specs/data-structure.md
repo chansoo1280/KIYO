@@ -29,7 +29,10 @@ interface KiyoVaultData {
 `TemplateField`: `id?`, `label`, `type`, `defaultValue?`, `options?[]`, `order?`
 
 ### 필드 타입 (`src/models/fieldTypes.ts`)
-`text` | `password` | `email` | `url` | `number` | `textarea` | `totp` | `select` | `date`
+`text` | `password` | `secret` | `email` | `url` | `number` | `textarea` | `totp` | `select` | `date`
+
+- `secret`(숨김 텍스트): 가려서 보이고 보이기·복사만 된다. 비밀번호 생성 버튼이 없고 자동완성 사용자명·비밀번호로 쓰지 않는다. 예전 앱은 텍스트로 보여 준다.
+- `totp`: 저장·표시는 그대로지만 필드 종류 선택 목록에서는 숨긴다(이미 `totp`인 필드에서만 보임). 코드 생성은 없다.
 
 ## 2. 파일 형식
 

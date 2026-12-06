@@ -1,6 +1,6 @@
 import { useTemplateStore } from "@/store/templateStore";
 import type { Template } from "@/models/template";
-import { DEFAULT_TEMPLATE_FIELDS } from "@/models/template";
+import { BLANK_TEMPLATE_FIELDS } from "@/models/template";
 import { useNavigate } from "react-router-dom";
 
 interface TemplatePickerProps {
@@ -10,11 +10,11 @@ interface TemplatePickerProps {
 
 const DEFAULT_TEMPLATE: Template = {
   id: "default-template",
-  name: "기본 템플릿",
-  description: "간단한 입력 항목만 있는 기본 템플릿",
-  icon: "📝",
+  name: "직접 입력",
+  description: "내용 칸 하나로 시작하는 빈 양식",
+  icon: "✏️",
   sortOrder: -1,
-  fields: DEFAULT_TEMPLATE_FIELDS,
+  fields: BLANK_TEMPLATE_FIELDS,
   createdAt: 0,
   updatedAt: 0,
 };

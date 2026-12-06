@@ -28,7 +28,7 @@ test.describe('계정 CRUD (Account CRUD)', () => {
 
       await page.getByRole('button', { name: 'Add account' }).click();
       await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5000 });
-      await page.getByRole('button', { name: '기본 템플릿' }).click();
+      await page.getByRole('dialog').filter({ hasText: '템플릿 선택' }).getByRole('button', { name: '로그인' }).click();
 
       await page.waitForURL('**/accounts/new**', { timeout: 10000 });
       await page.waitForSelector('input[placeholder="항목 이름"]', { timeout: 15000 });
@@ -65,7 +65,7 @@ test.describe('계정 CRUD (Account CRUD)', () => {
           password: 'ReadPass456!',
           note: 'Read test note',
         },
-        '기본 템플릿',
+        '로그인',
       );
     });
 
@@ -107,7 +107,7 @@ test.describe('계정 CRUD (Account CRUD)', () => {
           password: 'OriginalPass123!',
           note: 'Original note',
         },
-        '기본 템플릿',
+        '로그인',
       );
     });
 
@@ -149,12 +149,12 @@ test.describe('계정 CRUD (Account CRUD)', () => {
       await createAccount(
         page,
         { title: 'Keep Account', url: 'https://keep.com', username: 'keepuser', password: 'KeepPass123!', note: 'keep' },
-        '기본 템플릿',
+        '로그인',
       );
       await createAccount(
         page,
         { title: 'Delete Test Account', url: 'https://delete.com', username: 'deleteuser', password: 'DeletePass123!', note: 'delete' },
-        '기본 템플릿',
+        '로그인',
       );
       await openAccount(page, 'Delete Test Account');
       await page.waitForURL(ACCOUNT_DETAIL_URL, { timeout: 5000 });
