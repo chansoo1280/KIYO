@@ -21,6 +21,7 @@ const AccountEdit = () => {
   const location = useLocation();
   const { id } = useParams();
   const accountId = Number(id);
+  const accounts = useAccountStore((state) => state.accounts);
   const updateAccount = useAccountStore((state) => state.updateAccount);
   const addAccount = useAccountStore((state) => state.addAccount);
   const templates = useTemplateStore((state) => state.templates);
@@ -106,7 +107,13 @@ const AccountEdit = () => {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  const tagInput = useMemo(() => tags.join(", "), [tags]);
+  const suggestions = useMemo(() => {
+    const tagSet = new Set<string>();
+    accounts.forEach((account) => {
+      account.tags.forEach((tag) => tagSet.add(tag));
+    });
+    return Array.from(tagSet).sort();
+  }, [accounts]);
 
   const handleWebsiteSelect = useCallback(
     (preset: import("@/models/websitePreset").WebsitePreset) => {
@@ -127,14 +134,6 @@ const AccountEdit = () => {
     setDomain("");
     setPackageName("");
     setSelectedPreset(null);
-  }, []);
-
-  const handleTagInput = useCallback((value: string) => {
-    const parsed = value
-      .split(",")
-      .map((tag) => tag.trim())
-      .filter(Boolean);
-    setTags(parsed);
   }, []);
 
   const updateField = useCallback((id: string, patch: Partial<AccountField>) => {
@@ -258,8 +257,9 @@ const AccountEdit = () => {
           onWebsiteSelectorClick={() => setWebsiteSelectorOpen(true)}
           selectedPreset={selectedPreset}
           onClearSelection={handleClearSelection}
-          tagInput={tagInput}
-          onTagInputChange={handleTagInput}
+          tags={tags}
+          onTagsChange={setTags}
+          tagSuggestions={suggestions}
           packageName={packageName}
           onPackageNameChange={setPackageName}
         />

@@ -12,6 +12,7 @@ import { BackButton } from "@/components/BackButton";
 import { DeleteButton } from "@/components/DeleteButton";
 import Button from "@/components/Button";
 import { Star } from "lucide-react";
+import { TagChip } from "@/components/TagChip";
 import { PageShell } from "@/components/PageShell";
 import { PageHeader } from "@/components/PageHeader";
 
@@ -134,12 +135,7 @@ const AccountDetail = () => {
             <div>
               <div className="mt-3 flex flex-wrap gap-2">
                 {account.tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded-md bg-[var(--color-accent-bg)] px-3 py-1 text-xs font-semibold uppercase tracking-chip text-[var(--color-accent)]"
-                  >
-                    {tag}
-                  </span>
+                  <TagChip key={tag} label={tag} testId={`tag-chip-${tag}`} />
                 ))}
               </div>
             </div>

@@ -2,6 +2,7 @@ import { processWebsiteUrl } from "@/utils/urlUtils";
 import type { WebsitePreset } from "@/models/websitePreset";
 import PresetIcon from "@/components/PresetIcon";
 import { Input } from "@/components/inputs";
+import { TagInput } from "@/components/inputs";
 
 interface AccountTitleSectionProps {
   title: string;
@@ -12,8 +13,9 @@ interface AccountTitleSectionProps {
   onWebsiteSelectorClick: () => void;
   selectedPreset: WebsitePreset | null;
   onClearSelection: () => void;
-  tagInput: string;
-  onTagInputChange: (value: string) => void;
+  tags: string[];
+  onTagsChange: (tags: string[]) => void;
+  tagSuggestions: string[];
   packageName: string;
   onPackageNameChange: (name: string) => void;
 }
@@ -27,8 +29,9 @@ export function AccountTitleSection({
   onWebsiteSelectorClick,
   selectedPreset,
   onClearSelection,
-  tagInput,
-  onTagInputChange,
+  tags,
+  onTagsChange,
+  tagSuggestions,
   packageName,
   onPackageNameChange,
 }: AccountTitleSectionProps) {
@@ -106,14 +109,12 @@ export function AccountTitleSection({
         )}
       </div>
 
-      <Input
-        label="태그"
+      <TagInput
+        tags={tags}
+        onChange={onTagsChange}
+        suggestions={tagSuggestions}
         id="account-tag"
-        value={tagInput}
-        onChange={(e) => onTagInputChange(e.target.value)}
-        placeholder="예: work, finance"
-        className="mt-2"
-        data-field-value="true"
+        dataFieldValue
       />
     </>
   );

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import AccountList from "./index";
@@ -259,6 +259,40 @@ describe("AccountList (PR 1: useSessionStore.initialized 통합)", () => {
     expect(header.children).toHaveLength(2);
     expect(header.lastElementChild).toContainElement(screen.getByRole("button", { name: "Search" }));
     expect(header.lastElementChild).toContainElement(screen.getByRole("button", { name: "Sort" }));
+  });
+
+  it("⑮ 태그 필터 칩 클릭 시 aria-pressed로 선택 상태 토글", () => {
+    mockSessionState.initialized = true;
+    mockAccountStoreState.accounts = [
+      {
+        id: 1,
+        title: "Account A",
+        tags: ["work", "personal"],
+        fields: [],
+        favorite: false,
+        websiteUrl: "",
+        domain: "",
+      },
+      {
+        id: 2,
+        title: "Account B",
+        tags: ["work", "shopping"],
+        fields: [],
+        favorite: false,
+        websiteUrl: "",
+        domain: "",
+      },
+    ];
+    renderList();
+
+    const workChip = screen.getByTestId("tag-filter-work");
+    expect(workChip).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(workChip);
+    expect(workChip).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(workChip);
+    expect(workChip).toHaveAttribute("aria-pressed", "false");
   });
 });
 

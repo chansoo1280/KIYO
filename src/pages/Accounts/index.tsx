@@ -13,6 +13,7 @@ import { CLIPBOARD_CLEAR_SECONDS, useClipboard } from "@/hooks/useClipboard";
 import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
 import { Spinner } from "@/components/feedback/Spinner";
 import Button from "@/components/Button";
+import { TagChip } from "@/components/TagChip";
 import { useSettingsStore } from "@/store/settingsStore";
 import { AutoBackupNotice } from "@/components/AutoBackupNotice";
 import { useAutoBackupStatusStore } from "@/store/autoBackupStatusStore";
@@ -265,20 +266,13 @@ const AccountList = () => {
       {availableTags.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {availableTags.map((tag) => (
-            <button
+            <TagChip
               key={tag}
-              type="button"
+              label={tag}
               onClick={() => toggleTag(tag)}
-              aria-label={`태그 필터: ${tag}`}
-              aria-pressed={selectedTags.includes(tag)}
-              className={`rounded-full px-3 py-1.5 text-xs font-semibold uppercase tracking-chip transition ${
-                selectedTags.includes(tag)
-                  ? "bg-[var(--color-accent)] text-white"
-                  : "bg-[var(--color-accent-bg)] text-[var(--color-accent)] hover:bg-[var(--color-accent-bg)]/80"
-              }`}
-            >
-              {tag}
-            </button>
+              selected={selectedTags.includes(tag)}
+              testId={`tag-filter-${tag}`}
+            />
           ))}
         </div>
       )}
