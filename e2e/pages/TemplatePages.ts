@@ -8,7 +8,7 @@ export class TemplateListPage {
 
   constructor(page: Page) {
     this.page = page;
-    this.newTemplateButton = page.getByRole('button', { name: '+ 템플릿 생성' });
+    this.newTemplateButton = page.getByRole('button', { name: /템플릿 추가/ }).first();
     this.templateCards = page.locator('[data-testid="template-card"]').filter({ has: page.getByRole('button', { name: '수정' }) });
     this.emptyState = page.getByText('등록된 템플릿이 없습니다.');
   }
