@@ -9,8 +9,8 @@
 | 단위 | Vitest (jsdom) | `src/**/*.test.ts`, `src/**/*.test.tsx` (대상 파일 옆) | `npm run test` (unit 프로젝트) | 모든 PR (`test` 잡) |
 | 통합 | Vitest (jsdom, `fake-indexeddb`, Web Crypto). 저장·암호화 모듈을 mock 없이 함께 돌린다 | `src/**/*.integration.test.ts` | `npm run test` (integration 프로젝트) | 모든 PR (`test` 잡) |
 | 웹 E2E | Playwright (Chromium) | `e2e/NN-<흐름>.spec.ts`, 페이지 객체 `e2e/pages/`, 도구 `e2e/utils/`, `e2e/fixtures/` | `npm run test:e2e` | 모든 PR (`e2e-web` 잡) |
-| Android 단위 | JUnit, Robolectric, mockk | `android/app/src/test/java/com/kiyo/app/` | `./gradlew testDebugUnitTest` | 모든 PR (`android` 잡) |
-| Android E2E | UI Automator, 에뮬레이터 | `android/app/src/androidTest/java/com/kiyo/app/` (`<영역>/*E2ETest.kt`, 페이지 객체 `e2e/pageobjects/`, 도구 `e2e/testutil/`) | CI: `scripts/ci/android-e2e.sh`, 로컬: `npm run test:e2e:android`, `test:e2e:biometric`, `test:e2e:autosave` | `master` 대상 PR, 수동 실행 (`android-e2e` 워크플로, 잡 a: 자동완성·생체인증, 잡 b: 그 밖) |
+| Android 단위 | JUnit, Robolectric, mockk | `android/app/src/test/java/io/github/chansoo1280/kiyo/` | `./gradlew testDebugUnitTest` | 모든 PR (`android` 잡) |
+| Android E2E | UI Automator, 에뮬레이터 | `android/app/src/androidTest/java/io/github/chansoo1280/kiyo/` (`<영역>/*E2ETest.kt`, 페이지 객체 `e2e/pageobjects/`, 도구 `e2e/testutil/`) | CI: `scripts/ci/android-e2e.sh`, 로컬: `npm run test:e2e:android`, `test:e2e:biometric`, `test:e2e:autosave` | `master` 대상 PR, 수동 실행 (`android-e2e` 워크플로, 잡 a: 자동완성·생체인증, 잡 b: 그 밖) |
 
 - 공통 설정은 `src/test/`(`unit.setup.ts`, `integration.setup.ts`, `common.setup.ts`, `fixtures/`)에 둔다. Vitest는 `globals: true`.
 - `npm run check`(= typecheck + test)는 커밋 전에 돌린다.

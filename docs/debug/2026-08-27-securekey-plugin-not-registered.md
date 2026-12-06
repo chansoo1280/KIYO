@@ -10,7 +10,7 @@
   ```
   W Capacitor/Console: "SecureKey" plugin is not implemented on android
   ```
-- **Fix**: Add `import com.kiyo.app.securekey.SecureKeyPlugin` + `registerPlugin(SecureKeyPlugin.class)` in MainActivity constructor.
+- **Fix**: Add `import io.github.chansoo1280.kiyo.securekey.SecureKeyPlugin` + `registerPlugin(SecureKeyPlugin.class)` in MainActivity constructor.
 
 ### Bug 2: BiometricAuthHelper.storeKey/unlockKeyWithBiometric never show BiometricPrompt
 - **Error (after Bug 1 fix)**: `java.lang.AssertionError: Biometric enable should succeed` at `BiometricUnlockE2ETest.kt:272`
@@ -68,7 +68,7 @@ The current code doesn't catch `UserNotAuthenticatedException` — it lets it pr
 
 ## Recommended Fix
 
-**File**: `android/app/src/main/java/com/kiyo/app/securekey/BiometricAuthHelper.kt`
+**File**: `android/app/src/main/java/io/github/chansoo1280/kiyo/securekey/BiometricAuthHelper.kt`
 
 Two changes needed:
 
