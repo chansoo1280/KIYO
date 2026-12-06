@@ -51,6 +51,7 @@ test.describe('closeDataFile (multi-vault: 이전 vault 행 보존)', () => {
       const fileChangeRow = page.locator('text=파일변경').locator('..');
       await expect(fileChangeRow.locator('button:has-text("이동")')).toBeVisible({ timeout: 5000 });
       await fileChangeRow.locator('button:has-text("이동")').click();
+      await page.getByRole('dialog').getByRole('button', { name: '이동' }).click();
 
       await page.waitForLoadState('networkidle');
       await expect(page.getByText('파일을 선택하세요', { exact: true })).toBeVisible({ timeout: 5000 });
@@ -75,6 +76,7 @@ test.describe('closeDataFile (multi-vault: 이전 vault 행 보존)', () => {
       const fileChangeRow = page.locator('text=파일변경').locator('..');
       await expect(fileChangeRow.locator('button:has-text("이동")')).toBeVisible({ timeout: 5000 });
       await fileChangeRow.locator('button:has-text("이동")').click();
+      await page.getByRole('dialog').getByRole('button', { name: '이동' }).click();
 
       await page.waitForURL(HOME_URL, { timeout: 5000 });
       await page.waitForLoadState('networkidle');
@@ -85,6 +87,22 @@ test.describe('closeDataFile (multi-vault: 이전 vault 행 보존)', () => {
       await expect(page.getByTestId('file-list-item')).toHaveCount(1);
 
       await expectStoresReset(page, 'Settings - 파일변경 후 (비암호화 볼트)');
+    });
+
+    test('"취소" 클릭 시 대화상자만 닫히고 설정 화면에 남는다', async ({ page }) => {
+      await createVault(page, { fileName: 'test-move-cancel' });
+
+      await page.getByRole('button', { name: 'Settings' }).click();
+      await page.waitForURL('**/settings', { timeout: 5000 });
+      await page.waitForLoadState('networkidle');
+
+      const fileChangeRow = page.locator('text=파일변경').locator('..');
+      await fileChangeRow.locator('button:has-text("이동")').click();
+      await page.getByRole('dialog').getByRole('button', { name: '취소' }).click();
+
+      await expect(page.getByRole('dialog')).not.toBeVisible();
+      await expect(page).toHaveURL('**/settings');
+      await expect(page.getByText('파일변경')).toBeVisible();
     });
   });
 
@@ -121,6 +139,7 @@ test.describe('closeDataFile (multi-vault: 이전 vault 행 보존)', () => {
 
       const fileChangeRow = page.locator('text=파일변경').locator('..');
       await fileChangeRow.locator('button:has-text("이동")').click();
+      await page.getByRole('dialog').getByRole('button', { name: '이동' }).click();
 
       await page.waitForLoadState('networkidle');
       await expect(page.getByText('파일을 선택하세요')).toBeVisible({ timeout: 5000 });

@@ -83,6 +83,7 @@ test.describe('파일 이름 변경', () => {
 
     await openSettings(page);
     await page.locator('text=파일변경').locator('..').locator('button:has-text("이동")').click();
+    await page.getByRole('dialog').getByRole('button', { name: '이동' }).click();
     await page.waitForURL(HOME_URL, { timeout: 5000 });
     await expect(page.getByTestId('file-list-item')).toHaveCount(1);
     await expect(page.getByText('after-rename.json')).toBeVisible();

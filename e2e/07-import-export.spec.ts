@@ -92,6 +92,7 @@ test.describe('백업 내보내기 / 가져오기 (Import/Export)', () => {
     const backupBuffer = await readFile(await download.path());
 
     await page.getByRole('button', { name: '이동' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: '이동' }).click();
     await expect(page.getByText('파일을 선택하세요', { exact: true })).toBeVisible({ timeout: 5000 });
     await createVault(page, { fileName: 'test-restore-target' });
     await accountListPage.expectAccountCount(0);
