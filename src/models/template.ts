@@ -20,8 +20,6 @@ export interface TemplateField {
   order?: number;
 }
 
-export const DEFAULT_TEMPLATE_FIELDS: TemplateField[] = [
-  { label: "아이디/이메일", type: "email", defaultValue: "" },
-  { label: "비밀번호", type: "password", defaultValue: "" },
-  { label: "메모", type: "textarea", defaultValue: "" },
+export const BLANK_TEMPLATE_FIELDS: TemplateField[] = [
+  { label: "내용", type: "textarea", defaultValue: "" },
 ];

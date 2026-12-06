@@ -61,7 +61,7 @@ describe("TemplatePicker - Component Tests", () => {
     expect(screen.getByText("기본 항목을 선택한 뒤 내용을 입력하세요.")).toBeInTheDocument();
   });
 
-  it("기본 템플릿이 항상 첫 번째에 표시됨", () => {
+  it("직접 입력(빈 양식)이 항상 첫 번째에 표시됨", () => {
     (mockUseTemplateStore).mockReturnValue({
       templates: mockTemplates,
       loadTemplates: vi.fn(),
@@ -69,13 +69,13 @@ describe("TemplatePicker - Component Tests", () => {
     
     renderWithRouter(<TemplatePicker open={true} onClose={vi.fn()} />);
     
-    expect(screen.getByText("기본 템플릿")).toBeInTheDocument();
-    expect(screen.getByText("간단한 입력 항목만 있는 기본 템플릿")).toBeInTheDocument();
-    const buttons = screen.getAllByRole("button", { name: /기본 템플릿|로그인 계정|카드 정보/ });
-    expect(buttons[0]).toHaveTextContent("기본 템플릿");
+    expect(screen.getByText("직접 입력")).toBeInTheDocument();
+    expect(screen.getByText("내용 칸 하나로 시작하는 빈 양식")).toBeInTheDocument();
+    const buttons = screen.getAllByRole("button", { name: /직접 입력|로그인 계정|카드 정보/ });
+    expect(buttons[0]).toHaveTextContent("직접 입력");
   });
 
-  it("사용자 템플릿이 기본 템플릿 뒤에 표시됨", () => {
+  it("사용자 템플릿이 직접 입력 뒤에 표시됨", () => {
     (mockUseTemplateStore).mockReturnValue({
       templates: mockTemplates,
       loadTemplates: vi.fn(),
@@ -89,7 +89,7 @@ describe("TemplatePicker - Component Tests", () => {
     expect(screen.getByText("카드 정보")).toBeInTheDocument();
     expect(screen.getByText("신용/체크카드")).toBeInTheDocument();
     
-    const templateButtons = screen.getAllByRole("button", { name: /기본 템플릿|로그인 계정|카드 정보/ });
+    const templateButtons = screen.getAllByRole("button", { name: /직접 입력|로그인 계정|카드 정보/ });
     expect(templateButtons).toHaveLength(3);
   });
 
@@ -136,7 +136,7 @@ describe("TemplatePicker - Component Tests", () => {
     
     renderWithRouter(<TemplatePicker open={true} onClose={vi.fn()} />);
     
-    expect(screen.getByText("기본 템플릿")).toBeInTheDocument();
+    expect(screen.getByText("직접 입력")).toBeInTheDocument();
     expect(screen.getByText("카드 정보")).toBeInTheDocument();
     expect(screen.queryByText("로그인 계정")).not.toBeInTheDocument();
   });
@@ -151,6 +151,6 @@ describe("TemplatePicker - Component Tests", () => {
     
     expect(screen.getByText("🔐")).toBeInTheDocument();
     expect(screen.getByText("💳")).toBeInTheDocument();
-    expect(screen.getByText("📝")).toBeInTheDocument();
+    expect(screen.getByText("✏️")).toBeInTheDocument();
   });
 });

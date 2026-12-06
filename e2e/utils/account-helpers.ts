@@ -57,7 +57,7 @@ export interface NewAccount {
 export async function createAccount(
   page: Page,
   account: NewAccount,
-  templateName: '로그인' | '기본 템플릿' = '로그인',
+  templateName = '로그인',
 ): Promise<void> {
   await page.getByRole('button', { name: 'Add account' }).click();
   await page.getByRole('dialog').filter({ hasText: '템플릿 선택' }).getByRole('button', { name: templateName }).click();

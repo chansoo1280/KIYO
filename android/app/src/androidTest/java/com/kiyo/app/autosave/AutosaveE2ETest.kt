@@ -147,7 +147,7 @@ class AutosaveE2ETest {
 
             val accountSaveMarker = DeviceOpsHelper.logcatMarker("autosave-account-save")
             accountsPage.clickAddAccount()
-                .selectDefaultTemplate()
+                .selectLoginTemplate()
                 .fillAccount(
                     AccountEditPage.AccountData(
                         title = "AutoBackup Test Account",
