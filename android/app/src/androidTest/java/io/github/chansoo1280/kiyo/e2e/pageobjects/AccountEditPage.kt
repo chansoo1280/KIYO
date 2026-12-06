@@ -136,4 +136,27 @@ class AccountEditPage(helper: WebViewTestHelper) : BasePage(helper) {
         log("Account creation cancelled")
         return AccountsPage(helper).waitForLoad()
     }
+
+    fun setAutofillEnabled(enabled: Boolean): AccountEditPage {
+        log("Setting autofill enabled to $enabled")
+        val currentState = if (enabled) "켜짐" else "꺼짐"
+        val targetAriaLabel = "자동완성 사용 $currentState"
+        
+        // Find the switch by its aria-label and check if it needs toggling
+        val switchXPath = "//*[@role='switch' and contains(@aria-label, '자동완성 사용')]"
+        val currentAriaLabel = helper.getTextByXPath("$switchXPath/@aria-label") ?: ""
+        
+        val isCurrentlyEnabled = currentAriaLabel.contains("켜짐")
+        if (isCurrentlyEnabled != enabled) {
+            val clicked = helper.clickByXPath(switchXPath, "autofill switch")
+            if (!clicked) {
+                throw AssertionError("Could not find/click autofill switch")
+            }
+            log("Autofill switch toggled to $enabled")
+            Thread.sleep(500)
+        } else {
+            log("Autofill switch already $enabled")
+        }
+        return this
+    }
 }

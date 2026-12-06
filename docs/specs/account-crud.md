@@ -19,7 +19,6 @@ KIYO의 계정 데이터는 다음 세 저장 공간에 분산되어 존재한�
 4. `syncAutofillToken()`은 deprecated/no-op이며, Android Autofill 동기화는 순수 Keystore 기반 인증만 사용한다.
 5. 네트워크 전송은 전혀 발생하지 않음 (오프라인 전용).
 
---|--
 | 항목 | 현황 | 소스 |
 |------|------|------|
 | 계정 모델 | `Account` 인터페이스 정의됨 (id: number, fields 배열 등) | `src/models/account.ts` |
@@ -27,8 +26,6 @@ KIYO의 계정 데이터는 다음 세 저장 공간에 분산되어 존재한�
 | 계정 암호화 | 볼트 전체 단일 AES-GCM, 개별 레코드 암호화 아님 | `src/crypto/encryption.ts` |
 | 자동 저장 | Persistence Coordinator 경유 (`registerSaveHandler`/`requestSave`) | `src/persistence/vaultPersistence.ts` |
 | Autofill 연동 | `syncToAutofill()`로 Android Autofill DB에 계정 동기화 | `src/store/accountStore.ts` |
-
---|--
 
 ## Functional Requirements
 
@@ -48,9 +45,9 @@ KIYO의 계정 데이터는 다음 세 저장 공간에 분산되어 존재한�
 | `updatedAt` | number | Y | 마지막 수정 타임스탬프 (epoch ms, 호출자가 제공) |
 | `websiteUrl` | string | N | 사용자 입력 URL |
 | `domain` | string | N | 정규화된 도메인 (웹 자동완성 매칭용) |
-|| `packageName` | string | N | Android 패키지명 (앱 자동완성 매칭용) ||
-|| `packageNames` | string[] | N | 다중 Android 패키지명 ||
-|| `autofillEnabled` | boolean? | N | 자동완성 사용 여부. `false`면 자동완성 동기화에서 제외. 없거나 `true`면 켜짐 ||
+| `packageName` | string | N | Android 패키지명 (앱 자동완성 매칭용) |
+| `packageNames` | string[] | N | 다중 Android 패키지명 |
+| `autofillEnabled` | boolean? | N | 자동완성 사용 여부. `false`면 자동완성 동기화에서 제외. 없거나 `true`면 켜짐 |
 
 AccountField는 다음 필드를 가져야 한다.
 

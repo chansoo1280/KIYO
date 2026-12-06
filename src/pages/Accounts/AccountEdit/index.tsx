@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import type { Account, AccountField } from "@/models/account";
 import { isAutofillEnabled, toStoredAutofillEnabled } from "@/models/account";
@@ -99,26 +99,16 @@ const AccountEdit = () => {
     effectiveAccount.packageNames?.join(", ") ?? effectiveAccount.packageName ?? ""
   );
 
-  const initialAutofillEnabledValue = (() => {
+  const computeInitialAutofillEnabled = useCallback(() => {
     if (!isNew) return isAutofillEnabled(effectiveAccount);
     if (!effectiveAccount.templateId || effectiveAccount.templateId === "default-template") return true;
     const template = templates.find((t) => t.id === String(effectiveAccount.templateId));
     return template ? isAutofillEnabled(template) : true;
-  })();
-
-  const [autofillEnabled, setAutofillEnabled] = useState<boolean>(initialAutofillEnabledValue);
-  const [initialAutofillEnabled, setInitialAutofillEnabled] = useState<boolean>(initialAutofillEnabledValue);
-
-  useEffect(() => {
-    const next = (() => {
-      if (!isNew) return isAutofillEnabled(effectiveAccount);
-      if (!effectiveAccount.templateId || effectiveAccount.templateId === "default-template") return true;
-      const template = templates.find((t) => t.id === String(effectiveAccount.templateId));
-      return template ? isAutofillEnabled(template) : true;
-    })();
-    setAutofillEnabled(next);
-    setInitialAutofillEnabled(next);
   }, [isNew, effectiveAccount, templates]);
+
+  const initialAutofillEnabledValue = computeInitialAutofillEnabled();
+  const [autofillEnabled, setAutofillEnabled] = useState<boolean>(initialAutofillEnabledValue);
+  const [initialAutofillEnabled] = useState<boolean>(initialAutofillEnabledValue);
 
   const [passwordGeneratorOpen, setPasswordGeneratorOpen] = useState<
     string | null
