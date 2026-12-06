@@ -120,6 +120,17 @@ const samples = {
       templates: [{ ...base.templates[0], autofillEnabled: false }],
     };
   },
+  'v1-plain-account-icons.json': async () => {
+    const base = legacyVault('v1-plain-account-icons.json', 'Icon Bank Account');
+    return {
+      ...base,
+      accounts: [
+        { ...base.accounts[0], id: 1, title: 'Icon Bank Account', iconId: 'generic:bank' },
+        { ...base.accounts[0], id: 2, title: 'Unknown Future Icon', iconId: 'generic:unknown-future' },
+        { ...base.accounts[0], id: 3, title: 'GitHub Account', domain: 'github.com', websiteUrl: 'https://github.com' },
+      ],
+    };
+  },
 };
 
 for (const [name, make] of Object.entries(samples)) {

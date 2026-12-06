@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-06
 
-**Status**: Clarified (사용자 확인 대기)
+**Status**: Implemented
 
 **Input**: [ui.md](../ui.md) FR-15. 계정 목록에서 계정을 빨리 알아보도록 제목 첫 글자 대신 서비스 아이콘을 보인다. 근거는 2026-12-05 UI 리뷰와 그 뒤 사용자 결정(2026-12-06). 구현 계획은 [plan.md](plan.md), 작업 목록은 [tasks.md](tasks.md).
 

@@ -48,6 +48,7 @@ KIYO의 계정 데이터는 다음 세 저장 공간에 분산되어 존재한�
 | `packageName` | string | N | Android 패키지명 (앱 자동완성 매칭용) |
 | `packageNames` | string[] | N | 다중 Android 패키지명 |
 | `autofillEnabled` | boolean? | N | 자동완성 사용 여부. `false`면 자동완성 동기화에서 제외. 없거나 `true`면 켜짐 |
+| `iconId` | string? | N | 사용자가 선택한 아이콘 ID. 없으면 자동 선택(도메인 기반). 서비스 로고(`github` 등) 또는 일반 아이콘(`generic:bank` 등) |
 
 AccountField는 다음 필드를 가져야 한다.
 

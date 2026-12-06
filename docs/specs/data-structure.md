@@ -19,7 +19,7 @@ interface KiyoVaultData {
 ```
 
 ### Account (`src/models/account.ts`)
-`id`(number), `templateId`, `title`, `description?`, `tags[]`, `favorite`, `fields: AccountField[]`, `createdAt`, `updatedAt`, `websiteUrl?`, `domain?`, `packageName?`(구버전), `packageNames?[]`, `autofillEnabled?`
+`id`(number), `templateId`, `title`, `description?`, `tags[]`, `favorite`, `fields: AccountField[]`, `createdAt`, `updatedAt`, `websiteUrl?`, `domain?`, `packageName?`(구버전), `packageNames?[]`, `autofillEnabled?`, `iconId?`
 
 `AccountField`: `id`, `accountId?`, `label`, `type`, `value`, `order`, `options?[]`
 

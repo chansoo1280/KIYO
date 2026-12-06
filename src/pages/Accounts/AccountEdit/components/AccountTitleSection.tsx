@@ -4,6 +4,9 @@ import PresetIcon from "@/components/PresetIcon";
 import { Switch } from "@/components/Switch";
 import { Input } from "@/components/inputs";
 import { TagInput } from "@/components/inputs";
+import { AccountAvatar } from "@/components/AccountAvatar";
+import { getAccountIconOption } from "@/constants/accountIcons";
+import Button from "@/components/Button";
 
 interface AccountTitleSectionProps {
   title: string;
@@ -22,6 +25,8 @@ interface AccountTitleSectionProps {
   autofillEnabled: boolean;
   onAutofillEnabledChange: (enabled: boolean) => void;
   showAutofillSyncHint: boolean;
+  iconId?: string;
+  onIconClick: () => void;
 }
 
 export function AccountTitleSection({
@@ -41,9 +46,30 @@ export function AccountTitleSection({
   autofillEnabled,
   onAutofillEnabledChange,
   showAutofillSyncHint,
+  iconId,
+  onIconClick,
 }: AccountTitleSectionProps) {
+  const iconOption = iconId ? getAccountIconOption(iconId) : null;
+  const iconLabel = iconOption?.name ?? "자동";
+
   return (
     <>
+      <div className="flex items-center justify-between">
+        <AccountAvatar account={{ title, iconId, domain, websiteUrl: websiteUrl || undefined }} />
+        <div className="text-left">
+          <p className="text-sm font-medium text-[var(--color-text)]">아이콘</p>
+          <p className="text-xs text-[var(--color-text-muted)]">{iconLabel}</p>
+        </div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-label="아이콘 변경"
+          onClick={onIconClick}
+          label="변경"
+        />
+      </div>
+
       <Input
         label="제목"
         id="account-title"

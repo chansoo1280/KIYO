@@ -15,6 +15,7 @@ import { Star, Pencil } from "lucide-react";
 import { TagChip } from "@/components/TagChip";
 import { PageShell } from "@/components/PageShell";
 import { PageHeader } from "@/components/PageHeader";
+import { AccountAvatar } from "@/components/AccountAvatar";
 
 const AccountDetail = () => {
   const navigate = useNavigate();
@@ -116,6 +117,7 @@ const AccountDetail = () => {
           leftActions={
             <BackButton onClick={handleBack} />
           }
+          titleIcon={<AccountAvatar account={account} size="sm" />}
           actions={
             <div className="flex items-center gap-1">
               <Button

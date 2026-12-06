@@ -15,6 +15,7 @@ import { AccountTitleSection } from "./components/AccountTitleSection";
 import { AccountFieldsSection } from "./components/AccountFieldsSection";
 import WebsiteSelector from "./components/WebsiteSelector";
 import { PasswordGenerator } from "./components/PasswordGenerator";
+import AccountIconPicker from "./components/AccountIconPicker";
 import ErrorMessage from "@/components/feedback/ErrorMessage";
 
 const AccountEdit = () => {
@@ -109,6 +110,9 @@ const AccountEdit = () => {
   const initialAutofillEnabledValue = computeInitialAutofillEnabled();
   const [autofillEnabled, setAutofillEnabled] = useState<boolean>(initialAutofillEnabledValue);
   const [initialAutofillEnabled] = useState<boolean>(initialAutofillEnabledValue);
+
+  const [iconId, setIconId] = useState<string | undefined>(effectiveAccount.iconId);
+  const [iconPickerOpen, setIconPickerOpen] = useState(false);
 
   const [passwordGeneratorOpen, setPasswordGeneratorOpen] = useState<
     string | null
@@ -209,6 +213,7 @@ const AccountEdit = () => {
       packageName: packageNames[0] || undefined,
       packageNames: packageNames.length > 0 ? packageNames : undefined,
       autofillEnabled: toStoredAutofillEnabled(autofillEnabled),
+      iconId: iconId || undefined,
     };
 
     let savedAccount = updatedAccount;
@@ -236,6 +241,7 @@ const AccountEdit = () => {
     domain,
     packageName,
     autofillEnabled,
+    iconId,
     isNew,
     addAccount,
     updateAccount,
@@ -280,6 +286,8 @@ const AccountEdit = () => {
           autofillEnabled={autofillEnabled}
           onAutofillEnabledChange={setAutofillEnabled}
           showAutofillSyncHint={autofillEnabled !== initialAutofillEnabled}
+          iconId={iconId}
+          onIconClick={() => setIconPickerOpen(true)}
         />
 
         <WebsiteSelector
@@ -290,6 +298,13 @@ const AccountEdit = () => {
           currentPreset={selectedPreset}
           currentTitle={title}
           currentWebsiteUrl={websiteUrl}
+        />
+
+        <AccountIconPicker
+          open={iconPickerOpen}
+          onClose={() => setIconPickerOpen(false)}
+          selectedIconId={iconId}
+          onSelect={setIconId}
         />
 
         <AccountFieldsSection

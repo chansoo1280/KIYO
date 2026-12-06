@@ -17,6 +17,7 @@ import { TagChip } from "@/components/TagChip";
 import { useSettingsStore } from "@/store/settingsStore";
 import { AutoBackupNotice } from "@/components/AutoBackupNotice";
 import { useAutoBackupStatusStore } from "@/store/autoBackupStatusStore";
+import { AccountAvatar } from "@/components/AccountAvatar";
 
 const EMAIL_FIELD_LABELS = ["email", "이메일", "아이디/이메일"];
 
@@ -297,8 +298,7 @@ const AccountList = () => {
               className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] px-4 py-3 shadow-sm transition hover:shadow-md"
             >
               <div className="flex min-w-0 items-center gap-3">
-                <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-accent-bg)] text-[var(--color-accent)] font-semibold">
-                  {account.title.charAt(0).toUpperCase()}
+                <AccountAvatar account={account}>
                   {account.favorite && (
                     <Star
                       role="img"
@@ -308,9 +308,9 @@ const AccountList = () => {
                       className="absolute -top-1.5 -left-1.5 text-[var(--color-warning)]"
                     />
                   )}
-                </div>
+                </AccountAvatar>
                 <div className="min-w-0 flex-1 text-left">
-                  <p className="truncate text-sm font-semibold text-[var(--color-text-h)]">
+                  <p className="truncate text-sm font-semibold text-[var(--color-text-h)]" data-testid="account-title">
                     {account.title}
                   </p>
                   <p className="truncate text-sm text-[var(--color-text)]">
