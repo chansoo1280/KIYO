@@ -29,7 +29,7 @@ test.describe('템플릿 CRUD (Template CRUD)', () => {
       await accountListPage.clickSettings();
       await templateListPage.goto();
 
-      await templateListPage.expectTemplateCount(6);
+      await templateListPage.expectTemplateCount(5);
 
       await templateListPage.createTemplate();
 
@@ -59,7 +59,7 @@ test.describe('템플릿 CRUD (Template CRUD)', () => {
 
       await templateEditPage.save();
 
-      await templateListPage.expectTemplateCount(7);
+      await templateListPage.expectTemplateCount(6);
       const names = await templateListPage.getTemplateNames();
       expect(names).toContain('신용카드');
     });
@@ -94,7 +94,7 @@ test.describe('템플릿 CRUD (Template CRUD)', () => {
       await expect(templateEditPage.descriptionInput).toHaveValue('SSH 접속 정보');
 
       await templateEditPage.cancel();
-      await templateListPage.expectTemplateCount(7);
+      await templateListPage.expectTemplateCount(6);
     });
   });
 
@@ -143,7 +143,7 @@ test.describe('템플릿 CRUD (Template CRUD)', () => {
       await templateListPage.clickTemplate('삭제할 템플릿');
       await templateEditPage.delete();
 
-      await templateListPage.expectTemplateCount(6);
+      await templateListPage.expectTemplateCount(5);
     });
   });
 });

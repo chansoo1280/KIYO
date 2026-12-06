@@ -238,7 +238,7 @@ object E2EEnv {
         val accounts = bound.homePage.clickCreateVaultButton()
             .createVault(vaultName, encrypted = encrypted)
         val accountEditPage = accounts.clickAddAccount()
-            .selectDefaultTemplate()
+            .selectLoginTemplate()
             .fillAccount(
                 com.kiyo.app.e2e.pageobjects.AccountEditPage.AccountData(
                     title = bound.account.title,

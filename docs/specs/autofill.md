@@ -112,6 +112,10 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 **When** 인증이 필요하다  
 **Then** pending sync를 저장하고 인증 액티비티를 실행하며, 인증 결과에 따라 재시도 또는 `authRequired=true` 응답을 반환해야 한다
 
+**Given** 볼트 계정을 자동완성 계정으로 바꾼다  
+**When** `getAutofillAccounts`가 계정 필드를 읽는다  
+**Then** 사용자명은 `email` 필드(없으면 첫 `text` 필드), 비밀번호는 `password` 필드에서만 가져오고, 둘 중 하나라도 없으면 그 계정은 보내지 않는다. 숨김 텍스트(`secret`) 필드는 쓰지 않는다
+
 ### AFR-8: 보안 다운그레이드 / 업그레이드 처리
 
 **Given** Keystore 키가 무효화(KPInvalidated)되거나 보안 다운그레이드가 감지된다  

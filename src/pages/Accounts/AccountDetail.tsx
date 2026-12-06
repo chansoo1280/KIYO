@@ -40,6 +40,16 @@ const AccountDetail = () => {
       );
     }
 
+    if (field.type === "secret") {
+      return (
+        <PasswordField
+          mode="view"
+          value={field.value}
+          valueName="값"
+        />
+      );
+    }
+
     if (field.type === "textarea") {
       return (
         <div className="flex items-start justify-between gap-3">

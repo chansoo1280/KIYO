@@ -15,16 +15,16 @@ class AccountCreatePage(helper: WebViewTestHelper) : BasePage(helper) {
         val memo: String? = null
     )
 
-        fun selectDefaultTemplate(): AccountEditPage {
-            log("Selecting default template")
+        fun selectLoginTemplate(): AccountEditPage {
+            log("Selecting login template")
 
-            val clicked = helper.clickByXPath("//div[@role='dialog']//button[contains(., '기본 템플릿')]", "default template in dialog")
+            val clicked = helper.clickByXPath("//div[@role='dialog']//button[contains(., '로그인')]", "login template in dialog")
 
             if (!clicked) {
-                throw AssertionError("Could not find default template option")
+                throw AssertionError("Could not find login template option")
             }
         
-        log("Default template selected, waiting for AccountEdit page...")
+        log("Login template selected, waiting for AccountEdit page...")
         
         val accountEditPage = AccountEditPage(helper)
         val loaded = accountEditPage.waitForLoad() != null

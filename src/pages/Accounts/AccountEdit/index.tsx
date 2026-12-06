@@ -3,7 +3,7 @@ import { useNavigate, useLocation, useParams } from "react-router-dom";
 import type { Account, AccountField } from "@/models/account";
 import { useAccountStore } from "@/store/accountStore";
 import { useTemplateStore } from "@/store/templateStore";
-import { DEFAULT_TEMPLATE_FIELDS } from "@/models/template";
+import { BLANK_TEMPLATE_FIELDS } from "@/models/template";
 import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
 import { mapError } from "@/utils/mapError";
 import { BackButton } from "@/components/BackButton";
@@ -60,7 +60,7 @@ const AccountEdit = () => {
   const [fields, setFields] = useState<AccountField[]>(() => {
     if (isNew && effectiveAccount.templateId) {
       if (effectiveAccount.templateId === "default-template") {
-        return DEFAULT_TEMPLATE_FIELDS.map((field, index) => ({
+        return BLANK_TEMPLATE_FIELDS.map((field, index) => ({
           id: `default-template-${index + 1}`,
           accountId: 0,
           label: field.label,

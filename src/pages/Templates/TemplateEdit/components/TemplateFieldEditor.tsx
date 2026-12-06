@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { TemplateField } from "@/models/template";
 import type { FieldType } from "@/models/fieldTypes";
-import { FIELD_TYPE_OPTIONS } from "@/models/fieldTypes";
+import { getSelectableFieldTypeOptions } from "@/models/fieldTypes";
 import { Input } from "@/components/inputs";
 import { FieldCard } from "@/components/FieldCard";
 import { ArrowUp, ArrowDown, Trash2 } from "lucide-react";
@@ -93,7 +93,7 @@ export const TemplateFieldEditor = ({
             value={field.type}
             onChange={(e) => handleTypeChange(e.target.value as FieldType)}
           >
-            {FIELD_TYPE_OPTIONS.map((t) => (
+            {getSelectableFieldTypeOptions(field.type).map((t) => (
               <option key={t.value} value={t.value}>
                 {t.label}
               </option>
