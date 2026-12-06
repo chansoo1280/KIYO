@@ -13,7 +13,7 @@
     The script only clears leftover PIN before/after as a safety net.
 
     Test classes:
-      - com.kiyo.app.autofill.AutofillE2ETest         : noAuthFill / authResync / downgradeReset
+      - io.github.chansoo1280.kiyo.autofill.AutofillE2ETest         : noAuthFill / authResync / downgradeReset
     Full run invokes AutofillE2ETest (single am-instrument call),
     because am instrument runs one class per invocation.
 
@@ -40,8 +40,8 @@ param(
 [string]$TestClass = "",   # empty = full run (AutofillE2ETest)
     [string]$TestMethod = "",
     [string]$VaultName = "",
-    [string]$AppPackage = "com.kiyo.app",
-    [string]$TestPackage = "com.kiyo.app.test",
+    [string]$AppPackage = "io.github.chansoo1280.kiyo",
+    [string]$TestPackage = "io.github.chansoo1280.kiyo.test",
     [string]$Runner = "androidx.test.runner.AndroidJUnitRunner",
     [switch]$SkipBuild,
     [switch]$SkipSetup,
@@ -103,7 +103,7 @@ Write-Log "Device found: $deviceLine"
 # Determine which class(es) to run.
 # NOTE: am instrument supports a single "class[#method]" target per invocation,
 #       so multi-method/multi-class runs require multiple calls.
-$ScenarioClass = "com.kiyo.app.autofill.AutofillE2ETest"
+$ScenarioClass = "io.github.chansoo1280.kiyo.autofill.AutofillE2ETest"
 $targets = @()
 if ($TestClass -ne "" ) { $targets += $TestClass }
 else { $targets += $ScenarioClass }   # full run

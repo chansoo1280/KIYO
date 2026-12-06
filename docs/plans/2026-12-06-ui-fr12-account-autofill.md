@@ -28,7 +28,7 @@
 
 ### 동작 변경
 1. `src/store/accountStore.ts`의 `getAutofillAccounts`: 계정 루프 맨 앞에서 `if (!isAutofillEnabled(account)) continue;`. 이렇게 하면 `syncToAutofill`이 보내는 목록에서 빠진다.
-2. **네이티브 쪽에서 빠진 계정이 실제로 사라지는지 확인한다**: `android/app/src/main/java/com/kiyo/app/capacitor/KiyoAutofillPlugin.kt`의 `syncAccountsFromReact`와 `AutofillSyncManager`를 읽는다. 동기화가 "받은 목록으로 전체 교체"이면 추가 변경은 필요 없다. "추가/갱신만"이면, 빠진 계정을 삭제하도록 고치고 `AutofillSyncManagerTest.kt`에 테스트를 추가한다. 어느 쪽인지 `plan.md`에 쓴다.
+2. **네이티브 쪽에서 빠진 계정이 실제로 사라지는지 확인한다**: `android/app/src/main/java/io/github/chansoo1280/kiyo/capacitor/KiyoAutofillPlugin.kt`의 `syncAccountsFromReact`와 `AutofillSyncManager`를 읽는다. 동기화가 "받은 목록으로 전체 교체"이면 추가 변경은 필요 없다. "추가/갱신만"이면, 빠진 계정을 삭제하도록 고치고 `AutofillSyncManagerTest.kt`에 테스트를 추가한다. 어느 쪽인지 `plan.md`에 쓴다.
 3. 스위치를 끄고 저장하면 `syncToAutofill`이 호출되어(계정 저장 경로를 `grep -rn syncToAutofill src`로 확인) 자동완성 DB에서 빠져야 한다. 호출 경로가 저장에 이미 연결돼 있는지 확인하고 없으면 연결한다.
 
 ### 화면

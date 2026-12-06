@@ -2,8 +2,8 @@
 <resources>
     <string name="app_name">KIYO</string>
     <string name="title_activity_main">KIYO</string>
-    <string name="package_name">com.kiyo.app</string>
-    <string name="custom_url_scheme">com.kiyo.app</string>
+    <string name="package_name">io.github.chansoo1280.kiyo</string>
+    <string name="custom_url_scheme">io.github.chansoo1280.kiyo</string>
     <string name="autofill_service_description">KIYO Password Manager Autofill Service</string>
     <string name="autofill_service_settings_title">KIYO Autofill Settings</string>
     <string name="autofill_site_icon">사이트 아이콘</string>

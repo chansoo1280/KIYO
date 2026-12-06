@@ -46,4 +46,4 @@
 
 ## 7. 테스트
 
-- Android E2E: `android/app/src/androidTest/java/com/kiyo/app/biometric/`
+- Android E2E: `android/app/src/androidTest/java/io/github/chansoo1280/kiyo/biometric/`

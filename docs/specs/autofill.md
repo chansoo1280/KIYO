@@ -4,7 +4,7 @@
 **경로**: `docs/specs/autofill.md`
 **관련 헌법**: `CONSTITUTION.md` §5 보안 규칙, §8 헌법 위반 체크리스트
 **연계 스펙**: `docs/specs/security.md` (키, 생체인증, Keystore)
-**적용 범위**: `android/app/src/main/java/com/kiyo/app/autofill/`, `android/app/src/main/java/com/kiyo/app/capacitor/`, `src/plugins/kiyoautofill.ts`, `src/plugins/kiyoautofill.web.ts`
+**적용 범위**: `android/app/src/main/java/io/github/chansoo1280/kiyo/autofill/`, `android/app/src/main/java/io/github/chansoo1280/kiyo/capacitor/`, `src/plugins/kiyoautofill.ts`, `src/plugins/kiyoautofill.web.ts`
 
 ---
 
@@ -147,7 +147,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 **When** `onSaveRequest`가 실행된다  
 **Then** 계정을 저장하지 않고 조용히 종료해야 한다
 
-**Given** 저장 대상 앱의 패키지명이 `com.kiyo.app` (KIYO 앱 자체)이다  
+**Given** 저장 대상 앱의 패키지명이 `io.github.chansoo1280.kiyo` (KIYO 앱 자체)이다  
 **When** `onSaveRequest`가 실행된다  
 **Then** 저장 작업을 스킵하고 종료해야 한다
 

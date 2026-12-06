@@ -1,0 +1,210 @@
+package io.github.chansoo1280.kiyo.biometric
+
+import android.app.KeyguardManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.util.Log
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import io.github.chansoo1280.kiyo.e2e.pageobjects.AccountsPage
+import io.github.chansoo1280.kiyo.e2e.pageobjects.AuthPage
+import io.github.chansoo1280.kiyo.e2e.pageobjects.SettingsPage
+import io.github.chansoo1280.kiyo.e2e.testutil.E2EEnv
+import io.github.chansoo1280.kiyo.e2e.testutil.NativeAuthPromptHandler
+import io.github.chansoo1280.kiyo.e2e.testutil.TestDataFactory
+import io.github.chansoo1280.kiyo.e2e.testutil.WebViewTestHelper
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class BiometricUnlockE2ETest {
+
+    companion object {
+        private const val TAG = "BiometricE2E"
+        private const val MARKER_TAG = "BIOMETRIC_E2E"
+    }
+
+    @get:Rule
+    val failureWatcher = object : TestWatcher() {
+        override fun failed(e: Throwable, description: Description) {
+            val testName = description.methodName
+            Log.e(TAG, ">>> TEST FAILED: $testName - ${e.message}")
+            try {
+                val hierarchy = helper.dumpViewHierarchy("FAILURE_$testName")
+                Log.e(TAG, ">>> DUMP OK: $hierarchy")
+            } catch (ex: Throwable) {
+                Log.e(TAG, ">>> DUMP FAILED: ${ex.message}", ex)
+            }
+            try {
+                val screen = helper.captureScreen("FAILURE_$testName")
+                Log.e(TAG, ">>> SCREENSHOT OK: $screen")
+            } catch (ex: Throwable) {
+                Log.e(TAG, ">>> SCREENSHOT FAILED: ${ex.message}", ex)
+            }
+        }
+    }
+
+    private lateinit var device: UiDevice
+    private lateinit var context: Context
+    private lateinit var helper: WebViewTestHelper
+    private lateinit var authPage: AuthPage
+    private lateinit var settingsPage: SettingsPage
+
+    private lateinit var vaultName: String
+    private lateinit var account: TestDataFactory.AccountInfo
+    private val testPin = TestDataFactory.TEST_PIN
+    private var markerSeq = 0
+
+    @Before
+    fun requireScriptEnvironment() {
+        device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        context = ApplicationProvider.getApplicationContext()
+        helper = WebViewTestHelper(TAG)
+        authPage = AuthPage(helper)
+        settingsPage = SettingsPage(helper, NativeAuthPromptHandler(device))
+
+        vaultName = E2EEnv.requestedVaultName()
+            ?: TestDataFactory.uniqueVaultName(encrypted = true)
+        account = TestDataFactory.accountForVault(vaultName)
+
+        val km = context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+        assertTrue(
+            "이 테스트는 run-biometric-e2e.ps1(또는 동등한 setup: setPin+지문등록)을 " +
+                "통해 실행되어야 합니다 (isDeviceSecure=false)",
+            km.isDeviceSecure,
+        )
+        Log.i(TAG, "Script environment guard passed (isDeviceSecure=true), vault=$vaultName")
+    }
+
+    private fun ensureEncryptedEnvironment() {
+            E2EEnv.ensureBaseEnvironment(
+                vaultName = vaultName,
+                account = account,
+                device = device,
+                context = context,
+                helper = helper,
+                nativeAuth = NativeAuthPromptHandler(device),
+                encrypted = true,
+            )
+        }
+
+    private fun restartToAuthScreen() {
+        val intent = Intent().apply {
+            setClassName("io.github.chansoo1280.kiyo", "io.github.chansoo1280.kiyo.MainActivity")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            data = Uri.parse("kiyo://files")
+        }
+        context.startActivity(intent)
+        device.wait(Until.hasObject(By.pkg("io.github.chansoo1280.kiyo").depth(0)), 15000)
+        Thread.sleep(3000)
+        authPage.waitForScreen()
+    }
+
+    private fun nextMarker(prefix: String): String = "$prefix-${++markerSeq}"
+
+    private fun setupBiometricVault(scenario: String) {
+        ensureEncryptedEnvironment()
+        settingsPage.navigateToSettings()
+        settingsPage.enableBiometric(scenario) {
+            Log.i(MARKER_TAG, "${nextMarker(scenario)} AWAIT_FINGER")
+        }
+    }
+
+    private enum class LockMode { RESTART, SESSION_LOCK }
+
+    private fun tapBiometricLoginButton(scenario: String, mode: LockMode) {
+        when (mode) {
+            LockMode.RESTART -> restartToAuthScreen()
+            LockMode.SESSION_LOCK -> authPage.waitForScreen()
+        }
+        authPage.tapFingerprintLogin {
+            Log.i(MARKER_TAG, "${nextMarker(scenario)} AWAIT_FINGER")
+        }
+    }
+
+    private fun disableBiometricViaUi() {
+        val ok = settingsPage.disableBiometricBestEffort(device)
+        if (!ok) {
+            Log.wtf(TAG, "disableBiometric failed: biometric key may remain. Next test must handle '사용 중' state.")
+        }
+    }
+
+
+
+    @Test
+    fun unlockWithBiometric_restoresSession() {
+        val scenario = "unlockBio"
+        setupBiometricVault(scenario)
+        try {
+            restartToAuthScreen()
+
+            tapBiometricLoginButton(scenario, LockMode.SESSION_LOCK)
+
+            if (!helper.waitForText(AccountsPage.MARKER_TEXT, 30000)) {
+                throw AssertionError("Accounts list did not load after fingerprint unlock")
+            }
+            if (!helper.waitForText(account.title, 1000)) {
+                helper.waitForWebViewReady()
+                if (!helper.waitForText(account.title, 10000)) {
+                    throw AssertionError("Account '${account.title}' not rendered in list after biometric unlock")
+                }
+            }
+            Log.i(TAG, "$scenario: session restored via fingerprint — PASS")
+        } finally {
+            disableBiometricViaUi()
+        }
+    }
+
+    @Test
+    fun unrecognizedFingerThenEnrolledFinger_unlocks() {
+        val scenario = "retryBio"
+        setupBiometricVault(scenario)
+        try {
+            restartToAuthScreen()
+
+            authPage.tapFingerprintLogin {
+                Log.i(MARKER_TAG, "${nextMarker(scenario)} WRONG_THEN_FINGER")
+            }
+
+            if (!helper.waitForText(AccountsPage.MARKER_TEXT, 30000)) {
+                throw AssertionError("Accounts list did not load after an unrecognized finger followed by the enrolled finger")
+            }
+            Log.i(TAG, "$scenario: unlocked after one unrecognized read — PASS")
+        } finally {
+            disableBiometricViaUi()
+        }
+    }
+
+    @Test
+    fun cancelBiometric_fallsBackToPin() {
+        val scenario = "cancelBio"
+        setupBiometricVault(scenario)
+        try {
+            restartToAuthScreen()
+
+            authPage.tapFingerprintLogin {
+                Log.i(MARKER_TAG, "${nextMarker(scenario)} CANCEL_FINGER")
+            }
+
+            if (!helper.waitForTextContains("PIN으로 로그인", 30000)) {
+                throw AssertionError("PIN fallback error message not shown after biometric cancel")
+            }
+            Log.i(TAG, "$scenario: cancel fallback message shown")
+
+            authPage.unlockWithPin(testPin)
+            Log.i(TAG, "$scenario: PIN fallback unlocked — PASS")
+        } finally {
+            disableBiometricViaUi()
+        }
+    }
+}

@@ -32,8 +32,8 @@ param(
     [string]$TestMethods = "",   # comma-separated multiple methods, run in ONE instrumentation call
 [string]$TestMethod = "",
     [string]$VaultName = "",
-    [string]$AppPackage = "com.kiyo.app",
-    [string]$TestPackage = "com.kiyo.app.test",
+    [string]$AppPackage = "io.github.chansoo1280.kiyo",
+    [string]$TestPackage = "io.github.chansoo1280.kiyo.test",
     [string]$Runner = "androidx.test.runner.AndroidJUnitRunner",
     [int]$MarkerTimeoutSec = 30,
     [switch]$SkipBuild,
@@ -91,7 +91,7 @@ Write-Log "Device found: $deviceLine"
 # Determine which class(es) to run.
 # NOTE: am instrument supports a single "class[#method]" target per invocation,
 #       so multi-method/multi-class runs require multiple calls.
-$ScenarioClass = "com.kiyo.app.biometric.BiometricUnlockE2ETest"
+$ScenarioClass = "io.github.chansoo1280.kiyo.biometric.BiometricUnlockE2ETest"
 $targets = @()
 if ($TestClass -ne "" ) { $targets += $TestClass }
 elseif ($TestMethod -ne "") { $targets += $ScenarioClass }  # single method of scenario class

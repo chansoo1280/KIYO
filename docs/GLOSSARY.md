@@ -13,7 +13,7 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 **Used in**:
 - `src/models/account.ts` — React-side `Account` type (encrypted record)
 - `src/store/accountStore.ts` — CRUD for accounts within an unlocked vault
-- `android/app/src/main/java/com/kiyo/app/autofill/repository/AutofillRepository.kt` — AutofillAccount projection for native DB
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/autofill/repository/AutofillRepository.kt` — AutofillAccount projection for native DB
 
 **Antipattern**: "Account" used to mean the native Autofill DB row — use `AutofillAccount` there.
 
@@ -26,8 +26,8 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 **Definition**: The native projection of an Account into the AutofillService SQLCipher database. Contains decrypted fields suitable for autofill matching/filling. Lives only in the native process.
 
 **Used in**:
-- `android/app/src/main/java/com/kiyo/app/autofill/repository/AutofillRepository.kt` — Table schema, insert/update/delete
-- `android/app/src/main/java/com/kiyo/app/autofill/service/KiyoAutofillService.kt` — Query during autofill request
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/autofill/repository/AutofillRepository.kt` — Table schema, insert/update/delete
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/autofill/service/KiyoAutofillService.kt` — Query during autofill request
 
 **Antipattern**: Confusing with React-side `Account` (encrypted, inside vault blob).
 
@@ -40,8 +40,8 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 **Definition**: Android system service running in a separate process. Has its own auth state. Does NOT share the React app's `cryptoKey`. Any "shared" data goes through the Capacitor bridge as encrypted blobs.
 
 **Used in**:
-- `android/app/src/main/java/com/kiyo/app/autofill/service/KiyoAutofillService.kt` — Main service implementation
-- `android/app/src/main/java/com/kiyo/app/autofill/repository/AutofillRepository.kt` — Data access for autofill
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/autofill/service/KiyoAutofillService.kt` — Main service implementation
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/autofill/repository/AutofillRepository.kt` — Data access for autofill
 - `src/plugins/kiyoautofill.ts` — Capacitor bridge TS wrapper
 
 **Antipattern**: Assuming React auth state (SecuritySession) is visible to AutofillService.
@@ -56,7 +56,7 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 
 **Used in**:
 - `src/plugins/kiyoautofill.ts` — TS plugin definition
-- `android/app/src/main/java/com/kiyo/app/capacitor/KiyoAutofillPlugin.kt` — Native plugin implementation
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/capacitor/KiyoAutofillPlugin.kt` — Native plugin implementation
 
 **Antipattern**: Caching `AutofillRepository` across calls — each call must create fresh repository to pick up current key state.
 
@@ -84,8 +84,8 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 **Definition**: The SQLCipher encryption key for the AutofillService database. Wrapped by `kiyo_master_key` in the Android Keystore. Lives only in native process.
 
 **Used in**:
-- `android/app/src/main/java/com/kiyo/app/security/DatabaseKeyManager.kt` — wrap/unwrap DB key
-- `android/app/src/main/java/com/kiyo/app/autofill/repository/AutofillRepository.kt` — Open SQLCipher DB with this key
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/security/DatabaseKeyManager.kt` — wrap/unwrap DB key
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/autofill/repository/AutofillRepository.kt` — Open SQLCipher DB with this key
 
 **Antipattern**: Confusing with `cryptoKey` (React PIN-derived key) or `kiyo_master_key` (Keystore alias).
 
@@ -98,8 +98,8 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 **Definition**: Android Keystore alias for the autofill DB-key wrapper (`dbKey`). Requires user authentication (PIN/pattern/biometric) to unwrap. Distinct from **kiyo_secure_master_key** (biometric vault wrapper) and **kiyo_index_master_key** (non-auth index key wrapper). Rotated aliases use the `kiyo_master_key_N` form.
 
 **Used in**:
-- `android/app/src/main/java/com/kiyo/app/security/KeystoreManager.kt` — `LEGACY_KEY_ALIAS = "kiyo_master_key"`; create/retrieve keystore entry
-- `android/app/src/main/java/com/kiyo/app/security/DatabaseKeyManager.kt` — Wrap/unwrap dbKey via KeystoreManager
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/security/KeystoreManager.kt` — `LEGACY_KEY_ALIAS = "kiyo_master_key"`; create/retrieve keystore entry
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/security/DatabaseKeyManager.kt` — Wrap/unwrap dbKey via KeystoreManager
 
 **Antipattern**: Using this alias for the biometric vault key — that is `kiyo_secure_master_key`.
 
@@ -112,8 +112,8 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 **Definition**: Android Keystore alias for the biometric vault key wrapper. Protects the key that encrypts the secure vault (biometric-unlocked vault). Distinct from `kiyo_master_key` (autofill) and `kiyo_index_master_key` (non-auth).
 
 **Used in**:
-- `android/app/src/main/java/com/kiyo/app/securekey/BiometricAuthHelper.kt` — `KEY_ALIAS = "kiyo_secure_master_key"`; wraps/unwraps the vault key after a non-crypto biometric prompt (see `docs/decisions/0002-biometric-no-cryptoobject.md`)
-- `android/app/src/main/java/com/kiyo/app/securekey/SecureKeyManager.kt` — Same alias; currently referenced only by androidTest setup
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/securekey/BiometricAuthHelper.kt` — `KEY_ALIAS = "kiyo_secure_master_key"`; wraps/unwraps the vault key after a non-crypto biometric prompt (see `docs/decisions/0002-biometric-no-cryptoobject.md`)
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/securekey/SecureKeyManager.kt` — Same alias; currently referenced only by androidTest setup
 
 **Antipattern**: Using this for autofill DB — that is `kiyo_master_key`.
 
@@ -126,8 +126,8 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 **Definition**: Android Keystore alias (no user auth) that wraps the autofill index key (`indexKey`, used for searchable domain index). Distinct from `kiyo_master_key` and `kiyo_secure_master_key`.
 
 **Used in**:
-- `android/app/src/main/java/com/kiyo/app/security/DatabaseKeyManager.kt` — `INDEX_MASTER_ALIAS = "kiyo_index_master_key"`; used by `getIndexKey`
-- `android/app/src/main/java/com/kiyo/app/security/KeystoreManager.kt` — `INDEX_KEY_ALIAS = "kiyo_index_key"` and `getOrCreateIndexKey()` remain but are unused; do not use this old alias
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/security/DatabaseKeyManager.kt` — `INDEX_MASTER_ALIAS = "kiyo_index_master_key"`; used by `getIndexKey`
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/security/KeystoreManager.kt` — `INDEX_KEY_ALIAS = "kiyo_index_key"` and `getOrCreateIndexKey()` remain but are unused; do not use this old alias
 
 **Antipattern**: Using for any auth-required data.
 
@@ -255,8 +255,8 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 **Definition**: Native Kotlin repository managing the AutofillService SQLCipher database. Handles AutofillAccount CRUD, DB key lifecycle (via DatabaseKeyManager), and query/match logic for autofill requests.
 
 **Used in**:
-- `android/app/src/main/java/com/kiyo/app/autofill/repository/AutofillRepository.kt` — Implementation
-- `android/app/src/main/java/com/kiyo/app/autofill/service/KiyoAutofillService.kt` — Injected dependency
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/autofill/repository/AutofillRepository.kt` — Implementation
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/autofill/service/KiyoAutofillService.kt` — Injected dependency
 
 **Antipattern**: Confusing with React-side accountStore — different process, different data model, different encryption.
 
@@ -269,9 +269,9 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 **Definition**: Native Kotlin manager for the Autofill DB key (`dbKey`). Wraps/unwraps `dbKey` using `kiyo_master_key` from Keystore. Persists wrapped key to DataStore. Handles security upgrade (re-wrap), key invalidation reset (PIN/biometric change), security downgrade detection (lock screen removal), and index key (wrapped by `kiyo_index_master_key`, non-auth).
 
 **Used in**:
-- `android/app/src/main/java/com/kiyo/app/security/DatabaseKeyManager.kt` — `getKey`, `rewrapDbKey`, `resetAutofillData`, `getIndexKey`
-- `android/app/src/main/java/com/kiyo/app/autofill/repository/AutofillRepository.kt` — Called on DB open (via factory methods)
-- `android/app/src/main/java/com/kiyo/app/autofill/service/KiyoAutofillService.kt` — Per-request repository creation
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/security/DatabaseKeyManager.kt` — `getKey`, `rewrapDbKey`, `resetAutofillData`, `getIndexKey`
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/autofill/repository/AutofillRepository.kt` — Called on DB open (via factory methods)
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/autofill/service/KiyoAutofillService.kt` — Per-request repository creation
 
 **Antipattern**: Performing auth-dependent init in AutofillService.onCreate() — use lazy init per-request.
 
@@ -284,8 +284,8 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 **Definition**: Simple utility object generating fresh 256-bit AES keys for DB_KEY and INDEX_KEY. Called by `DatabaseKeyManager.generateAndStoreKey` and `getIndexKey` (first call).
 
 **Used in**:
-- `android/app/src/main/java/com/kiyo/app/security/DatabaseKeyGenerator.kt` — Implementation (`generate()`)
-- `android/app/src/main/java/com/kiyo/app/security/DatabaseKeyManager.kt` — Called on first key creation
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/security/DatabaseKeyGenerator.kt` — Implementation (`generate()`)
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/security/DatabaseKeyManager.kt` — Called on first key creation
 
 **Antipattern**: Using for any key that needs user auth binding — this generates raw random keys only.
 
@@ -298,8 +298,8 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 **Definition**: Native Kotlin manager for Android Keystore entries: `kiyo_master_key` (autofill, auth-required when lock screen enabled), `kiyo_index_master_key` (non-auth index key wrapper, alias owned by DatabaseKeyManager), `kiyo_secure_master_key` (biometric vault, separate). Handles creation, retrieval, encryption/decryption of wrapping keys, security upgrade/downgrade checks. No caching — every call reads current Keystore state.
 
 **Used in**:
-- `android/app/src/main/java/com/kiyo/app/security/KeystoreManager.kt` — `createKey`, `getOrCreateKey`, `deleteKey`, `encrypt`/`decrypt`, `needsSecurityUpgrade`/`isSecurityDowngrade`
-- `android/app/src/main/java/com/kiyo/app/security/DatabaseKeyManager.kt` — Uses KeystoreManager for `kiyo_master_key[_N]` and `kiyo_index_master_key`
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/security/KeystoreManager.kt` — `createKey`, `getOrCreateKey`, `deleteKey`, `encrypt`/`decrypt`, `needsSecurityUpgrade`/`isSecurityDowngrade`
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/security/DatabaseKeyManager.kt` — Uses KeystoreManager for `kiyo_master_key[_N]` and `kiyo_index_master_key`
 
 **Antipattern**: Direct Keystore API calls scattered — centralise here.
 
@@ -312,8 +312,8 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 **Definition**: Interface for keystore operations (`getOrCreateKey`, `encrypt`, `decrypt`) to enable testing (mockk). Implemented by `KeystoreManager`.
 
 **Used in**:
-- `android/app/src/main/java/com/kiyo/app/security/KeystoreProvider.kt` — Interface definition
-- `android/app/src/main/java/com/kiyo/app/security/KeystoreManager.kt` — Implementation
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/security/KeystoreProvider.kt` — Interface definition
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/security/KeystoreManager.kt` — Implementation
 
 **Antipattern**: Direct KeystoreManager static calls in testable code — depend on interface.
 
@@ -326,8 +326,8 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 **Definition**: Native Kotlin manager for the `kiyo_secure_master_key` Keystore entry. **Not used by the production biometric flow** — `BiometricAuthHelper` owns that alias directly. Currently referenced only by androidTest setup (`TestSecurityInitializer`).
 
 **Used in**:
-- `android/app/src/main/java/com/kiyo/app/securekey/SecureKeyManager.kt` — Implementation
-- `android/app/src/androidTest/java/com/kiyo/app/e2e/testutil/TestSecurityInitializer.kt` — Test setup
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/securekey/SecureKeyManager.kt` — Implementation
+- `android/app/src/androidTest/java/io/github/chansoo1280/kiyo/e2e/testutil/TestSecurityInitializer.kt` — Test setup
 
 **Antipattern**: Confusing with DatabaseKeyManager — different key, different Keystore alias, different auth flow. Assuming per-vault keys — there is only one global biometric key.
 
@@ -341,8 +341,8 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 
 **Used in**:
 - `src/plugins/kiyosecurekey.ts` — TS plugin definition
-- `android/app/src/main/java/com/kiyo/app/capacitor/KiyoSecureKeyPlugin.kt` — Native plugin implementation
-- `android/app/src/main/java/com/kiyo/app/securekey/BiometricAuthHelper.kt` — Called for biometric operations
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/capacitor/KiyoSecureKeyPlugin.kt` — Native plugin implementation
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/securekey/BiometricAuthHelper.kt` — Called for biometric operations
 
 **Antipattern**: Passing `vaultId` — biometric key is global (removed 2026-09-04).
 
@@ -355,8 +355,8 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 **Definition**: Native Kotlin helper for biometric authentication using non-crypto prompt + init/doFinal pattern (CryptoObject causes Keystore2 crash, see `docs/decisions/0002-biometric-no-cryptoobject.md`). Handles BiometricPrompt, encryption/decryption of the exported vault key (raw `cryptoKey` bytes) with `kiyo_secure_master_key`. This is an allowed Keystore-wrapped exception in CONSTITUTION.md §5. Manages a **single global** biometric-protected key (not per-vault). Stores encrypted key in SharedPreferences (`ENCRYPTED_KEY_KEY`).
 
 **Used in**:
-- `android/app/src/main/java/com/kiyo/app/securekey/BiometricAuthHelper.kt` — `authenticate()`, `storeKey`, `unlockKeyWithBiometric`, `deleteKey`, `hasKey`, `isBiometryAvailable`
-- `android/app/src/main/java/com/kiyo/app/capacitor/KiyoSecureKeyPlugin.kt` — Capacitor bridge for biometric unlock
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/securekey/BiometricAuthHelper.kt` — `authenticate()`, `storeKey`, `unlockKeyWithBiometric`, `deleteKey`, `hasKey`, `isBiometryAvailable`
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/capacitor/KiyoSecureKeyPlugin.kt` — Capacitor bridge for biometric unlock
 
 **Antipattern**: Using for autofill auth — autofill uses `kiyo_master_key` with standard Keystore auth, not CryptoObject. Assuming per-vault keys — there is only one global biometric key.
 
@@ -369,7 +369,7 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 **Definition**: Exception thrown by `BiometricAuthHelper.unlockKeyWithBiometric` when stored encrypted key data fails GCM tag verification (AEADBadTagException). Indicates stored key material is corrupted or from a previous enrollment cycle. UI must guide user to re-enroll biometric.
 
 **Used in**:
-- `android/app/src/main/java/com/kiyo/app/securekey/BiometricAuthHelper.kt` — Exception definition (nested class), thrown on AEADBadTagException in `unlockKeyWithBiometric`
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/securekey/BiometricAuthHelper.kt` — Exception definition (nested class), thrown on AEADBadTagException in `unlockKeyWithBiometric`
 
 **Antipattern**: Silently swallowing — user must be informed to re-enroll.
 
@@ -382,8 +382,8 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 **Definition**: Data class holding IV + ciphertext (with GCM tag) for wrapped keys. Used by `KeystoreManager`, `SecureKeyManager`, `DatabaseKeyManager` for wrapping/unwrapping `dbKey`, `indexKey`, and secure vault key. JSON serializable with base64 encoding.
 
 **Used in**:
-- `android/app/src/main/java/com/kiyo/app/security/EncryptedKey.kt` — `EncryptedKey` definition
-- `android/app/src/main/java/com/kiyo/app/security/DatabaseKeyManager.kt` — DB_KEY / index key wrapping
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/security/EncryptedKey.kt` — `EncryptedKey` definition
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/security/DatabaseKeyManager.kt` — DB_KEY / index key wrapping
 
 **Antipattern**: Using raw ByteArray without IV — GCM requires IV for decryption.
 
@@ -397,8 +397,8 @@ Canonical vocabulary for KIYO. One term = one meaning. Cross-process ambiguities
 
 **Used in**:
 - `src/plugins/kiyoautofill.ts` — TS plugin definition
-- `android/app/src/main/java/com/kiyo/app/capacitor/KiyoAutofillPlugin.kt` — Native plugin implementation
-- `src/plugins/kiyosecurekey.ts` / `android/app/src/main/java/com/kiyo/app/capacitor/KiyoSecureKeyPlugin.kt` — Biometric bridge
+- `android/app/src/main/java/io/github/chansoo1280/kiyo/capacitor/KiyoAutofillPlugin.kt` — Native plugin implementation
+- `src/plugins/kiyosecurekey.ts` / `android/app/src/main/java/io/github/chansoo1280/kiyo/capacitor/KiyoSecureKeyPlugin.kt` — Biometric bridge
 
 **Antipattern**: Sending keys across the bridge outside the documented paths above. `dbKey` never leaves the native process.
 
