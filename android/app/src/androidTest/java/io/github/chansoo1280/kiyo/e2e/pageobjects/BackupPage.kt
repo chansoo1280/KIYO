@@ -122,7 +122,7 @@ class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : Base
     }
 
     fun expectRestoredWithAccount(accountTitle: String) {
-        if (!helper.waitForText(AccountsPage.MARKER_TEXT, 30000)) {
+        if (!helper.waitForElement(AccountsPage.MARKER_XPATH, 30000)) {
             val shown = helper.getTextByXPath(FORM_ERROR_XPATH)
             throw AssertionError("Accounts list not shown after restore (dialog error: ${shown ?: "(none)"})")
         }

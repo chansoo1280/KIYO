@@ -250,7 +250,7 @@ object E2EEnv {
             )
         accountEditPage.save()
 
-        if (!helper.waitForText(AccountsPage.MARKER_TEXT, 10000)) {
+        if (!helper.waitForElement(AccountsPage.MARKER_XPATH, 10000)) {
             throw AssertionError("Account list did not load after saving account")
         }
         if (!helper.waitForText(bound.account.title, 10000)) {

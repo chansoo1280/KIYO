@@ -33,6 +33,8 @@ const AccountList = () => {
   const retrySave = useAccountStore((state) => state.retrySave);
   const autoBackupStatus = useAutoBackupStatusStore((state) => state.status);
   const initialized = useSessionStore((state) => state.initialized);
+  const activeFileName = useSessionStore((state) => state.activeFileName);
+  const headerTitle = activeFileName ? activeFileName.replace(/\.json$/i, "") : "My accounts";
   const autoBackupEnabled = useSettingsStore(
     (state) => state.autoBackupEnabled,
   );
@@ -156,7 +158,7 @@ const AccountList = () => {
   if (!initialized) {
     return (
       <PageShell maxWidth="xl" withBottomTabs>
-        <PageHeader title="My accounts" />
+        <PageHeader title={headerTitle} titleTestId="accounts-header-title" />
         <div
           className="flex flex-col items-center justify-center gap-3 py-16"
           data-testid="accounts-loading"
@@ -174,7 +176,8 @@ const AccountList = () => {
   return (
     <PageShell maxWidth="xl" withBottomTabs>
       <PageHeader
-        title="My accounts"
+        title={headerTitle}
+        titleTestId="accounts-header-title"
         titleVariant="tag"
         leftActions={<AppLogo />}
         actions={
