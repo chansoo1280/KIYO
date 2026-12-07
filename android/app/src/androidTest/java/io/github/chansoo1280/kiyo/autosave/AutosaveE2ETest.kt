@@ -91,11 +91,6 @@ class AutosaveE2ETest {
 
     private fun disableAutoBackupViaUi() {
         try {
-            if (!helper.isTextPresent(SettingsPage.AUTO_BACKUP_TOGGLE_OFF)) {
-                Log.i(TAG, "Auto-backup already OFF — skip disable")
-                return
-            }
-            settingsPage.navigateToSettings()
             val ok = settingsPage.disableAutoBackupBestEffort()
             if (!ok) {
                 Log.wtf(TAG, "disableAutoBackup failed: autoBackupUri may remain. Next test must handle stale URI.")
@@ -110,7 +105,7 @@ class AutosaveE2ETest {
         val scenario = "enableAutoBackup"
         ensureEncryptedEnvironment()
         try {
-            settingsPage.navigateToSettings()
+            settingsPage.openSection(SettingsPage.SECTION_DATA)
 
             if (!helper.waitForText("자동 백업", 2000)) {
                 throw AssertionError("'자동 백업' status text not found on Settings > Data")

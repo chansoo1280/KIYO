@@ -18,66 +18,69 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
     override val markers = listOf("자동완성")
 
     fun navigateToFileSelection(): Boolean = try {
-        helper.log("Trying file-change navigation: Settings tab > '이동' button")
-        if (!helper.clickByAriaLabel("Settings", "settings tab")) {
-            helper.log("Settings tab not found (locked auth screen?)")
-            false
-        } else if (!helper.waitForText("파일변경", 10000)) {
-            helper.log("'파일변경' row not found on Settings")
-            false
-        } else if (!helper.clickByText("이동", "file change button")) {
+        helper.log("Trying file-change navigation: Settings > 파일 > '이동'")
+        openSection(SECTION_FILE)
+        if (!helper.clickByXPath("//button[@aria-label='이동']", "file move button")) {
             helper.log("'이동' button not found")
+            false
+        } else if (!helper.waitForElement(MOVE_CONFIRM_BUTTON, 5000)) {
+            helper.log("Move confirm dialog did not appear")
+            false
+        } else if (!helper.clickByXPath(MOVE_CONFIRM_BUTTON, "move confirm button")) {
+            helper.log("Move confirm button not clickable")
             false
         } else {
             val loaded = helper.waitForText(AuthPage.FILE_SELECT_MARKER, 10000) ||
                 helper.waitForText(AuthPage.CREATE_FILE_MARKER, 10000)
             if (loaded) {
-                helper.log("Reached file selection screen via Settings > '이동'")
+                helper.log("Reached file selection screen via Settings > 파일 > '이동'")
             } else {
                 helper.log("File selection screen did not load from file change")
             }
             loaded
         }
-    } catch (e: Exception) {
+    } catch (e: Throwable) {
         helper.log("navigateToFileSelection failed: ${e.message}")
         false
+    }
+
+    fun openSection(section: String): SettingsPage {
+        openSettingsSection(helper, section)
+        return this
     }
 
     fun navigateToSettings(): SettingsPage {
         log("Navigating to Settings tab")
         val clicked = helper.clickByAriaLabel("Settings", "settings tab")
         if (!clicked) throw AssertionError("Could not find Settings tab")
-        helper.waitForText("자동완성")
-        log("Settings page loaded, autofill section visible")
+        if (!helper.waitForElement(SETTINGS_LIST, 10000)) throw AssertionError("Settings list did not load")
+        log("Settings list loaded")
         return this
     }
 
     fun enableBiometric(scenario: String, onPromptVisible: () -> Unit) {
         log("Enabling biometric (Settings > Security)")
+        openSection(SECTION_SECURITY)
 
-        if (!helper.waitForText("사용 안 함", 8000)) {
-            if (helper.waitForText("사용 중", 2000)) {
-                log("Biometric already enabled ('사용 중' button) — disabling for re-enrollment")
-                assertTrue(helper.clickByText("사용 중", "biometric disable button"))
-                val deleted = helper.waitForTextContains("저장된 키가 삭제되었습니다", 10000)
-                val failed = helper.waitForTextContains("생체인증 비활성화에 실패했습니다", 10000)
-                if (failed) {
-                    throw AssertionError("Existing biometric key delete failed during re-enrollment: KiyoSecureKey.deleteKey() failed")
-                }
-                if (!deleted) {
-                    throw AssertionError("Existing biometric key delete failed during re-enrollment: no confirmation message")
-                }
-                if (!helper.waitForText("사용 안 함", 8000)) {
-                    throw AssertionError("'사용 안 함' button not shown after biometric disable")
-                }
-                log("Stale key deleted, proceeding to re-enable")
-            } else {
-                throw AssertionError("Biometric toggle button not found on Settings > Security")
+        if (helper.waitForElement(switchXPath(BIOMETRIC_SWITCH, true), 3000)) {
+            log("Biometric already enabled — disabling for re-enrollment")
+            assertTrue(helper.clickByXPath(switchXPath(BIOMETRIC_SWITCH, true), "biometric switch (on)"))
+            val deleted = helper.waitForTextContains("저장된 키가 삭제되었습니다", 10000)
+            val failed = helper.waitForTextContains("생체인증 비활성화에 실패했습니다", 1000)
+            if (failed) {
+                throw AssertionError("Existing biometric key delete failed during re-enrollment: KiyoSecureKey.deleteKey() failed")
             }
+            if (!deleted) {
+                throw AssertionError("Existing biometric key delete failed during re-enrollment: no confirmation message")
+            }
+            log("Stale key deleted, proceeding to re-enable")
+        }
+        if (!helper.waitForElement(switchXPath(BIOMETRIC_SWITCH, false), 8000)) {
+            throw AssertionError("Biometric switch (off) not found on Settings > Security")
         }
         var dialogShown = false
         for (attempt in 1..3) {
-            assertTrue(helper.clickByText("사용 안 함", "biometric enable button"))
+            assertTrue(helper.clickByXPath(switchXPath(BIOMETRIC_SWITCH, false), "biometric switch (off)"))
             if (helper.waitForText("생체인증 등록", 8000)) {
                 dialogShown = true
                 break
@@ -105,17 +108,16 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
         return try {
             DeviceOpsHelper.bringAppToForeground(device)
             if (!helper.waitForWebViewReady()) return false
-            if (!helper.clickByAriaLabel("Settings", "settings tab")) return false
-            helper.waitForText("자동완성")
-            if (!helper.waitForText("생체인증 로그인", 5000)) return false
-            if (!helper.clickByText("사용 중", "biometric disable button")) {
-                log("Biometric already disabled (no '사용 중' button)")
+            openSection(SECTION_SECURITY)
+            if (!helper.waitForElement(switchXPath(BIOMETRIC_SWITCH, true), 3000)) {
+                log("Biometric already disabled (switch is off)")
                 return true
             }
+            if (!helper.clickByXPath(switchXPath(BIOMETRIC_SWITCH, true), "biometric switch (on)")) return false
             val deleted = helper.waitForTextContains("저장된 키가 삭제되었습니다", 10000)
             log("disableBiometric completed (deleted message=$deleted)")
             deleted
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             log("disableBiometric cleanup failed (best effort): ${e.message}")
             false
         }
@@ -127,6 +129,7 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
 
     fun clickSyncAccounts(): Boolean {
             log("Clicking sync accounts button")
+            openSection(SECTION_AUTOFILL)
             val clicked = helper.clickByText("동기화", "sync accounts button") ||
                     helper.clickByText("동기화 중...", "sync accounts button (loading)") ||
                     helper.clickByText("Sync", "sync accounts button (EN)")
@@ -183,6 +186,7 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
 
     fun enableAutofillToggle(): SettingsPage {
         log("Enabling autofill toggle")
+        openSection(SECTION_AUTOFILL)
         if (isAutofillToggleChecked()) {
             log("Autofill toggle already ON")
             return this
@@ -201,6 +205,7 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
 
     fun activateAutofillService(): SettingsPage {
         log("Activating autofill service")
+        openSection(SECTION_AUTOFILL)
         if (helper.isTextPresent("KIYO 자동완성 활성화됨")) {
             log("Autofill service already enabled (status text visible)")
             return this
@@ -255,7 +260,7 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
                     },
                 )
                 helper.waitForWebViewReady()
-                WebViewTestHelper.clickAriaLabelStatic(device2, "Settings", "settings tab after relaunch")
+                openSection(SECTION_AUTOFILL)
             }
         } else {
             Log.i("AUTOFILL_E2E", "No confirmation dialog (applied directly)")
@@ -270,6 +275,7 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
 
     fun clickSyncAccountsWithPinAuth(devicePin: String): SettingsPage {
         log("Clicking sync accounts button (with PIN auth expected)")
+        openSection(SECTION_AUTOFILL)
         val clicked = helper.clickByText("동기화", "sync accounts button") ||
             helper.clickByText("동기화 중...", "sync accounts button (loading)")
         if (!clicked) throw AssertionError("Could not find sync accounts button")
@@ -302,8 +308,35 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
     companion object {
         const val AUTO_BACKUP_OFF_TEXT = "자동 백업: 꺼짐"
         const val AUTO_BACKUP_ON_TEXT = "자동 백업: 켜짐"
-        const val AUTO_BACKUP_TOGGLE_OFF = "해제"
-        const val AUTO_BACKUP_TOGGLE_ON = "켜기"
+        const val AUTO_BACKUP_SWITCH = "자동 백업"
+        const val BIOMETRIC_SWITCH = "생체인증 로그인"
+        const val SECTION_SECURITY = "보안"
+        const val SECTION_FILE = "파일"
+        const val SECTION_DATA = "데이터"
+        const val SECTION_AUTOFILL = "자동완성"
+        const val SETTINGS_LIST = "//nav[@aria-label='설정 목록']"
+        private const val MOVE_CONFIRM_BUTTON = "//div[@role='dialog']//button[normalize-space(.)='이동']"
+
+        fun switchXPath(label: String, on: Boolean): String =
+            "//button[@role='switch' and @aria-label='$label ${if (on) "켜짐" else "꺼짐"}']"
+
+        fun sectionHeaderXPath(section: String): String = "//h1[normalize-space(.)='$section']"
+
+        fun openSettingsSection(helper: WebViewTestHelper, section: String) {
+            if (helper.waitForElement(sectionHeaderXPath(section), 500)) return
+            if (!helper.clickByAriaLabel("Settings", "settings tab")) {
+                throw AssertionError("Could not find Settings tab")
+            }
+            if (!helper.waitForElement(SETTINGS_LIST, 10000)) {
+                throw AssertionError("Settings list did not load")
+            }
+            if (!helper.clickByXPath("$SETTINGS_LIST//a[normalize-space(.)='$section']", "settings section '$section'")) {
+                throw AssertionError("Could not open settings section '$section'")
+            }
+            if (!helper.waitForElement(sectionHeaderXPath(section), 10000)) {
+                throw AssertionError("Settings section '$section' did not load")
+            }
+        }
         const val AUTO_BACKUP_DIALOG_TITLE = "자동 백업 폴더 선택"
         const val AUTO_BACKUP_DIALOG_CONFIRM = "폴더 선택"
         const val AUTO_BACKUP_DIALOG_CANCEL = "취소"
@@ -338,11 +371,12 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
     }
 
     fun revealAutoBackupPassword(pin: String, expectedPassword: String): SettingsPage {
+        openSection(SECTION_DATA)
         if (!helper.waitForText(AUTO_BACKUP_PASSWORD_ROW, 5000)) {
             throw AssertionError("'$AUTO_BACKUP_PASSWORD_ROW' row not visible after enabling auto-backup")
         }
         val revealButton = "//*[normalize-space(text())='$AUTO_BACKUP_PASSWORD_ROW']" +
-            "/ancestor::*[.//button][1]//button[contains(normalize-space(.), '보기')]"
+            "/ancestor::*[.//button][1]//button[@aria-label='보기']"
         if (!helper.clickByXPath(revealButton, "reveal auto-backup password")) {
             throw AssertionError("Could not click '보기' for auto-backup password")
         }
@@ -371,6 +405,7 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
         onFolderPickerReady: () -> Unit = {},
     ): SettingsPage {
         log("Enabling auto-backup (Settings > Data > 자동 백업)")
+        openSection(SECTION_DATA)
 
         if (helper.isTextPresent(AUTO_BACKUP_ON_TEXT)) {
             log("Auto-backup already ON — disabling first to allow fresh folder selection")
@@ -389,8 +424,8 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
             log("Auto-backup reset to OFF, proceeding to re-enable")
         }
 
-        if (!helper.clickByText(AUTO_BACKUP_TOGGLE_ON, "auto-backup toggle ON button")) {
-            throw AssertionError("Auto-backup toggle button ('${AUTO_BACKUP_TOGGLE_ON}') not clickable")
+        if (!helper.clickByXPath(switchXPath(AUTO_BACKUP_SWITCH, false), "auto-backup switch (off)")) {
+            throw AssertionError("Auto-backup switch (off) not clickable")
         }
 
         setAutoBackupPassword(pin, backupPassword)
@@ -541,12 +576,14 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
 
     fun disableAutoBackupBestEffort(): Boolean {
         return try {
-            if (!helper.isTextPresent(AUTO_BACKUP_TOGGLE_OFF)) {
-                log("Auto-backup already OFF (no '해제' button) — skip disable")
+            openSection(SECTION_DATA)
+            val onSwitch = switchXPath(AUTO_BACKUP_SWITCH, true)
+            if (!helper.waitForElement(onSwitch, 2000)) {
+                log("Auto-backup already OFF — skip disable")
                 return true
             }
-            if (!helper.clickByText(AUTO_BACKUP_TOGGLE_OFF, "auto-backup disable button")) {
-                log("Could not click '해제' button (maybe toggling)")
+            if (!helper.clickByXPath(onSwitch, "auto-backup switch (on)")) {
+                log("Could not click auto-backup switch (on)")
                 return false
             }
             val startTime = System.currentTimeMillis()
@@ -555,15 +592,11 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
                     log("Auto-backup disabled (state=$AUTO_BACKUP_OFF_TEXT)")
                     return true
                 }
-                if (!helper.isTextPresent(AUTO_BACKUP_TOGGLE_OFF)) {
-                    log("Auto-backup disable button gone — assuming OFF")
-                    return true
-                }
                 Thread.sleep(300)
             }
             log("Auto-backup did not turn OFF within timeout")
             false
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             log("disableAutoBackupBestEffort failed: ${e.message}")
             false
         }

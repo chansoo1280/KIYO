@@ -22,26 +22,34 @@ class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : Base
         const val FILE_RENAMED = "파일 이름이 변경되었습니다."
         const val FORM_ERROR_XPATH = "//*[@data-testid='form-dialog-error']"
         private const val PIN_PLACEHOLDER = "4~20자 PIN"
+        private const val EXPORT_NAME_INPUT = "//input[@id='export-name-input']"
+        private const val RESTORE_EXPORT_PASSWORD = "//input[@id='restore-export-password']"
     }
 
     private fun submitOfFormWith(inputXPath: String) = "//form[.$inputXPath]//button[@type='submit']"
 
     private fun rowButton(rowLabel: String, buttonLabel: String) =
-        "//*[normalize-space(text())='$rowLabel']/ancestor::*[.//button][1]//button[contains(normalize-space(.), '$buttonLabel')]"
+        "//*[normalize-space(text())='$rowLabel']/ancestor::*[.//button][1]//button[contains(normalize-space(.), '$buttonLabel') or contains(@aria-label, '$buttonLabel')]"
 
-    fun saveBackup(fileStem: String, pin: String): String {
+    private fun openSection(section: String) = SettingsPage.openSettingsSection(helper, section)
+
+    fun saveBackup(fileStem: String, exportPassword: String): String {
         log("saveBackup: $fileStem")
+        openSection(SettingsPage.SECTION_DATA)
         if (!helper.clickByXPath(rowButton("백업", "저장"), "backup save button")) {
             throw AssertionError("Could not click backup '저장'")
         }
         if (!helper.waitForText("백업 파일 저장", 5000)) throw AssertionError("Backup save dialog did not open")
-        if (!helper.typeByXPath("//input[@id='vault-name-input']", fileStem, "backup file name")) {
+        if (!helper.typeByXPath(EXPORT_NAME_INPUT, fileStem, "backup file name")) {
             throw AssertionError("Could not type backup file name")
         }
-        if (!helper.typeByPlaceholder(PIN_PLACEHOLDER, pin, "backup PIN")) {
-            throw AssertionError("Could not type backup PIN")
+        if (!helper.typeByXPath("//input[@id='export-password-input']", exportPassword, "export password")) {
+            throw AssertionError("Could not type export password")
         }
-        if (!helper.clickByXPath(submitOfFormWith("//input[@id='vault-name-input']"), "backup save submit")) {
+        if (!helper.typeByXPath("//input[@id='export-password-confirm']", exportPassword, "export password confirm")) {
+            throw AssertionError("Could not type export password confirm")
+        }
+        if (!helper.clickByXPath(submitOfFormWith("//input[@id='export-name-input']"), "backup save submit")) {
             throw AssertionError("Could not submit backup save dialog")
         }
         if (!docs.saveDocument()) {
@@ -57,6 +65,7 @@ class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : Base
 
     fun openRestoreDialogAndPick(fileName: String, devicePath: String?) {
         log("restore: pick $fileName ($devicePath)")
+        openSection(SettingsPage.SECTION_DATA)
         if (!helper.clickByXPath(rowButton("복원", "불러오기"), "restore button")) {
             throw AssertionError("Could not click '불러오기'")
         }
@@ -92,6 +101,18 @@ class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : Base
         }
     }
 
+    fun submitExportRestore(exportPassword: String) {
+        if (!helper.waitForElement(RESTORE_EXPORT_PASSWORD, 5000)) {
+            throw AssertionError("Export password field not shown — file was not recognized as an export (v3) file")
+        }
+        if (!helper.typeByXPath(RESTORE_EXPORT_PASSWORD, exportPassword, "restore export password")) {
+            throw AssertionError("Could not type export password")
+        }
+        if (!helper.clickByXPath(submitOfFormWith(RESTORE_EXPORT_PASSWORD), "restore submit")) {
+            throw AssertionError("Could not submit restore dialog")
+        }
+    }
+
     fun expectRestoreError(expected: String) {
         if (!helper.waitForText(expected, 20000)) {
             val shown = helper.getTextByXPath(FORM_ERROR_XPATH)
@@ -121,6 +142,7 @@ class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : Base
     }
 
     fun submitAutoBackupPasswordChange(pin: String, newPassword: String) {
+        openSection(SettingsPage.SECTION_DATA)
         if (!helper.clickByXPath(rowButton(SettingsPage.AUTO_BACKUP_PASSWORD_ROW, "변경"), "auto-backup password change")) {
             throw AssertionError("Could not click auto-backup password '변경'")
         }
@@ -145,6 +167,7 @@ class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : Base
     }
 
     fun changePin(currentPin: String, newPin: String) {
+        openSection(SettingsPage.SECTION_SECURITY)
         if (!helper.clickByXPath(rowButton("PIN", "변경"), "PIN change button")) {
             throw AssertionError("Could not click PIN '변경'")
         }
@@ -163,7 +186,8 @@ class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : Base
     }
 
     fun renameVault(newStem: String) {
-        if (!helper.clickByXPath(rowButton("파일 이름 변경", "변경"), "rename vault button")) {
+        openSection(SettingsPage.SECTION_FILE)
+        if (!helper.clickByXPath("//button[@aria-label='파일 이름 변경']", "rename vault button")) {
             throw AssertionError("Could not click '파일 이름 변경' > '변경'")
         }
         val input = "//input[@id='vault-rename-input']"

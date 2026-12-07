@@ -40,7 +40,8 @@ class AccountsPage(helper: WebViewTestHelper) : BasePage(helper) {
         log("Clicking add account FAB")
         
         var clicked = helper.clickByAriaLabel("Add account", "add account FAB") ||
-            helper.clickByText("+", "add account FAB")
+            helper.clickByXPath("//*[@data-testid='add-account-inline']", "add account inline button") ||
+            helper.clickByXPath("//button[normalize-space(.)='계정 추가']", "add account empty-state button")
         
         if (!clicked) {
             log("Trying UIAutomator click for FAB...")
