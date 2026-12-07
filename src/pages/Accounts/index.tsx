@@ -179,20 +179,27 @@ const AccountList = () => {
         leftActions={<AppLogo />}
         actions={
           <>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={() => {
-                if (showSearch) {
-                  setSearchQuery("");
-                }
-                setShowSearch(!showSearch);
-              }}
-              className={`!h-11 !w-11 !rounded-full !p-0 !text-lg !text-[var(--color-accent-second)] hover:!bg-[var(--color-accent-second-bg)] ${showSearch ? "!bg-[var(--color-accent-second-bg)]" : ""}`}
-              label={<Search className="h-5 w-5" />}
-              aria-label="Search"
-            />
+            <span className="relative">
+              {autoBackupEnabled && syncStatus === "synced" && autoBackupStatus === "ok" && (
+                <span className="absolute bottom-full left-1/2 mb-1 -translate-x-1/2 whitespace-nowrap text-[10px] leading-none text-[var(--color-success)]">
+                  자동 백업됨
+                </span>
+              )}
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  if (showSearch) {
+                    setSearchQuery("");
+                  }
+                  setShowSearch(!showSearch);
+                }}
+                className={`!h-11 !w-11 !rounded-full !p-0 !text-lg !text-[var(--color-accent-second)] hover:!bg-[var(--color-accent-second-bg)] ${showSearch ? "!bg-[var(--color-accent-second-bg)]" : ""}`}
+                label={<Search className="h-5 w-5" />}
+                aria-label="Search"
+              />
+            </span>
             <Button
               type="button"
               size="sm"
@@ -225,11 +232,6 @@ const AccountList = () => {
       {autoBackupEnabled && syncStatus === "syncing" && (
         <div className="flex items-center gap-2 text-xs text-[var(--color-text-muted)] mb-2">
           <Spinner size="sm" /> 자동 백업 중…
-        </div>
-      )}
-      {autoBackupEnabled && syncStatus === "synced" && autoBackupStatus === "ok" && (
-        <div className="flex items-center gap-2 text-xs text-[var(--color-success)] mb-2">
-          자동 백업됨
         </div>
       )}
       {autoBackupEnabled && syncStatus === "failed" && (
@@ -403,7 +405,7 @@ const AccountList = () => {
         </div>
       )}
 
-      <div className="fixed right-5 bottom-28 z-20 flex flex-col gap-3">
+      <div className="fixed right-5 bottom-32 z-20 flex flex-col gap-3">
         {accounts.length > 0 && !addButtonVisible && (
           <Button
             type="button"
