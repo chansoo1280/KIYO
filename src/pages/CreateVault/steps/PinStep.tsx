@@ -2,6 +2,7 @@ import PinStrengthMeter from "@/components/inputs/PinStrengthMeter";
 import { MIN_PIN_LENGTH } from "@/crypto/pinStrength";
 import Button from "@/components/Button";
 import { Input } from "@/components/inputs";
+import { LockOpen } from "lucide-react";
 
 interface PinStepProps {
   fileName: string;
@@ -83,7 +84,7 @@ export const PinStep = ({
           disabled={isSubmitting}
           data-testid="create-vault-skip-pin"
           className="!text-sm !text-[var(--color-text-muted)] !underline !underline-offset-2 hover:!text-[var(--color-text)]"
-          label="비밀번호 없이 만들기"
+          label={<><LockOpen className="h-4 w-4" aria-hidden="true" />비밀번호 없이 만들기</>}
         />
       </div>
 

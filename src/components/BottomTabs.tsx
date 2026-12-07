@@ -5,21 +5,15 @@ const BottomTabs = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const active = (() => {
-    switch (location.pathname) {
-      case "/templates":
-        return "templates";
-      case "/settings":
-        return "settings";
-      case "/accounts":
-      case "/":
-      default:
-        return "list";
-    }
+    const path = location.pathname;
+    if (path === "/templates") return "templates";
+    if (path === "/settings" || path.startsWith("/settings/")) return "settings";
+    return "list";
   })();
 
-  const templateTabClass = `flex-1 flex items-center justify-center rounded-md px-4 py-3 text-sm font-semibold transition ${active === "templates" ? "bg-[var(--color-accent-bg)] text-[var(--color-accent)]" : "text-[var(--color-text)] hover:bg-[var(--color-code-bg)]"}`;
-  const listTabClass = `flex-1 flex items-center justify-center rounded-md px-4 py-3 text-sm font-semibold transition ${active === "list" ? "bg-[var(--color-accent-bg)] text-[var(--color-accent)]" : "text-[var(--color-text)] hover:bg-[var(--color-code-bg)]"}`;
-  const settingsTabClass = `flex-1 flex items-center justify-center rounded-md px-4 py-3 text-sm font-semibold transition ${active === "settings" ? "bg-[var(--color-accent-bg)] text-[var(--color-accent)]" : "text-[var(--color-text)] hover:bg-[var(--color-code-bg)]"}`;
+  const templateTabClass = `flex-1 flex items-center justify-center rounded-md px-4 py-3 min-h-12 text-sm font-semibold transition ${active === "templates" ? "bg-[var(--color-accent-bg)] text-[var(--color-accent)]" : "text-[var(--color-text)] hover:bg-[var(--color-code-bg)]"}`;
+  const listTabClass = `flex-1 flex items-center justify-center rounded-md px-4 py-3 min-h-12 text-sm font-semibold transition ${active === "list" ? "bg-[var(--color-accent-bg)] text-[var(--color-accent)]" : "text-[var(--color-text)] hover:bg-[var(--color-code-bg)]"}`;
+  const settingsTabClass = `flex-1 flex items-center justify-center rounded-md px-4 py-3 min-h-12 text-sm font-semibold transition ${active === "settings" ? "bg-[var(--color-accent-bg)] text-[var(--color-accent)]" : "text-[var(--color-text)] hover:bg-[var(--color-code-bg)]"}`;
 
   return (
     <nav
@@ -32,7 +26,7 @@ const BottomTabs = () => {
         aria-label="Templates"
         onClick={() => navigate("/templates")}
       >
-        <FileText className="h-4 w-4" />
+        <FileText className="h-6 w-6" />
       </button>
 
       <button
@@ -41,7 +35,7 @@ const BottomTabs = () => {
         aria-label="List"
         onClick={() => navigate("/accounts")}
       >
-        <List className="h-4 w-4" />
+        <List className="h-6 w-6" />
       </button>
 
       <button
@@ -50,7 +44,7 @@ const BottomTabs = () => {
         aria-label="Settings"
         onClick={() => navigate("/settings")}
       >
-        <Settings className="h-4 w-4" />
+        <Settings className="h-6 w-6" />
       </button>
     </nav>
   );

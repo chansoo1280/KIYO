@@ -11,34 +11,34 @@ E2E 테스트(autofill, biometric) 실패 시, Android UI Automator를 통해:
 
 ## 구현 위치
 
-- `android/app/src/androidTest/java/com/kiyo/app/e2e/testutil/WebViewTestHelper.kt`
-- `android/app/src/androidTest/java/com/kiyo/app/autofill/AutofillE2ETest.kt` (TestWatcher)
-- `android/app/src/androidTest/java/com/kiyo/app/biometric/BiometricUnlockE2ETest.kt` (TestWatcher)
+- `android/app/src/androidTest/java/io/github/chansoo1280/kiyo/e2e/testutil/WebViewTestHelper.kt`
+- `android/app/src/androidTest/java/io/github/chansoo1280/kiyo/autofill/AutofillE2ETest.kt` (TestWatcher)
+- `android/app/src/androidTest/java/io/github/chansoo1280/kiyo/biometric/BiometricUnlockE2ETest.kt` (TestWatcher)
 
 ## 저장 위치
 
-**정확한 경로**: `/data/user/0/com.kiyo.app/cache/`
+**정확한 경로**: `/data/user/0/io.github.chansoo1280.kiyo/cache/`
 
 ### 왜 `targetContext.cacheDir`인가?
 
 | 위치 | 작동 여부 | 이유 |
 |------|---------|------|
-| `/data/user/0/com.kiyo.app.test/cache/` | ❌ | `instrumentation` 프로세스의 SELinux context가 `app_data_file` → `test` 패키지 cache 접근 불가 |
-| `/data/user/0/com.kiyo.app/cache/` | ✅ | `targetContext` = `com.kiyo.app`의 context. shell이 `run-as com.kiyo.app`으로 read 가능 |
+| `/data/user/0/io.github.chansoo1280.kiyo.test/cache/` | ❌ | `instrumentation` 프로세스의 SELinux context가 `app_data_file` → `test` 패키지 cache 접근 불가 |
+| `/data/user/0/io.github.chansoo1280.kiyo/cache/` | ✅ | `targetContext` = `io.github.chansoo1280.kiyo`의 context. shell이 `run-as io.github.chansoo1280.kiyo`으로 read 가능 |
 | `/data/local/tmp/kiyo_e2e/` | ❌ | `shell` user(`u0_a100017`) 소유. `instrumentation` 프로세스의 SELinux context가 `shell_data`에서 `app_data_file`로 매핑 안 됨 → EACCES |
 
 ### 확인 방법
 
 ```bash
 # dump file 확인
-adb shell run-as com.kiyo.app ls -la cache/uiautomator_FAILURE_*.xml
+adb shell run-as io.github.chansoo1280.kiyo ls -la cache/uiautomator_FAILURE_*.xml
 
 # screenshot 확인
-adb shell run-as com.kiyo.app ls -la cache/screen_FAILURE_*.png
+adb shell run-as io.github.chansoo1280.kiyo ls -la cache/screen_FAILURE_*.png
 
 # 파일 추출 (host에서)
-adb exec-out run-as com.kiyo.app cat cache/uiautomator_FAILURE_noAuthFill_*.xml > failure.xml
-adb exec-out run-as com.kiyo.app cat cache/uiautomator_FAILURE_noAuthFill_*.png > failure.png
+adb exec-out run-as io.github.chansoo1280.kiyo cat cache/uiautomator_FAILURE_noAuthFill_*.xml > failure.xml
+adb exec-out run-as io.github.chansoo1280.kiyo cat cache/uiautomator_FAILURE_noAuthFill_*.png > failure.png
 ```
 
 ## 동작 흐름
@@ -125,17 +125,17 @@ override fun failed(e: Throwable, description: Description) {
 
 ### 해결
 
-- **`/data/user/0/com.kiyo.app/cache/`** 사용 (targetContext)
-- shell에서는 `run-as com.kiyo.app`으로 접근 → SELinux context 매칭됨
+- **`/data/user/0/io.github.chansoo1280.kiyo/cache/`** 사용 (targetContext)
+- shell에서는 `run-as io.github.chansoo1280.kiyo`으로 접근 → SELinux context 매칭됨
 
 ## 사용 예시
 
 ```bash
 # 테스트 실행 후 실패 확인
-./gradlew :app:connectedAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.kiyo.app.autofill.AutofillE2ETest#noAuthFill
+./gradlew :app:connectedAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=io.github.chansoo1280.kiyo.autofill.AutofillE2ETest#noAuthFill
 
 # dump file 추출
-adb exec-out run-as com.kiyo.app cat cache/uiautomator_FAILURE_noAuthFill_*.xml > /tmp/noAuthFill.xml
+adb exec-out run-as io.github.chansoo1280.kiyo cat cache/uiautomator_FAILURE_noAuthFill_*.xml > /tmp/noAuthFill.xml
 
 # XML 분석: dropdown이 실제로 생성되었는가?
 grep -E "(autofill|dropdown|Userv)" /tmp/noAuthFill.xml
@@ -143,7 +143,7 @@ grep -E "(autofill|dropdown|Userv)" /tmp/noAuthFill.xml
 
 ## 관련 파일
 
-- `android/app/src/androidTest/java/com/kiyo/app/e2e/testutil/WebViewTestHelper.kt`
+- `android/app/src/androidTest/java/io/github/chansoo1280/kiyo/e2e/testutil/WebViewTestHelper.kt`
   - `dumpViewHierarchy()` (line ~300-360)
   - `captureScreen()` (line ~362-380)
-- `android/app/src/androidTest/java/com/kiyo/app/e2e/rules/FailureCaptureRule.kt` (향후 리팩터링 목표)
+- `android/app/src/androidTest/java/io/github/chansoo1280/kiyo/e2e/rules/FailureCaptureRule.kt` (향후 리팩터링 목표)

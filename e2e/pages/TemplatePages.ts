@@ -8,22 +8,19 @@ export class TemplateListPage {
 
   constructor(page: Page) {
     this.page = page;
-    this.newTemplateButton = page.getByRole('button', { name: '+ 템플릿 생성' });
+    this.newTemplateButton = page.getByRole('button', { name: /템플릿 추가/ }).first();
     this.templateCards = page.locator('[data-testid="template-card"]').filter({ has: page.getByRole('button', { name: '수정' }) });
-    this.emptyState = page.getByText('등록된 템플릿이 없습니다.');  // 마침표 추가
+    this.emptyState = page.getByText('등록된 템플릿이 없습니다.');
   }
 
   async goto(): Promise<void> {
-    // 이미 /templates에 있으면 스킵
     if (this.page.url().includes('/templates')) {
       return;
     }
-    // BottomTabs의 Templates 탭 클릭 (client-side navigation으로 Zustand 유지)
     const templatesTab = this.page.locator('button[aria-label="Templates"]').first();
     await templatesTab.waitFor({ state: 'visible', timeout: 10000 });
     await templatesTab.click();
     await this.page.waitForLoadState('networkidle');
-    // 템플릿 카드 또는 빈 상태가 나타날 때까지 대기
     await Promise.race([
       this.page.waitForSelector('[data-testid="template-card"]', { timeout: 10000 }),
       this.page.waitForSelector('text=등록된 템플릿이 없습니다', { timeout: 10000 }),
@@ -37,7 +34,6 @@ export class TemplateListPage {
   }
 
   async clickTemplate(name: string): Promise<void> {
-    // 템플릿 카드들을 모두 가져와서 이름으로 찾기
     const cards = this.page.locator('[data-testid="template-card"]');
     const count = await cards.count();
     
@@ -90,28 +86,23 @@ export class TemplateEditPage {
     this.page = page;
     this.nameInput = page.locator('input[placeholder="예: 로그인, API 키, 신용카드"]');
     this.descriptionInput = page.locator('textarea[placeholder="이 템플릿에 대한 설명을 입력하세요."]');
-    this.addFieldButton = page.getByRole('button', { name: '+ 필드 추가' });
+    this.addFieldButton = page.getByRole('button', { name: '필드 추가' });
     this.saveButton = page.getByRole('button', { name: '저장' });
     this.cancelButton = page.getByRole('button', { name: '뒤로 가기' });
     this.deleteButton = page.getByRole('button', { name: '삭제' }).first();
     this.deleteConfirmModal = page.getByRole('dialog').filter({ hasText: '템플릿 삭제' });
     this.confirmDeleteButton = this.deleteConfirmModal.getByRole('button', { name: '삭제' });
     this.errorMessages = page.locator('[data-testid="template-edit-error"] li');
-    // Plan-X: 항목 selector는 data-testid 기반 (`template-field-editor`).
-    // 컨테이너(`template-field-editor-list`) 대신 항목 selector를 쓰면 nth(index) 매핑이 안정적.
     this.fieldEditors = page.locator('[data-testid="template-field-editor"]');
   }
 
   async gotoNew(): Promise<void> {
-    // BottomTabs의 Templates 탭 → TemplateListPage로 client-side navigation 후 새 템플릿 생성
-    // (TemplateListPage의 newTemplateButton 사용)
     const list = new TemplateListPage(this.page);
     await list.goto();
     await list.createTemplate();
   }
 
   async gotoEdit(id: string): Promise<void> {
-    // TemplateListPage 경유 → 기존 템플릿의 수정 버튼 클릭
     const list = new TemplateListPage(this.page);
     await list.goto();
     await list.clickTemplate(id);
@@ -137,25 +128,19 @@ export class TemplateEditPage {
     await this.addFieldButton.click();
     await this.page.waitForTimeout(300);
     
-    // 마지막으로 추가된 필드 에디터 (가장 마지막 fieldEditors)
     const count = await this.fieldEditors.count();
     if (count === 0) {
       throw new Error('필드 에디터를 찾을 수 없습니다');
     }
     const newField = this.fieldEditors.nth(count - 1);
     
-    // 라벨 입력 (placeholder: "항목 이름")
     await newField.locator('input[placeholder="항목 이름"]').fill(fieldDef.label);
     
-    // 타입 선택 (combobox 역할)
     await newField.getByRole('combobox').selectOption(fieldDef.type);
     
-    // 타입 변경 후 렌더링 대기
     await this.page.waitForTimeout(300);
     
-    // select 타입인 경우 options 입력 (textarea에 줄별로 입력)
     if (fieldDef.type === 'select' && fieldDef.options) {
-      // field editor 내의 textarea 찾기 (select 타입일 때만 나타남)
       const optionsTextarea = newField.locator('textarea').first();
       await optionsTextarea.waitFor({ state: 'attached', timeout: 5000 });
       const optionsText = fieldDef.options.join('\n');
@@ -213,7 +198,6 @@ export class TemplateEditPage {
     await this.saveButton.click();
     await this.page.waitForURL(/\/templates($|\/)/, { timeout: 15000 });
     await this.page.waitForLoadState('networkidle');
-    // 템플릿 리스트가 로드될 때까지 추가 대기 (빈 상태 또는 카드 중 하나)
     await Promise.race([
       this.page.waitForSelector('[data-testid="template-card"]', { timeout: 10000 }),
       this.page.waitForSelector('text=등록된 템플릿이 없습니다', { timeout: 10000 }),

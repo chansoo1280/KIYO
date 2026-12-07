@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   assessPinStrength,
+  assessPasswordStrength,
   STRENGTH_LABELS,
   MIN_PIN_LENGTH,
   MAX_PIN_LENGTH,
@@ -39,7 +40,6 @@ describe("pinStrength (Plan-4 §7.1)", () => {
 
     it("⑧ 21자 (\"x\".repeat(21)) → null (MAX_PIN_LENGTH 초과 명시 차단)", () => {
       expect(assessPinStrength("x".repeat(21))).toBeNull();
-      // 정확히 20자는 정상 동작 (점수 검증은 score 범위만)
       const result20 = assessPinStrength("x".repeat(20));
       expect(result20).not.toBeNull();
       expect([0, 1, 2, 3, 4]).toContain(result20);
@@ -62,6 +62,24 @@ describe("pinStrength (Plan-4 §7.1)", () => {
 
     it("MAX_PIN_LENGTH === 20", () => {
       expect(MAX_PIN_LENGTH).toBe(20);
+    });
+  });
+
+  describe("assessPasswordStrength", () => {
+    it("빈 문자열 → 0", () => {
+      expect(assessPasswordStrength("")).toBe(0);
+    });
+
+    it("강한 비밀번호 → 4, 반복 문자 → 1", () => {
+      expect(assessPasswordStrength("Tr0ub4dor&3")).toBe(4);
+      expect(assessPasswordStrength("a".repeat(100))).toBe(1);
+    });
+
+    it("100자를 넘는 부분은 평가하지 않음", () => {
+      const head = "a".repeat(100);
+      expect(assessPasswordStrength(head + "Zq9!kP2#xR7$")).toBe(
+        assessPasswordStrength(head),
+      );
     });
   });
 });

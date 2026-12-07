@@ -1,7 +1,7 @@
 # 자동백업 스펙
 
-- 기준: 이 문서와 같은 PR에서 구현한 동작 (2026-12-04)
-- 성격: 자동백업이 어떻게 동작하는지 정리한 문서다. 처음에는 `dev` 316215a의 동작을 정리하며 찾은 문제 10개를 "미결 이슈"로 적었고, 모두 해결 방향을 정해 이 PR에서 구현했다. 무엇이 바뀌었는지는 10장에 있다.
+- 기준: `dev` 2026-12-04
+- 성격: 자동백업이 어떻게 동작하는지 정리한 문서다. 처음 정리할 때(`dev` 316215a) 찾은 문제 10개와 해결은 10장에 있다.
 
 ## 1. 개요
 
@@ -219,7 +219,7 @@ keyBytes = PBKDF2-SHA256(
 
 ## 8. 오류와 상태 표시
 
-백업 실패는 볼트 저장을 막지 않는다. 대신 마지막 결과를 `autoBackupStatusStore`(메모리)에 두고 설정 > Data와 계정 목록 위에 보여 준다. 계정 목록의 "동기화됨"(자동완성 동기화)과는 따로 보여 준다.
+백업 실패는 볼트 저장을 막지 않는다. 대신 마지막 결과를 `autoBackupStatusStore`(메모리)에 두고 설정 > Data와 계정 목록 위에 보여 준다. 계정 목록의 "자동 백업됨"은 저장과 백업 쓰기가 모두 성공했을 때(상태 `ok`)만 보인다([ux.md](ux.md) 4장). 키가 아직 없어 백업을 건너뛰면 상태를 `idle`로 되돌린다.
 
 | 상황 | 처리 | 표시 |
 | --- | --- | --- |
@@ -242,10 +242,11 @@ keyBytes = PBKDF2-SHA256(
 
 ## 9. 테스트
 
-- 단위/통합: `src/persistence/backupSecrets.test.ts`(키 생성·덮어쓰기·경합·시각), `src/persistence/autoBackup.integration.test.ts`(세대, 권한 철회, 쓰기 실패, 비밀번호 유실, 잠금 해제 후 바로 백업, 삭제, 같은 이름 재사용, 세대 파일 복원 이름, 폴더 확인), `src/database/fileStorage.test.ts`(플러그인 경계), `src/components/dialogs/FileDialogs.test.tsx`(형식 판정, 날짜 안내), `src/components/AutoBackupNotice.test.tsx`
+- 단위/통합: `src/persistence/backupSecrets.test.ts`(키 생성·덮어쓰기·경합·시각), `src/persistence/autoBackup.integration.test.ts`(세대, 권한 철회, 쓰기 실패, 비밀번호 유실, 잠금 해제 후 바로 백업, 삭제, 같은 이름 재사용, 세대 파일 복원 이름, 폴더 확인), `src/files/externalFile.test.ts`(플러그인 경계), `src/components/dialogs/FileDialogs.test.tsx`(형식 판정, 날짜 안내), `src/components/AutoBackupNotice.test.tsx`
 - 웹 e2e: `e2e/15-restore-auto-backup-file.spec.ts`(자동백업 세대 파일 복원, 지원하지 않는 형식)
 - 웹 e2e: `e2e/16-vault-file-versions.spec.ts`(파일 형식 버전별 복원). `e2e/fixtures/vault-files/`에 커밋해 둔 샘플(평문 v1, 암호화 v1, `passwordSetAt` 없는 옛 자동백업 v2, 세대 파일 자동백업 v2)을 그대로 불러와 옛 파일을 계속 열 수 있는지 본다. 모르는 버전은 고르는 순간 막는지도 본다. 새 형식을 만들면 `generate.mjs`에 샘플을 추가한다(기존 샘플은 다시 만들지 않는다).
 - Android e2e: `BackupRestoreE2ETest.autoBackup_keepsTwoPreviousGenerations`(세션별 세대 순환, 세대 파일 복원). 폴더 권한 철회는 에뮬레이터에서 안정적으로 재현하기 어려워 통합 테스트로만 확인한다.
+- Android e2e: `AutoBackupPinHintE2ETest`(PIN 없는 볼트에서 자동 백업 "켜기"가 막히고 PIN 설정 안내가 보이는지, Security에서 PIN을 정하면 안내가 사라지고 "켜기"가 풀리는지). 웹에서는 "지원 안 함 (웹)" 분기라 이 안내가 나오지 않는다.
 
 ## 10. 변경 이력 (처음 정리할 때의 미결 이슈와 해결)
 

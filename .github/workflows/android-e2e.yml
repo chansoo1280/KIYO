@@ -1,19 +1,18 @@
 name: Android E2E
 
-# 에뮬레이터 e2e는 한 번에 15~20분 걸려서 dev/master push와 수동 실행에서만 돈다.
+# 에뮬레이터 e2e는 한 번에 15~20분 걸려서 master 대상 PR(릴리스)과 수동 실행에서만 돈다.
 # 테스트를 잡 두 개(a: 기기 PIN/지문, b: 그 밖의 테스트)로 나눠 에뮬레이터 두 대에서 동시에 돌린다.
 on:
-  push:
-    branches: [master, dev]
+  pull_request:
+    branches: [master]
     paths-ignore:
       - "**.md"
       - "docs/**"
-      - "openwiki/**"
-      - ".hermes/**"
+      - "scripts/dev/**"
   workflow_dispatch:
     inputs:
       group:
-        description: "실행할 잡 (both, a: 자동완성/생체인증, b: 자동저장/백업/클립보드/화면 캡처 차단/뒤로 가기·딥링크)"
+        description: "실행할 잡 (both, a: 자동완성/생체인증, b: 자동저장/백업/PIN 없는 볼트 자동 백업 안내/클립보드/화면 캡처 차단/뒤로 가기·딥링크)"
         type: choice
         options: [both, a, b]
         default: both

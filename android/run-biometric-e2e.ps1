@@ -32,8 +32,8 @@ param(
     [string]$TestMethods = "",   # comma-separated multiple methods, run in ONE instrumentation call
 [string]$TestMethod = "",
     [string]$VaultName = "",
-    [string]$AppPackage = "com.kiyo.app",
-    [string]$TestPackage = "com.kiyo.app.test",
+    [string]$AppPackage = "io.github.chansoo1280.kiyo",
+    [string]$TestPackage = "io.github.chansoo1280.kiyo.test",
     [string]$Runner = "androidx.test.runner.AndroidJUnitRunner",
     [int]$MarkerTimeoutSec = 30,
     [switch]$SkipBuild,
@@ -44,6 +44,7 @@ param(
 $ErrorActionPreference = "Stop"
 $MarkerTag = "BIOMETRIC_E2E"
 $FingerId = "1"
+$WrongFingerId = "9"
 
 function Write-Log($message) { Write-Host "[$(Get-Date -Format 'HH:mm:ss')] $message" -ForegroundColor Cyan }
 function Write-ErrorLog($message) { Write-Host "[$(Get-Date -Format 'HH:mm:ss')] ERROR: $message" -ForegroundColor Red }
@@ -90,7 +91,7 @@ Write-Log "Device found: $deviceLine"
 # Determine which class(es) to run.
 # NOTE: am instrument supports a single "class[#method]" target per invocation,
 #       so multi-method/multi-class runs require multiple calls.
-$ScenarioClass = "com.kiyo.app.biometric.BiometricUnlockE2ETest"
+$ScenarioClass = "io.github.chansoo1280.kiyo.biometric.BiometricUnlockE2ETest"
 $targets = @()
 if ($TestClass -ne "" ) { $targets += $TestClass }
 elseif ($TestMethod -ne "") { $targets += $ScenarioClass }  # single method of scenario class
@@ -279,7 +280,7 @@ function Start-FingerprintWatcher {
     (링 버퍼가 넘쳐 오래된 마커가 밀려나도 이미 처리된 것이라 무시하면 됨)
     #>
     $job = Start-Job -ScriptBlock {
-        param($adbPath, $tag, $fingerId, $timeoutSec)
+        param($adbPath, $tag, $fingerId, $timeoutSec, $wrongFingerId)
         $adb = $adbPath
         & $adb -s emulator-5554 logcat -c 2>$null | Out-Null
         $processedMarkers = @{}
@@ -288,7 +289,7 @@ function Start-FingerprintWatcher {
             if ($lines) {
                 # logcat -s 출력은 "TAG: message" 형태로 태그 뒤 콜론이 붙는다 (2026-08-27 실측 버그:
                 # 콜론 미고려 정규식이라 마커가 절대 매칭되지 않아 주입이 안 일어났음)
-                $matchesFound = [regex]::Matches($lines, "$tag`:?\s+(\S+)\s+(AWAIT_FINGER|CANCEL_FINGER)")
+                $matchesFound = [regex]::Matches($lines, "$tag`:?\s+(\S+)\s+(AWAIT_FINGER|CANCEL_FINGER|WRONG_THEN_FINGER)")
                 foreach ($m in $matchesFound) {
                     $marker = $m.Groups[1].Value
                     $action = $m.Groups[2].Value
@@ -303,6 +304,15 @@ function Start-FingerprintWatcher {
                         # 실패 대비 재시도 (프롬프트 렌더링 지연)
                         Start-Sleep -Milliseconds 800
                         & $adb -s emulator-5554 emu "finger touch $fingerId" 2>$null | Out-Null
+                    } elseif ($action -eq "WRONG_THEN_FINGER") {
+                        Write-Output "[$marker] injecting unenrolled finger, then enrolled finger"
+                        & $adb -s emulator-5554 shell "input keyevent KEYCODE_WAKEUP" 2>$null | Out-Null
+                        Start-Sleep -Milliseconds 500
+                        & $adb -s emulator-5554 emu "finger touch $wrongFingerId" 2>$null | Out-Null
+                        Start-Sleep -Milliseconds 2000
+                        & $adb -s emulator-5554 emu "finger touch $fingerId" 2>$null | Out-Null
+                        Start-Sleep -Milliseconds 800
+                        & $adb -s emulator-5554 emu "finger touch $fingerId" 2>$null | Out-Null
                     } else {
                         Write-Output "[$marker] cancelling prompt (back key)"
                         & $adb -s emulator-5554 shell "input keyevent KEYCODE_BACK" 2>$null | Out-Null
@@ -311,7 +321,7 @@ function Start-FingerprintWatcher {
             }
             Start-Sleep -Milliseconds 500
         }
-    } -ArgumentList $adb, $MarkerTag, $FingerId, $MarkerTimeoutSec
+    } -ArgumentList $adb, $MarkerTag, $FingerId, $MarkerTimeoutSec, $WrongFingerId
     return $job
 }
 

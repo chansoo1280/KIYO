@@ -3,7 +3,6 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { Input } from "./Input";
 
 describe("Input (Plan-F1)", () => {
-  // size (3)
   it("① size='sm' 렌더: py-1.5 text-sm", () => {
     render(<Input size="sm" placeholder="x" />);
     const el = screen.getByPlaceholderText("x");
@@ -24,7 +23,6 @@ describe("Input (Plan-F1)", () => {
     expect(el.className).toContain("text-base");
   });
 
-  // variant (4)
   it("④ default variant (no extra class)", () => {
     render(<Input placeholder="x" />);
     const el = screen.getByPlaceholderText("x");
@@ -63,7 +61,6 @@ describe("Input (Plan-F1)", () => {
     expect(el.className).toContain("cursor-not-allowed");
   });
 
-  // as (3)
   it('⑧ as="input" → <input> 렌더', () => {
     render(<Input placeholder="x" />);
     const el = screen.getByPlaceholderText("x");
@@ -86,7 +83,6 @@ describe("Input (Plan-F1)", () => {
     expect(el.tagName).toBe("TEXTAREA");
   });
 
-  // focus 스타일 (1)
   it("⑪ focus ring/border 자동 적용 (B1 변형)", () => {
     render(<Input placeholder="x" />);
     const el = screen.getByPlaceholderText("x");
@@ -95,7 +91,6 @@ describe("Input (Plan-F1)", () => {
     expect(el.className).toContain("focus:border-[var(--color-accent)]");
   });
 
-  // a11y (4)
   it("⑫ label prop이 있으면 <label htmlFor={id}> 렌더 + 연결", () => {
     render(<Input label="이메일" id="email-input" placeholder="x" />);
     const label = screen.getByText("이메일");
@@ -117,7 +112,6 @@ describe("Input (Plan-F1)", () => {
         <p id="my-err">msg</p>
       </>,
     );
-    // variant="error" 없이 errorId만 있으면 aria-invalid는 안 붙고 aria-describedby는 안 붙음
     const el = screen.getByPlaceholderText("x");
     expect(el.getAttribute("aria-invalid")).toBeNull();
   });
@@ -129,7 +123,6 @@ describe("Input (Plan-F1)", () => {
     expect(el.getAttribute("autocomplete")).toBe("email");
   });
 
-  // 회귀 방지 (3)
   it("⑯ onChange 핸들러 호출", () => {
     const onChange = vi.fn();
     render(<Input placeholder="x" onChange={onChange} />);
@@ -150,9 +143,7 @@ describe("Input (Plan-F1)", () => {
     expect(cls).toContain("var(--color-border)");
   });
 
-  // discriminated union (Finding1) - 단순 union으로 재결정 (호출처 25곳 `as` 명시 부담 ↓)
   it("⑲ props.id 누락 시 label prop 있어도 <label for>는 undefined (작업자 주의용)", () => {
-    // typecheck에서는 잡히지 않는 케이스 — 작업자가 id prop 누락하면 a11y 연결 깨짐
     render(<Input label="제목" placeholder="x" />);
     const label = screen.getByText("제목");
     expect(label.getAttribute("for")).toBeNull();

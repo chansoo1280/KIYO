@@ -81,6 +81,5 @@ export class KiyoFileWeb extends WebPlugin implements KiyoFilePlugin {
   }
 
   async releaseUriPermission(): Promise<void> {
-    // 웹에는 영구 URI 권한이 없다.
   }
 }

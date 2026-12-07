@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
 import { Capacitor } from "@capacitor/core";
 import Button from "@/components/Button";
+import { ExternalLink } from "lucide-react";
+import { Switch } from "@/components/Switch";
 import { SettingsSection } from "@/components/SettingsSection";
 import { SettingsRow } from "@/components/SettingsRow";
 import {
@@ -8,8 +10,9 @@ import {
   type AutofillStatus,
   type SyncAccountsResult,
   type ClearAccountsResult,
-} from "@/plugins/kiyautofill";
+} from "@/plugins/kiyoautofill";
 import { useAccountStore } from "@/store/accountStore";
+import { selectAutofillSyncAccounts } from "@/models/account";
 import { useSessionStore } from "@/store/sessionStore";
 import { useSettingsStore } from "@/store/settingsStore";
 import { mapError } from "@/utils/mapError";
@@ -30,7 +33,6 @@ export const AutofillSection: React.FC = () => {
   } = useSessionStore();
   const { autofillEnabled, setAutofillEnabled } = useSettingsStore();
 
-  // Use session store values directly
   const lastSyncTime = sessionLastSyncTime;
   const accountCount = lastSyncedAutofillCount ?? 0;
 
@@ -47,8 +49,6 @@ export const AutofillSection: React.FC = () => {
       const statusResult = await KiyoAutofill.isAutofillEnabled();
       setStatus(statusResult);
       
-      // Don't fetch account count on initial status check to avoid Keystore auth prompt
-      // Account count is stored from last successful sync
     } catch (err) {
       setError(mapError(err));
     } finally {
@@ -79,25 +79,21 @@ export const AutofillSection: React.FC = () => {
     setSyncing(true);
     setError(null);
     try {
-      const accountsJson = JSON.stringify(accounts);
+      const accountsJson = JSON.stringify(selectAutofillSyncAccounts(accounts));
       const result: SyncAccountsResult =
         await KiyoAutofill.syncAccountsFromReact({
           accountsJson,
         });
 
-      // Native side now handles auth automatically and retries sync
-      // We only get here when sync is complete (success or error)
       if (result.success) {
         const now = Date.now();
-        setSessionLastSyncTime(now); // Also save to session store
-        setLastSyncedAutofillCount(result.syncedCount); // Store autofill DB account count
+        setSessionLastSyncTime(now);
+        setLastSyncedAutofillCount(result.syncedCount);
         showMessage(`자동완성 계정 ${result.syncedCount}개 동기화 완료`);
       } else if (result.securityDowngrade) {
-        // 기기 잠금화면 제거로 보안 키 무효화 - 사용자의 재클릭으로 초기화 후 재동기화됨
         setError(result.message || "기기 잠금 화면 변경이 감지되었습니다.");
         showMessage("동기화 버튼을 한 번 더 눌러 자동완성 데이터를 초기화하고 다시 동기화해주세요.");
       } else if (result.authRequired) {
-        // Auth was cancelled or failed after native retry
         setError(result.message || "인증이 취소되거나 실패했습니다.");
         showMessage("인증이 필요합니다. 다시 시도해주세요.");
       } else {
@@ -130,7 +126,6 @@ export const AutofillSection: React.FC = () => {
     const newValue = !autofillEnabled;
     await setAutofillEnabled(newValue);
 
-    // If disabling autofill, also clear the autofill database
     if (!newValue) {
       setError(null);
       try {
@@ -141,7 +136,6 @@ export const AutofillSection: React.FC = () => {
           showMessage("KIYO 앱에서 인증 후 자동완성 데이터가 삭제됩니다.");
         } else if (result.success) {
           showMessage(`자동완성 데이터 ${result.deletedCount}개 삭제 완료`);
-          // Also clear last sync time and stored autofill account count
           setSessionLastSyncTime(null);
           setLastSyncedAutofillCount(null);
         } else {
@@ -153,20 +147,18 @@ export const AutofillSection: React.FC = () => {
         showMessage("데이터 삭제 실패");
       }
     } else {
-      // Enabling autofill - just update status
       await checkStatus();
     }
   }, [autofillEnabled, setAutofillEnabled, showMessage, checkStatus, setSessionLastSyncTime, setLastSyncedAutofillCount]);
 
-  // Initial load - intentional side effect on mount to check autofill status
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 마운트 시 자동완성 상태를 한 번 확인한다
     checkStatus();
   }, [checkStatus]);
 
   if (Capacitor.getPlatform() !== "android") {
     return (
-      <SettingsSection title="Autofill">
+      <SettingsSection>
         <SettingsRow label="자동완성 서비스">
           <span className="text-xs text-[var(--color-text-muted)]">
             Android에서만 사용 가능
@@ -194,12 +186,10 @@ export const AutofillSection: React.FC = () => {
   const isEnabled = status?.enabled;
   const isOurService = status?.isOurService;
 
-  // Show autofill toggle only on Android
   const showAutofillToggle = Capacitor.getPlatform() === "android";
 
   return (
-    <SettingsSection title="Autofill">
-      {/* App-level Autofill Toggle */}
+    <SettingsSection>
       {showAutofillToggle && (
         <SettingsRow
           label={
@@ -211,38 +201,15 @@ export const AutofillSection: React.FC = () => {
             </div>
           }
         >
-          <button
-            type="button"
-            role="switch"
-            aria-checked={autofillEnabled}
-            aria-label={autofillEnabled ? "자동완성 사용 켜짐" : "자동완성 사용 꺼짐"}
-            onClick={handleAutofillToggle}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                handleAutofillToggle();
-              }
-            }}
-            className={`relative w-11 h-6 rounded-full transition-colors ${
-              autofillEnabled
-                ? "bg-[var(--color-accent)]"
-                : "bg-[var(--color-border)]"
-            }`}
-          >
-            <span
-              className={`absolute top-0.5 left-0.5 transition-transform duration-200 ${
-                autofillEnabled ? "translate-x-5" : "translate-x-0"
-              }`}
-            >
-              <span className="block w-5 h-5 rounded-full bg-white shadow" />
-            </span>
-          </button>
+          <Switch
+            checked={autofillEnabled}
+            onChange={handleAutofillToggle}
+            label="자동완성 사용"
+          />
         </SettingsRow>
       )}
-      {/* Autofill settings - only show when autofillEnabled is true */}
       {autofillEnabled && (
         <>
-          {/* Autofill Service Status */}
           <SettingsRow
             label={
               <div className="flex flex-col gap-1">
@@ -266,7 +233,8 @@ export const AutofillSection: React.FC = () => {
                   variant="ghost"
                   onClick={openAutofillSettings}
                   disabled={loading}
-                  label="설정"
+                  label={<ExternalLink className="h-5 w-5" />}
+                  aria-label="설정"
                 />
               ) : (
                 <Button
@@ -280,7 +248,6 @@ export const AutofillSection: React.FC = () => {
             </div>
           </SettingsRow>
 
-          {/* Account Count */}
           <SettingsRow
             label={
               <div className="flex flex-col gap-1">
@@ -296,7 +263,6 @@ export const AutofillSection: React.FC = () => {
             </span>
           </SettingsRow>
 
-          {/* Last Sync Time */}
           <SettingsRow
             label={
               <div className="flex flex-col gap-1">

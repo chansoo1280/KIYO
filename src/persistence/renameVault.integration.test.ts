@@ -22,7 +22,6 @@ describe("파일 이름 변경 (renameVault / fileTable.renameFileRecord)", () =
     try {
       await Dexie.delete("kiyo-db");
     } catch {
-      // ignore
     }
     await db.open();
     await db.files.clear();

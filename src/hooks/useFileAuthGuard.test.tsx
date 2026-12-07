@@ -8,9 +8,6 @@ import { useSessionStore } from "@/store/sessionStore";
 import type { ActiveFileInfo } from "@/database/fileTable";
 import type { SessionState } from "@/store/sessionStore";
 
-// PR 1: useFileAuthGuard는 단순 redirect 가드 (onInitialized/skipRedirect 제거됨)
-// Test: session 상태 + fileTable.getFileInfo 결과에 따라 라우팅 결정 검증
-
 vi.mock("@/database/fileTable", () => ({
   fileTable: {
     getFileInfo: vi.fn(),
@@ -37,6 +34,7 @@ const createMockSessionState = (overrides: Partial<SessionState> = {}): SessionS
   cryptoKey: null,
   salt: null,
   initialized: false,
+  lockReason: null,
   lastSyncError: null,
   lastSyncErrorTime: null,
   lastSyncTime: null,
@@ -68,7 +66,6 @@ describe("useFileAuthGuard - Session/Auth Boundaries (PR 1: 단순 redirect 가�
 
     renderHook(() => useFileAuthGuard());
 
-    // microtask 대기
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(mockNavigate).toHaveBeenCalledWith("/", { replace: true });
   });
@@ -133,14 +130,12 @@ describe("useFileAuthGuard - Session/Auth Boundaries (PR 1: 단순 redirect 가�
       encrypted: false,
       fileData: null,
       salt: null,
-      activeFileName: null, // stale
+      activeFileName: null,
     } as ActiveFileInfo);
 
     renderHook(() => useFileAuthGuard());
 
     await new Promise((resolve) => setTimeout(resolve, 0));
-    // getFileInfo가 stale (activeFileName null) 이면 production code는 navigate 안 함
-    // (RootRedirect의 stale 처리는 별도 layer)
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 });

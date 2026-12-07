@@ -3,18 +3,41 @@ import react from "@vitejs/plugin-react";
 import svgr from "vite-plugin-svgr";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
+import type { Plugin } from "vite";
 
-// https://vite.dev/config/
+export const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join("; ");
+
+const contentSecurityPolicy = (): Plugin => ({
+  name: "kiyo-content-security-policy",
+  apply: "build",
+  transformIndexHtml: () => [
+    {
+      tag: "meta",
+      attrs: { "http-equiv": "Content-Security-Policy", content: CONTENT_SECURITY_POLICY },
+      injectTo: "head-prepend",
+    },
+  ],
+});
+
 export default defineConfig({
   server: {
     host: "0.0.0.0",
   },
   plugins: [
     react(),
-    // Treat *.svg?react imports as React components
-    // svgr() with default settings: SVG inherits viewBox, accepts width/height props
     svgr(),
     tailwindcss(),
+    contentSecurityPolicy(),
   ],
   resolve: {
     alias: {

@@ -1,9 +1,9 @@
 import Dexie, { type Table } from "dexie";
 
 export interface FileRecord {
-  id: string; // PK = fileName (v14)
+  id: string;
   fileName: string;
-  fileData: string; // JSON string of KiyoVaultData (encrypted or plain)
+  fileData: string;
   encrypted: boolean;
   salt?: string;
   createdAt: number;
@@ -15,13 +15,11 @@ export class KiyoDatabase extends Dexie {
 
   constructor() {
     super("kiyo-db");
-    // v15: PK = fileName, removed accounts/templates/metadata/settings tables
     this.version(15)
       .stores({
         files: "id, fileName, createdAt, updatedAt",
       })
       .upgrade(async (transaction) => {
-        // Drop all old tables - data loss is 0: vault snapshot lives in files table
         await transaction.table("accounts").clear();
         await transaction.table("templates").clear();
         await transaction.table("metadata").clear();
@@ -32,5 +30,4 @@ export class KiyoDatabase extends Dexie {
 
 export const db = new KiyoDatabase();
 
-// Get database instance
 export const getDatabase = () => db;

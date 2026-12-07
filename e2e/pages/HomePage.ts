@@ -1,5 +1,6 @@
 import { type Page, type Locator, expect } from '@playwright/test';
 import { createVault } from '../utils/vault-creation';
+import { openSettingsSection, type SettingsSectionName } from '../utils/settings-helpers';
 
 export class HomePage {
   readonly page: Page;
@@ -9,7 +10,6 @@ export class HomePage {
 
   constructor(page: Page) {
     this.page = page;
-    // Plan-7a: "파일 생성"은 <Link> (button 아님)
     this.createFileLink = page.getByTestId('create-vault-link');
     this.openFileButton = page.getByRole('button', { name: '파일 선택' });
     this.fileList = page.getByTestId('file-list');
@@ -20,10 +20,6 @@ export class HomePage {
     await this.page.waitForLoadState('networkidle');
   }
 
-  /**
-   * Plan-7a: 페이지 기반 vault 생성. 옵션은 createVault() 위임.
-   * @deprecated createVault() 유틸 직접 사용 권장
-   */
   async createFile(fileName: string, encrypted: boolean = true, pin?: string): Promise<void> {
     await createVault(this.page, {
       fileName,
@@ -45,7 +41,7 @@ export class AccountListPage {
 
   constructor(page: Page) {
     this.page = page;
-    this.addAccountButton = page.locator('button[aria-label="Add account"]').first();
+    this.addAccountButton = page.getByRole('button', { name: /Add account|계정 추가/ }).first();
     this.searchButton = page.getByRole('button', { name: /Search|검색/ });
     this.searchInput = page.locator('input[placeholder="제목이나 이메일로 검색..."]');
     this.sortButton = page.getByRole('button', { name: /Sort|정렬/ });
@@ -55,28 +51,22 @@ export class AccountListPage {
   }
 
   async goto(): Promise<void> {
-    // 이미 /accounts에 있으면 스킵
     if (this.page.url().includes('/accounts')) {
       return;
     }
-    // client-side navigation via bottom tab to preserve session (cryptoKey in memory)
-    // BottomTab 컴포넌트의 List 탭은 aria-label="List" 또는 텍스트 "📋"를 가짐
     const listTab = this.page.locator('button[aria-label="List"], button:has-text("📋")').first();
     if (await listTab.count() > 0 && await listTab.isVisible()) {
       await listTab.click();
-      // /auth 또는 /accounts 중 어디로 가든 대기 (암호화 볼트는 세션 복구 전 /auth로 리다이렉트됨)
       await Promise.race([
         this.page.waitForURL('**/auth', { timeout: 10000 }),
         this.page.waitForURL('**/accounts', { timeout: 10000 })
       ]);
-      // /auth라면 PIN 입력 후 /accounts 대기
       if (this.page.url().includes('/auth')) {
         await this.page.fill('input[type="password"]', '1234');
         await this.page.getByRole('button', { name: '확인' }).click();
         await this.page.waitForURL('**/accounts', { timeout: 10000 });
       }
       await this.page.waitForLoadState('networkidle');
-      // 플로팅 액션 버튼이 렌더링될 때까지 대기
       await this.addAccountButton.waitFor({ state: 'visible', timeout: 10000 });
       return;
     }
@@ -84,11 +74,9 @@ export class AccountListPage {
   }
 
   async addAccount(): Promise<void> {
-    // 계정 리스트 페이지(/accounts)에 있지 않으면 이동
     if (!this.page.url().includes('/accounts')) {
       await this.goto();
     }
-    // goto에서 이미 버튼 대기함
     await this.addAccountButton.click();
     await expect(this.templatePickerDialog).toBeVisible({ timeout: 5000 });
   }
@@ -97,7 +85,6 @@ export class AccountListPage {
     await this.templatePickerDialog.getByRole('button', { name: templateName }).click();
     await this.page.waitForURL('**/accounts/new**', { timeout: 10000 });
     await this.page.waitForLoadState('networkidle');
-    // 템플릿 필드 로드 대기
     await this.page.waitForSelector('input[placeholder="항목 이름"]', { timeout: 15000 });
   }
 
@@ -112,8 +99,7 @@ export class AccountListPage {
   }
 
   async clickAccount(name: string): Promise<void> {
-    // 카드 가운데에는 복사 버튼이 있을 수 있어 제목 텍스트를 누른다.
-    await this.accountItems.filter({ hasText: name }).first().getByText(name, { exact: true }).click();
+    await this.accountItems.filter({ hasText: name }).first().getByTestId('account-title').click();
     await this.page.waitForURL(/\/accounts\/\d+$/, { timeout: 5000 });
     await this.page.waitForLoadState('networkidle');
   }
@@ -122,8 +108,7 @@ export class AccountListPage {
     const accounts = await this.accountItems.all();
     const names: string[] = [];
     for (const account of accounts) {
-      // eslint-disable-next-line no-restricted-syntax -- (Plan-X 후속) AccountDetail 카드 title은 4-class 의존, 변경 7의 testid 부여와 함께 후속 plan에서 처리
-      const title = await account.locator('p.truncate.text-sm.font-semibold').textContent();
+      const title = await account.getByTestId('account-title').textContent();
       if (title) names.push(title.trim());
     }
     return names;
@@ -134,10 +119,13 @@ export class AccountListPage {
   }
 
   async clickSettings(): Promise<void> {
-    // BottomTabs의 Settings 탭 클릭 (client-side navigation으로 Zustand 유지)
     const settingsTab = this.page.locator('button[aria-label="Settings"]').first();
     await settingsTab.waitFor({ state: 'visible', timeout: 10000 });
     await settingsTab.click();
     await this.page.waitForLoadState('networkidle');
+  }
+
+  async openSettingsSection(name: SettingsSectionName): Promise<void> {
+    await openSettingsSection(this.page, name);
   }
 }

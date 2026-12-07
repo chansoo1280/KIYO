@@ -1,9 +1,10 @@
 import { useState, useMemo, useCallback } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import type { Account, AccountField } from "@/models/account";
+import { isAutofillEnabled, toStoredAutofillEnabled } from "@/models/account";
 import { useAccountStore } from "@/store/accountStore";
 import { useTemplateStore } from "@/store/templateStore";
-import { DEFAULT_TEMPLATE_FIELDS } from "@/models/template";
+import { BLANK_TEMPLATE_FIELDS } from "@/models/template";
 import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
 import { mapError } from "@/utils/mapError";
 import { BackButton } from "@/components/BackButton";
@@ -14,6 +15,7 @@ import { AccountTitleSection } from "./components/AccountTitleSection";
 import { AccountFieldsSection } from "./components/AccountFieldsSection";
 import WebsiteSelector from "./components/WebsiteSelector";
 import { PasswordGenerator } from "./components/PasswordGenerator";
+import AccountIconPicker from "./components/AccountIconPicker";
 import ErrorMessage from "@/components/feedback/ErrorMessage";
 
 const AccountEdit = () => {
@@ -21,18 +23,16 @@ const AccountEdit = () => {
   const location = useLocation();
   const { id } = useParams();
   const accountId = Number(id);
+  const accounts = useAccountStore((state) => state.accounts);
   const updateAccount = useAccountStore((state) => state.updateAccount);
   const addAccount = useAccountStore((state) => state.addAccount);
   const templates = useTemplateStore((state) => state.templates);
-  // loadTemplates selector 제거 — Q16: sessionStore.initialized로 단일화
 
   const templateIdFromState = location.state?.templateId as string | undefined;
   const isNew = !accountId;
 
-  // 파일/인증 상태 체크 (훅으로 분리)
   useFileAuthGuard();
 
-  // Get stored account
   const storedAccount = useAccountStore((state) =>
     Number.isInteger(accountId)
       ? state.accounts.find((item) => item.id === accountId)
@@ -41,7 +41,6 @@ const AccountEdit = () => {
 
   const account = storedAccount;
 
-  // Effective account (for new accounts with templateId)
   const effectiveAccount = useMemo(
     () =>
       account ?? ({
@@ -61,11 +60,10 @@ const AccountEdit = () => {
     [account, templateIdFromState],
   );
 
-  // Initialize fields from template or existing account
   const [fields, setFields] = useState<AccountField[]>(() => {
     if (isNew && effectiveAccount.templateId) {
       if (effectiveAccount.templateId === "default-template") {
-        return DEFAULT_TEMPLATE_FIELDS.map((field, index) => ({
+        return BLANK_TEMPLATE_FIELDS.map((field, index) => ({
           id: `default-template-${index + 1}`,
           accountId: 0,
           label: field.label,
@@ -101,6 +99,21 @@ const AccountEdit = () => {
   const [packageName, setPackageName] = useState(
     effectiveAccount.packageNames?.join(", ") ?? effectiveAccount.packageName ?? ""
   );
+
+  const computeInitialAutofillEnabled = useCallback(() => {
+    if (!isNew) return isAutofillEnabled(effectiveAccount);
+    if (!effectiveAccount.templateId || effectiveAccount.templateId === "default-template") return true;
+    const template = templates.find((t) => t.id === String(effectiveAccount.templateId));
+    return template ? isAutofillEnabled(template) : true;
+  }, [isNew, effectiveAccount, templates]);
+
+  const initialAutofillEnabledValue = computeInitialAutofillEnabled();
+  const [autofillEnabled, setAutofillEnabled] = useState<boolean>(initialAutofillEnabledValue);
+  const [initialAutofillEnabled] = useState<boolean>(initialAutofillEnabledValue);
+
+  const [iconId, setIconId] = useState<string | undefined>(effectiveAccount.iconId);
+  const [iconPickerOpen, setIconPickerOpen] = useState(false);
+
   const [passwordGeneratorOpen, setPasswordGeneratorOpen] = useState<
     string | null
   >(null);
@@ -111,11 +124,16 @@ const AccountEdit = () => {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  const tagInput = useMemo(() => tags.join(", "), [tags]);
+  const suggestions = useMemo(() => {
+    const tagSet = new Set<string>();
+    accounts.forEach((account) => {
+      account.tags.forEach((tag) => tagSet.add(tag));
+    });
+    return Array.from(tagSet).sort();
+  }, [accounts]);
 
   const handleWebsiteSelect = useCallback(
     (preset: import("@/models/websitePreset").WebsitePreset) => {
-      // Always overwrite with preset values (URL, domain, packageNames)
       setWebsiteUrl(preset.websiteUrl);
       setDomain(preset.domain);
       if (preset.packageNames && preset.packageNames.length > 0) {
@@ -133,14 +151,6 @@ const AccountEdit = () => {
     setDomain("");
     setPackageName("");
     setSelectedPreset(null);
-  }, []);
-
-  const handleTagInput = useCallback((value: string) => {
-    const parsed = value
-      .split(",")
-      .map((tag) => tag.trim())
-      .filter(Boolean);
-    setTags(parsed);
   }, []);
 
   const updateField = useCallback((id: string, patch: Partial<AccountField>) => {
@@ -202,6 +212,8 @@ const AccountEdit = () => {
       domain: domain || undefined,
       packageName: packageNames[0] || undefined,
       packageNames: packageNames.length > 0 ? packageNames : undefined,
+      autofillEnabled: toStoredAutofillEnabled(autofillEnabled),
+      iconId: iconId || undefined,
     };
 
     let savedAccount = updatedAccount;
@@ -228,6 +240,8 @@ const AccountEdit = () => {
     websiteUrl,
     domain,
     packageName,
+    autofillEnabled,
+    iconId,
     isNew,
     addAccount,
     updateAccount,
@@ -264,10 +278,16 @@ const AccountEdit = () => {
           onWebsiteSelectorClick={() => setWebsiteSelectorOpen(true)}
           selectedPreset={selectedPreset}
           onClearSelection={handleClearSelection}
-          tagInput={tagInput}
-          onTagInputChange={handleTagInput}
+          tags={tags}
+          onTagsChange={setTags}
+          tagSuggestions={suggestions}
           packageName={packageName}
           onPackageNameChange={setPackageName}
+          autofillEnabled={autofillEnabled}
+          onAutofillEnabledChange={setAutofillEnabled}
+          showAutofillSyncHint={autofillEnabled !== initialAutofillEnabled}
+          iconId={iconId}
+          onIconClick={() => setIconPickerOpen(true)}
         />
 
         <WebsiteSelector
@@ -278,6 +298,13 @@ const AccountEdit = () => {
           currentPreset={selectedPreset}
           currentTitle={title}
           currentWebsiteUrl={websiteUrl}
+        />
+
+        <AccountIconPicker
+          open={iconPickerOpen}
+          onClose={() => setIconPickerOpen(false)}
+          selectedIconId={iconId}
+          onSelect={setIconId}
         />
 
         <AccountFieldsSection

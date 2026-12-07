@@ -4,7 +4,6 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import CreateVaultPage from "./index";
 
-// createDataFile 모킹
 vi.mock("@/persistence/vaultPersistence", () => ({
   createDataFile: vi.fn(),
 }));
@@ -73,25 +72,19 @@ describe("CreateVaultPage", () => {
     const user = userEvent.setup();
     renderPage();
 
-    // Step 1
     await user.type(screen.getByTestId("create-vault-name-input"), "test");
     await user.click(screen.getByTestId("create-vault-next"));
 
-    // Step 2
     const pinInput = await screen.findByTestId("create-vault-pin-input");
     await user.type(pinInput, "1234");
 
-    // 이전 클릭
     await user.click(screen.getByTestId("create-vault-back"));
 
-    // Step 1로 돌아옴, fileName은 유지
     const nameInput = screen.getByTestId("create-vault-name-input");
     expect(nameInput).toHaveValue("test");
 
-    // 다시 Step 2로
     await user.click(screen.getByTestId("create-vault-next"));
 
-    // PIN은 클리어됨
     const pinInputAgain = await screen.findByTestId("create-vault-pin-input");
     expect(pinInputAgain).toHaveValue("");
   });
@@ -125,9 +118,8 @@ describe("CreateVaultPage", () => {
     await waitFor(() => {
       expect(mockedCreateDataFile).toHaveBeenCalledWith("plain.json");
     });
-    // PIN 인자가 undefined인지 확인
     const callArgs = mockedCreateDataFile.mock.calls[0];
-    expect(callArgs.length).toBe(1); // PIN 미전달
+    expect(callArgs.length).toBe(1);
   });
 
   it("submit 실패 시 에러 표시 + Step 2에 머무름", async () => {
@@ -150,7 +142,6 @@ describe("CreateVaultPage", () => {
       );
     });
 
-    // Step 2에 머무름
     expect(screen.getByTestId("create-vault-pin-input")).toBeInTheDocument();
   });
 
@@ -163,11 +154,9 @@ describe("CreateVaultPage", () => {
 
     expect(screen.getByTestId("create-vault-name-error")).toBeInTheDocument();
 
-    // 정상 문자로 수정
     await user.clear(input);
     await user.type(input, "good");
 
-    // 에러 사라짐
     expect(
       screen.queryByTestId("create-vault-name-error"),
     ).not.toBeInTheDocument();

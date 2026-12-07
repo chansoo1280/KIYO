@@ -1,4 +1,6 @@
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import { Plus, FileText, Pencil } from "lucide-react";
 import BottomTabs from "@/components/BottomTabs";
 import Button from "@/components/Button";
 import { PageShell } from "@/components/PageShell";
@@ -10,16 +12,28 @@ import { useSessionStore } from "@/store/sessionStore";
 const TemplateList = () => {
   const navigate = useNavigate();
   const templates = useTemplateStore((state) => state.templates);
-  // Q16: initialized는 sessionStore로 통합, isLoading 삭제
   const initialized = useSessionStore((state) => state.initialized);
+  const [showHeaderAddButton, setShowHeaderAddButton] = useState(false);
+  const addButtonRef = useRef<HTMLButtonElement | null>(null);
 
-  // 파일/인증 상태 체크 (훅으로 분리). 통과 시점에 self-load.
-  // store-side initialized 가드가 RootRedirect 경로와 중복 호출을 흡수.
   useFileAuthGuard();
 
   const handleNewTemplate = () => {
     navigate("/templates/new");
   };
+
+  useEffect(() => {
+    const target = addButtonRef.current;
+    if (!templates.length || !target || typeof IntersectionObserver === "undefined") {
+      setShowHeaderAddButton(false);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      setShowHeaderAddButton(!entry.isIntersecting);
+    });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [templates.length]);
 
   const handleEditTemplate = (id: string) => {
     navigate(`/templates/${id}/edit`);
@@ -28,7 +42,9 @@ const TemplateList = () => {
   if (!initialized) {
     return (
       <PageShell maxWidth="lg" withBottomTabs>
-        <PageHeader title="템플릿 관리" />
+        <div className="sticky top-0 z-10 bg-[var(--color-bg)]">
+          <PageHeader title="템플릿 관리" />
+        </div>
         <div className="flex items-center justify-center h-48">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--color-accent)]" />
         </div>
@@ -39,19 +55,32 @@ const TemplateList = () => {
 
   return (
     <PageShell maxWidth="lg" withBottomTabs>
-      <PageHeader
-        title="템플릿 관리"
-        actions={<Button variant="primary" onClick={handleNewTemplate} label="+ 템플릿 생성" />}
-      />
+      <div className="sticky top-0 z-10 bg-[var(--color-bg)]">
+        <PageHeader
+          title="템플릿 관리"
+          actions={
+            showHeaderAddButton ? (
+              <Button
+                variant="primary"
+                onClick={handleNewTemplate}
+                label={<Plus size={16} strokeWidth={2} />}
+                aria-label="템플릿 추가"
+              />
+            ) : undefined
+          }
+        />
+      </div>
 
-        {templates.length === 0 ? (
-          <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-12 text-center">
-            <p className="text-[var(--color-text-muted)] mb-4">
-              등록된 템플릿이 없습니다.
-            </p>
-            <Button variant="primary" onClick={handleNewTemplate} label="첫 템플릿 만들기" />
-          </div>
-        ) : (
+      {templates.length === 0 ? (
+        <div className="flex min-h-[55svh] flex-col items-center justify-center gap-3 text-center">
+          <FileText className="h-10 w-10 text-[var(--color-accent)]" />
+          <p className="text-[var(--color-text-muted)]">
+            등록된 템플릿이 없습니다.
+          </p>
+          <Button variant="primary" onClick={handleNewTemplate} label="템플릿 추가" />
+        </div>
+      ) : (
+        <>
           <div className="space-y-3">
             {templates.map((template) => (
               <div
@@ -82,17 +111,30 @@ const TemplateList = () => {
                     variant="ghost"
                     size="sm"
                     onClick={() => handleEditTemplate(template.id)}
-                    label="수정"
+                    label={<Pencil className="h-5 w-5" />}
+                    aria-label="수정"
                   />
                 </div>
               </div>
             ))}
           </div>
-        )}
 
-        <BottomTabs />
-      </PageShell>
-    );
+          <button
+            ref={addButtonRef}
+            type="button"
+            onClick={handleNewTemplate}
+            className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[var(--color-accent-border)] bg-[var(--color-accent-bg)] py-5 text-sm font-semibold text-[var(--color-accent)] transition hover:bg-[var(--color-accent-bg)]/70"
+            data-testid="add-template-inline"
+          >
+            <Plus className="h-5 w-5" aria-hidden="true" />
+            템플릿 추가
+          </button>
+        </>
+      )}
+
+      <BottomTabs />
+    </PageShell>
+  );
   };
 
 export default TemplateList;

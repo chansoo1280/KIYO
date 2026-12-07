@@ -6,13 +6,6 @@ import { createVault } from './utils/vault-creation';
 import { ACCOUNT_LIST_URL } from './utils/account-helpers';
 import { AccountListPage } from './pages/HomePage';
 
-/**
- * 복원 다이얼로그의 파일 형식 판정 (docs/specs/auto-backup.md 미결 이슈 6, 7, 10).
- *
- * 자동백업 파일은 Android에서만 만들어지므로, 앱과 같은 형식(PBKDF2-SHA256 + AES-GCM,
- * PIN + "\u0000" + 자동백업 비밀번호)으로 테스트 안에서 만든다.
- */
-
 const BACKUP_PASSWORD = 'e2e-backup-pw';
 const ITERATIONS = 600_000;
 const PASSWORD_SET_AT = new Date(2026, 11, 1, 12).getTime();
@@ -71,7 +64,7 @@ async function makeAutoBackupFile(vaultFileName: string, pin: string, password: 
 }
 
 async function openRestoreDialog(page: Page) {
-  await new AccountListPage(page).clickSettings();
+  await new AccountListPage(page).openSettingsSection('데이터');
   await page.getByRole('button', { name: '불러오기' }).click();
   const dialog = page.getByRole('dialog').filter({ hasText: '파일 열기' });
   await expect(dialog).toBeVisible({ timeout: 5000 });

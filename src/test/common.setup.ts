@@ -1,10 +1,8 @@
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
-// Mock TextEncoder and TextDecoder
 globalThis.TextEncoder = TextEncoder;
 globalThis.TextDecoder = TextDecoder;
 
-// Mock Capacitor plugins
 vi.mock("@capacitor/core", () => ({
   registerPlugin: vi.fn(() => ({
     isAutofillEnabled: vi.fn().mockResolvedValue({
@@ -51,8 +49,7 @@ vi.mock("@capacitor/filesystem", () => ({
     UTF8: "utf8",
   },
 }));
-// Mock KiyoAutofill plugin
-vi.mock("@/plugins/kiyautofill", () => ({
+vi.mock("@/plugins/kiyoautofill", () => ({
   KiyoAutofill: {
     isAutofillEnabled: vi.fn().mockResolvedValue({
       enabled: false,
@@ -83,9 +80,8 @@ vi.mock("@/plugins/kiyautofill", () => ({
   },
 }));
 
-// Mock SecureKey plugin
 vi.mock("@/plugins/kiyosecurekey", () => ({
-  SecureKey: {
+  KiyoSecureKey: {
     storeKey: vi.fn().mockResolvedValue(undefined),
     unlockKeyWithBiometric: vi.fn().mockResolvedValue({ key: "mock-key" }),
     deleteKey: vi.fn().mockResolvedValue(undefined),
@@ -94,5 +90,4 @@ vi.mock("@/plugins/kiyosecurekey", () => ({
   },
 }));
 
-// Export mock for use in tests
 export {};

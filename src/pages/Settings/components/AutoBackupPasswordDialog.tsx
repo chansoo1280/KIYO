@@ -7,14 +7,9 @@ interface AutoBackupPasswordDialogProps {
   open: boolean;
   mode: "set" | "change";
   onClose: () => void;
-  /** PIN 검증과 키 생성은 호출자가 한다. 실패 시 throw하면 다이얼로그에 표시된다. */
   onConfirm: (options: { pin: string; password: string }) => Promise<void>;
 }
 
-/**
- * 자동백업 비밀번호 설정/변경.
- * 자동백업 파일은 PIN + 이 비밀번호를 함께 써야 열 수 있다.
- */
 export const AutoBackupPasswordDialog = ({
   open,
   mode,

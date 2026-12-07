@@ -3,41 +3,30 @@ import type { AutoLockTimeout } from "@/store/settingsStore";
 import { useSettingsStore } from "@/store/settingsStore";
 import { useSessionStore } from "@/store/sessionStore";
 import { fileTable } from "@/database/fileTable";
-import { changePin, renameVault } from "@/persistence/vaultPersistence";
+import { changePin } from "@/persistence/vaultPersistence";
 import Button from "@/components/Button";
+import { Switch } from "@/components/Switch";
 import { Input } from "@/components/inputs";
+import { Pencil, KeyRound } from "lucide-react";
 import { SettingsSection } from "@/components/SettingsSection";
 import { SettingsRow } from "@/components/SettingsRow";
 import { PinChangeDialog } from "./PinChangeDialog";
-import { VaultRenameDialog } from "./VaultRenameDialog";
-import { SecureKey } from "@/plugins/kiyosecurekey";
+import { KiyoSecureKey } from "@/plugins/kiyosecurekey";
 import { exportKey } from "@/crypto/encryption";
 import { toBase64 } from "@/crypto/crypto.utils";
 
 export function SecuritySection() {
   const [securityMessage, setSecurityMessage] = useState("");
   const [showPinChangeDialog, setShowPinChangeDialog] = useState(false);
-  const [showRenameDialog, setShowRenameDialog] = useState(false);
   const [showBiometricSetupDialog, setShowBiometricSetupDialog] = useState(false);
   const [biometricKeyExists, setBiometricKeyExists] = useState(false);
-  const { cryptoKey, activeFileName } = useSessionStore();
+  const { cryptoKey } = useSessionStore();
   const { autoLockTimeout, setAutoLockTimeout } = useSettingsStore();
   const isEncrypted = !!cryptoKey;
 
   const handlePinChangeClick = () => {
     setSecurityMessage("");
     setShowPinChangeDialog(true);
-  };
-
-  const handleRenameClick = () => {
-    setSecurityMessage("");
-    setShowRenameDialog(true);
-  };
-
-  const handleRenameConfirm = async (newName: string) => {
-    await renameVault(newName);
-    setShowRenameDialog(false);
-    setSecurityMessage("파일 이름이 변경되었습니다.");
   };
 
   const handleAutoLockChange = useCallback((value: string) => {
@@ -80,7 +69,7 @@ export function SecuritySection() {
 
   const checkBiometryAvailability = useCallback(async () => {
     try {
-      const result = await SecureKey.isBiometryAvailable();
+      const result = await KiyoSecureKey.isBiometryAvailable();
       return result;
     } catch (err) {
       console.warn("Biometry availability check failed:", err instanceof Error ? err.message : String(err), err);
@@ -90,7 +79,7 @@ export function SecuritySection() {
 
   const checkBiometricKeyExists = useCallback(async (): Promise<boolean> => {
     try {
-      const result = await SecureKey.hasKey();
+      const result = await KiyoSecureKey.hasKey();
       return result.exists;
     } catch (err) {
       console.warn("Biometric key check failed:", err instanceof Error ? err.message : String(err), err);
@@ -118,19 +107,16 @@ export function SecuritySection() {
     }
 
     if (enabled) {
-      // Check biometry availability first
       const bioResult = await checkBiometryAvailability();
       if (!bioResult.available) {
         setSecurityMessage("생체인증 하드웨어가 없거나 등록된 생체정보가 없습니다.");
         return;
       }
 
-      // Show confirmation dialog before enabling
       setShowBiometricSetupDialog(true);
     } else {
-      // Disable biometric - delete stored key
       try {
-        await SecureKey.deleteKey();
+        await KiyoSecureKey.deleteKey();
         setBiometricKeyExists(false);
         setSecurityMessage("생체인증이 비활성화되었습니다. 저장된 키가 삭제되었습니다.");
       } catch (err) {
@@ -155,12 +141,10 @@ export function SecuritySection() {
     }
 
     try {
-      // Export cryptoKey to base64 for storage
       const keyData = await exportKey(cryptoKey);
       const keyBase64 = toBase64(keyData);
 
-      // Store with biometric protection
-      await SecureKey.storeKey({ key: keyBase64 });
+      await KiyoSecureKey.storeKey({ key: keyBase64 });
       await setBiometricKeyExists(true);
       setSecurityMessage("생체인증이 활성화되었습니다.");
     } catch (err) {
@@ -172,20 +156,13 @@ export function SecuritySection() {
   }, [cryptoKey]);
 
   return (
-    <SettingsSection title="Security">
-      <SettingsRow label="파일 이름 변경">
-        <Button
-          variant="primary"
-          onClick={handleRenameClick}
-          label="변경"
-          data-testid="settings-rename-vault"
-        />
-      </SettingsRow>
+    <SettingsSection>
       <SettingsRow label="PIN">
         <Button
           variant="primary"
           onClick={handlePinChangeClick}
-          label={isEncrypted ? "변경" : "설정"}
+          label={isEncrypted ? <Pencil className="h-5 w-5" /> : <KeyRound className="h-5 w-5" />}
+          aria-label={isEncrypted ? "PIN 변경" : "PIN 설정"}
         />
       </SettingsRow>
       <SettingsRow label="자동잠금">
@@ -216,24 +193,26 @@ export function SecuritySection() {
       )}
 
       <div className="space-y-3 mt-4">
-        <SettingsRow label="생체인증 로그인">
-          <Button
-            variant="ghost"
-            onClick={() => handleBiometricToggle(!biometricKeyExists)}
+        <SettingsRow
+          label={
+            <>
+              생체인증 로그인
+              {!isEncrypted && (
+                <p className="mt-1 text-xs text-[var(--color-text-muted)]" data-testid="biometric-pin-hint">
+                  PIN을 설정한 파일에서만 쓸 수 있어요.
+                </p>
+              )}
+            </>
+          }
+        >
+          <Switch
+            label="생체인증 로그인"
+            checked={biometricKeyExists}
             disabled={!isEncrypted}
-            label={biometricKeyExists ? "사용 중" : "사용 안 함"}
+            onChange={handleBiometricToggle}
           />
         </SettingsRow>
       </div>
-
-      {showRenameDialog && (
-        <VaultRenameDialog
-          open
-          currentFileName={activeFileName ?? ""}
-          onClose={() => setShowRenameDialog(false)}
-          onConfirm={handleRenameConfirm}
-        />
-      )}
 
       <PinChangeDialog
         open={showPinChangeDialog}

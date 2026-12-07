@@ -29,8 +29,8 @@ param(
     [string]$TestClass = "",
     [string]$TestMethod = "",
     [string]$VaultName = "",
-    [string]$AppPackage = "com.kiyo.app",
-    [string]$TestPackage = "com.kiyo.app.test",
+    [string]$AppPackage = "io.github.chansoo1280.kiyo",
+    [string]$TestPackage = "io.github.chansoo1280.kiyo.test",
     [string]$Runner = "androidx.test.runner.AndroidJUnitRunner",
     [int]$WaitForPickerSec = 0,
     [switch]$SkipBuild,
@@ -79,7 +79,7 @@ if (-not $deviceLine) {
 }
 Write-Log "Device found: $deviceLine"
 
-$ScenarioClass = "com.kiyo.app.autosave.AutosaveE2ETest"
+$ScenarioClass = "io.github.chansoo1280.kiyo.autosave.AutosaveE2ETest"
 $targets = @()
 if ($TestClass -ne "") { $targets += $TestClass }
 elseif ($TestMethod -ne "") { $targets += "$ScenarioClass#$TestMethod" }

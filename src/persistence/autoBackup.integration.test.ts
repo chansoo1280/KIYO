@@ -1,12 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import Dexie from "dexie";
 
-/**
- * 자동백업 흐름 통합 테스트 (docs/specs/auto-backup.md 미결 이슈 1~10).
- * 실제 Dexie(fake-indexeddb)와 실제 볼트 암호화를 쓰고, 네이티브 경계(폴더 쓰기, Keystore)만 대신한다.
- * 백업 키 유도(60만 회)는 테스트 시간을 위해 가볍게 바꾼다.
- */
-
 const secrets = new Map<string, string>();
 vi.mock("@/plugins/kiyobackupsecret", () => ({
   KiyoBackupSecret: {
@@ -34,8 +28,8 @@ vi.mock("@capacitor/core", async (importOriginal) => {
 const writeBackupToUri = vi.fn();
 const checkBackupFolder = vi.fn();
 const releaseBackupFolder = vi.fn();
-vi.mock("@/database/fileExport", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/database/fileExport")>();
+vi.mock("@/files/externalFile", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/files/externalFile")>();
   return {
     ...actual,
     writeBackupToUri: (...args: unknown[]) => writeBackupToUri(...args),
@@ -91,7 +85,6 @@ import { createTestAccounts } from "@/test/fixtures/accountFixtures";
 const URI = "content://tree/backup";
 const PASSWORD = "backup-pw";
 
-/** 마지막으로 쓴 백업 파일과 옵션 */
 function lastWrite(): { data: EncryptedKiyoBackupData; fileName: string; rotate: boolean } {
   const call = writeBackupToUri.mock.calls.at(-1)!;
   return {
@@ -111,7 +104,6 @@ describe("자동백업 흐름", () => {
     try {
       await Dexie.delete("kiyo-db");
     } catch {
-      // ignore
     }
     await db.open();
     await db.files.clear();
@@ -188,7 +180,6 @@ describe("자동백업 흐름", () => {
     expect(useSettingsStore.getState().autoBackupEnabled).toBe(true);
     expect(useAutoBackupStatusStore.getState()).toMatchObject({ status: "failed", error: "disk" });
 
-    // 실패한 첫 백업은 세대를 민 것으로 치지 않는다
     writeBackupToUri.mockResolvedValue({ success: true });
     await saveStoresToFile();
     expect(lastWrite().rotate).toBe(true);
@@ -238,7 +229,6 @@ describe("자동백업 흐름", () => {
     await createDataFile("v.json", "1111");
     await enableAutoBackupFor("v.json", "1111");
     await closeDataFile();
-    // 예전 버전처럼 행만 지워 옛 키를 남긴다
     await fileTable.deleteFileRecord("v.json");
     expect(await hasBackupKey("v.json")).toBe(true);
     writeBackupToUri.mockClear();

@@ -1,7 +1,7 @@
 import { Trash2 } from "lucide-react";
 import { PasswordField } from "@/components/PasswordField";
 import type { AccountField, FieldType } from "@/models/account";
-import { getFieldTypePlaceholder, FIELD_TYPE_OPTIONS } from "@/models/fieldTypes";
+import { getFieldTypePlaceholder, getSelectableFieldTypeOptions } from "@/models/fieldTypes";
 import { Input } from "@/components/inputs";
 
 interface FieldEditorProps {
@@ -9,7 +9,6 @@ interface FieldEditorProps {
   onUpdate: (id: string, patch: Partial<AccountField>) => void;
   onRemove: (id: string) => void;
   onGeneratePassword?: (fieldId: string) => void;
-  /** data-testid for e2e selector (Plan-X: E2E Selector Hardening) */
   testId?: string;
 }
 
@@ -46,6 +45,16 @@ export function FieldEditor({
             value={field.value}
             onChange={(v) => onUpdate(field.id, { value: v })}
             onGenerate={onGeneratePassword ? () => onGeneratePassword(field.id) : undefined}
+          />
+        );
+
+      case "secret":
+        return (
+          <PasswordField
+            mode="edit"
+            value={field.value}
+            onChange={(v) => onUpdate(field.id, { value: v })}
+            valueName="값"
           />
         );
 
@@ -156,7 +165,7 @@ export function FieldEditor({
             onChange={(e) => handleTypeChange(e.target.value as FieldType)}
             width="100px"
           >
-            {FIELD_TYPE_OPTIONS.map((t) => (
+            {getSelectableFieldTypeOptions(field.type).map((t) => (
               <option key={t.value} value={t.value}>
                 {t.label}
               </option>

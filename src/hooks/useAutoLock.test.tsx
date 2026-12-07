@@ -83,6 +83,7 @@ describe("useAutoLock - Absolute Time Comparison", () => {
       cryptoKey: createMockCryptoKey(),
       salt: null,
       initialized: false,
+      lockReason: null,
       lastSyncError: null,
       lastSyncErrorTime: null,
       lastSyncTime: null,
@@ -155,23 +156,17 @@ describe("useAutoLock - Absolute Time Comparison", () => {
       result.current.startTimer();
     });
 
-    // 첫 활동으로 lastActivityTime 설정
     dispatchActivity();
 
-    // 30초 경과
     advanceFakeTime(30000);
     triggerTick();
 
-    // 두 번째 활동으로 lastActivityTime 갱신
     dispatchActivity();
 
-    // 30초 더 경과 (총 60초 경과했지만 마지막 액션 후 30초만 지남)
     advanceFakeTime(30000);
     triggerTick();
 
-    // 타임아웃에 도달하지 않았으므로 잠금 안 됨
     expect(mockLockVault).not.toHaveBeenCalled();
-    // 1초 이상 남아있어야 함 (1ms 오차 허용)
     expect(result.current.remainingSeconds).toBeGreaterThan(0);
   });
 
@@ -250,7 +245,6 @@ describe("useAutoLock - Absolute Time Comparison", () => {
 
     dispatchActivity();
 
-    // 59,999ms 경과 (타임아웃 1ms 전)
     advanceFakeTime(59999);
     triggerTick();
 
@@ -267,11 +261,10 @@ describe("useAutoLock - Absolute Time Comparison", () => {
 
     dispatchActivity();
 
-    // 정확히 60,000ms 경과
     advanceFakeTime(60000);
     triggerTick();
 
-    expect(mockLockVault).toHaveBeenCalled();
+    expect(mockLockVault).toHaveBeenCalledWith("auto");
     expect(result.current.remainingSeconds).toBe(0);
   });
 
@@ -284,7 +277,6 @@ describe("useAutoLock - Absolute Time Comparison", () => {
 
     dispatchActivity();
 
-    // 61,000ms 경과 (타임아웃 1초 초과)
     advanceFakeTime(61000);
     triggerTick();
 
@@ -301,17 +293,14 @@ describe("useAutoLock - Absolute Time Comparison", () => {
 
     dispatchActivity();
 
-    // 60초 경과하여 잠금 실행
     advanceFakeTime(60000);
     triggerTick();
 
     expect(mockLockVault).toHaveBeenCalledTimes(1);
 
-    // 추가 시간 경과 후 다시 tick
     advanceFakeTime(30000);
     triggerTick();
 
-    // lockedRef가 true이므로 중복 호출되지 않음
     expect(mockLockVault).toHaveBeenCalledTimes(1);
   });
 
@@ -358,11 +347,9 @@ describe("useAutoLock - Absolute Time Comparison", () => {
 
     expect(result.current.remainingSeconds).toBe(60);
 
-    // 설정 변경: 1m → 10m (600초)
     mockSettingsState.autoLockTimeout = "10m";
     rerender();
 
-    // 마지막 액션 시간은 유지하되, 새 타임아웃(600초)이 적용됨
     expect(result.current.remainingSeconds).toBe(600);
   });
 
@@ -375,7 +362,6 @@ describe("useAutoLock - Absolute Time Comparison", () => {
 
     expect(result.current.remainingSeconds).toBe(60);
 
-    // cryptoKey 제거 (잠금 해제 취소)
     mockSessionState.cryptoKey = null;
     rerender();
 
@@ -391,18 +377,15 @@ describe("useAutoLock - Absolute Time Comparison", () => {
 
     dispatchActivity();
 
-    // 60초 경과하여 잠금 실행
     advanceFakeTime(60000);
     triggerTick();
 
     expect(mockLockVault).toHaveBeenCalled();
 
-    // 잠금 상태에서 startTimer 호출
     act(() => {
       result.current.startTimer();
     });
 
-    // 새 타이머가 시작되지 않아야 함
     expect(result.current.remainingSeconds).toBe(0);
   });
 
@@ -448,19 +431,15 @@ describe("useAutoLock - Absolute Time Comparison", () => {
   it("잠금 해제(cryptoKey 설정) 시 lastActivityTime이 초기화됨", () => {
     const { rerender } = renderHook(() => useAutoLock());
 
-    // 처음에는 cryptoKey가 null
     mockSessionState.cryptoKey = null;
     rerender();
 
-    // cryptoKey 설정 (잠금 해제) - lastActivityTime 초기화
     mockSessionState.cryptoKey = createMockCryptoKey();
     rerender();
 
-    // 60초 경과
     advanceFakeTime(60000);
     triggerTick();
 
-    // now lastActivityTime이 설정되었으므로 잠금 실행
     expect(mockLockVault).toHaveBeenCalledTimes(1);
   });
 
@@ -473,21 +452,16 @@ describe("useAutoLock - Absolute Time Comparison", () => {
 
     dispatchActivity();
 
-    // lockDataFile이 에러를 던지도록 설정
     mockLockVault.mockRejectedValueOnce(new Error("잠금 실패"));
 
-    // 60초 경과
     advanceFakeTime(60000);
     triggerTick();
 
-    // lockDataFile은 호출되었지만 에러 발생
     expect(mockLockVault).toHaveBeenCalledTimes(1);
 
-    // .catch() 마이크로태스크가 실행될 때까지 대기 (lockedRef 복구)
     await Promise.resolve();
     await Promise.resolve();
 
-    // lockedRef가 false로 복구되었으므로 다시 tick 시 잠금 시도
     advanceFakeTime(1000);
     triggerTick();
 

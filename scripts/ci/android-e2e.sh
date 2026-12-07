@@ -114,12 +114,12 @@ run_cmd() {
 
 # KIYO를 기본 자동완성 서비스로 미리 지정한다. 시스템 서비스 선택 화면은
 # 안드로이드 버전마다 달라 CI 에뮬레이터(API 34)에서 UI로 고르기가 불안정하다.
-$ADB shell settings put secure autofill_service com.kiyo.app/com.kiyo.app.autofill.service.KiyoAutofillService
+$ADB shell settings put secure autofill_service io.github.chansoo1280.kiyo/io.github.chansoo1280.kiyo.autofill.service.KiyoAutofillService
 echo "autofill_service=$($ADB shell settings get secure autofill_service)"
 
 # E2E_GROUP으로 잡을 나눈다(워크플로가 두 에뮬레이터에서 동시에 돌림).
 #   a: 기기 PIN/지문을 쓰는 테스트(자동완성, 생체인증)
-#   b: 그 밖의 테스트(자동저장, 백업/복원, 클립보드, 화면 캡처 차단, 뒤로 가기/딥링크)
+#   b: 그 밖의 테스트(자동저장, 백업/복원, PIN 없는 볼트 자동 백업 안내, 클립보드, 화면 캡처 차단, 뒤로 가기/딥링크)
 #   비우면 전부
 wait_for_gms_settled
 
@@ -135,13 +135,14 @@ if [ "$GROUP" = "a" ] || [ "$GROUP" = "all" ]; then
 fi
 if [ "$GROUP" = "b" ] || [ "$GROUP" = "all" ]; then
   run "autosave" android/run-autosave-e2e.ps1 -SkipBuild
-  run "backup" android/run-autosave-e2e.ps1 -SkipBuild -TestClass com.kiyo.app.backup.BackupRestoreE2ETest
-  run "clipboard" android/run-autosave-e2e.ps1 -SkipBuild -TestClass com.kiyo.app.clipboard.ClipboardE2ETest
-  run "navigation" android/run-autosave-e2e.ps1 -SkipBuild -TestClass com.kiyo.app.navigation.NavigationE2ETest
+  run "backup" android/run-autosave-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.backup.BackupRestoreE2ETest
+  run "auto-backup-pin-hint" android/run-autosave-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.backup.AutoBackupPinHintE2ETest
+  run "clipboard" android/run-autosave-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.clipboard.ClipboardE2ETest
+  run "navigation" android/run-autosave-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.navigation.NavigationE2ETest
   run_cmd "flag-secure" ./scripts/ci/check-flag-secure.sh
 fi
 
-$ADB exec-out run-as com.kiyo.app tar -cf - -C cache . > "$OUT/app-cache.tar" 2>/dev/null || true
+$ADB exec-out run-as io.github.chansoo1280.kiyo tar -cf - -C cache . > "$OUT/app-cache.tar" 2>/dev/null || true
 $ADB exec-out screencap -p > "$OUT/final-screen.png" 2>/dev/null || true
 kill "$LOGCAT_PID" 2>/dev/null || true
 

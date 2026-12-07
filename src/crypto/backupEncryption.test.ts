@@ -8,7 +8,6 @@ import {
 } from "./backupEncryption";
 import type { KiyoVaultData } from "@/models/vault";
 
-// 테스트 속도를 위해 반복 횟수를 낮춘다. 실제 값은 파일에 기록된 값을 따른다.
 const TEST_ITERATIONS = 1000;
 
 const vault: KiyoVaultData = {
@@ -30,7 +29,7 @@ describe("backupEncryption", () => {
     const key = await deriveBackupKeyBytes("1234", "backup-pw", salt, TEST_ITERATIONS);
     const file = await encryptBackupData(vault, key, salt, TEST_ITERATIONS);
 
-    expect(isEncryptedKiyoBackupData(file)).toBe(true);
+    expect(file.version).toBe(2);
     expect(file.kdf.iterations).toBe(TEST_ITERATIONS);
     expect(await decryptBackupData(file, "1234", "backup-pw")).toEqual(vault);
   });
@@ -55,5 +54,61 @@ describe("backupEncryption", () => {
     expect(
       isEncryptedKiyoBackupData({ version: 1, encrypted: true, salt: "", iv: "", ciphertext: "" }),
     ).toBe(false);
+  });
+
+  describe("isEncryptedKiyoBackupData 거부 조건", () => {
+    const valid = {
+      version: 2,
+      encrypted: true,
+      protection: "pin+backup-password",
+      kdf: { name: "PBKDF2", hash: "SHA-256", iterations: 600_000 },
+      salt: "s",
+      iv: "i",
+      ciphertext: "c",
+    };
+
+    it("올바른 형식은 받아들인다", () => {
+      expect(isEncryptedKiyoBackupData(valid)).toBe(true);
+      expect(isEncryptedKiyoBackupData({ ...valid, passwordSetAt: 5 })).toBe(true);
+    });
+
+    it.each([
+      ["null", null],
+      ["문자열", "backup"],
+      ["version", { ...valid, version: 3 }],
+      ["encrypted", { ...valid, encrypted: false }],
+      ["protection", { ...valid, protection: "pin" }],
+      ["kdf 없음", { ...valid, kdf: undefined }],
+      ["kdf.name", { ...valid, kdf: { ...valid.kdf, name: "scrypt" } }],
+      ["kdf.hash", { ...valid, kdf: { ...valid.kdf, hash: "SHA-1" } }],
+      ["kdf.iterations", { ...valid, kdf: { ...valid.kdf, iterations: "600000" } }],
+      ["kdf.iterations 하한 미만", { ...valid, kdf: { ...valid.kdf, iterations: 99_999 } }],
+      ["kdf.iterations 상한 초과", { ...valid, kdf: { ...valid.kdf, iterations: 10_000_001 } }],
+      ["salt", { ...valid, salt: 1 }],
+      ["iv", { ...valid, iv: 1 }],
+      ["ciphertext", { ...valid, ciphertext: 1 }],
+      ["passwordSetAt", { ...valid, passwordSetAt: "5" }],
+      ["passwordSetAt null", { ...valid, passwordSetAt: null }],
+    ])("%s가 틀리면 false", (_, value) => {
+      expect(isEncryptedKiyoBackupData(value)).toBe(false);
+    });
+  });
+
+  describe("passwordSetAt", () => {
+    it("숫자면 파일에 넣는다", async () => {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const key = await deriveBackupKeyBytes("1234", "pw", salt, TEST_ITERATIONS);
+      const file = await encryptBackupData(vault, key, salt, BACKUP_KDF_ITERATIONS, 42);
+      expect(file.passwordSetAt).toBe(42);
+      expect(isEncryptedKiyoBackupData(file)).toBe(true);
+    });
+
+    it("null이면 빼서 복원 가드를 통과하게 한다", async () => {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const key = await deriveBackupKeyBytes("1234", "pw", salt, TEST_ITERATIONS);
+      const file = await encryptBackupData(vault, key, salt, BACKUP_KDF_ITERATIONS, null);
+      expect("passwordSetAt" in file).toBe(false);
+      expect(isEncryptedKiyoBackupData(file)).toBe(true);
+    });
   });
 });

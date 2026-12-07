@@ -2,10 +2,10 @@
 
 **Date:** 2026-08-28
 **Related Plans:**
-- `.hermes/plans/2026-08-24-autofill-field-detection.md` (Field Detection, Phases 1-4 ✅ implemented)
-- `.hermes/plans/2026-08-24-autofill-field-detection-FieldScoringRulesTest.md`
-- `.hermes/plans/2026-08-28-autofill-field-detection-Phase5-E2E-verification.md` (Phase 5 manual verification)
-- `.hermes/plans/2026-08-28-autofill-matching-layer.md` Phase 6 (WebsitePreset packageNames)
+- `docs/plans/2026-08-24-autofill-field-detection.md` (Field Detection, Phases 1-4 ✅ implemented)
+- `docs/plans/2026-08-24-autofill-field-detection-FieldScoringRulesTest.md`
+- `docs/plans/2026-08-28-autofill-field-detection-Phase5-E2E-verification.md` (Phase 5 manual verification)
+- `docs/plans/2026-08-28-autofill-matching-layer.md` Phase 6 (WebsitePreset packageNames)
 
 **Track:** STRATEGY.md Track 1 — 자동완성 신뢰도
 
@@ -131,7 +131,7 @@ fun dumpViewNode(node: AssistStructure.ViewNode, depth: Int = 0) {
 
 ### Naver 로그인 (`https://nid.naver.com/nidlogin.login`)
 
-**dump 출처**: 사용자 Chrome 콘솔에서 `.hermes/scripts/dump-login-page.min.js` 실행
+**dump 출처**: 사용자 Chrome 콘솔에서 `scripts/dev/dump-login-page.min.js` 실행
 
 **핵심 발견**:
 

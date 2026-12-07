@@ -22,12 +22,21 @@ export interface Account {
   fields: AccountField[];
   createdAt: number;
   updatedAt: number;
-  // URL/domain fields for Autofill Service integration
-  websiteUrl?: string;    // Original URL entered by user (e.g., "https://www.naver.com/login")
-  domain?: string;        // Normalized domain for web autofill matching (e.g., "naver.com")
-  packageName?: string;   // Android package name for app autofill matching (e.g., "com.nhn.android.search")
-  packageNames?: string[];  // Multiple package names for autofill matching
+  websiteUrl?: string;
+  domain?: string;
+  packageName?: string;
+  packageNames?: string[];
+  autofillEnabled?: boolean;
+  iconId?: string;
 }
 
+export const isAutofillEnabled = (x: { autofillEnabled?: boolean }): boolean =>
+  x.autofillEnabled !== false;
+
+export const toStoredAutofillEnabled = (enabled: boolean): false | undefined =>
+  enabled ? undefined : false;
+
+export const selectAutofillSyncAccounts = (accounts: Account[]): Account[] =>
+  accounts.filter(isAutofillEnabled);
+
 export type FontSize = "small" | "medium" | "large";
-// PR 1: AppSettings/Setting dead types removed (db.settings drop, settingsStore는 zustand localStorage).

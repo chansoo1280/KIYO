@@ -11,7 +11,6 @@ import {
 
 const accountCards = (page: Page) => page.locator('article[role="button"]');
 
-// 카드 가운데를 누르면 복사 버튼이 눌릴 수 있어(제목이 짧을 때) 제목 텍스트를 누른다.
 const openAccount = (page: Page, title: string) =>
   accountCards(page).filter({ hasText: title }).getByText(title, { exact: true }).click();
 
@@ -27,9 +26,9 @@ test.describe('계정 CRUD (Account CRUD)', () => {
     test('계정 생성 버튼 클릭 → 필수 필드 입력 → 저장 → 리스트에 표시', async ({ page }) => {
       await createVault(page, { fileName: 'test-account-crud' });
 
-      await page.getByRole('button', { name: 'Add account' }).click();
+      await page.getByRole('button', { name: /Add account|계정 추가/ }).first().click();
       await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5000 });
-      await page.getByRole('button', { name: '기본 템플릿' }).click();
+      await page.getByRole('dialog').filter({ hasText: '템플릿 선택' }).getByRole('button', { name: '로그인' }).click();
 
       await page.waitForURL('**/accounts/new**', { timeout: 10000 });
       await page.waitForSelector('input[placeholder="항목 이름"]', { timeout: 15000 });
@@ -42,10 +41,9 @@ test.describe('계정 CRUD (Account CRUD)', () => {
 
       await page.getByRole('button', { name: '저장' }).click();
 
-      // 저장되면 상세(/accounts/:id)로 이동한다. /accounts/new 에 머물면 여기서 실패.
       await page.waitForURL(ACCOUNT_DETAIL_URL, { timeout: 10000 });
 
-      await expect(page.getByRole('button', { name: '수정' })).toBeVisible(); // 상세 화면이 그려진 뒤에 뒤로 가기
+      await expect(page.getByRole('button', { name: '수정' })).toBeVisible();
 
       await page.getByRole('button', { name: '뒤로 가기' }).click();
       await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 5000 });
@@ -67,7 +65,7 @@ test.describe('계정 CRUD (Account CRUD)', () => {
           password: 'ReadPass456!',
           note: 'Read test note',
         },
-        '기본 템플릿',
+        '로그인',
       );
     });
 
@@ -75,11 +73,9 @@ test.describe('계정 CRUD (Account CRUD)', () => {
       await openAccount(page, 'Read Test Account');
       await page.waitForURL(ACCOUNT_DETAIL_URL, { timeout: 5000 });
 
-      // 웹사이트 URL은 상세 뷰에 표시되지 않음 (자동완성용)
       await expect(page.getByText('Read Test Account')).toBeVisible();
       await expect(page.getByText('readuser')).toBeVisible();
       await expect(page.getByText('Read test note')).toBeVisible();
-      // 비밀번호는 기본적으로 마스킹된다
       await expect(page.getByText('••••••••')).toBeVisible();
       await expect(page.getByText('ReadPass456!')).toHaveCount(0);
     });
@@ -111,7 +107,7 @@ test.describe('계정 CRUD (Account CRUD)', () => {
           password: 'OriginalPass123!',
           note: 'Original note',
         },
-        '기본 템플릿',
+        '로그인',
       );
     });
 
@@ -131,18 +127,16 @@ test.describe('계정 CRUD (Account CRUD)', () => {
       await page.getByRole('button', { name: '저장' }).click();
       await page.waitForURL(ACCOUNT_DETAIL_URL, { timeout: 10000 });
 
-      // 상세에서 바뀐 값 확인 (비밀번호 포함)
       await expect(page.getByText('updateduser')).toBeVisible();
       await expect(page.getByText('Updated note')).toBeVisible();
       await page.getByRole('button', { name: '비밀번호 보이기' }).click();
       await expect(page.getByText('UpdatedPass789!')).toBeVisible();
 
-      await expect(page.getByRole('button', { name: '수정' })).toBeVisible(); // 상세 화면이 그려진 뒤에 뒤로 가기
+      await expect(page.getByRole('button', { name: '수정' })).toBeVisible();
 
       await page.getByRole('button', { name: '뒤로 가기' }).click();
       await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 5000 });
 
-      // 리스트: 새 제목 1개만 있고 예전 제목은 없음 (수정이 복제가 아님)
       await expect(accountCards(page)).toHaveCount(1);
       await expect(accountCards(page).filter({ hasText: 'Updated Account' })).toBeVisible();
       await expect(accountCards(page).filter({ hasText: 'Original Account' })).toHaveCount(0);
@@ -152,16 +146,15 @@ test.describe('계정 CRUD (Account CRUD)', () => {
   test.describe('계정 삭제 (Delete)', () => {
     test.beforeEach(async ({ page }) => {
       await createVault(page, { fileName: 'test-delete-account' });
-      // 삭제 대상 + 남아야 하는 계정
       await createAccount(
         page,
         { title: 'Keep Account', url: 'https://keep.com', username: 'keepuser', password: 'KeepPass123!', note: 'keep' },
-        '기본 템플릿',
+        '로그인',
       );
       await createAccount(
         page,
         { title: 'Delete Test Account', url: 'https://delete.com', username: 'deleteuser', password: 'DeletePass123!', note: 'delete' },
-        '기본 템플릿',
+        '로그인',
       );
       await openAccount(page, 'Delete Test Account');
       await page.waitForURL(ACCOUNT_DETAIL_URL, { timeout: 5000 });
@@ -173,12 +166,10 @@ test.describe('계정 CRUD (Account CRUD)', () => {
 
       await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 10000 });
 
-      // 리스트가 그려진 뒤(남은 계정 표시) 삭제 대상이 없는지 확인 — 빈 화면이라 통과하는 일을 막는다
       await expect(accountCards(page).filter({ hasText: 'Keep Account' })).toBeVisible();
       await expect(accountCards(page)).toHaveCount(1);
       await expect(accountCards(page).filter({ hasText: 'Delete Test Account' })).toHaveCount(0);
 
-      // 새로고침 후에도 삭제가 유지되는지 (저장소 반영)
       await page.reload();
       await page.waitForURL('**/auth', { timeout: 10000 });
       await page.fill('input[type="password"]', '1234');

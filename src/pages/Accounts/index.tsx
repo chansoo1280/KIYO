@@ -1,23 +1,26 @@
-import { useState, useMemo } from "react";
-import { Search, ArrowUp, ArrowDown, ArrowUpDown, Star, Plus, Copy } from "lucide-react";
+import { useState, useMemo, useEffect, useRef } from "react";
+import { Search, ArrowUp, ArrowDown, ArrowUpDown, Star, Plus, Check, KeyRound, AtSign, RotateCw } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import type { Account } from "@/models/account";
 import { useAccountStore } from "@/store/accountStore";
 import BottomTabs from "@/components/BottomTabs";
 import { PageHeader } from "@/components/PageHeader";
 import { PageShell } from "@/components/PageShell";
+import { AppLogo } from "@/components/AppLogo";
 import { useSessionStore } from "@/store/sessionStore";
 import TemplatePicker from "./components/TemplatePicker";
-import { useClipboard } from "@/hooks/useClipboard";
+import { CLIPBOARD_CLEAR_SECONDS, useClipboard } from "@/hooks/useClipboard";
 import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
 import { Spinner } from "@/components/feedback/Spinner";
 import Button from "@/components/Button";
+import { TagChip } from "@/components/TagChip";
 import { useSettingsStore } from "@/store/settingsStore";
 import { AutoBackupNotice } from "@/components/AutoBackupNotice";
+import { useAutoBackupStatusStore } from "@/store/autoBackupStatusStore";
+import { AccountAvatar } from "@/components/AccountAvatar";
 
 const EMAIL_FIELD_LABELS = ["email", "이메일", "아이디/이메일"];
 
-/** 검색과 "이메일 복사"가 같은 필드를 쓰도록 한 곳에서 찾는다. (기본 "로그인" 템플릿은 "아이디/이메일") */
 function findEmailField<T extends { label: string }>(fields: T[]): T | undefined {
   return fields.find((field) => EMAIL_FIELD_LABELS.includes(field.label.toLowerCase()));
 }
@@ -27,8 +30,8 @@ const AccountList = () => {
   const accounts = useAccountStore((state) => state.accounts);
   const syncStatus = useAccountStore((state) => state.syncStatus);
   const syncError = useAccountStore((state) => state.syncError);
-  const syncToAutofill = useAccountStore((state) => state.syncToAutofill);
-  // Q16: initialized는 sessionStore로 통합
+  const retrySave = useAccountStore((state) => state.retrySave);
+  const autoBackupStatus = useAutoBackupStatusStore((state) => state.status);
   const initialized = useSessionStore((state) => state.initialized);
   const autoBackupEnabled = useSettingsStore(
     (state) => state.autoBackupEnabled,
@@ -38,11 +41,19 @@ const AccountList = () => {
   const [showSearch, setShowSearch] = useState(false);
   const [sortOrder, setSortOrder] = useState<"asc" | "desc" | null>(null);
   const [showTemplatePicker, setShowTemplatePicker] = useState(false);
+  const [addButtonVisible, setAddButtonVisible] = useState(true);
+  const [scrolled, setScrolled] = useState(false);
+  const addButtonRef = useRef<HTMLButtonElement | null>(null);
 
-  // 파일/인증 상태 체크 (훅으로 분리). 통과 시점(activeFileName 있고
-  // plaintext || cryptoKey 있음)에 self-load. store-side initialized 가드가
-  // RootRedirect 경로와 중복 호출을 흡수.
   useFileAuthGuard();
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 200);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -52,9 +63,7 @@ const AccountList = () => {
     navigate(`/accounts/${account.id}`);
   };
 
-  // Get available tags based on filtered accounts (for AND search)
   const availableTags = useMemo(() => {
-    // First, filter accounts by selected tags (AND logic)
     const filteredByTags =
       selectedTags.length === 0
         ? accounts
@@ -62,13 +71,11 @@ const AccountList = () => {
             selectedTags.every((tag) => account.tags.includes(tag)),
           );
 
-    // Then, get unique tags from filtered accounts
     const tagSet = new Set<string>();
     filteredByTags.forEach((account) => {
       account.tags.forEach((tag) => tagSet.add(tag));
     });
 
-    // Sort: selected tags first, then unselected tags
     const tags = Array.from(tagSet);
     return tags.sort((a, b) => {
       const aSelected = selectedTags.includes(a);
@@ -80,23 +87,18 @@ const AccountList = () => {
     });
   }, [accounts, selectedTags]);
 
-  // Toggle tag selection
   const toggleTag = (tag: string) => {
     setSelectedTags((prev) =>
       prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag],
     );
   };
 
-  // Filter and sort accounts (AND logic for tags)
   const filteredAccounts = useMemo(() => {
-    // Filter by selected tags (AND logic) and search query
     const filtered = accounts.filter((account) => {
-      // Tag filter (AND logic)
       const tagMatch =
         selectedTags.length === 0 ||
         selectedTags.every((tag) => account.tags.includes(tag));
 
-      // Search filter (title or email)
       const searchMatch =
         !searchQuery.trim() ||
         account.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -107,13 +109,10 @@ const AccountList = () => {
       return tagMatch && searchMatch;
     });
 
-    // Sort: favorites first, then by title
     return filtered.sort((a, b) => {
-      // First sort by favorite status
       if (a.favorite && !b.favorite) return -1;
       if (!a.favorite && b.favorite) return 1;
 
-      // Then sort by title (based on sortOrder)
       if (sortOrder === "asc") {
         return a.title.localeCompare(b.title);
       } else if (sortOrder === "desc") {
@@ -124,7 +123,35 @@ const AccountList = () => {
     });
   }, [accounts, selectedTags, searchQuery, sortOrder]);
 
-  const { copy } = useClipboard();
+  const showBigAddButton = initialized && filteredAccounts.length > 0;
+  useEffect(() => {
+    const target = addButtonRef.current;
+    if (!showBigAddButton || !target || typeof IntersectionObserver === "undefined") {
+      setAddButtonVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      setAddButtonVisible(entry.isIntersecting);
+    });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [showBigAddButton]);
+
+  const { copy, copied } = useClipboard();
+  const [copiedTarget, setCopiedTarget] = useState<string | null>(null);
+  const copyField = async (target: string, value: string) => {
+    if (await copy(value)) setCopiedTarget(target);
+  };
+  const isCopied = (target: string) => copied && copiedTarget === target;
+  const copyLabel = (target: string, Icon: typeof KeyRound) =>
+    isCopied(target) ? (
+      <>
+        <Check size={14} strokeWidth={2} />
+        복사됨
+      </>
+    ) : (
+      <Icon size={16} strokeWidth={2} />
+    );
 
   if (!initialized) {
     return (
@@ -148,26 +175,28 @@ const AccountList = () => {
     <PageShell maxWidth="xl" withBottomTabs>
       <PageHeader
         title="My accounts"
+        titleVariant="tag"
+        leftActions={<AppLogo />}
         actions={
           <>
             <Button
               type="button"
               size="sm"
-              variant={showSearch ? "secondary" : "ghost"}
+              variant="ghost"
               onClick={() => {
                 if (showSearch) {
                   setSearchQuery("");
                 }
                 setShowSearch(!showSearch);
               }}
-              className="!h-11 !w-11 !rounded-2xl !p-0 !text-lg"
+              className={`!h-11 !w-11 !rounded-full !p-0 !text-lg !text-[var(--color-accent-second)] hover:!bg-[var(--color-accent-second-bg)] ${showSearch ? "!bg-[var(--color-accent-second-bg)]" : ""}`}
               label={<Search className="h-5 w-5" />}
               aria-label="Search"
             />
             <Button
               type="button"
               size="sm"
-              variant={sortOrder ? "secondary" : "ghost"}
+              variant="ghost"
               onClick={() => {
                 setSortOrder((prev) => {
                   if (prev === null) return "asc";
@@ -175,7 +204,7 @@ const AccountList = () => {
                   return null;
                 });
               }}
-              className="!h-11 !w-11 !rounded-2xl !p-0 !text-lg"
+              className={`!h-11 !w-11 !rounded-full !p-0 !text-lg !text-[var(--color-accent-second)] hover:!bg-[var(--color-accent-second-bg)] ${sortOrder ? "!bg-[var(--color-accent-second-bg)]" : ""}`}
               label={
                 sortOrder === "asc" ? (
                   <ArrowUp className="h-5 w-5" />
@@ -191,29 +220,25 @@ const AccountList = () => {
         }
       />
 
-      {/* 자동백업 문제 안내 (권한 철회로 꺼짐, 백업 실패, 비밀번호 유실, 폴더 확인 불가) */}
       <AutoBackupNotice />
 
-      {/* 자동 저장 상태 인라인 메시지 (autoBackupEnabled 활성화 시에만 표시) */}
       {autoBackupEnabled && syncStatus === "syncing" && (
         <div className="flex items-center gap-2 text-xs text-[var(--color-text-muted)] mb-2">
-          <Spinner size="sm" /> 동기화중…
+          <Spinner size="sm" /> 자동 백업 중…
         </div>
       )}
-      {autoBackupEnabled && syncStatus === "synced" && (
+      {autoBackupEnabled && syncStatus === "synced" && autoBackupStatus === "ok" && (
         <div className="flex items-center gap-2 text-xs text-[var(--color-success)] mb-2">
-          동기화됨
+          자동 백업됨
         </div>
       )}
       {autoBackupEnabled && syncStatus === "failed" && (
         <div className="flex items-center gap-2 text-xs text-[var(--color-error)] mb-2">
-          동기화 실패: {syncError}
-          <Button size="sm" variant="ghost" label="다시 시도" onClick={syncToAutofill}>
-          </Button>
+          자동 백업 실패: {syncError}
+          <Button size="sm" variant="ghost" label={<RotateCw className="h-5 w-5" />} aria-label="다시 시도" onClick={() => void retrySave()} />
         </div>
       )}
 
-      {/* Search input */}
       {showSearch && (
         <div className="relative">
           <input
@@ -238,27 +263,23 @@ const AccountList = () => {
         </div>
       )}
 
-      {/* Tag filter buttons - only show available tags */}
       {availableTags.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {availableTags.map((tag) => (
-            <button
+            <TagChip
               key={tag}
-              type="button"
+              label={tag}
               onClick={() => toggleTag(tag)}
-              aria-label={`태그 필터: ${tag}`}
-              aria-pressed={selectedTags.includes(tag)}
-              className={`rounded-full px-3 py-1.5 text-xs font-semibold uppercase tracking-chip transition ${
-                selectedTags.includes(tag)
-                  ? "bg-[var(--color-accent)] text-white"
-                  : "bg-[var(--color-accent-bg)] text-[var(--color-accent)] hover:bg-[var(--color-accent-bg)]/80"
-              }`}
-            >
-              {tag}
-            </button>
+              selected={selectedTags.includes(tag)}
+              testId={`tag-filter-${tag}`}
+            />
           ))}
         </div>
       )}
+
+      <span role="status" className="sr-only">
+        {copied ? `복사했습니다. ${CLIPBOARD_CLEAR_SECONDS}초 뒤 클립보드에서 지워집니다.` : ""}
+      </span>
 
       {filteredAccounts.length > 0 ? (
         <div className="grid gap-3">
@@ -277,18 +298,21 @@ const AccountList = () => {
               className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] px-4 py-3 shadow-sm transition hover:shadow-md"
             >
               <div className="flex min-w-0 items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-accent-bg)] text-[var(--color-accent)] font-semibold">
-                  {account.title.charAt(0).toUpperCase()}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1">
-                    <p className="truncate text-sm font-semibold text-[var(--color-text-h)]">
-                      {account.title}
-                    </p>
-                    {account.favorite && (
-                      <Star className="text-[var(--color-warning)] text-sm" />
-                    )}
-                  </div>
+                <AccountAvatar account={account}>
+                  {account.favorite && (
+                    <Star
+                      role="img"
+                      aria-label="즐겨찾기"
+                      size={14}
+                      fill="currentColor"
+                      className="absolute -top-1.5 -left-1.5 text-[var(--color-warning)]"
+                    />
+                  )}
+                </AccountAvatar>
+                <div className="min-w-0 flex-1 text-left">
+                  <p className="truncate text-sm font-semibold text-[var(--color-text-h)]" data-testid="account-title">
+                    {account.title}
+                  </p>
                   <p className="truncate text-sm text-[var(--color-text)]">
                     {account.fields.find(
                       (field) => {
@@ -302,6 +326,7 @@ const AccountList = () => {
                 </div>
               </div>
 
+              <div className="flex shrink-0 items-center gap-2">
               <Button
                 type="button"
                 size="sm"
@@ -312,12 +337,13 @@ const AccountList = () => {
                     (field) => field.type === "password",
                   );
                   if (passwordField) {
-                    copy(passwordField.value);
+                    void copyField(`${account.id}:password`, passwordField.value);
                   }
                 }}
                 className="!rounded-full !bg-[var(--color-accent-bg)] !px-3 !py-2 !text-[11px] !uppercase !tracking-chip !text-[var(--color-accent)] hover:!bg-[var(--color-accent-bg)]/80"
-                label={<Copy size={14} strokeWidth={2} />}
+                label={copyLabel(`${account.id}:password`, KeyRound)}
                 aria-label="비밀번호 복사"
+                data-copied={isCopied(`${account.id}:password`) ? "true" : undefined}
               />
               <Button
                 type="button"
@@ -327,21 +353,33 @@ const AccountList = () => {
                   event.stopPropagation();
                   const emailField = findEmailField(account.fields);
                   if (emailField) {
-                    copy(emailField.value);
+                    void copyField(`${account.id}:email`, emailField.value);
                   }
                 }}
                 className="!rounded-full !bg-[var(--color-accent-bg)] !px-3 !py-2 !text-[11px] !uppercase !tracking-chip !text-[var(--color-accent)] hover:!bg-[var(--color-accent-bg)]/80"
-                label={<Copy size={14} strokeWidth={2} />}
+                label={copyLabel(`${account.id}:email`, AtSign)}
                 aria-label="이메일 복사"
+                data-copied={isCopied(`${account.id}:email`) ? "true" : undefined}
               />
+              </div>
             </article>
           ))}
+          <button
+            ref={addButtonRef}
+            type="button"
+            onClick={() => setShowTemplatePicker(true)}
+            className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[var(--color-accent-border)] bg-[var(--color-accent-bg)] py-5 text-sm font-semibold text-[var(--color-accent)] transition hover:bg-[var(--color-accent-bg)]/70"
+            data-testid="add-account-inline"
+          >
+            <Plus className="h-5 w-5" aria-hidden="true" />
+            계정 추가
+          </button>
         </div>
       ) : (
-        <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-12 text-center">
+        <div className="flex min-h-[55svh] flex-col items-center justify-center gap-3 text-center">
           {searchQuery.trim() ? (
             <>
-              <p className="text-[var(--color-text-muted)] mb-4">
+              <p className="text-[var(--color-text-muted)]">
                 검색 결과가 없습니다.
               </p>
               <p className="text-xs text-[var(--color-text-muted)]">
@@ -350,7 +388,8 @@ const AccountList = () => {
             </>
           ) : (
             <>
-              <p className="text-[var(--color-text-muted)] mb-4">
+              <AppLogo size={64} />
+              <p className="text-[var(--color-text-muted)]">
                 계정이 없습니다.
               </p>
               <Button
@@ -365,22 +404,26 @@ const AccountList = () => {
       )}
 
       <div className="fixed right-5 bottom-28 z-20 flex flex-col gap-3">
-        <Button
-          type="button"
-          variant="primary"
-          onClick={() => setShowTemplatePicker(true)}
-          className="!h-14 !w-14 !rounded-full !bg-[var(--color-accent)] !text-white !shadow-md hover:!bg-[var(--color-accent)]/80"
-          label={<Plus className="h-6 w-6" />}
-          aria-label="Add account"
-        />
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={scrollToTop}
-          className="!h-14 !w-14 !rounded-full !bg-[var(--color-bg)] !text-xl !shadow-md hover:!bg-[var(--color-code-bg)]"
-          label={<ArrowUp className="h-6 w-6" />}
-          aria-label="Scroll to top"
-        />
+        {accounts.length > 0 && !addButtonVisible && (
+          <Button
+            type="button"
+            variant="primary"
+            onClick={() => setShowTemplatePicker(true)}
+            className="!h-14 !w-14 !rounded-full !bg-[var(--color-accent)] !text-white !shadow-md hover:!bg-[var(--color-accent)]/80"
+            label={<Plus className="h-6 w-6" />}
+            aria-label="Add account"
+          />
+        )}
+        {scrolled && (
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={scrollToTop}
+            className="!h-14 !w-14 !rounded-full !bg-[var(--color-bg)] !text-xl !shadow-md hover:!bg-[var(--color-code-bg)]"
+            label={<ArrowUp className="h-6 w-6" />}
+            aria-label="Scroll to top"
+          />
+        )}
       </div>
 
       {showTemplatePicker && (

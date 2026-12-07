@@ -3,18 +3,18 @@ import { FormDialog } from "./FormDialog";
 import { MIN_PIN_LENGTH } from "@/crypto/pinStrength";
 import { Input } from "@/components/inputs";
 import { isEncryptedKiyoBackupData } from "@/crypto/backupEncryption";
+import {
+  EXPORT_PASSWORD_MAX_LENGTH,
+  EXPORT_PASSWORD_MIN_LENGTH,
+  isEncryptedKiyoExportData,
+} from "@/crypto/exportEncryption";
 import { isEncryptedKiyoVaultData } from "@/crypto/encryption";
-import { isKiyoFile } from "@/database/fileStorage";
+import { isKiyoFile } from "@/persistence/vaultEnvelope";
 
-/**
- * 고른 파일의 형식. 실제 복원(openImportedDataFile)과 같은 판정 함수를 쓴다.
- * - autoBackup: 자동백업 파일(`protection: "pin+backup-password"`). PIN + 자동백업 비밀번호
- * - encrypted: 일반 암호화 볼트. PIN
- * - plain: 평문 볼트. 입력 없음
- */
-type PickedFileKind = "autoBackup" | "encrypted" | "plain";
+type PickedFileKind = "export" | "autoBackup" | "encrypted" | "plain";
 
 const detectFileKind = (json: unknown): PickedFileKind | null => {
+  if (isEncryptedKiyoExportData(json)) return "export";
   if (isEncryptedKiyoBackupData(json)) return "autoBackup";
   if (isEncryptedKiyoVaultData(json)) return "encrypted";
   if (isKiyoFile(json)) return "plain";
@@ -44,16 +44,17 @@ const FileOpenDialog = ({
   const [file, setFile] = useState<File | null>(null);
   const [pin, setPin] = useState("");
   const [encrypted, setEncrypted] = useState(false);
-  // 자동백업 파일은 PIN과 자동백업 비밀번호가 모두 필요하다.
   const [isAutoBackupFile, setIsAutoBackupFile] = useState(false);
+  const [isExportFile, setIsExportFile] = useState(false);
   const [backupPassword, setBackupPassword] = useState("");
   const [passwordSetAt, setPasswordSetAt] = useState<number | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
 
+  const minSecretLength = isExportFile ? EXPORT_PASSWORD_MIN_LENGTH : MIN_PIN_LENGTH;
   const confirmDisabled =
     !file ||
     !!fileError ||
-    (encrypted && pin.length < MIN_PIN_LENGTH) ||
+    (encrypted && pin.length < minSecretLength) ||
     (isAutoBackupFile && !backupPassword);
 
   const handleClose = () => {
@@ -61,6 +62,7 @@ const FileOpenDialog = ({
     setPin("");
     setEncrypted(false);
     setIsAutoBackupFile(false);
+    setIsExportFile(false);
     setBackupPassword("");
     setPasswordSetAt(null);
     setFileError(null);
@@ -76,8 +78,12 @@ const FileOpenDialog = ({
       throw new Error("파일을 선택해주세요.");
     }
 
-    if (encrypted && pin.length < MIN_PIN_LENGTH) {
-      throw new Error(`PIN은 ${MIN_PIN_LENGTH}자 이상 입력해주세요.`);
+    if (encrypted && pin.length < minSecretLength) {
+      throw new Error(
+        isExportFile
+          ? `비밀번호는 ${EXPORT_PASSWORD_MIN_LENGTH}자 이상 입력해주세요.`
+          : `PIN은 ${MIN_PIN_LENGTH}자 이상 입력해주세요.`,
+      );
     }
 
     await onConfirm({
@@ -109,8 +115,9 @@ const FileOpenDialog = ({
       kind = null;
     }
 
-    setEncrypted(kind === "autoBackup" || kind === "encrypted");
+    setEncrypted(kind === "export" || kind === "autoBackup" || kind === "encrypted");
     setIsAutoBackupFile(kind === "autoBackup");
+    setIsExportFile(kind === "export");
     if (kind === "autoBackup" && isEncryptedKiyoBackupData(json) && typeof json.passwordSetAt === "number") {
       setPasswordSetAt(json.passwordSetAt);
     }
@@ -128,7 +135,6 @@ const FileOpenDialog = ({
       submitLabel="열기"
       disabled={confirmDisabled}
     >
-      {/* 파일 선택 */}
       <input
         ref={inputRef}
         type="file"
@@ -158,7 +164,13 @@ const FileOpenDialog = ({
           {!fileError && (
             <div className="mt-2">
               <span className="font-semibold">암호화:</span>{" "}
-              {isAutoBackupFile ? "자동백업 (PIN + 자동백업 비밀번호)" : encrypted ? "사용" : "사용 안 함"}
+              {isExportFile
+                ? "내보내기 비밀번호"
+                : isAutoBackupFile
+                  ? "자동백업 (PIN + 자동백업 비밀번호)"
+                  : encrypted
+                    ? "사용"
+                    : "사용 안 함"}
             </div>
           )}
         </div>
@@ -174,7 +186,28 @@ const FileOpenDialog = ({
         </p>
       )}
 
-      {encrypted && (
+      {isExportFile && (
+        <div className="mt-5">
+          <label htmlFor="restore-export-password" className="text-sm font-medium text-[var(--color-text)]">
+            내보내기 비밀번호
+          </label>
+          <Input
+            id="restore-export-password"
+            type="password"
+            maxLength={EXPORT_PASSWORD_MAX_LENGTH}
+            value={pin}
+            onChange={(e) => setPin(e.target.value)}
+            placeholder="내보낼 때 정한 비밀번호"
+            className="mt-2"
+            data-testid="restore-export-password"
+          />
+          <p className="mt-2 text-xs text-[var(--color-text-muted)]" data-testid="restore-export-pin-hint">
+            가져오면 이 비밀번호가 볼트 PIN이 돼요. 설정 &gt; 보안 &gt; PIN 변경에서 짧은 PIN으로 바꿀 수 있어요.
+          </p>
+        </div>
+      )}
+
+      {encrypted && !isExportFile && (
         <div className="mt-5">
           <label className="text-sm font-medium text-[var(--color-text)]">PIN 번호</label>
 
@@ -210,8 +243,6 @@ const FileOpenDialog = ({
               )}
             </>
           )}
-          {/* PIN 강도 표시는 의도적으로 생략 — 이 다이얼로그는 기존 PIN 인증용이며
-              강도 평가는 신규/변경 PIN 입력에서만 의미 있음 (CreateVaultPage, PinChangeDialog). */}
         </div>
       )}
     </FormDialog>

@@ -10,14 +10,6 @@ export interface FileAuthStatus {
   cryptoKey: CryptoKey | null;
 }
 
-/**
- * 파일/인증 상태를 확인하고 다음 분기로 라우팅하는 가드.
- *
- * 분기:
- *   - activeFileName 없음        → / 리다이렉트
- *   - activeFileName 있고 encrypted && cryptoKey 없음 → /auth 리다이렉트
- *   - 통과 (activeFileName 있고 (plaintext || cryptoKey 있음))
- */
 export function useFileAuthGuard() {
   const navigate = useNavigate();
 
@@ -36,7 +28,7 @@ export function useFileAuthGuard() {
           return;
         }
         const { encrypted } = await fileTable.getFileInfo(sessionActiveFileName);
-        if (!mounted) return; // unmount 후 결과 도착 시 navigate 방지
+        if (!mounted) return;
         if (encrypted) {
           if(!cryptoKey) {
             navigate("/auth", { replace: true });
@@ -48,7 +40,6 @@ export function useFileAuthGuard() {
           
       } catch (error) {
         console.error("useFileAuthGuard: getFileInfo failed:", error instanceof Error ? error.message : String(error), error);
-        // Error is handled gracefully - don't redirect
       }
     };
 

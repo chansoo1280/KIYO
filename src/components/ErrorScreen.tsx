@@ -5,12 +5,6 @@ type ErrorScreenProps =
   | { variant: "generic"; error?: unknown }
   | { variant: "stale"; missingFileName: string };
 
-/**
- * RootRedirect의 에러/데이터 정합성 화면.
- * - variant="generic": preload 실패 시 표시 (사용자 안내 + "홈으로" 버튼 → /home)
- * - variant="stale": store activeFileName이 DB에 존재하지 않을 때 표시
- *   (사용자가 명시적으로 다른 vault를 선택하도록 안내. clearSession은 호출 안 함 — 사용자 주도 복구)
- */
 export function ErrorScreen(props: ErrorScreenProps) {
   const navigate = useNavigate();
 
@@ -48,7 +42,6 @@ export function ErrorScreen(props: ErrorScreenProps) {
     );
   }
 
-  // variant === "generic"
   const message = props.error instanceof Error ? props.error.message : "알 수 없는 오류";
   return (
     <main

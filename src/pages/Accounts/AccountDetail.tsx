@@ -4,14 +4,18 @@ import type { AccountField } from "@/models/account";
 import { useAccountStore } from "@/store/accountStore";
 import { PasswordField } from "@/components/PasswordField";
 import { FieldCard } from "@/components/FieldCard";
+import { CopyValueButton } from "@/components/CopyValueButton";
 import { ConfirmDialog } from "@/components/dialogs/ConfirmDialog";
 import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
 import { mapError } from "@/utils/mapError";
 import { BackButton } from "@/components/BackButton";
 import { DeleteButton } from "@/components/DeleteButton";
 import Button from "@/components/Button";
+import { Star, Pencil } from "lucide-react";
+import { TagChip } from "@/components/TagChip";
 import { PageShell } from "@/components/PageShell";
 import { PageHeader } from "@/components/PageHeader";
+import { AccountAvatar } from "@/components/AccountAvatar";
 
 const AccountDetail = () => {
   const navigate = useNavigate();
@@ -27,7 +31,6 @@ const AccountDetail = () => {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const { deleteAccount, updateAccount } = useAccountStore();
 
-  // 파일/인증 상태 체크 (훅으로 분리)
   useFileAuthGuard();
 
   const renderFieldValue = (field: AccountField) => {
@@ -40,18 +43,34 @@ const AccountDetail = () => {
       );
     }
 
+    if (field.type === "secret") {
+      return (
+        <PasswordField
+          mode="view"
+          value={field.value}
+          valueName="값"
+        />
+      );
+    }
+
     if (field.type === "textarea") {
       return (
-        <p className="whitespace-pre-wrap text-sm font-semibold text-[var(--color-text-h)]">
-          {field.value}
-        </p>
+        <div className="flex items-start justify-between gap-3">
+          <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-sm font-semibold text-[var(--color-text-h)]">
+            {field.value}
+          </p>
+          <CopyValueButton value={field.value} label={field.label} />
+        </div>
       );
     }
 
     return (
-      <span className="text-sm font-semibold text-[var(--color-text-h)]">
-        {field.value}
-      </span>
+      <div className="flex items-center justify-between gap-3">
+        <span className="min-w-0 flex-1 break-words text-sm font-semibold text-[var(--color-text-h)]">
+          {field.value}
+        </span>
+        <CopyValueButton value={field.value} label={field.label} />
+      </div>
     );
   };
 
@@ -77,7 +96,6 @@ const AccountDetail = () => {
       setShowDeleteConfirm(false);
       navigate("/accounts");
     } catch (err) {
-      // 모달을 닫지 않고 에러만 표시 (Plan-A1 결정)
       setDeleteError(mapError(err));
     }
   };
@@ -99,13 +117,15 @@ const AccountDetail = () => {
           leftActions={
             <BackButton onClick={handleBack} />
           }
+          titleIcon={<AccountAvatar account={account} size="sm" />}
           actions={
             <div className="flex items-center gap-1">
               <Button
                 type="button"
                 variant="primary"
                 onClick={() => navigate(`/accounts/${account.id}/edit`)}
-                label="수정"
+                label={<Pencil className="h-5 w-5" />}
+                aria-label="수정"
                 className="min-w-[60px]"
               />
               <DeleteButton onClick={() => setShowDeleteConfirm(true)} />
@@ -118,26 +138,27 @@ const AccountDetail = () => {
             <div>
               <div className="mt-3 flex flex-wrap gap-2">
                 {account.tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded-md bg-[var(--color-accent-bg)] px-3 py-1 text-xs font-semibold uppercase tracking-chip text-[var(--color-accent)]"
-                  >
-                    {tag}
-                  </span>
+                  <TagChip key={tag} label={tag} testId={`tag-chip-${tag}`} />
                 ))}
               </div>
             </div>
-            <Button
+            <button
               type="button"
-              variant="ghost"
               onClick={() => void updateAccount({ ...account, favorite: !account.favorite })}
-              className={
+              aria-pressed={account.favorite}
+              aria-label="즐겨찾기"
+              className={`inline-flex items-center justify-center rounded-full border px-3 py-1 text-sm transition-colors ${
                 account.favorite
-                  ? "!rounded-full !border !border-[var(--color-accent)] !bg-[var(--color-accent-bg)] !px-3 !py-1 !text-sm !text-[var(--color-accent)]"
-                  : "!rounded-full !border !border-[var(--color-border)] !bg-[var(--color-bg)] !px-3 !py-1 !text-sm !text-[var(--color-text-h)]"
-              }
-              label={account.favorite ? "★ Favorite" : "☆ Favorite"}
-            />
+                  ? "!border !border-[var(--color-accent)] !bg-[var(--color-accent-bg)] !text-[var(--color-accent)]"
+                  : "!border !border-[var(--color-border)] !bg-[var(--color-bg)] !text-[var(--color-text-h)]"
+              }`}
+            >
+              <Star
+                fill={account.favorite ? "currentColor" : "none"}
+                stroke={account.favorite ? "none" : "currentColor"}
+                className="w-4 h-4"
+              />
+            </button>
           </div>
 
           <div className="mt-6 space-y-3">

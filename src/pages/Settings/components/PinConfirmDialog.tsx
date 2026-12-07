@@ -2,6 +2,7 @@ import { useState } from "react";
 import { FormDialog } from "@/components/dialogs/FormDialog";
 import { Input } from "@/components/inputs";
 import Button from "@/components/Button";
+import { Fingerprint } from "lucide-react";
 
 interface PinConfirmDialogProps {
   open: boolean;
@@ -9,13 +10,10 @@ interface PinConfirmDialogProps {
   description?: string;
   submitLabel?: string;
   onClose: () => void;
-  /** PIN 검증은 호출자가 한다. 틀리면 throw. */
   onConfirmPin: (pin: string) => Promise<void>;
-  /** 지정하면 "생체인증" 버튼을 보여 준다. 실패 시 throw. */
   onBiometric?: () => Promise<void>;
 }
 
-/** 민감한 작업 전에 PIN(또는 생체인증)으로 한 번 더 확인한다. */
 export const PinConfirmDialog = ({
   open,
   title,
@@ -81,7 +79,7 @@ export const PinConfirmDialog = ({
           autoFocus
         />
         {onBiometric && (
-          <Button variant="ghost" type="button" onClick={handleBiometric} label="생체인증으로 확인" />
+          <Button variant="ghost" type="button" onClick={handleBiometric} label={<><Fingerprint className="h-4 w-4" aria-hidden="true" />생체인증으로 확인</>} />
         )}
       </div>
     </FormDialog>

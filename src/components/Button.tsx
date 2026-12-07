@@ -9,7 +9,6 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: ButtonVariant;
   size?: ButtonSize;
   loading?: boolean;
-  /** 아이콘 버튼: 가로·세로 패딩을 동일하게 맞춰 정사각형으로 표시 */
   square?: boolean;
 };
 

@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
-  appId: "com.kiyo.app",
+  appId: "io.github.chansoo1280.kiyo",
   appName: "KIYO",
   webDir: "dist",
   plugins: {

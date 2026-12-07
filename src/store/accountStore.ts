@@ -1,10 +1,11 @@
 import { create } from "zustand";
 import { devtools } from "zustand/middleware";
 import type { Account } from "@/models/account";
+import { isAutofillEnabled, selectAutofillSyncAccounts } from "@/models/account";
 import { useSessionStore } from "@/store/sessionStore";
 import { requestSave } from "@/persistence/persistencePort";
 import { Capacitor } from "@capacitor/core";
-import { KiyoAutofill } from "@/plugins/kiyautofill";
+import { KiyoAutofill } from "@/plugins/kiyoautofill";
 import { useSettingsStore } from "@/store/settingsStore";
 import { mapError } from "@/utils/mapError";
 
@@ -22,6 +23,7 @@ export interface AccountState {
   deleteAccount: (id: number) => Promise<void>;
   getAccountById: (id: number) => Account | undefined;
   clearAccounts: () => Promise<void>;
+  retrySave: () => Promise<void>;
   syncToAutofill: () => Promise<void>;
   getAutofillAccounts(): Promise<{
     username: string;
@@ -118,6 +120,18 @@ export const useAccountStore = create<AccountState>()(
 
       getAccountById: (id) => get().accounts.find((a) => a.id === id),
 
+      retrySave: async () => {
+        set({ syncStatus: "syncing", syncError: null });
+        try {
+          await requestSave();
+          set({ syncStatus: "synced", syncError: null });
+        } catch (error) {
+          const message =
+            error instanceof Error ? error.message : "알 수 없는 오류가 발생했습니다.";
+          set({ syncStatus: "failed", syncError: message });
+        }
+      },
+
       syncToAutofill: async () => {
         if (Capacitor.getPlatform() !== "android") {
           return;
@@ -134,7 +148,7 @@ export const useAccountStore = create<AccountState>()(
             return;
           }
 
-          const accounts = await get().getAutofillAccounts();
+          const accounts = selectAutofillSyncAccounts(get().accounts);
           const accountsJson = JSON.stringify(accounts);
           const result = await KiyoAutofill.syncAccountsFromReact({
             accountsJson,
@@ -170,6 +184,7 @@ export const useAccountStore = create<AccountState>()(
         const autofillAccounts = [];
 
         for (const account of accounts) {
+          if (!isAutofillEnabled(account)) continue;
           let username = "";
           let password = "";
 
@@ -193,7 +208,6 @@ export const useAccountStore = create<AccountState>()(
               const url = new URL(account.websiteUrl);
               domain = url.hostname;
             } catch {
-              // Invalid URL, keep domain as null
             }
           }
 
@@ -217,7 +231,6 @@ export const useAccountStore = create<AccountState>()(
   )
 );
 
-// Dev/테스트 환경에서 Zustand store 디버그용 노출
 if (import.meta.env.DEV) {
   (window as unknown as Record<string, unknown>).__KIYO_DEBUG__ = {
     ...((window as unknown as Record<string, unknown>).__KIYO_DEBUG__ ?? {}),

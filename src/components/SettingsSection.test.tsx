@@ -5,7 +5,6 @@ import { SettingsSection } from "./SettingsSection";
 describe("SettingsSection (Plan-G1)", () => {
   it("① <h2> 렌더 (Q6 위계 정정 회귀 가드)", () => {
     render(<SettingsSection title="Security">x</SettingsSection>);
-    // h3가 아닌 h2를 사용해야 TemplateEdit 패턴과 일관
     const heading = screen.getByRole("heading", { level: 2 });
     expect(heading).toHaveTextContent("Security");
   });
@@ -39,9 +38,14 @@ describe("SettingsSection (Plan-G1)", () => {
         <div>r2</div>
       </SettingsSection>,
     );
-    // <div className="space-y-3">가 h2와 형제로 존재
     const innerContainer = container.querySelector("div > div.space-y-3");
     expect(innerContainer).not.toBeNull();
     expect(innerContainer?.children.length).toBe(2);
+  });
+
+  it("⑥ title이 없으면 <h2>를 렌더하지 않는다", () => {
+    render(<SettingsSection>x</SettingsSection>);
+    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
+    expect(screen.getByText("x")).toBeInTheDocument();
   });
 });

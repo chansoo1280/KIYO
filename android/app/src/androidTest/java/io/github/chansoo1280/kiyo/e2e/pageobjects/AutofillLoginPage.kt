@@ -1,0 +1,112 @@
+package io.github.chansoo1280.kiyo.e2e.pageobjects
+
+import android.content.Context
+import android.content.Intent
+import android.util.Log
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import io.github.chansoo1280.kiyo.e2e.testutil.NativeAuthPromptHandler
+import java.io.File
+
+class AutofillLoginPage(private val device: UiDevice) {
+
+    companion object {
+        const val PACKAGE = NativeAuthPromptHandler.PACKAGE
+        const val ACTIVITY = NativeAuthPromptHandler.ACTIVITY
+        const val EXTRA_DOMAIN_HINT = "domain_hint"
+        private const val TAG = "AutofillLoginPage"
+    }
+
+    fun launch(domainHint: String = "example.com"): androidx.test.uiautomator.UiObject2 {
+        val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
+        val intent = Intent().apply {
+            setClassName(PACKAGE, ACTIVITY)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            putExtra(EXTRA_DOMAIN_HINT, domainHint)
+        }
+        context.startActivity(intent)
+
+        device.wait(Until.hasObject(By.pkg(PACKAGE).depth(0)), 10000)
+
+        Thread.sleep(2000)
+
+        val appWindow = device.findObject(By.pkg(PACKAGE))
+            ?: throw AssertionError("Autofill test host app did not launch: $PACKAGE")
+
+        return appWindow
+    }
+
+    fun clickUsernameField(username: String): androidx.test.uiautomator.UiObject2 {
+        val field = device.wait(
+            Until.findObject(By.clazz("android.widget.EditText")
+                .hint("example@email.com")
+                .enabled(true)),
+            10000
+        ) ?: throw AssertionError("Username field not found")
+        field.click()
+        val dropdownVisible = isDropdownVisible(username)
+
+        if(!dropdownVisible) {
+            Log.w(TAG, "Autofill dropdown not visible, clicking username field to trigger autofill")
+            field.click()
+            val dropdownVisibleAfterClick = isDropdownVisible(username)
+            if (!dropdownVisibleAfterClick) {
+                Log.e(TAG, "Autofill dropdown still not visible after clicking username field")
+                val passwordField = getPasswordField()
+                passwordField.click()
+            }
+        }
+
+        return field
+    }
+
+    private fun getPasswordField(): androidx.test.uiautomator.UiObject2 {
+        return device.wait(
+            Until.findObject(By.clazz("android.widget.EditText")
+                .hint("비밀번호")
+                .enabled(true)),
+            5000
+        ) ?: throw AssertionError("Password field not found")
+    }
+
+    fun selectAutofillSuggestion(username: String): androidx.test.uiautomator.UiObject2 {
+        val suggestion = device.wait(
+            Until.findObject(By.text(username).clazz("android.widget.TextView")),
+            15000
+        ) ?: throw AssertionError("Autofill suggestion not found for: $username")
+        suggestion.click()
+        return suggestion
+    }
+
+    fun isDropdownVisible(username: String): Boolean {
+        val visible = device.wait(
+            Until.findObject(By.text(username).clazz("android.widget.TextView")),
+            5000
+        ) != null
+        Log.i(TAG, "isDropdownVisible('$username'): $visible")
+        return visible
+    }
+
+    fun waitForDropdown(username: String, timeoutMs: Long = 30_000): Boolean {
+        val appeared = device.wait(
+            Until.findObject(By.text(username).clazz("android.widget.TextView")),
+            timeoutMs
+        ) != null
+        Log.i(TAG, "waitForDropdown('$username'): $appeared")
+        return appeared
+    }
+
+    fun verifyPasswordFilled(expectedPassword: String): Boolean {
+        val passwordField = getPasswordField()
+        val text = passwordField.text ?: ""
+        if (text.contains("•")) {
+            val maskCount = text.count { it == '•' }
+            val matched = maskCount == expectedPassword.length
+            Log.i(TAG, "Password masked: $maskCount chars, expected length ${expectedPassword.length}, match: $matched")
+            return matched
+        }
+        return text == expectedPassword
+    }
+}

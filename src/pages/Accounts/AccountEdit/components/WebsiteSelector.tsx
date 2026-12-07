@@ -8,8 +8,8 @@ interface WebsiteSelectorProps {
   open: boolean;
   onClose: () => void;
   onSelect: (preset: WebsitePreset) => void;
-  onClear: () => void; // Called when user closes dialog without selecting a preset (or toggles off the current one)
-  currentPreset?: WebsitePreset | null; // Currently selected preset (for toggle-off behavior)
+  onClear: () => void;
+  currentPreset?: WebsitePreset | null;
   currentTitle?: string;
   currentWebsiteUrl?: string;
 }
@@ -24,7 +24,6 @@ const WebsiteSelector = ({
   currentWebsiteUrl = "",
 }: WebsiteSelectorProps) => {
   const [searchQuery, setSearchQuery] = useState("");
-  // Initialize from currentPreset so editing an existing account shows the right selection
   const [selectedPreset, setSelectedPreset] = useState<WebsitePreset | null>(currentPreset);
 
   const presetsByCategory = useMemo(() => getPresetsByCategory(), []);
@@ -52,7 +51,6 @@ const WebsiteSelector = ({
   }, []);
 
   const handlePresetSelect = useCallback((preset: WebsitePreset) => {
-    // Toggle: clicking the already-selected preset deselects it
     setSelectedPreset((current) => (current?.id === preset.id ? null : preset));
   }, []);
 
@@ -74,10 +72,7 @@ const WebsiteSelector = ({
     [],
   );
 
-  // Close without selecting — propagate the clear intent so the parent can wipe fields
   const handleCloseWithoutSelect = useCallback(() => {
-    // If user had a selection in this session (or a pre-existing currentPreset) but didn't confirm,
-    // treat close as a clear so the parent doesn't keep stale URL/domain/packageNames.
     if (currentPreset) {
       onClear();
     }
@@ -89,13 +84,11 @@ const WebsiteSelector = ({
       await onSelect(selectedPreset);
       onClose();
     } else {
-      // No selection → clear pre-existing fields
       onClear();
       onClose();
     }
   }, [selectedPreset, onSelect, onClear, onClose]);
 
-  // Category labels
   const categoryLabels: Record<string, string> = {
     email: "📧 이메일",
     social: "💬 소셜",
@@ -118,11 +111,9 @@ const WebsiteSelector = ({
       }}
       onSubmit={handleConfirm}
       submitLabel="선택 완료"
-      // Always allow submit so the user can press "선택 완료" to clear the selection
       disabled={false}
     >
       <div className="space-y-6 max-h-[60vh] overflow-y-auto">
-        {/* Search Input */}
         <div>
           <label className="sr-only">사이트 검색</label>
           <div className="relative">
@@ -151,7 +142,6 @@ const WebsiteSelector = ({
           </div>
         </div>
 
-        {/* Title-based Recommendation */}
         {recommendation.show && recommendation.preset && (
           <div className="space-y-3 border-t border-[var(--color-border)] pt-4">
             <h3 className="text-sm font-semibold text-[var(--color-text-muted)]">
@@ -181,7 +171,6 @@ const WebsiteSelector = ({
           </div>
         )}
 
-        {/* Search Results */}
         {searchQuery.trim() && searchResults.length > 0 && (
           <div className="space-y-3 border-t border-[var(--color-border)] pt-4">
             <h3 className="text-sm font-semibold text-[var(--color-text-muted)]">
@@ -208,11 +197,9 @@ const WebsiteSelector = ({
           </div>
         )}
 
-        {/* All Categories (when no search) */}
         {!searchQuery.trim() && (
           <div className="space-y-6">
             {Object.entries(presetsByCategory).map(([category, presets]) => {
-              // Filter presets by search query
               const filteredPresets = presets.filter((preset) => {
                 if (!searchQuery.trim()) return true;
                 const normalizedQuery = searchQuery.toLowerCase().trim().replace(/\s+/g, "");
@@ -272,7 +259,6 @@ const WebsiteSelector = ({
           </div>
         )}
 
-        {/* Empty State */}
         {searchQuery.trim() && searchResults.length === 0 && (
           <div className="text-center py-8 text-[var(--color-text-muted)]">
             <svg
@@ -294,7 +280,6 @@ const WebsiteSelector = ({
           </div>
         )}
 
-        {/* Manual URL hint */}
         {!searchQuery.trim() && (
           <div className="border-t border-[var(--color-border)] pt-4">
             <p className="text-xs text-[var(--color-text-muted)] text-center">

@@ -34,7 +34,6 @@ export const PinChangeDialog = ({
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
 
-    // 암호화된 파일인 경우 현재 PIN 검증 필요
     if (isEncrypted && !currentPin) {
       throw new Error("현재 PIN을 입력하세요.");
     }
@@ -51,7 +50,6 @@ export const PinChangeDialog = ({
       throw new Error("새 PIN이 일치하지 않습니다.");
     }
 
-    // 암호화된 파일인 경우 현재 PIN과 새 PIN이 같은지 확인
     if (isEncrypted && currentPin === newPin) {
       throw new Error("현재 PIN과 다른 PIN을 입력하세요.");
     }

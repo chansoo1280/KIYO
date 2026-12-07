@@ -56,10 +56,6 @@ export const createTestAccounts = (count = 1): Account[] => {
   );
 };
 
-/**
- * 다양한 필드 타입을 포함한 복잡한 Account 생성
- * 데이터 복원/암호화 테스트용 (getTestFields()의 인덱스 3~12와 일치)
- */
 export const createComplexAccount = (
   overrides: Partial<Account> = {},
 ): Account => ({

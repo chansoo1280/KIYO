@@ -1,34 +1,34 @@
 import { WebPlugin } from "@capacitor/core";
 import type {
-  SecureKeyPlugin,
+  KiyoSecureKeyPlugin,
   StoreKeyOptions,
   UnlockKeyResult,
   HasKeyResult,
   BiometryAvailability,
 } from "@/plugins/kiyosecurekey";
 
-export class SecureKeyWeb extends WebPlugin implements SecureKeyPlugin {
+export class KiyoSecureKeyWeb extends WebPlugin implements KiyoSecureKeyPlugin {
   async storeKey(_options: StoreKeyOptions): Promise<void> {
     void _options;
-    console.warn("SecureKey: storeKey not available on web");
+    console.warn("KiyoSecureKey: storeKey not available on web");
   }
 
   async unlockKeyWithBiometric(): Promise<UnlockKeyResult> {
-    console.warn("SecureKey: unlockKeyWithBiometric not available on web");
+    console.warn("KiyoSecureKey: unlockKeyWithBiometric not available on web");
     throw new Error("Biometric authentication not available on web");
   }
 
   async deleteKey(): Promise<void> {
-    console.warn("SecureKey: deleteKey not available on web");
+    console.warn("KiyoSecureKey: deleteKey not available on web");
   }
 
   async hasKey(): Promise<HasKeyResult> {
-    console.warn("SecureKey: hasKey not available on web");
+    console.warn("KiyoSecureKey: hasKey not available on web");
     return { exists: false };
   }
 
   async isBiometryAvailable(): Promise<BiometryAvailability> {
-    console.warn("SecureKey: isBiometryAvailable not available on web");
+    console.warn("KiyoSecureKey: isBiometryAvailable not available on web");
     return { available: false, type: "none" };
   }
 }

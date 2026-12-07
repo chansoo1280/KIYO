@@ -3,22 +3,11 @@ import {
   isFileStorageError,
 } from "@/database/fileStorage.error";
 
-/**
- * 에러를 사용자 가시 한국어 메시지로 변환.
- *
- * 분류:
- * 1. FileStorageError — code별 한국어 매핑
- * 2. 네이티브 Capacitor 에러 — `code` 필드 기반 매핑
- * 3. DOMException (Web Crypto / IndexedDB) — name 기반 매핑
- * 4. 일반 Error — 한국어면 그대로, 영문이면 fallback
- * 5. 알 수 없는 타입 — fallback 메시지
- */
 export function mapError(err: unknown): string {
   if (err == null) {
     return "알 수 없는 오류가 발생했습니다.";
   }
 
-  // 1. FileStorageError — code별 한국어 매핑
   if (isFileStorageError(err)) {
     switch (err.code) {
       case FileStorageErrorCode.FILE_NOT_FOUND:
@@ -44,6 +33,8 @@ export function mapError(err: unknown): string {
         return "자동백업 파일입니다. 자동백업 비밀번호도 입력해 주세요.";
       case FileStorageErrorCode.BACKUP_CREDENTIALS_MISMATCH:
         return "PIN 또는 자동백업 비밀번호가 올바르지 않습니다.";
+      case FileStorageErrorCode.EXPORT_CREDENTIALS_MISMATCH:
+        return "비밀번호가 맞지 않거나 파일이 손상됐어요.";
       case FileStorageErrorCode.INVALID_SALT:
       case FileStorageErrorCode.SALT_MISMATCH:
         return "암호화 솔트가 유효하지 않습니다.";
@@ -70,7 +61,6 @@ export function mapError(err: unknown): string {
     }
   }
 
-  // 2. 네이티브 Capacitor 에러 — `code` 필드 기반
   if (typeof err === "object" && err !== null && "code" in err) {
     const code = (err as { code: string }).code;
     if (code === "KIYO_AUTOFILL_NOT_AVAILABLE") {
@@ -81,7 +71,6 @@ export function mapError(err: unknown): string {
     }
   }
 
-  // 3. DOMException (Web Crypto / IndexedDB)
   if (err instanceof DOMException) {
     if (err.name === "OperationError") {
       return "데이터 처리 중 오류가 발생했습니다.";
@@ -97,9 +86,7 @@ export function mapError(err: unknown): string {
     }
   }
 
-  // 4. 일반 Error — 한국어면 그대로, 아니면 fallback
   if (err instanceof Error) {
-    // CryptoUnavailableError / Web Crypto API 사용 불가 (Plan-4 follow-up 통합)
     if (
       err.name === "CryptoUnavailableError" ||
       /Cannot read properties of undefined.*crypto/i.test(err.message) ||
@@ -113,15 +100,12 @@ export function mapError(err: unknown): string {
     ) {
       return "이 환경에서는 암호화 기능을 사용할 수 없습니다. HTTPS 또는 localhost로 접속해주세요.";
     }
-    // 한국어가 포함된 메시지는 그대로 노출 (이미 사용자 친화적)
     if (/[가-힣]/.test(err.message)) {
       return err.message;
     }
-    // 영문은 fallback
     return "오류가 발생했습니다. 잠시 후 다시 시도해주세요.";
   }
 
-  // 5. 알 수 없는 타입
   if (typeof err === "string") {
     return /[가-힣]/.test(err) ? err : "오류가 발생했습니다. 잠시 후 다시 시도해주세요.";
   }

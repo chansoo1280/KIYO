@@ -1,4 +1,4 @@
-import { db } from "@/database/db";
+import { db, type FileRecord } from "@/database/db";
 import { toBase64, fromBase64 } from "@/crypto/crypto.utils";
 import { isEncryptedKiyoVaultData } from "@/crypto/encryption";
 import type { KiyoVaultData } from "@/models/vault";
@@ -8,17 +8,9 @@ import {
   FileStorageErrorCode,
 } from "./fileStorage.error";
 
-export interface FileRecord {
-  id: string; // PK = fileName (v14)
-  fileName: string;
-  fileData: string; // JSON string of KiyoVaultData (encrypted or plain)
-  encrypted: boolean;
-  salt?: string;
-  createdAt: number;
-  updatedAt: number;
-}
+export type { FileRecord };
 
-import { normalizeDataFileName } from "@/database/fileExport";
+import { normalizeDataFileName } from "@/files/externalFile";
 
 export type ActiveFileInfo =
   | { encrypted: true; fileData: EncryptedKiyoVaultData; salt: Uint8Array; activeFileName: string }
@@ -27,9 +19,6 @@ export type ActiveFileInfo =
 
 
 export const fileTable = {
-  /**
-   * Update salt and updatedAt fields only (partial update) for a specific fileName
-   */
   async updateFileRecord(fileName: string, salt?: Uint8Array): Promise<void> {
     const saltBase64 = salt ? toBase64(salt) : undefined;
     const now = Date.now();
@@ -48,17 +37,11 @@ export const fileTable = {
     }
   },
 
-  /**
-   * Get a single file record by fileName (fileName is the primary key in v14)
-   */
   async getFileRecord(fileName: string): Promise<FileRecord | null> {
     const record = await db.files.get(fileName);
     return record ?? null;
   },
 
-  /**
-   * Get parsed file info (encrypted/plain, salt, fileData) for a specific fileName
-   */
   async getFileInfo(fileName: string): Promise<ActiveFileInfo> {
     const fileRecord = await db.files.get(fileName);
     if (!fileRecord) {
@@ -87,11 +70,6 @@ export const fileTable = {
     };
   },
 
-  /**
-   * Upsert file data (encrypted or plain) to files table.
-   * In v14, the primary key is fileName itself, so each unique fileName
-   * maps to a distinct row. createdAt is preserved on update.
-   */
   async upsertFileRecord(
     fileName: string,
     fileData: KiyoVaultData | EncryptedKiyoVaultData,
@@ -112,33 +90,15 @@ export const fileTable = {
     await db.files.put(fileDataRecord);
   },
 
-  /**
-   * Get all file names from files table
-   */
     async getAllFileNames(): Promise<string[]> {
       const files = await db.files.toArray();
       return files.map((f) => f.fileName);
     },
 
-  /**
-   * Get all file records (used by Home file list)
-   */
   async getAllFiles(): Promise<FileRecord[]> {
     return await db.files.toArray();
   },
 
-  /**
-   * Resolve a desired fileName to a unique name in the files table.
-   * - Strip the `.json` extension.
-   * - Detect a trailing `(N)` suffix on the base name; if present, use it as the starting counter.
-   * - Otherwise, start from 1.
-   * - Walk forward until a non-existing `<base><counter>.json` is found.
-   *
-   * Examples (assuming each previous candidate exists):
-   *   my-accounts        → my-accounts(1).json
-   *   my-accounts(1)     → my-accounts(2).json
-   *   my-accounts(1)(1)  → my-accounts(1)(2).json  // unusual double-suffix, kept deterministic
-   */
   async resolveFileName(desired: string): Promise<string> {
     const normalized = normalizeDataFileName(desired);
     const all = await db.files.toArray();
@@ -156,16 +116,6 @@ export const fileTable = {
     }
   },
 
-  /**
-   * Rename a file record. fileName is the primary key, so this writes a copy
-   * under the new key and deletes the old row in one transaction.
-   * createdAt is preserved. The vault blob itself is not touched here; the
-   * caller re-saves it so the embedded fileName follows.
-   *
-   * Throws:
-   * - FileStorageError FILE_NOT_FOUND when oldName has no row
-   * - FileStorageError FILE_ALREADY_EXISTS when newName is already taken
-   */
   async renameFileRecord(oldName: string, newName: string): Promise<void> {
     if (!newName || typeof newName !== "string") {
       throw FileStorageError.invalidFileName(String(newName));
@@ -189,15 +139,6 @@ export const fileTable = {
     });
   },
 
-  /**
-   * Delete a file record by fileName. Caller is responsible for active state;
-   * we do not gate deletes on the row being active.
-   *
-   * Throws:
-   * - FileStorageError with FILE_NOT_FOUND when no row matches fileName
-   * - FileStorageError with DATABASE_ERROR on IndexedDB failure (e.g. quota, lock)
-   * - Original error re-thrown for unexpected non-DOM exceptions
-   */
   async deleteFileRecord(fileName: string): Promise<void> {
     if (!fileName || typeof fileName !== "string") {
       throw FileStorageError.create(

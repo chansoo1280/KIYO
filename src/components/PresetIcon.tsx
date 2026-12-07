@@ -1,27 +1,6 @@
-/**
- * PresetIcon — Renders the official brand logo for a WebsitePreset.
- * Uses SVGR via Vite to import SVGs as React components (?react suffix).
- */
-import { lazy, Suspense, type FC } from "react";
+import { Suspense, type FC } from "react";
 import type { WebsitePreset } from "@/models/websitePreset";
-
-// Map preset.id → SVG component (lazy-loaded for code-splitting)
-// Note: Microsoft 아이콘은 저작권 문제로 제외됨 (TRADEMARK ENFORCEMENT)
-const ICON_COMPONENTS: Record<string, ReturnType<typeof lazy>> = {
-  google: lazy(() => import("@/assets/icons/google.svg?react")),
-  naver: lazy(() => import("@/assets/icons/naver.svg?react")),
-  kakao: lazy(() => import("@/assets/icons/kakaotalk.svg?react")),
-  apple: lazy(() => import("@/assets/icons/apple.svg?react")),
-  github: lazy(() => import("@/assets/icons/github.svg?react")),
-  discord: lazy(() => import("@/assets/icons/discord.svg?react")),
-  instagram: lazy(() => import("@/assets/icons/instagram.svg?react")),
-  facebook: lazy(() => import("@/assets/icons/facebook.svg?react")),
-  twitter: lazy(() => import("@/assets/icons/x.svg?react")),
-  netflix: lazy(() => import("@/assets/icons/netflix.svg?react")),
-  steam: lazy(() => import("@/assets/icons/steam.svg?react")),
-  amazon: lazy(() => import("@/assets/icons/amazon.svg?react")),
-  dropbox: lazy(() => import("@/assets/icons/dropbox.svg?react")),
-};
+import { ICON_COMPONENTS } from "./iconComponents";
 
 interface PresetIconProps {
   preset: WebsitePreset;
@@ -35,9 +14,6 @@ const PresetIcon: FC<PresetIconProps> = ({ preset, size = 24, className }) => {
 
   return (
     <Suspense fallback={<DefaultIcon size={size} className={className} />}>
-      {/* Apply width/height explicitly — SVGR components spread props to the inner <svg>.
-          The simple-icons SVGs have only viewBox, so without explicit width/height
-          they expand to fill the parent container. */}
       <Icon width={size} height={size} className={className} />
     </Suspense>
   );

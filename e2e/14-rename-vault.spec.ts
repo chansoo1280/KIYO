@@ -3,13 +3,7 @@ import { clearIndexedDB } from './fixtures/indexeddb.fixture';
 import { TEST_PIN } from './fixtures/test-data';
 import { createVault } from './utils/vault-creation';
 import { createAccount, ACCOUNT_LIST_URL, HOME_URL } from './utils/account-helpers';
-
-/**
- * 설정 > "파일 이름 변경" (docs/plans/2026-12-04-vault-rename.md)
- * - Security 섹션에서 PIN 행 바로 위에 있다.
- * - PIN을 다시 묻지 않는다.
- * - 같은 이름의 파일이 있으면 막고 안내한다.
- */
+import { moveToOtherFile, openSettingsSection } from './utils/settings-helpers';
 
 async function dbFileNames(page: Page): Promise<string[]> {
   return page.evaluate(async () => {
@@ -26,8 +20,7 @@ async function dbFileNames(page: Page): Promise<string[]> {
 }
 
 async function openSettings(page: Page) {
-  await page.getByRole('button', { name: 'Settings' }).click();
-  await page.waitForURL('**/settings', { timeout: 5000 });
+  await openSettingsSection(page, '파일');
   await expect(page.getByTestId('settings-rename-vault')).toBeVisible({ timeout: 5000 });
 }
 
@@ -46,15 +39,19 @@ test.describe('파일 이름 변경', () => {
     await page.evaluate(() => localStorage.clear());
   });
 
-  test('"파일 이름 변경" 행은 Security 섹션에서 PIN 행 바로 위에 있다', async ({ page }) => {
+  test('"파일 이름 변경"은 설정의 파일 페이지에 있는 아이콘 버튼이다', async ({ page }) => {
     await createVault(page, { fileName: 'order-check' });
     await openSettings(page);
 
-    const renameRow = page.getByTestId('settings-rename-vault').locator('xpath=ancestor::div[contains(@class,"justify-between")][1]');
+    const renameButton = page.getByTestId('settings-rename-vault');
+    await expect(renameButton).toHaveAccessibleName('파일 이름 변경');
+    await expect(renameButton).toHaveText('');
+    const renameRow = renameButton.locator('xpath=ancestor::div[contains(@class,"justify-between")][1]');
     await expect(renameRow).toContainText('파일 이름 변경');
-    const nextRow = renameRow.locator('xpath=following-sibling::*[1]');
-    await expect(nextRow).toContainText('PIN');
-    await expect(nextRow.getByRole('button')).toHaveText(/변경|설정/);
+
+    await openSettingsSection(page, '보안');
+    await expect(page.getByTestId('settings-rename-vault')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'PIN 변경' })).toBeVisible();
   });
 
   test('암호화 파일 이름을 바꾸면 목록·잠금 화면에 새 이름이 보이고, 같은 PIN으로 데이터가 그대로 열린다', async ({ page }) => {
@@ -71,7 +68,6 @@ test.describe('파일 이름 변경', () => {
     const dialog = await openRenameDialog(page);
     const input = dialog.getByTestId('vault-rename-input');
     await expect(input).toHaveValue('before-rename');
-    // PIN 입력란이 없다
     await expect(dialog.locator('input[type="password"]')).toHaveCount(0);
 
     await input.fill('after-rename');
@@ -81,7 +77,6 @@ test.describe('파일 이름 변경', () => {
 
     expect(await dbFileNames(page)).toEqual(['after-rename.json']);
 
-    // 새로고침 → 잠금 화면에 새 이름, 같은 PIN으로 열림
     await page.reload();
     await page.waitForURL('**/auth', { timeout: 10000 });
     await expect(page.getByText('after-rename.json').first()).toBeVisible();
@@ -90,9 +85,7 @@ test.describe('파일 이름 변경', () => {
     await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 10000 });
     await expect(page.locator('article[role="button"]').filter({ hasText: 'Rename Keep' })).toBeVisible();
 
-    // Home 목록에도 새 이름만 있다
-    await openSettings(page);
-    await page.locator('text=파일변경').locator('..').locator('button:has-text("이동")').click();
+    await moveToOtherFile(page);
     await page.waitForURL(HOME_URL, { timeout: 5000 });
     await expect(page.getByTestId('file-list-item')).toHaveCount(1);
     await expect(page.getByText('after-rename.json')).toBeVisible();
@@ -109,7 +102,6 @@ test.describe('파일 이름 변경', () => {
     const input = dialog.getByTestId('vault-rename-input');
     const submit = dialog.getByRole('button', { name: '변경' });
 
-    // 이름 그대로면 비활성
     await expect(submit).toBeDisabled();
 
     await input.fill('already-here');
@@ -120,7 +112,6 @@ test.describe('파일 이름 변경', () => {
     await expect(dialog.getByTestId('vault-rename-error')).toBeVisible();
     await expect(submit).toBeDisabled();
 
-    // 취소하면 아무것도 바뀌지 않는다
     await dialog.getByRole('button', { name: '취소' }).click();
     expect(await dbFileNames(page)).toEqual(['already-here.json', 'mine.json']);
   });

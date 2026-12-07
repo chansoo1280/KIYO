@@ -33,7 +33,6 @@ describe("PinStrengthMeter (Plan-4 §7.1)", () => {
     render(<PinStrengthMeter pin="1234" />);
     expect(screen.getByTestId("pin-strength-label").textContent).toBe("매우 약함");
     expect(screen.getByTestId("pin-strength-bar").style.width).toBe("20%");
-    // 4자 이상 = 안내 사라짐
     expect(screen.queryByTestId("pin-strength-hint")).not.toBeInTheDocument();
   });
 
@@ -41,9 +40,8 @@ describe("PinStrengthMeter (Plan-4 §7.1)", () => {
     const { rerender } = render(<PinStrengthMeter pin="1234" />);
     const bar = screen.getByTestId("pin-strength-bar");
     expect(bar.getAttribute("data-score")).toBe("0");
-    expect(bar.style.width).toBe("20%"); // (0+1)/5 * 100
+    expect(bar.style.width).toBe("20%");
 
-    // 영문+특수문자+숫자 9자 → score=3
     rerender(<PinStrengthMeter pin="Abc123!@#" />);
     const bar2 = screen.getByTestId("pin-strength-bar");
     expect(bar2.getAttribute("data-score")).toBe("3");
@@ -54,8 +52,7 @@ describe("PinStrengthMeter (Plan-4 §7.1)", () => {
     const { rerender } = render(<PinStrengthMeter pin="1234" />);
     expect(screen.getByTestId("pin-strength-label").textContent).toBe("매우 약함");
 
-    // props 업데이트 시뮬레이션
-    rerender(<PinStrengthMeter pin="MyVault2024!" />); // score=4
+    rerender(<PinStrengthMeter pin="MyVault2024!" />);
     expect(screen.getByTestId("pin-strength-label").textContent).toBe("매우 강함");
   });
 
@@ -65,7 +62,6 @@ describe("PinStrengthMeter (Plan-4 §7.1)", () => {
     expect(screen.queryByTestId("pin-strength-hint")).not.toBeInTheDocument();
 
     rerender(<PinStrengthMeter pin="123" />);
-    // 강도 라벨은 "매우 약함"으로 바뀌고, 안내가 추가됨
     expect(screen.getByTestId("pin-strength-label").textContent).toBe("매우 약함");
     expect(screen.getByTestId("pin-strength-hint").textContent).toBe("PIN을 4자 이상 입력하세요");
   });

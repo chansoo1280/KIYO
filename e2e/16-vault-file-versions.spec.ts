@@ -7,29 +7,14 @@ import { createVault } from './utils/vault-creation';
 import { ACCOUNT_LIST_URL } from './utils/account-helpers';
 import { AccountListPage } from './pages/HomePage';
 
-/**
- * 파일 형식 버전별 복원(마이그레이션) 확인.
- *
- * e2e/fixtures/vault-files/의 샘플은 옛 형식 그대로 커밋해 둔 파일이다(generate.mjs로 만든다).
- * 샘플을 다시 만들지 않고 계속 열어 봐서, 새 코드가 옛 파일을 못 여는 회귀를 잡는다.
- *
- * | 샘플                              | 형식                                   | 여는 데 필요한 것       |
- * | --------------------------------- | -------------------------------------- | ----------------------- |
- * | v1-plain.json                     | 평문 볼트 v1 (옛 내용 모양)            | 없음                    |
- * | v1-encrypted.json                 | 암호화 볼트 v1 (PBKDF2 10만 회)        | PIN                     |
- * | v2-auto-backup-no-set-at.json     | 자동백업 v2, passwordSetAt 없음(옛 앱) | PIN + 자동백업 비밀번호 |
- * | v2-auto-backup.prev2.json         | 자동백업 v2 세대 파일, passwordSetAt   | PIN + 자동백업 비밀번호 |
- *
- * 샘플 안의 계정은 2026-08 이전 모양이다: packageNames 없이 packageName 하나, 템플릿에 '제목' 필드.
- */
-
 const SAMPLE_DIR = fileURLToPath(new URL('./fixtures/vault-files/', import.meta.url));
 const BACKUP_PASSWORD = 'e2e-backup-pw';
+const EXPORT_PASSWORD = 'e2e-export-pw1';
 
 const sample = (name: string) => readFileSync(SAMPLE_DIR + name);
 
 async function openRestoreDialog(page: Page) {
-  await new AccountListPage(page).clickSettings();
+  await new AccountListPage(page).openSettingsSection('데이터');
   await page.getByRole('button', { name: '불러오기' }).click();
   const dialog = page.getByRole('dialog').filter({ hasText: '파일 열기' });
   await expect(dialog).toBeVisible({ timeout: 5000 });
@@ -61,7 +46,6 @@ async function storedFiles(page: Page): Promise<StoredFile[]> {
   });
 }
 
-/** 복원된 계정의 내용이 그대로인지 본다: 목록 → 상세(아이디, 비밀번호). */
 async function expectLegacyAccount(page: Page, title: string) {
   const list = new AccountListPage(page);
   await list.expectAccountCount(1);
@@ -139,12 +123,31 @@ test.describe('복원: 파일 형식 버전별 샘플', () => {
     expect((await storedFiles(page)).map((f) => f.fileName)).toEqual(['restore-host.json', 'v2-auto-backup.json']);
   });
 
-  test('모르는 버전(평문 v2, v3)은 고르는 순간 막는다', async ({ page }) => {
+  test('내보내기 v3: 비밀번호 하나로 열리고, 그 비밀번호가 볼트 PIN이 된다', async ({ page }) => {
+    const dialog = await openRestoreDialog(page);
+    await pickFile(dialog, 'v3-export.json', sample('v3-export.json'));
+
+    await expect(dialog).toContainText('암호화: 내보내기 비밀번호');
+    await expect(dialog.getByPlaceholder('4~20자 PIN')).toHaveCount(0);
+    await expect(dialog.getByTestId('restore-backup-password')).toHaveCount(0);
+    await dialog.getByTestId('restore-export-password').fill(EXPORT_PASSWORD);
+    await dialog.getByRole('button', { name: '열기' }).click();
+    await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 30000 });
+
+    await expectLegacyAccount(page, 'V3 Export Account');
+    const stored = (await storedFiles(page)).find((f) => f.fileName === 'v3-export.json');
+    expect(stored?.data).toMatchObject({ version: 1, encrypted: true });
+    expect(stored?.data.protection).toBeUndefined();
+  });
+
+  test('모르는 버전(평문 v2, 자동백업 v3, 반복 횟수 범위 밖 v3)은 고르는 순간 막는다', async ({ page }) => {
     const plain = JSON.parse(sample('v1-plain.json').toString('utf8'));
     const backup = JSON.parse(sample('v2-auto-backup.prev2.json').toString('utf8'));
+    const exported = JSON.parse(sample('v3-export.json').toString('utf8'));
     const cases: Array<[string, unknown]> = [
       ['plain-v2.json', { ...plain, version: 2 }],
       ['backup-v3.json', { ...backup, version: 3 }],
+      ['export-iter.json', { ...exported, kdf: { ...exported.kdf, iterations: 1_000_000_000 } }],
     ];
     for (const [name, content] of cases) {
       const dialog = await openRestoreDialog(page);
@@ -154,5 +157,72 @@ test.describe('복원: 파일 형식 버전별 샘플', () => {
       await dialog.getByRole('button', { name: '취소' }).click();
       await expect(dialog).toBeHidden();
     }
+  });
+
+  test('평문 볼트 v1 (autofillEnabled=false): 계정 목록에 보이고 편집 화면 스위치는 꺼짐', async ({ page }) => {
+    const dialog = await openRestoreDialog(page);
+    await pickFile(dialog, 'v1-plain-autofill-disabled.json', sample('v1-plain-autofill-disabled.json'));
+    await expect(dialog).toContainText('사용 안 함');
+    await dialog.getByRole('button', { name: '열기' }).click();
+    await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 20000 });
+
+    const list = new AccountListPage(page);
+    await list.expectAccountCount(1);
+    await list.clickAccount('V1 Autofill Disabled Account');
+    await page.waitForURL(/\/accounts\/\d+$/, { timeout: 5000 });
+
+    await page.getByRole('button', { name: '수정' }).click();
+    await page.waitForURL(/\/accounts\/\d+\/edit$/, { timeout: 5000 });
+
+    await expect(page.getByRole('switch', { name: /^자동완성 사용 (켜짐|꺼짐)$/ })).toHaveAttribute('aria-checked', 'false');
+    await expect(page.getByLabel('웹사이트 URL (자동완성용)')).toBeHidden();
+
+    await page.getByRole('button', { name: '뒤로 가기' }).click();
+    await page.waitForURL(/\/accounts\/\d+$/, { timeout: 5000 });
+    await page.getByRole('button', { name: '뒤로 가기' }).click();
+    await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 5000 });
+  });
+
+  test('기존 샘플(autofillEnabled 값 없음)으로 연 계정의 편집 스위치는 켜짐', async ({ page }) => {
+    const dialog = await openRestoreDialog(page);
+    await pickFile(dialog, 'v1-plain.json', sample('v1-plain.json'));
+    await expect(dialog).toContainText('사용 안 함');
+    await dialog.getByRole('button', { name: '열기' }).click();
+    await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 20000 });
+
+    const list = new AccountListPage(page);
+    await list.expectAccountCount(1);
+    await list.clickAccount('V1 Plain Account');
+    await page.waitForURL(/\/accounts\/\d+$/, { timeout: 5000 });
+
+    await page.getByRole('button', { name: '수정' }).click();
+    await page.waitForURL(/\/accounts\/\d+\/edit$/, { timeout: 5000 });
+
+    await expect(page.getByRole('switch', { name: /^자동완성 사용 (켜짐|꺼짐)$/ })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByLabel('웹사이트 URL (자동완성용)')).toBeVisible();
+  });
+
+  test('아이콘 값이 있는 평문 볼트 v1: 은행 아이콘·첫 글자·GitHub 아이콘이 각 카드에 보인다', async ({ page }) => {
+    const dialog = await openRestoreDialog(page);
+    await pickFile(dialog, 'v1-plain-account-icons.json', sample('v1-plain-account-icons.json'));
+    await expect(dialog).toContainText('사용 안 함');
+    await dialog.getByRole('button', { name: '열기' }).click();
+    await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 20000 });
+
+    const list = new AccountListPage(page);
+    await list.expectAccountCount(3);
+
+    const account1 = list.accountItems.filter({ hasText: 'Icon Bank Account' }).first();
+    await expect(account1.getByRole('img', { name: '은행 아이콘' })).toBeVisible();
+    await expect(account1.getByTestId('account-title')).toHaveText('Icon Bank Account');
+
+    const account2 = list.accountItems.filter({ hasText: 'Unknown Future Icon' }).first();
+    await expect(account2.getByTestId('account-title')).toHaveText('Unknown Future Icon');
+    await expect(account2.getByTestId('account-initial')).toContainText('U');
+    await expect(account2.getByRole('img', { name: '알 수 없는 아이콘' })).not.toBeVisible();
+
+    const account3 = list.accountItems.filter({ hasText: 'GitHub Account' }).first();
+    await expect(account3.getByRole('img', { name: 'GitHub 아이콘' })).toBeVisible();
+    await expect(account3.getByTestId('account-title')).toHaveText('GitHub Account');
   });
 });

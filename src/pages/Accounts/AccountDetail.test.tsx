@@ -4,12 +4,13 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import AccountDetail from "./AccountDetail";
 
-// AccountEdit.test.tsx 패턴 — mock fn은 외부, vi.mock factory는 literal
+vi.mock("@/plugins/kiyoclipboard", () => ({
+  KiyoClipboard: { copy: vi.fn().mockResolvedValue(undefined), clear: vi.fn() },
+}));
+
 const mockDeleteAccount = vi.fn();
 const mockUpdateAccount = vi.fn();
 
-// mock factory 안에서 accounts literal 사용 — AccountEdit 패턴과 동일
-// selector와 비-selector 호출 모두 지원
 vi.mock("@/store/accountStore", () => ({
   useAccountStore: (selector?: (state: unknown) => unknown) => {
     const state = {
@@ -40,7 +41,6 @@ vi.mock("@/hooks/useFileAuthGuard", () => ({
   useFileAuthGuard: () => undefined,
 }));
 
-// useParams를 위한 Routes 정의
 const renderDetail = () =>
   render(
     <MemoryRouter initialEntries={["/accounts/1"]}>
@@ -61,7 +61,7 @@ describe("AccountDetail (Plan-A1)", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Gmail" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "수정" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "삭제" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Favorite/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "즐겨찾기" })).toBeInTheDocument();
   });
 
   it("② 삭제 버튼 클릭 → ConfirmDialog 열림", async () => {
@@ -73,7 +73,6 @@ describe("AccountDetail (Plan-A1)", () => {
     await waitFor(() => {
       expect(screen.getByRole("dialog")).toBeInTheDocument();
     });
-    // 모달 안에 메시지 확인 (페이지의 h2 + 모달 메시지 둘 다 "Gmail" 포함)
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent(/Gmail/);
   });
@@ -83,10 +82,8 @@ describe("AccountDetail (Plan-A1)", () => {
     const user = userEvent.setup();
     renderDetail();
 
-    // 페이지의 [삭제] 버튼
     await user.click(screen.getByRole("button", { name: "삭제" }));
 
-    // 모달 안의 [삭제] 버튼 (danger variant)
     const dialog = await screen.findByRole("dialog");
     const dialogDeleteBtn = Array.from(dialog.querySelectorAll("button")).find(
       (b) => b.textContent?.trim() === "삭제",
@@ -123,7 +120,7 @@ describe("AccountDetail (Plan-A1)", () => {
     const user = userEvent.setup();
     renderDetail();
 
-    await user.click(screen.getByRole("button", { name: /Favorite/ }));
+    await user.click(screen.getByRole("button", { name: "즐겨찾기" }));
 
     await waitFor(() => {
       expect(mockUpdateAccount).toHaveBeenCalled();
@@ -131,4 +128,11 @@ describe("AccountDetail (Plan-A1)", () => {
     const calledWith = mockUpdateAccount.mock.calls[0][0];
     expect(calledWith.favorite).toBe(true);
   });
+  it("⑥ 텍스트 필드(이메일 등)에도 복사 버튼이 있다", async () => {
+    renderDetail();
+    const button = screen.getByRole("button", { name: "email 복사" });
+    await userEvent.click(button);
+    expect(button).toHaveAttribute("data-copied", "true");
+  });
 });
+

@@ -1,7 +1,7 @@
 # Brainstorm: Autofill Field Detection Improvements
 
 **Date:** 2026-08-28  
-**Related Plan:** `.hermes/plans/2026-08-24-autofill-field-detection.md`  
+**Related Plan:** `docs/plans/2026-08-24-autofill-field-detection.md`  
 **Branch:** `feature/autofill-reliability`  
 **Track:** STRATEGY.md Track 1 — 자동완성 신뢰도
 
@@ -217,7 +217,7 @@ Create comprehensive unit tests covering:
 | **Problem understood** | Yes — 4 specific detection gaps documented |
 | **Recommended direction** | Option A: Minimal targeted fixes with surgical changes |
 | **Important unknowns** | WebView class names, OTP signal strength, registration form UX |
-| **Plan can be created** | Yes — existing plan `.hermes/plans/2026-08-24-autofill-field-detection.md` is complete and implementation-ready |
+| **Plan can be created** | Yes — existing plan `docs/plans/2026-08-24-autofill-field-detection.md` is complete and implementation-ready |
 
 ---
 

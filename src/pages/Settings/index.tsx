@@ -1,54 +1,42 @@
-import { useState } from "react";
+import { ChevronRight } from "lucide-react";
+import { Link } from "react-router-dom";
 import BottomTabs from "@/components/BottomTabs";
-import Button from "@/components/Button";
 import { PageShell } from "@/components/PageShell";
 import { PageHeader } from "@/components/PageHeader";
-import { SettingsRow } from "@/components/SettingsRow";
-import { SecuritySection } from "./components/SecuritySection";
-import { UISection } from "./components/UISection";
-import { DataSection } from "./components/DataSection";
-import { AutofillSection } from "./components/AutofillSection";
-import { AppInfoDialog } from "./components/AppInfoDialog";
-import { closeDataFile } from "@/persistence/vaultPersistence";
-import { useNavigate } from "react-router-dom";
 import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
 
+interface SettingsRowLinkProps {
+  label: string;
+  href: string;
+}
+
+const SettingsRowLink = ({ label, href }: SettingsRowLinkProps) => {
+  return (
+    <Link
+      to={href}
+      className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] px-4 py-4 text-left text-sm font-semibold text-[var(--color-text-h)] transition hover:bg-[var(--color-code-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-offset-2"
+    >
+      <span className="flex-1">{label}</span>
+      <ChevronRight className="h-4 w-4 text-[var(--color-text-muted)]" aria-hidden="true" />
+    </Link>
+  );
+};
+
 const Settings = () => {
-  const [showAppInfoDialog, setShowAppInfoDialog] = useState(false);
-  const navigate = useNavigate();
-
-  const handleFileChange = async () => {
-      await closeDataFile();
-      navigate("/", { state: { selectFile: true }, replace: true });
-    };
-
-  // 파일/인증 상태 체크 및 네비게이션 (훅으로 분리)
   useFileAuthGuard();
 
   return (
     <PageShell maxWidth="lg" withBottomTabs>
-      <PageHeader title="Settings" />
+      <PageHeader title="설정" />
 
-      <section className="space-y-4">
-        <SecuritySection />
-        <UISection />
-        <DataSection />
-        <AutofillSection />
-
-        <div className="flex flex-col gap-3">
-          <SettingsRow label="파일변경">
-            <Button variant="primary" onClick={handleFileChange} label="이동" />
-          </SettingsRow>
-          <SettingsRow label="앱 정보">
-            <Button variant="ghost" onClick={() => setShowAppInfoDialog(true)} label="보기" />
-          </SettingsRow>
-        </div>
-
-        <AppInfoDialog
-          open={showAppInfoDialog}
-          onClose={() => setShowAppInfoDialog(false)}
-        />
-      </section>
+      <nav aria-label="설정 목록" className="space-y-3">
+        <SettingsRowLink label="보안" href="/settings/security" />
+        <SettingsRowLink label="파일" href="/settings/file" />
+        <SettingsRowLink label="데이터" href="/settings/data" />
+        <SettingsRowLink label="화면" href="/settings/display" />
+        <SettingsRowLink label="자동완성" href="/settings/autofill" />
+        <SettingsRowLink label="앱 정보" href="/settings/about" />
+      </nav>
 
       <BottomTabs />
     </PageShell>
