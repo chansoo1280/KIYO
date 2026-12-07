@@ -26,5 +26,6 @@ describe("AppInfo 페이지", () => {
     expect(link).toHaveAttribute("href", "https://chansoo1280.github.io/KIYO/privacy/");
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(link).toHaveTextContent(/^보기$/);
   });
 });
