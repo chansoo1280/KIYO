@@ -9,16 +9,17 @@ import io.github.chansoo1280.kiyo.e2e.testutil.WebViewTestHelper
 
 class AccountsPage(helper: WebViewTestHelper) : BasePage(helper) {
 
-    override val markers = listOf(MARKER_TEXT)
+    override val markers: List<String> = emptyList()
+    override val markerXPaths = listOf(MARKER_XPATH)
 
     companion object {
-        const val MARKER_TEXT = "My accounts"
+        const val MARKER_XPATH = "//*[@data-testid='accounts-header-title']"
     }
 
     fun waitForLoad(): AccountsPage {
         log("waitForLoad START")
         helper.waitForWebViewReady()
-        val loaded = helper.waitForText("My accounts", 30000)
+        val loaded = helper.waitForElement(MARKER_XPATH, 30000)
         if (!loaded) {
             val title = helper.getPageTitle()
             log("waitForLoad FAILED - page title: $title")

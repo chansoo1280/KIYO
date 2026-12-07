@@ -195,6 +195,12 @@
 
 body {
   margin: 0;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+p {
+  text-wrap: pretty;
 }
 
 h1,

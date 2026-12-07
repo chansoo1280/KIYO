@@ -39,7 +39,7 @@ class AuthPage(helper: WebViewTestHelper) : BasePage(helper) {
     }
 
     fun unlockWithPin(pin: String) {
-        if (AccountsPage.MARKER_TEXT.let { helper.isTextPresent(it) }) {
+        if (helper.waitForElement(AccountsPage.MARKER_XPATH, 300)) {
             log("Already unlocked — skip PIN entry")
             return
         }
@@ -57,7 +57,7 @@ class AuthPage(helper: WebViewTestHelper) : BasePage(helper) {
         if (!helper.clickByText("확인", "auth confirm button")) {
             throw AssertionError("Could not tap auth confirm button")
         }
-        if (!helper.waitForText(AccountsPage.MARKER_TEXT, 15000)) {
+        if (!helper.waitForElement(AccountsPage.MARKER_XPATH, 15000)) {
             val errHint = runCatching { helper.getTextByXPath("//*[contains(@class,'error') or contains(text(),'일치하지')]") }.getOrNull()
             throw AssertionError(
                 "Accounts list did not appear after PIN unlock${if (errHint.isNullOrBlank()) "" else " — screen hint: $errHint"}"
