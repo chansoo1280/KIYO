@@ -64,6 +64,8 @@ test.describe('파일 이름 변경', () => {
       note: '',
     });
 
+    await expect(page.getByTestId('accounts-header-title')).toHaveText('before-rename');
+
     await openSettings(page);
     const dialog = await openRenameDialog(page);
     const input = dialog.getByTestId('vault-rename-input');
@@ -84,6 +86,7 @@ test.describe('파일 이름 변경', () => {
     await page.getByRole('button', { name: '확인' }).click();
     await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 10000 });
     await expect(page.locator('article[role="button"]').filter({ hasText: 'Rename Keep' })).toBeVisible();
+    await expect(page.getByTestId('accounts-header-title')).toHaveText('after-rename');
 
     await moveToOtherFile(page);
     await page.waitForURL(HOME_URL, { timeout: 5000 });

@@ -64,6 +64,19 @@ describe("TagInput", () => {
     expect(input.value).toBe("");
   });
 
+  it("입력된 태그 칩은 입력칸 아래 줄에 표시", () => {
+    const { container, getByTestId } = render(
+      <TagInput tags={["work", "finance"]} onChange={vi.fn()} suggestions={[]} />,
+    );
+    const input = container.querySelector("input")!;
+    const chips = getByTestId("tag-input-chips");
+
+    expect(chips.contains(input)).toBe(false);
+    expect(input.compareDocumentPosition(chips) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(chips).toContainElement(getByTestId("tag-chip-work"));
+    expect(input).toHaveClass("w-full");
+  });
+
   it("쉼표로 태그 추가: onChange 호출 + 입력칸 비움", () => {
     const onChange = vi.fn();
     const { container } = render(
