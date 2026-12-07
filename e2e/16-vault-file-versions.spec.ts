@@ -14,7 +14,7 @@ const EXPORT_PASSWORD = 'e2e-export-pw1';
 const sample = (name: string) => readFileSync(SAMPLE_DIR + name);
 
 async function openRestoreDialog(page: Page) {
-  await new AccountListPage(page).openSettingsSection('데이터');
+  await new AccountListPage(page).openSettingsSection('백업/복원');
   await page.getByRole('button', { name: '불러오기' }).click();
   const dialog = page.getByRole('dialog').filter({ hasText: '파일 열기' });
   await expect(dialog).toBeVisible({ timeout: 5000 });

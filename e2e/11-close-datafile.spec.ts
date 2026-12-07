@@ -79,7 +79,7 @@ test.describe('closeDataFile (multi-vault: 이전 vault 행 보존)', () => {
     test('"취소" 클릭 시 대화상자만 닫히고 설정 화면에 남는다', async ({ page }) => {
       await createVault(page, { fileName: 'test-move-cancel' });
 
-      await openSettingsSection(page, '파일');
+      await openSettingsSection(page, '파일 관리');
       await page.getByRole('button', { name: '이동', exact: true }).click();
       const dialog = page.getByRole('dialog').filter({ hasText: '다른 파일로 이동' });
       await expect(dialog).toBeVisible({ timeout: 5000 });

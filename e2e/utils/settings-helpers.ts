@@ -1,13 +1,13 @@
 import { type Page, expect } from '@playwright/test';
 
-export type SettingsSectionName = '보안' | '파일' | '데이터' | '화면' | '자동완성' | '앱 정보';
+export type SettingsSectionName = '잠금·인증' | '파일 관리' | '백업/복원' | '화면 표시' | '비밀번호 자동완성' | '앱 정보';
 
 const SECTION_PATHS: Record<SettingsSectionName, string> = {
-  보안: '/settings/security',
-  파일: '/settings/file',
-  데이터: '/settings/data',
-  화면: '/settings/display',
-  자동완성: '/settings/autofill',
+  '잠금·인증': '/settings/security',
+  '파일 관리': '/settings/file',
+  '백업/복원': '/settings/data',
+  '화면 표시': '/settings/display',
+  '비밀번호 자동완성': '/settings/autofill',
   '앱 정보': '/settings/about',
 };
 
@@ -28,7 +28,7 @@ export async function openSettingsSection(page: Page, name: SettingsSectionName)
 }
 
 export async function moveToOtherFile(page: Page): Promise<void> {
-  await openSettingsSection(page, '파일');
+  await openSettingsSection(page, '파일 관리');
   await page.getByRole('button', { name: '이동', exact: true }).click();
   const dialog = page.getByRole('dialog').filter({ hasText: '다른 파일로 이동' });
   await expect(dialog).toBeVisible({ timeout: 5000 });

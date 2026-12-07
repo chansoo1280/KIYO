@@ -13,7 +13,7 @@ export function DisplayPage() {
   return (
     <PageShell maxWidth="lg" withBottomTabs>
       <PageHeader
-        title="화면"
+        title="화면 표시"
         leftActions={<BackButton onClick={() => navigate("/settings")} />}
       />
       <UISection />

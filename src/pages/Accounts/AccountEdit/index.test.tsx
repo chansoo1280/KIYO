@@ -252,11 +252,11 @@ describe("AccountEdit - 자동완성 사용 스위치 (FR-12)", () => {
     const user = userEvent.setup();
     renderPage();
     const switchEl = screen.getByRole("switch", { name: /^자동완성 사용 (켜짐|꺼짐)$/ });
-    expect(screen.queryByText(/설정 > 자동완성에서 '동기화'/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/설정 > 비밀번호 자동완성에서 '동기화'/)).not.toBeInTheDocument();
     await user.click(switchEl);
-    expect(screen.getByText(/설정 > 자동완성에서 '동기화'/)).toBeInTheDocument();
+    expect(screen.getByText(/설정 > 비밀번호 자동완성에서 '동기화'/)).toBeInTheDocument();
     await user.click(switchEl);
-    expect(screen.queryByText(/설정 > 자동완성에서 '동기화'/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/설정 > 비밀번호 자동완성에서 '동기화'/)).not.toBeInTheDocument();
   });
 
   it("⑦ 스위치를 바꿔 저장해도 자동완성 동기화는 호출하지 않는다", async () => {

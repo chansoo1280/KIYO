@@ -114,7 +114,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 
 **Given** 볼트 계정을 자동완성 계정으로 바꾼다  
 **When** `getAutofillAccounts`가 계정 필드를 읽는다  
-**Then** 사용자명은 `email` 필드(없으면 첫 `text` 필드), 비밀번호는 `password` 필드에서만 가져오고, 둘 중 하나라도 없으면 그 계정은 보내지 않는다. 숨김 텍스트(`secret`) 필드는 쓰지 않는다. `autofillEnabled`가 `false`인 계정은 동기화 대상에서 제외한다(React 측 `selectAutofillSyncAccounts` 필터와 Android `AccountMapper` 방어 모두 적용). 동기화는 여전히 설정 > 자동완성의 "동기화" 버튼으로만 수동 트리거되며, 편집 화면에서 스위치를 바꾸면 "저장한 뒤 설정 > 자동완성에서 '동기화'를 눌러야 합니다" 안내를 보인다(FR-008).
+**Then** 사용자명은 `email` 필드(없으면 첫 `text` 필드), 비밀번호는 `password` 필드에서만 가져오고, 둘 중 하나라도 없으면 그 계정은 보내지 않는다. 숨김 텍스트(`secret`) 필드는 쓰지 않는다. `autofillEnabled`가 `false`인 계정은 동기화 대상에서 제외한다(React 측 `selectAutofillSyncAccounts` 필터와 Android `AccountMapper` 방어 모두 적용). 동기화는 여전히 설정 > 비밀번호 자동완성의 "동기화" 버튼으로만 수동 트리거되며, 편집 화면에서 스위치를 바꾸면 "저장한 뒤 설정 > 비밀번호 자동완성에서 '동기화'를 눌러야 합니다" 안내를 보인다(FR-008).
 
 ### AFR-8: 보안 다운그레이드 / 업그레이드 처리
 

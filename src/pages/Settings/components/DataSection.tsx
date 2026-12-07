@@ -284,7 +284,7 @@ export function DataSection() {
             {getAutoBackupStatus()}
             {nativeAvailable && !isEncryptedVault && (
               <p className="mt-1 text-xs text-[var(--color-text-muted)]" data-testid="auto-backup-pin-hint">
-                PIN 없이 만든 파일은 자동 백업을 켤 수 없어요. 설정의 보안에서 PIN을 정하면 켤 수 있습니다.
+                PIN 없이 만든 파일은 자동 백업을 켤 수 없어요. 설정의 잠금·인증에서 PIN을 정하면 켤 수 있습니다.
               </p>
             )}
           </div>

@@ -34,11 +34,11 @@ vi.mock("@/pages/Settings/components/AutofillSection", () => ({
 }));
 
 const CASES: Array<[string, string, ComponentType, string]> = [
-  ["/settings/security", "보안", SecurityPage, "security-section"],
-  ["/settings/file", "파일", FilePage, "file-section"],
-  ["/settings/data", "데이터", DataPage, "data-section"],
-  ["/settings/display", "화면", DisplayPage, "display-section"],
-  ["/settings/autofill", "자동완성", AutofillPage, "autofill-section"],
+  ["/settings/security", "잠금·인증", SecurityPage, "security-section"],
+  ["/settings/file", "파일 관리", FilePage, "file-section"],
+  ["/settings/data", "백업/복원", DataPage, "data-section"],
+  ["/settings/display", "화면 표시", DisplayPage, "display-section"],
+  ["/settings/autofill", "비밀번호 자동완성", AutofillPage, "autofill-section"],
 ];
 
 describe("설정 상세 페이지", () => {
