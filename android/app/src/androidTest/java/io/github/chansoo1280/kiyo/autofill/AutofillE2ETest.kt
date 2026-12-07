@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
+import io.github.chansoo1280.kiyo.e2e.pageobjects.AccountEditPage
 import io.github.chansoo1280.kiyo.e2e.pageobjects.AccountsPage
 import io.github.chansoo1280.kiyo.e2e.pageobjects.AutofillLoginPage
 import io.github.chansoo1280.kiyo.e2e.pageobjects.HomePage
@@ -285,32 +286,28 @@ class AutofillE2ETest {
         Log.e("DEBUG", "=== disabledAccountExcluded: START ===")
         val env = ensureEnvironment()
 
-        // Create a second account with same domain but autofill disabled
         val disabledUsername = "disabled-${env.account.username}"
         env.accountsPage.navigateToAccounts()
-        env.accountsPage.clickAddAccount()
-        val accountEditPage = env.accountEditPage.waitForLoad()
+        val accountEditPage = env.accountsPage.clickAddAccount().selectLoginTemplate()
 
         accountEditPage.fillAccount(
-            com.kiyo.app.e2e.testutil.TestDataFactory.AccountData(
+            AccountEditPage.AccountData(
                 title = "Disabled Account",
-                websiteUrl = env.account.domain,
+                websiteUrl = env.account.websiteUrl,
                 username = disabledUsername,
                 password = "disabledpass123",
+                packageName = env.account.packageName,
             )
         )
 
-        // Disable autofill for this account
         accountEditPage.setAutofillEnabled(false)
-        env.accountsPage = accountEditPage.save()
+        accountEditPage.save()
 
-        // Sync accounts
         env.settingsPage.navigateToSettings()
         if (!env.settingsPage.clickSyncAccounts()) {
             throw AssertionError("Sync accounts failed")
         }
 
-        // Launch autofill and verify only the enabled account appears
         env.autofillLogin.launch(env.account.domain)
         env.autofillLogin.clickUsernameField(env.account.username)
         assertTrue(

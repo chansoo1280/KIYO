@@ -28,6 +28,14 @@ class AccountsPage(helper: WebViewTestHelper) : BasePage(helper) {
         return this
     }
 
+    fun navigateToAccounts(): AccountsPage {
+        log("Navigating to accounts tab")
+        if (!helper.clickByAriaLabel("List", "accounts tab")) {
+            throw AssertionError("Could not find accounts tab")
+        }
+        return waitForLoad()
+    }
+
     fun clickAddAccount(): AccountCreatePage {
         log("Clicking add account FAB")
         
