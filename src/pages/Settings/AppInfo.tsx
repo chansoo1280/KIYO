@@ -27,7 +27,27 @@ export function AppInfo() {
             </div>
             <div className="flex justify-between">
               <span className="text-[var(--color-text-muted)]">개발자</span>
-              <span>chansoo1280</span>
+              <span>김찬수</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[var(--color-text-muted)]">GitHub</span>
+              <a
+                href="https://github.com/chansoo1280"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[var(--color-accent)] hover:underline"
+              >
+                chansoo1280
+              </a>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[var(--color-text-muted)]">이메일</span>
+              <a
+                href="mailto:chansoo1280@gmail.com"
+                className="text-[var(--color-accent)] hover:underline"
+              >
+                chansoo1280@gmail.com
+              </a>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-[var(--color-text-muted)]">개인정보처리방침</span>

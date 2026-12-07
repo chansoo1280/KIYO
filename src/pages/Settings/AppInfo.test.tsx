@@ -27,5 +27,14 @@ describe("AppInfo 페이지", () => {
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
     expect(link).toHaveTextContent(/^보기$/);
+    expect(screen.getByText("김찬수")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "chansoo1280" })).toHaveAttribute(
+      "href",
+      "https://github.com/chansoo1280",
+    );
+    expect(screen.getByRole("link", { name: "chansoo1280@gmail.com" })).toHaveAttribute(
+      "href",
+      "mailto:chansoo1280@gmail.com",
+    );
   });
 });
