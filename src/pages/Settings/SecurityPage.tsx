@@ -13,7 +13,7 @@ export function SecurityPage() {
   return (
     <PageShell maxWidth="lg" withBottomTabs>
       <PageHeader
-        title="보안"
+        title="잠금·인증"
         leftActions={<BackButton onClick={() => navigate("/settings")} />}
       />
       <SecuritySection />

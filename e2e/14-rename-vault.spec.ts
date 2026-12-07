@@ -20,7 +20,7 @@ async function dbFileNames(page: Page): Promise<string[]> {
 }
 
 async function openSettings(page: Page) {
-  await openSettingsSection(page, '파일');
+  await openSettingsSection(page, '파일 관리');
   await expect(page.getByTestId('settings-rename-vault')).toBeVisible({ timeout: 5000 });
 }
 
@@ -49,7 +49,7 @@ test.describe('파일 이름 변경', () => {
     const renameRow = renameButton.locator('xpath=ancestor::div[contains(@class,"justify-between")][1]');
     await expect(renameRow).toContainText('파일 이름 변경');
 
-    await openSettingsSection(page, '보안');
+    await openSettingsSection(page, '잠금·인증');
     await expect(page.getByTestId('settings-rename-vault')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'PIN 변경' })).toBeVisible();
   });

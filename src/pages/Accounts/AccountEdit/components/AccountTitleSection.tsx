@@ -92,7 +92,7 @@ export function AccountTitleSection({
       </div>
       {showAutofillSyncHint && (
         <p className="mt-1 text-left text-xs text-[var(--color-text-muted)]">
-          저장한 뒤 설정 &gt; 자동완성에서 '동기화'를 눌러야 자동완성에 반영됩니다
+          저장한 뒤 설정 &gt; 비밀번호 자동완성에서 '동기화'를 눌러야 자동완성에 반영됩니다
         </p>
       )}
 

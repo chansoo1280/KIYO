@@ -41,7 +41,7 @@ test.describe('계정별 자동완성 사용 여부 (FR-12)', () => {
     await switchEl.click();
     await expect(switchEl).toHaveAttribute('aria-checked', 'false');
     await expect(page.getByLabel('웹사이트 URL (자동완성용)')).toBeHidden();
-    await expect(page.getByText(/설정 > 자동완성에서 '동기화'/)).toBeVisible();
+    await expect(page.getByText(/설정 > 비밀번호 자동완성에서 '동기화'/)).toBeVisible();
 
     await page.getByRole('button', { name: '저장' }).click();
     await page.waitForURL(ACCOUNT_DETAIL_URL, { timeout: 10000 });

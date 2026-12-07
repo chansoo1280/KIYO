@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Capacitor } from "@capacitor/core";
 import Settings from "@/pages/Settings";
 
 vi.mock("@/hooks/useFileAuthGuard", () => ({
@@ -8,11 +9,11 @@ vi.mock("@/hooks/useFileAuthGuard", () => ({
 }));
 
 const ROWS: Array<[string, string]> = [
-  ["보안", "/settings/security"],
-  ["파일", "/settings/file"],
-  ["데이터", "/settings/data"],
-  ["화면", "/settings/display"],
-  ["자동완성", "/settings/autofill"],
+  ["잠금·인증", "/settings/security"],
+  ["파일 관리", "/settings/file"],
+  ["백업/복원", "/settings/data"],
+  ["화면 표시", "/settings/display"],
+  ["비밀번호 자동완성", "/settings/autofill"],
   ["앱 정보", "/settings/about"],
 ];
 
@@ -29,6 +30,7 @@ const renderSettings = () =>
 describe("Settings 목록 페이지", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.spyOn(Capacitor, "getPlatform").mockReturnValue("android");
   });
 
   it("6개 설정 행만 링크로 표시된다", () => {
@@ -37,6 +39,24 @@ describe("Settings 목록 페이지", () => {
     const nav = screen.getByRole("navigation", { name: "설정 목록" });
     const links = Array.from(nav.querySelectorAll("a"));
     expect(links.map((link) => link.textContent)).toEqual(ROWS.map(([label]) => label));
+  });
+
+  it("Android에서는 자동완성 행에 지원 안내가 없다", () => {
+    renderSettings();
+
+    const link = screen.getByRole("link", { name: "비밀번호 자동완성" });
+    expect(link).not.toHaveAccessibleDescription();
+    expect(screen.queryByText("Android에서만 사용 가능")).toBeNull();
+  });
+
+  it("Android가 아니면 자동완성 행에 'Android에서만 사용 가능'을 보이고 이름은 그대로다", () => {
+    vi.mocked(Capacitor.getPlatform).mockReturnValue("web");
+    renderSettings();
+
+    const link = screen.getByRole("link", { name: "비밀번호 자동완성" });
+    expect(link).toHaveAttribute("href", "/settings/autofill");
+    expect(link).toHaveAccessibleDescription("Android에서만 사용 가능");
+    expect(screen.getAllByText("Android에서만 사용 가능")).toHaveLength(1);
   });
 
   it("각 행은 해당 상세 경로를 가리키고 버튼을 중첩하지 않는다", () => {
@@ -52,7 +72,7 @@ describe("Settings 목록 페이지", () => {
   it("행을 누르면 상세 페이지로 이동한다", () => {
     renderSettings();
 
-    fireEvent.click(screen.getByRole("link", { name: "파일" }));
+    fireEvent.click(screen.getByRole("link", { name: "파일 관리" }));
 
     expect(screen.getByTestId("detail-route")).toBeInTheDocument();
   });

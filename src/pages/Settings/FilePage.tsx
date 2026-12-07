@@ -13,7 +13,7 @@ export function FilePage() {
   return (
     <PageShell maxWidth="lg" withBottomTabs>
       <PageHeader
-        title="파일"
+        title="파일 관리"
         leftActions={<BackButton onClick={() => navigate("/settings")} />}
       />
       <FileSection />
