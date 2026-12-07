@@ -12,6 +12,7 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import io.github.chansoo1280.kiyo.e2e.pageobjects.AccountsPage
 import io.github.chansoo1280.kiyo.e2e.pageobjects.AuthPage
+import io.github.chansoo1280.kiyo.e2e.pageobjects.SettingsPage
 import io.github.chansoo1280.kiyo.e2e.testutil.E2EEnv
 import io.github.chansoo1280.kiyo.e2e.testutil.NativeAuthPromptHandler
 import io.github.chansoo1280.kiyo.e2e.testutil.TestDataFactory
@@ -33,7 +34,7 @@ class NavigationE2ETest {
         private const val VAULT_NAME = "e2e-vault-nav"
         private const val APP_PACKAGE = "io.github.chansoo1280.kiyo"
         private const val EXIT_TOAST = "한 번 더 누르면 앱이 종료됩니다."
-        private const val SETTINGS_MARKER = "자동 백업:"
+        private const val SETTINGS_MARKER = SettingsPage.SETTINGS_LIST
     }
 
     @get:Rule
@@ -87,7 +88,7 @@ class NavigationE2ETest {
         Thread.sleep(2000)
     }
 
-    private fun isOnSettings(timeoutMs: Long): Boolean = helper.waitForText(SETTINGS_MARKER, timeoutMs)
+    private fun isOnSettings(timeoutMs: Long): Boolean = helper.waitForElement(SETTINGS_MARKER, timeoutMs)
 
     @Test
     fun backButton_detailToList_thenDoubleBackExits() {
@@ -138,7 +139,7 @@ class NavigationE2ETest {
 
         openAutofillSettingsGear()
         authPage.waitForScreen()
-        assertFalse("Settings opened without unlocking", helper.isTextPresent(SETTINGS_MARKER))
+        assertFalse("Settings opened without unlocking", helper.waitForElement(SETTINGS_MARKER, 500))
 
         val typed = helper.typeByXPath("//input[@id='pin']", TestDataFactory.TEST_PIN, "auth pin")
         if (!typed) throw AssertionError("Could not type PIN on auth screen")

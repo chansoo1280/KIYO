@@ -39,6 +39,7 @@ class BackupRestoreE2ETest {
         private const val PASSWORD_2 = "Kiyo-Changed-2027#"
         private const val NEW_PIN = "2468"
         private const val WRONG_PIN = "9999"
+        private const val EXPORT_PASSWORD = "Kiyo-Export-2026!"
     }
 
     @get:Rule
@@ -128,7 +129,7 @@ class BackupRestoreE2ETest {
     @Test
     fun manualBackup_saveAndRestore() {
         val (_, account) = freshVault("bkm")
-        val fileName = backupPage.saveBackup("e2e-manual-${System.currentTimeMillis() % 1_000_000}", TestDataFactory.TEST_PIN)
+        val fileName = backupPage.saveBackup("e2e-manual-${System.currentTimeMillis() % 1_000_000}", EXPORT_PASSWORD)
 
         val path = requireSharedFile(fileName)
         val content = DeviceOpsHelper.readSharedFile(path)
@@ -136,7 +137,7 @@ class BackupRestoreE2ETest {
         assertFalse("Manual backup leaks the account username in plain text", content.contains(account.username))
 
         backupPage.openRestoreDialogAndPick(fileName, path)
-        backupPage.submitRestore(TestDataFactory.TEST_PIN)
+        backupPage.submitExportRestore(EXPORT_PASSWORD)
         backupPage.expectRestoredWithAccount(account.title)
         Log.i(TAG, "manualBackup_saveAndRestore PASS")
     }
@@ -181,8 +182,8 @@ class BackupRestoreE2ETest {
                 "Auto-backup password row still visible after turning off",
                 helper.isTextPresent(SettingsPage.AUTO_BACKUP_PASSWORD_ROW),
             )
-            if (!helper.clickByText(SettingsPage.AUTO_BACKUP_TOGGLE_ON, "auto-backup on")) {
-                throw AssertionError("Could not click '켜기'")
+            if (!helper.clickByXPath(SettingsPage.switchXPath(SettingsPage.AUTO_BACKUP_SWITCH, false), "auto-backup on")) {
+                throw AssertionError("Could not turn the auto-backup switch on")
             }
             if (!helper.waitForText(SettingsPage.AUTO_BACKUP_PASSWORD_DIALOG_TITLE, 5000)) {
                 throw AssertionError("Turning auto-backup on again did not start with the password setup")
