@@ -95,7 +95,20 @@ describe("AccountList (PR 1: useSessionStore.initialized 통합)", () => {
     mockAccountStoreState.accounts = [];
     renderList();
     expect(screen.queryByTestId("accounts-loading")).not.toBeInTheDocument();
-    expect(screen.getByText("My accounts")).toBeInTheDocument();
+    expect(screen.getByTestId("accounts-header-title")).toHaveTextContent("test");
+  });
+
+  it("헤더 제목은 활성 볼트 파일명에서 .json을 뺀 이름이고 이름 변경이 반영된다", () => {
+    mockSessionState.initialized = true;
+    mockSessionState.activeFileName = "내 볼트.json";
+    const { unmount } = renderList();
+    expect(screen.getByTestId("accounts-header-title")).toHaveTextContent("내 볼트");
+    expect(screen.getByTestId("accounts-header-title")).not.toHaveTextContent(".json");
+    unmount();
+    mockSessionState.activeFileName = "renamed.json";
+    renderList();
+    expect(screen.getByTestId("accounts-header-title")).toHaveTextContent("renamed");
+    mockSessionState.activeFileName = "test.json";
   });
 
   it("③ initialized=true (session) + accounts 있음 → list 본문 렌더 (Spinner 없음)", () => {

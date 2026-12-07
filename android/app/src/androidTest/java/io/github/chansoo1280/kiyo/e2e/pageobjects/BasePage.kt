@@ -10,11 +10,15 @@ abstract class BasePage(protected val helper: WebViewTestHelper) {
 
     protected abstract val markers: List<String>
 
+    protected open val markerXPaths: List<String> = emptyList()
+
     fun isCurrent(): Boolean = anyMarkerPresent()
 
     private fun anyMarkerPresent(): Boolean =
         markers.any { marker ->
             runCatching { helper.isTextPresent(marker) }.getOrDefault(false)
+        } || markerXPaths.any { xpath ->
+            runCatching { helper.waitForElement(xpath, XPATH_MARKER_TIMEOUT_MS) }.getOrDefault(false)
         }
 
     fun waitForCurrent(timeoutMs: Long = DEFAULT_WAIT_TIMEOUT_MS): Boolean {
@@ -30,6 +34,8 @@ abstract class BasePage(protected val helper: WebViewTestHelper) {
         const val DEFAULT_WAIT_TIMEOUT_MS = 10000L
 
         const val POLL_INTERVAL_MS = 300L
+
+        const val XPATH_MARKER_TIMEOUT_MS = 300L
 
         const val DEFAULT_IS_CURRENT_TIMEOUT_MS = 2000L
     }

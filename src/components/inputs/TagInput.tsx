@@ -109,29 +109,31 @@ export function TagInput({
           {label}
         </label>
       )}
-      <div className="flex flex-wrap gap-1.5 items-end">
-        {tags.map((tag) => (
-          <TagChip
-            key={tag}
-            label={tag}
-            onRemove={() => removeTag(tag)}
-            testId={`tag-chip-${tag}`}
-          />
-        ))}
-        <input
-          id={inputId}
-          value={inputValue}
-          onChange={handleInputChange}
-          onKeyDown={handleKeyDown}
-          onCompositionEnd={handleCompositionEnd}
-          onPaste={handlePaste}
-          onBlur={handleBlur}
-          enterKeyHint="enter"
-          placeholder="태그 입력 후 엔터"
-          data-field-value={dataFieldValue ? "true" : undefined}
-          className="rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-1.5 text-sm text-[var(--color-text-h)] outline-none focus:border-[var(--color-accent)] flex-1 min-w-[120px]"
-        />
-      </div>
+      <input
+        id={inputId}
+        value={inputValue}
+        onChange={handleInputChange}
+        onKeyDown={handleKeyDown}
+        onCompositionEnd={handleCompositionEnd}
+        onPaste={handlePaste}
+        onBlur={handleBlur}
+        enterKeyHint="enter"
+        placeholder="태그 입력 후 엔터"
+        data-field-value={dataFieldValue ? "true" : undefined}
+        className="rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-1.5 text-sm text-[var(--color-text-h)] outline-none focus:border-[var(--color-accent)] w-full"
+      />
+      {tags.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 mt-1.5" data-testid="tag-input-chips">
+          {tags.map((tag) => (
+            <TagChip
+              key={tag}
+              label={tag}
+              onRemove={() => removeTag(tag)}
+              testId={`tag-chip-${tag}`}
+            />
+          ))}
+        </div>
+      )}
       {visibleSuggestions.length > 0 && (
         <div
           className="flex flex-wrap gap-1.5 mt-1.5"

@@ -75,7 +75,7 @@ class CreateVaultPage(helper: WebViewTestHelper) : BasePage(helper) {
         val navStartTime = System.currentTimeMillis()
         var pageLoaded = false
         while (System.currentTimeMillis() - navStartTime < 30000) {
-            if (helper.waitForText(AccountsPage.MARKER_TEXT, 1000)) {
+            if (helper.waitForElement(AccountsPage.MARKER_XPATH, 1000)) {
                 pageLoaded = true
                 break
             }
