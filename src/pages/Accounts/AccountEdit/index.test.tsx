@@ -282,3 +282,18 @@ describe("AccountEdit - 자동완성 사용 스위치 (FR-12)", () => {
     expect(KiyoAutofill.syncAccountsFromReact).not.toHaveBeenCalled();
   });
 });
+
+describe("AccountEdit - 아이콘 선택 (FR-15)", () => {
+  beforeEach(() => {
+    mockAccounts = [];
+  });
+
+  it("왼쪽 아이콘을 누르면 선택 창이 열리고 별도 '변경' 버튼은 없다", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(screen.queryByRole("button", { name: "변경" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "아이콘 변경" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("아이콘 선택");
+  });
+});

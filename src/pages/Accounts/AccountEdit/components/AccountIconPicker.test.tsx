@@ -53,4 +53,13 @@ describe("AccountIconPicker", () => {
     const githubButton = screen.getByRole("button", { name: "GitHub" });
     expect(githubButton).toHaveAttribute("aria-pressed", "false");
   });
+
+  it("확인 버튼 없이 닫기 버튼만 있고, 닫기를 누르면 onClose 호출", async () => {
+    render(<AccountIconPicker open onClose={onClose} onSelect={onSelect} />);
+    expect(screen.getAllByRole("button")).toHaveLength(1 + 13 + 12 + 1);
+    expect(screen.queryByRole("button", { name: "" })).not.toBeInTheDocument();
+    await fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+    expect(onClose).toHaveBeenCalled();
+    expect(onSelect).not.toHaveBeenCalled();
+  });
 });
