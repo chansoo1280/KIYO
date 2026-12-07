@@ -15,6 +15,8 @@ import { KiyoSecureKey } from "@/plugins/kiyosecurekey";
 import { exportKey } from "@/crypto/encryption";
 import { toBase64 } from "@/crypto/crypto.utils";
 
+const AUTO_LOCK_NEEDS_PIN = "자동잠금은 PIN을 설정한 파일에서만 쓸 수 있어요. 위의 PIN 버튼으로 PIN을 먼저 설정하세요.";
+
 export function SecuritySection() {
   const [securityMessage, setSecurityMessage] = useState("");
   const [showPinChangeDialog, setShowPinChangeDialog] = useState(false);
@@ -31,7 +33,7 @@ export function SecuritySection() {
 
   const handleAutoLockChange = useCallback((value: string) => {
     if (!isEncrypted) {
-      setSecurityMessage("암호화된 파일에서만 자동잠금을 설정할 수 있습니다. PIN을 설정해 파일을 암호화하세요.");
+      setSecurityMessage(AUTO_LOCK_NEEDS_PIN);
       return;
     }
     setAutoLockTimeout(value as AutoLockTimeout);
@@ -165,26 +167,42 @@ export function SecuritySection() {
           aria-label={isEncrypted ? "PIN 변경" : "PIN 설정"}
         />
       </SettingsRow>
-      <SettingsRow label="자동잠금">
-        <Input
-          as="select"
-          size="sm"
-          variant={!isEncrypted ? "disabled" : "default"}
-          value={autoLockTimeout}
-          onChange={(e) => handleAutoLockChange(e.target.value)}
-          onPointerDown={(e) => {
+      <SettingsRow
+        label={
+          <>
+            자동잠금
+            {!isEncrypted && (
+              <p className="mt-1 text-xs text-[var(--color-text-muted)]" data-testid="autolock-pin-hint">
+                PIN을 설정한 파일에서만 쓸 수 있어요.
+              </p>
+            )}
+          </>
+        }
+      >
+        <div
+          data-testid="autolock-control"
+          onClick={() => {
             if (!isEncrypted) {
-              e.preventDefault();
+              setSecurityMessage(AUTO_LOCK_NEEDS_PIN);
             }
           }}
-          disabled={!isEncrypted}
-          aria-label="자동잠금 시간 선택"
         >
-          <option value="none">미사용</option>
-          <option value="1m">1분</option>
-          <option value="10m">10분</option>
-          <option value="30m">30분</option>
-        </Input>
+          <Input
+            as="select"
+            size="sm"
+            variant={!isEncrypted ? "disabled" : "default"}
+            className={!isEncrypted ? "pointer-events-none" : ""}
+            value={autoLockTimeout}
+            onChange={(e) => handleAutoLockChange(e.target.value)}
+            disabled={!isEncrypted}
+            aria-label="자동잠금 시간 선택"
+          >
+            <option value="none">미사용</option>
+            <option value="1m">1분</option>
+            <option value="10m">10분</option>
+            <option value="30m">30분</option>
+          </Input>
+        </div>
       </SettingsRow>
       {securityMessage && (
         <p className="text-sm font-medium text-[var(--color-accent)]">
