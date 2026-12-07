@@ -10,8 +10,8 @@ interface PageHeaderProps {
 }
 
 const TITLE_CLASS: Record<NonNullable<PageHeaderProps["titleVariant"]>, string> = {
-  default: "min-w-0 truncate text-3xl font-semibold text-[var(--color-text-h)]",
-  tag: "min-w-0 truncate rounded-full border border-[var(--color-accent-border)] bg-[var(--color-accent-bg)] px-5 py-2 text-xl font-bold text-[var(--color-accent)]",
+  default: "min-w-0 truncate text-3xl leading-normal font-semibold text-[var(--color-text-h)]",
+  tag: "min-w-0 truncate rounded-full leading-normal border border-[var(--color-accent-border)] bg-[var(--color-accent-bg)] px-5 py-2 text-xl font-bold text-[var(--color-accent)]",
 };
 
 export function PageHeader({

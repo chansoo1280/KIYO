@@ -137,7 +137,7 @@ KIYO React 앱(WebView)의 모든 페이지와 공유 컴포넌트가 일관된 
 - `docs/specs/ux.md` — 화면 흐름, 상태 표시, 문구 원칙
 - `docs/specs/account-crud.md` — 계정 CRUD 요구사항
 - `docs/specs/template-crud.md` — 템플릿 CRUD 요구사항
-- `src/components/PageHeader.tsx` — 페이지 헤더 공유 컴포넌트 (Plan-G2)
+- `src/components/PageHeader.tsx` — 페이지 헤더 공유 컴포넌트 (Plan-G2) — 제목은 `truncate` + `leading-normal`(한글·영문 하강부 잘림 방지)
 - `src/components/BackButton.tsx` — 뒤로 가기 버튼 공유 컴포넌트
 - `src/components/DeleteButton.tsx` — 삭제 버튼 공유 컴포넌트
 - `src/components/Button.tsx` — 범용 버튼 컴포넌트
