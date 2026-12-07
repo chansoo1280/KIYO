@@ -1,4 +1,3 @@
-import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Plus, FileText, Pencil } from "lucide-react";
 import BottomTabs from "@/components/BottomTabs";
@@ -13,27 +12,12 @@ const TemplateList = () => {
   const navigate = useNavigate();
   const templates = useTemplateStore((state) => state.templates);
   const initialized = useSessionStore((state) => state.initialized);
-  const [showHeaderAddButton, setShowHeaderAddButton] = useState(false);
-  const addButtonRef = useRef<HTMLButtonElement | null>(null);
 
   useFileAuthGuard();
 
   const handleNewTemplate = () => {
     navigate("/templates/new");
   };
-
-  useEffect(() => {
-    const target = addButtonRef.current;
-    if (!templates.length || !target || typeof IntersectionObserver === "undefined") {
-      setShowHeaderAddButton(false);
-      return;
-    }
-    const observer = new IntersectionObserver(([entry]) => {
-      setShowHeaderAddButton(!entry.isIntersecting);
-    });
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [templates.length]);
 
   const handleEditTemplate = (id: string) => {
     navigate(`/templates/${id}/edit`);
@@ -59,14 +43,12 @@ const TemplateList = () => {
         <PageHeader
           title="템플릿 관리"
           actions={
-            showHeaderAddButton ? (
-              <Button
-                variant="primary"
-                onClick={handleNewTemplate}
-                label={<Plus size={16} strokeWidth={2} />}
-                aria-label="템플릿 추가"
-              />
-            ) : undefined
+            <Button
+              variant="primary"
+              onClick={handleNewTemplate}
+              label={<Plus size={16} strokeWidth={2} />}
+              aria-label="템플릿 추가"
+            />
           }
         />
       </div>
@@ -77,7 +59,6 @@ const TemplateList = () => {
           <p className="text-[var(--color-text-muted)]">
             등록된 템플릿이 없습니다.
           </p>
-          <Button variant="primary" onClick={handleNewTemplate} label="템플릿 추가" />
         </div>
       ) : (
         <>
@@ -118,17 +99,6 @@ const TemplateList = () => {
               </div>
             ))}
           </div>
-
-          <button
-            ref={addButtonRef}
-            type="button"
-            onClick={handleNewTemplate}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[var(--color-accent-border)] bg-[var(--color-accent-bg)] py-5 text-sm font-semibold text-[var(--color-accent)] transition hover:bg-[var(--color-accent-bg)]/70"
-            data-testid="add-template-inline"
-          >
-            <Plus className="h-5 w-5" aria-hidden="true" />
-            템플릿 추가
-          </button>
         </>
       )}
 

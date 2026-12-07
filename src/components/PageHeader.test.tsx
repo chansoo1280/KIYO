@@ -71,4 +71,11 @@ describe("PageHeader (Plan-G2)", () => {
     expect(header?.className).toContain("justify-between");
     expect(header?.className).toContain("gap-3");
   });
+
+  it.each(["default", "tag"] as const)("⑥ %s 제목은 truncate여도 leading-normal로 글자 아랫부분이 잘리지 않음", (variant) => {
+    render(<PageHeader title="구글 계정" titleVariant={variant} />);
+    const h1 = screen.getByRole("heading", { level: 1 });
+    expect(h1.className).toContain("truncate");
+    expect(h1.className).toContain("leading-normal");
+  });
 });
