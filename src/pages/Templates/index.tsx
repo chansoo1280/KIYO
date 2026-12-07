@@ -24,7 +24,7 @@ const TemplateList = () => {
 
   useEffect(() => {
     const target = addButtonRef.current;
-    if (!templates.length || !target || typeof IntersectionObserver === "undefined") {
+    if (!initialized || !templates.length || !target || typeof IntersectionObserver === "undefined") {
       setShowHeaderAddButton(false);
       return;
     }
@@ -33,7 +33,7 @@ const TemplateList = () => {
     });
     observer.observe(target);
     return () => observer.disconnect();
-  }, [templates.length]);
+  }, [initialized, templates.length]);
 
   const handleEditTemplate = (id: string) => {
     navigate(`/templates/${id}/edit`);

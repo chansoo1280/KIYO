@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, act } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import TemplateList from "@/pages/Templates";
 
@@ -63,5 +63,47 @@ describe("Templates index", () => {
     expect(screen.getByTestId("template-card")).toBeInTheDocument();
     expect(screen.getByTestId("add-template-inline")).toBeInTheDocument();
     expect(screen.getByText("템플릿 추가")).toBeInTheDocument();
+  });
+
+  describe("스크롤 위치에 따른 헤더 추가 버튼", () => {
+    let trigger: (isIntersecting: boolean) => void;
+
+    beforeEach(() => {
+      vi.stubGlobal(
+        "IntersectionObserver",
+        class {
+          constructor(cb: (entries: Array<{ isIntersecting: boolean }>) => void) {
+            trigger = (isIntersecting) => cb([{ isIntersecting }]);
+          }
+          observe() {}
+          disconnect() {}
+        },
+      );
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it("초기화 전 렌더 후 초기화되어도 큰 버튼이 화면 밖이면 헤더 추가 버튼이 보인다", () => {
+      mockTemplatesState.templates = [{ id: "1", name: "로그인", icon: "🔐", fields: [] }];
+      mockSessionState.initialized = false;
+      const view = renderTemplates();
+
+      mockSessionState.initialized = true;
+      view.rerender(
+        <MemoryRouter initialEntries={["/templates"]}>
+          <TemplateList />
+        </MemoryRouter>,
+      );
+
+      expect(screen.getAllByRole("button", { name: "템플릿 추가" })).toHaveLength(1);
+
+      act(() => trigger(false));
+      expect(screen.getAllByRole("button", { name: "템플릿 추가" })).toHaveLength(2);
+
+      act(() => trigger(true));
+      expect(screen.getAllByRole("button", { name: "템플릿 추가" })).toHaveLength(1);
+    });
   });
 });
