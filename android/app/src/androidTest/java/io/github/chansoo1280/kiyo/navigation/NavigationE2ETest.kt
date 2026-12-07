@@ -99,7 +99,7 @@ class NavigationE2ETest {
             throw AssertionError("Account detail did not open")
         }
         device.pressBack()
-        if (!helper.waitForText(AccountsPage.MARKER_TEXT, 10000)) {
+        if (!helper.waitForElement(AccountsPage.MARKER_XPATH, 10000)) {
             throw AssertionError("Back from account detail did not return to the list")
         }
         Log.i(TAG, "detail -> back -> list PASS")
