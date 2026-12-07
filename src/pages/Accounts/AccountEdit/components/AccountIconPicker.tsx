@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { FormDialog } from "@/components/dialogs/FormDialog";
+import { BaseDialog } from "@/components/dialogs/BaseDialog";
+import Button from "@/components/Button";
 import { AccountIcon } from "@/components/AccountIcon";
 import { ACCOUNT_ICON_OPTIONS } from "@/constants/accountIcons";
 import { Sparkles } from "lucide-react";
@@ -61,15 +62,12 @@ const AccountIconPicker = ({
   );
 
   return (
-    <FormDialog
+    <BaseDialog
       open={open}
       title="아이콘 선택"
       description="계정에 표시할 아이콘을 선택하세요. 자동을 선택하면 웹사이트 도메인에 맞는 아이콘이 자동으로 적용됩니다."
       onClose={onClose}
-      onSubmit={async (e) => e.preventDefault()}
-      submitLabel=""
-      cancelLabel="닫기"
-      disabled
+      showCloseButton={false}
     >
       <div className="space-y-6 max-h-[70vh] overflow-y-auto">
         <div className="grid grid-cols-4 gap-2">
@@ -84,7 +82,11 @@ const AccountIconPicker = ({
           </div>
         </div>
       </div>
-    </FormDialog>
+
+      <div className="mt-6 flex justify-end">
+        <Button type="button" variant="ghost" onClick={onClose} label="닫기" />
+      </div>
+    </BaseDialog>
   );
 };
 
