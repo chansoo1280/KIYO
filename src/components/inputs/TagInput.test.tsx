@@ -31,6 +31,39 @@ describe("TagInput", () => {
     expect(input.value).toBe("");
   });
 
+  it("엔터 후 포커스가 태그 입력칸에 남고 모바일 엔터 키 힌트는 enter", () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <TagInput tags={[]} onChange={onChange} suggestions={[]} />,
+    );
+    const input = container.querySelector("input")!;
+    input.focus();
+
+    fireEvent.change(input, { target: { value: "work" } });
+    const notPrevented = fireEvent.keyDown(input, { key: "Enter" });
+
+    expect(notPrevented).toBe(false);
+    expect(input).toHaveAttribute("enterkeyhint", "enter");
+    expect(document.activeElement).toBe(input);
+  });
+
+  it("한글 조합 중 엔터: 조합이 끝난 뒤 태그 한 번만 추가", () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <TagInput tags={[]} onChange={onChange} suggestions={[]} />,
+    );
+    const input = container.querySelector("input")!;
+
+    fireEvent.change(input, { target: { value: "업무" } });
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+    expect(onChange).not.toHaveBeenCalled();
+
+    fireEvent.compositionEnd(input);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith(["업무"]);
+    expect(input.value).toBe("");
+  });
+
   it("쉼표로 태그 추가: onChange 호출 + 입력칸 비움", () => {
     const onChange = vi.fn();
     const { container } = render(

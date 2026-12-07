@@ -1,4 +1,4 @@
-import { useState, useCallback, useId } from "react";
+import { useState, useCallback, useId, useRef } from "react";
 import { TagChip } from "@/components/TagChip";
 
 interface TagInputProps {
@@ -19,6 +19,7 @@ export function TagInput({
   dataFieldValue,
 }: TagInputProps) {
   const [inputValue, setInputValue] = useState("");
+  const enterDuringComposition = useRef(false);
   const generatedId = useId();
   const inputId = id ?? generatedId;
 
@@ -45,7 +46,11 @@ export function TagInput({
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
       e.preventDefault();
-      addTag(inputValue);
+      if (e.nativeEvent.isComposing) {
+        enterDuringComposition.current = true;
+        return;
+      }
+      addTag(e.currentTarget.value);
       setInputValue("");
     } else if (e.key === ",") {
       e.preventDefault();
@@ -55,6 +60,13 @@ export function TagInput({
       e.preventDefault();
       onChange(tags.slice(0, -1));
     }
+  };
+
+  const handleCompositionEnd = (e: React.CompositionEvent<HTMLInputElement>) => {
+    if (!enterDuringComposition.current) return;
+    enterDuringComposition.current = false;
+    addTag(e.currentTarget.value);
+    setInputValue("");
   };
 
   const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
@@ -111,8 +123,10 @@ export function TagInput({
           value={inputValue}
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
+          onCompositionEnd={handleCompositionEnd}
           onPaste={handlePaste}
           onBlur={handleBlur}
+          enterKeyHint="enter"
           placeholder="태그 입력 후 엔터"
           data-field-value={dataFieldValue ? "true" : undefined}
           className="rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-1.5 text-sm text-[var(--color-text-h)] outline-none focus:border-[var(--color-accent)] flex-1 min-w-[120px]"
