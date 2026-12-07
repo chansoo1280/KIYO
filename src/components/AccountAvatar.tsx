@@ -21,7 +21,7 @@ export function AccountAvatar({
 
   return (
     <div
-      className={`relative flex shrink-0 items-center justify-center rounded-xl bg-[var(--color-accent-bg)] text-[var(--color-accent)] font-semibold ${className ?? ""}`}
+      className={`relative flex shrink-0 items-center justify-center rounded-xl bg-[var(--color-accent-second-bg)] text-[var(--color-accent-second)] font-semibold ${className ?? ""}`}
       style={{ width: avatarSize, height: avatarSize }}
     >
       {iconId ? (
