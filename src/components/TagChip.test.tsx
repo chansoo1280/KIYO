@@ -50,10 +50,10 @@ describe("TagChip", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  it("선택된 칩의 점은 배경과 구분되는 흰색이다", () => {
+  it("선택된 칩의 점은 칩 바탕과 구분되는 페이지 배경색이다", () => {
     render(<TagChip label="work" onClick={vi.fn()} selected testId="chip" />);
 
     const dot = screen.getByTestId("chip").querySelector("span[aria-hidden='true']");
-    expect(dot?.className).toContain("bg-white");
+    expect(dot?.className).toContain("bg-[var(--color-bg)]");
   });
 });
