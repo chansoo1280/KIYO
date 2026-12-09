@@ -92,23 +92,6 @@ npm run android:open          # Android Studio 열기
 
 Android 코드를 바꾼 뒤에는 `npx cap sync android`가 필요합니다(위 명령은 자동으로 실행).
 
-### 릴리스 빌드
-
-1. 업로드 키를 만듭니다(최초 1회, 키와 비밀번호는 안전한 곳에 따로 백업).
-   ```bash
-   keytool -genkeypair -v -keystore android/kiyo-upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
-   ```
-2. `android/keystore.properties.example`을 `android/keystore.properties`로 복사해 값을 채웁니다. CI에서는 환경변수 `KIYO_KEYSTORE_FILE`, `KIYO_KEYSTORE_PASSWORD`, `KIYO_KEY_ALIAS`, `KIYO_KEY_PASSWORD`를 씁니다.
-3. 빌드합니다.
-   ```bash
-   npm run android:release       # AAB → android/app/build/outputs/bundle/release/
-   npm run android:release:apk   # 서명된 APK (실기기 테스트용)
-   ```
-
-- `versionName`은 `package.json`의 `version`을 씁니다. `versionCode`는 업로드마다 올려야 하며 `KIYO_VERSION_CODE` 환경변수로 지정합니다(기본 1).
-- 릴리스 빌드는 R8 난독화가 켜져 있으므로 업로드 전에 실기기에서 자동완성, 생체인증, 파일 가져오기를 확인하세요.
-- Play Console에서는 Play App Signing을 쓰고 위 키를 업로드 키로 등록합니다.
-
 ## 테스트
 
 ```bash

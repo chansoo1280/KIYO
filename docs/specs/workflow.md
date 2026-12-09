@@ -111,8 +111,26 @@
 3. `dev` → `master` PR을 올리고, PR에서 자동으로 도는 CI와 `android-e2e`가 모두 통과했는지 확인한다.
 4. **실사용 검토(Android)**: 릴리스 PR 브랜치로 앱을 빌드해(`npm run android:build`) 실제 기기에 설치하고, 볼트 열기·잠금, 자동완성, 생체인증, 백업 같은 주요 흐름을 직접 써 본다. 문제가 있으면 `dev`에서 고친 뒤 3단계부터 다시 한다.
 5. 이상이 없으면 merge commit으로 병합한다.
-6. 병합 커밋에 `v<버전>` 태그를 단다(예: `v0.2.0`).
+6. 병합 커밋에 `v<버전>` 태그를 달고, `master`에서 서명된 AAB를 빌드한다(아래 "서명된 릴리스 빌드").
 7. `dev` 대상 PR로 버전을 다음 개발 버전으로 올린다(예: `0.3.0-dev.1`, 아래 "버전").
+
+### 서명된 릴리스 빌드 (Play 업로드)
+
+1. 업로드 키를 만든다(최초 1회, 키와 비밀번호는 안전한 곳에 따로 백업).
+   ```bash
+   keytool -genkeypair -v -keystore android/kiyo-upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
+   ```
+2. `android/keystore.properties.example`을 `android/keystore.properties`로 복사해 값을 채운다. CI에서는 환경변수 `KIYO_KEYSTORE_FILE`, `KIYO_KEYSTORE_PASSWORD`, `KIYO_KEY_ALIAS`, `KIYO_KEY_PASSWORD`를 쓴다.
+3. 빌드한다.
+   ```bash
+   npm run android:release       # AAB → android/app/build/outputs/bundle/release/
+   npm run android:release:apk   # 서명된 APK (실기기 테스트용)
+   ```
+
+- `versionName`은 `package.json`의 `version`을 쓴다. `versionCode`는 Play 업로드마다 1씩 올려야 하며 `KIYO_VERSION_CODE` 환경변수로 지정한다(기본 1).
+- 릴리스 빌드는 R8 난독화가 켜져 있으므로 업로드 전에 실기기에서 자동완성, 생체인증, 파일 가져오기를 확인한다.
+- Play Console에서는 Play App Signing을 쓰고 위 키를 업로드 키로 등록한다.
+- Windows에서 `npm run android:release`가 `gradlew.bat`을 찾지 못하면 웹 빌드와 `npx cap sync android` 뒤 `android` 폴더에서 Gradle(`gradlew.bat bundleRelease`)을 직접 실행한다.
 
 ## 긴급 수정
 
