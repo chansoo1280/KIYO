@@ -6,7 +6,6 @@ import { Input } from "@/components/inputs";
 import { TagInput } from "@/components/inputs";
 import { AccountAvatar } from "@/components/AccountAvatar";
 import { getAccountIconOption } from "@/constants/accountIcons";
-import Button from "@/components/Button";
 
 interface AccountTitleSectionProps {
   title: string;
@@ -54,20 +53,19 @@ export function AccountTitleSection({
 
   return (
     <>
-      <div className="flex items-center justify-between">
-        <AccountAvatar account={{ title, iconId, domain, websiteUrl: websiteUrl || undefined }} />
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          aria-label="아이콘 변경"
+          onClick={onIconClick}
+          className="rounded-xl transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+        >
+          <AccountAvatar account={{ title, iconId, domain, websiteUrl: websiteUrl || undefined }} />
+        </button>
         <div className="text-left">
           <p className="text-sm font-medium text-[var(--color-text)]">아이콘</p>
           <p className="text-xs text-[var(--color-text-muted)]">{iconLabel}</p>
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          aria-label="아이콘 변경"
-          onClick={onIconClick}
-          label="변경"
-        />
       </div>
 
       <Input
@@ -94,7 +92,7 @@ export function AccountTitleSection({
       </div>
       {showAutofillSyncHint && (
         <p className="mt-1 text-left text-xs text-[var(--color-text-muted)]">
-          저장한 뒤 설정 &gt; 자동완성에서 '동기화'를 눌러야 자동완성에 반영됩니다
+          저장한 뒤 설정 &gt; 비밀번호 자동완성에서 '동기화'를 눌러야 자동완성에 반영됩니다
         </p>
       )}
 

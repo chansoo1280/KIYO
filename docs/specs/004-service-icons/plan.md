@@ -55,7 +55,7 @@ export function resolveAccountIconId(
 ### 5. 편집 화면
 
 - `AccountEdit/index.tsx`: `const [iconId, setIconId] = useState<string | undefined>(effectiveAccount.iconId)`, `const [iconPickerOpen, setIconPickerOpen] = useState(false)`. 저장 객체에 `iconId: iconId || undefined`.
-- `AccountTitleSection.tsx`: 제목 `Input` 바로 위에 "아이콘" 행: 왼쪽 `<AccountAvatar account={{ title, iconId, domain, websiteUrl }} />`, 글자 "아이콘"과 작은 글자(직접 골랐으면 그 이름, 아니면 "자동"), 오른쪽 "변경" 버튼(`aria-label="아이콘 변경"`). [003](../003-account-autofill/plan.md)의 자동완성 스위치(제목 바로 아래)와 겹치지 않는다. 자동완성이 꺼져도 이 행은 보인다.
+- `AccountTitleSection.tsx`: 제목 `Input` 바로 위에 "아이콘" 행: 왼쪽 정렬로 `<AccountAvatar account={{ title, iconId, domain, websiteUrl }} />`를 감싼 버튼(`aria-label="아이콘 변경"`, 누르면 선택 창), 그 오른쪽에 글자 "아이콘"과 작은 글자(직접 골랐으면 그 이름, 아니면 "자동"). 별도 "변경" 버튼은 없다. 선택 창은 `BaseDialog`에 "닫기" 버튼만 둔다(확인 버튼 없음). [003](../003-account-autofill/plan.md)의 자동완성 스위치(제목 바로 아래)와 겹치지 않는다. 자동완성이 꺼져도 이 행은 보인다.
 - 새 `src/pages/Accounts/AccountEdit/components/AccountIconPicker.tsx`: `FormDialog`(`WebsiteSelector.tsx`와 같은 방식) 제목 "아이콘 선택". 격자(`grid grid-cols-4 gap-2`). 첫 타일 "자동"(`aria-label="자동"`, 안에 `Sparkles` lucide 아이콘과 글자 "자동"), 이어서 서비스 13개, 구분 제목 "일반", 일반 12개. 각 타일은 `button`, `aria-label`은 옵션 이름, `aria-pressed`는 선택 여부. 고르면 `onSelect(id | undefined)` 하고 닫힌다.
 
 ## Constitution Check (`CONSTITUTION.md`)

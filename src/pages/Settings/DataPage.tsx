@@ -13,7 +13,7 @@ export function DataPage() {
   return (
     <PageShell maxWidth="lg" withBottomTabs>
       <PageHeader
-        title="데이터"
+        title="백업/복원"
         leftActions={<BackButton onClick={() => navigate("/settings")} />}
       />
       <DataSection />

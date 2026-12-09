@@ -22,14 +22,14 @@ test.describe('데이터 지속성 (Persistence after Reload)', () => {
     await homePage.createFile('test-persistence-settings', true, TEST_PIN);
     await page.waitForLoadState('networkidle');
 
-    await accountListPage.openSettingsSection('보안');
+    await accountListPage.openSettingsSection('잠금·인증');
 
     const autoLockSelect = page.locator('select[aria-label="자동잠금 시간 선택"]');
     await expect(autoLockSelect).toBeVisible({ timeout: 5000 });
     await autoLockSelect.selectOption('10m');
     await expect(page.locator('text=자동잠금: 10분로 설정되었습니다.')).toBeVisible({ timeout: 5000 });
 
-    await accountListPage.openSettingsSection('화면');
+    await accountListPage.openSettingsSection('화면 표시');
 
     const themeToggle = page.getByRole('switch', { name: /다크모드/ });
     await expect(themeToggle).toBeVisible({ timeout: 5000 });
@@ -56,10 +56,10 @@ test.describe('데이터 지속성 (Persistence after Reload)', () => {
     await page.waitForURL('**/accounts', { timeout: 10000 });
     await page.waitForLoadState('networkidle');
 
-    await accountListPage.openSettingsSection('보안');
+    await accountListPage.openSettingsSection('잠금·인증');
     await expect(autoLockSelect).toHaveValue('10m');
 
-    await accountListPage.openSettingsSection('화면');
+    await accountListPage.openSettingsSection('화면 표시');
     const newTheme = await themeToggle.getAttribute('aria-checked');
     expect(newTheme).not.toBe(initialTheme);
 

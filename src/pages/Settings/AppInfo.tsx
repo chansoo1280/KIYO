@@ -27,17 +27,38 @@ export function AppInfo() {
             </div>
             <div className="flex justify-between">
               <span className="text-[var(--color-text-muted)]">개발자</span>
-              <span>chansoo1280</span>
+              <span>김찬수</span>
             </div>
             <div className="flex justify-between">
+              <span className="text-[var(--color-text-muted)]">GitHub</span>
+              <a
+                href="https://github.com/chansoo1280"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[var(--color-accent)] hover:underline"
+              >
+                chansoo1280
+              </a>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[var(--color-text-muted)]">이메일</span>
+              <a
+                href="mailto:chansoo1280@gmail.com"
+                className="text-[var(--color-accent)] hover:underline"
+              >
+                chansoo1280@gmail.com
+              </a>
+            </div>
+            <div className="flex items-center justify-between">
               <span className="text-[var(--color-text-muted)]">개인정보처리방침</span>
               <a
                 href="https://chansoo1280.github.io/KIYO/privacy/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[var(--color-accent)] hover:underline"
+                aria-label="개인정보처리방침 보기"
+                className="inline-flex items-center justify-center rounded-md border border-[var(--color-accent-border)] bg-[var(--color-accent-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--color-accent)] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-offset-2"
               >
-                https://chansoo1280.github.io/KIYO/privacy/
+                보기
               </a>
             </div>
           </div>

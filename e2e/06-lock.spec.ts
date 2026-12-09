@@ -5,7 +5,7 @@ import { HomePage, AccountListPage } from './pages/HomePage';
 import { ACCOUNT_LIST_URL } from './utils/account-helpers';
 
 async function setAutoLock(page: Page, accountListPage: AccountListPage, value: 'none' | '1m') {
-  await accountListPage.openSettingsSection('보안');
+  await accountListPage.openSettingsSection('잠금·인증');
   const autoLockSelect = page.locator('select[aria-label="자동잠금 시간 선택"]');
   await expect(autoLockSelect).toBeVisible({ timeout: 5000 });
   await autoLockSelect.selectOption(value);

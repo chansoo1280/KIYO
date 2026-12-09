@@ -19,7 +19,7 @@ async function exportBackup(
   accountListPage: AccountListPage,
   options: { encrypted: boolean; password?: string },
 ): Promise<{ download: Download; text: string }> {
-  await accountListPage.openSettingsSection('데이터');
+  await accountListPage.openSettingsSection('백업/복원');
   await page.getByRole('button', { name: '저장' }).first().click();
 
   const dialog = page.getByRole('dialog').filter({ hasText: '백업 파일 저장' });
@@ -97,7 +97,7 @@ test.describe('백업 내보내기 / 가져오기 (Import/Export)', () => {
     await createVault(page, { fileName: 'test-restore-target' });
     await accountListPage.expectAccountCount(0);
 
-    await accountListPage.openSettingsSection('데이터');
+    await accountListPage.openSettingsSection('백업/복원');
     await page.getByRole('button', { name: '불러오기' }).click();
     const dialog = page.getByRole('dialog').filter({ hasText: '파일 열기' });
     await expect(dialog).toBeVisible({ timeout: 5000 });

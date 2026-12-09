@@ -252,11 +252,11 @@ describe("AccountEdit - 자동완성 사용 스위치 (FR-12)", () => {
     const user = userEvent.setup();
     renderPage();
     const switchEl = screen.getByRole("switch", { name: /^자동완성 사용 (켜짐|꺼짐)$/ });
-    expect(screen.queryByText(/설정 > 자동완성에서 '동기화'/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/설정 > 비밀번호 자동완성에서 '동기화'/)).not.toBeInTheDocument();
     await user.click(switchEl);
-    expect(screen.getByText(/설정 > 자동완성에서 '동기화'/)).toBeInTheDocument();
+    expect(screen.getByText(/설정 > 비밀번호 자동완성에서 '동기화'/)).toBeInTheDocument();
     await user.click(switchEl);
-    expect(screen.queryByText(/설정 > 자동완성에서 '동기화'/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/설정 > 비밀번호 자동완성에서 '동기화'/)).not.toBeInTheDocument();
   });
 
   it("⑦ 스위치를 바꿔 저장해도 자동완성 동기화는 호출하지 않는다", async () => {
@@ -280,5 +280,20 @@ describe("AccountEdit - 자동완성 사용 스위치 (FR-12)", () => {
       expect(mockUpdateAccount).toHaveBeenCalledTimes(1);
     });
     expect(KiyoAutofill.syncAccountsFromReact).not.toHaveBeenCalled();
+  });
+});
+
+describe("AccountEdit - 아이콘 선택 (FR-15)", () => {
+  beforeEach(() => {
+    mockAccounts = [];
+  });
+
+  it("왼쪽 아이콘을 누르면 선택 창이 열리고 별도 '변경' 버튼은 없다", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(screen.queryByRole("button", { name: "변경" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "아이콘 변경" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("아이콘 선택");
   });
 });

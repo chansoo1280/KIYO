@@ -150,7 +150,7 @@ class BiometricUnlockE2ETest {
 
             tapBiometricLoginButton(scenario, LockMode.SESSION_LOCK)
 
-            if (!helper.waitForText(AccountsPage.MARKER_TEXT, 30000)) {
+            if (!helper.waitForElement(AccountsPage.MARKER_XPATH, 30000)) {
                 throw AssertionError("Accounts list did not load after fingerprint unlock")
             }
             if (!helper.waitForText(account.title, 1000)) {
@@ -176,7 +176,7 @@ class BiometricUnlockE2ETest {
                 Log.i(MARKER_TAG, "${nextMarker(scenario)} WRONG_THEN_FINGER")
             }
 
-            if (!helper.waitForText(AccountsPage.MARKER_TEXT, 30000)) {
+            if (!helper.waitForElement(AccountsPage.MARKER_XPATH, 30000)) {
                 throw AssertionError("Accounts list did not load after an unrecognized finger followed by the enrolled finger")
             }
             Log.i(TAG, "$scenario: unlocked after one unrecognized read — PASS")

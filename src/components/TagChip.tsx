@@ -10,7 +10,7 @@ interface TagChipProps {
 }
 
 const focusRing =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-offset-2";
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent-second)] focus-visible:ring-offset-2";
 
 export function TagChip({
   label,
@@ -22,14 +22,14 @@ export function TagChip({
 }: TagChipProps) {
   const chipClass = `inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-bold uppercase transition-colors ${
     selected
-      ? "border-[var(--color-accent)] bg-[var(--color-accent)] text-white"
-      : "border-[var(--color-accent-border)] bg-[var(--color-accent-bg)] text-[var(--color-accent)]"
+      ? "border-[var(--color-accent-second)] bg-[var(--color-accent-second)] text-[var(--color-bg)]"
+      : "border-[var(--color-accent-second)]/50 bg-transparent text-[var(--color-accent-second)]"
   }`;
 
   const content = (
     <>
       <span
-        className={`h-1.5 w-1.5 rounded-full ${selected ? "bg-white" : "bg-[var(--color-accent)]"}`}
+        className={`h-1.5 w-1.5 rounded-full ${selected ? "bg-[var(--color-bg)]" : "bg-[var(--color-accent-second)]"}`}
         aria-hidden="true"
       />
       {label}

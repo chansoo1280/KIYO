@@ -37,31 +37,24 @@ describe("Templates index", () => {
     vi.clearAllMocks();
   });
 
-  it("템플릿이 없으면 빈 상태 문구와 '템플릿 추가' 버튼 표시, 헤더 추가 버튼 없음", () => {
+  it("템플릿이 없으면 빈 상태 문구와 헤더 추가 버튼만 표시", () => {
     mockTemplatesState.templates = [];
     mockSessionState.initialized = true;
     renderTemplates();
 
     expect(screen.getByText("등록된 템플릿이 없습니다.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "템플릿 추가" })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /템플릿 추가/ })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "템플릿 추가" })).toHaveLength(1);
   });
 
-  it("템플릿이 있으면 목록 아래 '템플릿 추가' 버튼(data-testid=add-template-inline) 존재", () => {
+  it("템플릿이 있어도 헤더 추가 버튼 하나만 항상 표시, 큰 추가 버튼 없음", () => {
     mockTemplatesState.templates = [
-      {
-        id: "1",
-        name: "로그인",
-        icon: "🔐",
-        description: "로그인 계정 템플릿",
-        fields: [],
-      },
+      { id: "1", name: "로그인", icon: "🔐", description: "로그인 계정 템플릿", fields: [] },
     ];
     mockSessionState.initialized = true;
     renderTemplates();
 
     expect(screen.getByTestId("template-card")).toBeInTheDocument();
-    expect(screen.getByTestId("add-template-inline")).toBeInTheDocument();
-    expect(screen.getByText("템플릿 추가")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "템플릿 추가" })).toHaveLength(1);
+    expect(screen.queryByTestId("add-template-inline")).not.toBeInTheDocument();
   });
 });

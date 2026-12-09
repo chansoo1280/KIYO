@@ -13,7 +13,7 @@ export function AutofillPage() {
   return (
     <PageShell maxWidth="lg" withBottomTabs>
       <PageHeader
-        title="자동완성"
+        title="비밀번호 자동완성"
         leftActions={<BackButton onClick={() => navigate("/settings")} />}
       />
       <AutofillSection />
