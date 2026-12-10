@@ -22,11 +22,24 @@ export interface SettingsState {
   setAutoBackupNotice: (notice: "permissionRevoked" | null) => void;
 }
 
+const systemTheme = (): "light" | "dark" =>
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(prefers-color-scheme: dark)").matches
+    ? "dark"
+    : "light";
+
+const applyThemeClass = (theme: "light" | "dark") => {
+  const html = document.documentElement;
+  html.classList.remove("light", "dark");
+  html.classList.add(theme);
+};
+
 export const useSettingsStore = create<SettingsState>()(
   devtools(
     persist(
       (set, get) => ({
-        theme: "light" as "light" | "dark",
+        theme: systemTheme(),
         fontSize: "medium" as FontSize,
         autoLockTimeout: "30m" as AutoLockTimeout,
         autofillEnabled: false,
@@ -36,13 +49,7 @@ export const useSettingsStore = create<SettingsState>()(
 
         setTheme: async (theme: "light" | "dark") => {
           set({ theme });
-          if (theme === "dark") {
-            document.documentElement.classList.add("dark");
-            document.documentElement.classList.remove("light");
-          } else {
-            document.documentElement.classList.add("light");
-            document.documentElement.classList.remove("dark");
-          }
+          applyThemeClass(theme);
         },
 
         toggleTheme: async () => {
@@ -87,6 +94,7 @@ export const useSettingsStore = create<SettingsState>()(
         storage: createJSONStorage(() => localStorage),
         onRehydrateStorage: () => (state) => {
           if (state) {
+            applyThemeClass(state.theme);
             const fontSize = state.fontSize;
             const fontSizeClass =
               fontSize === "small"

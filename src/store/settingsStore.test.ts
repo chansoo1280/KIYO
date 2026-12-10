@@ -102,3 +102,54 @@ describe("settingsStore - autoBackup fields", () => {
     expect(state.autoBackupUri).toBe("content://test/uri");
   });
 });
+describe("settingsStore - 첫 실행 테마", () => {
+  const setSystemDark = (dark: boolean) => {
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      writable: true,
+      value: (query: string) => ({
+        matches: dark && query === "(prefers-color-scheme: dark)",
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }),
+    });
+  };
+
+  beforeEach(() => {
+    mockLocalStorage.clear();
+    vi.resetModules();
+    document.documentElement.classList.remove("light", "dark");
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(window, "matchMedia");
+  });
+
+  it("저장값이 없고 시스템이 다크면 theme은 dark이고 html에 dark 클래스가 붙는다", async () => {
+    setSystemDark(true);
+    const { useSettingsStore: store } = await import("@/store/settingsStore");
+    expect(store.getState().theme).toBe("dark");
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
+    expect(document.documentElement.classList.contains("light")).toBe(false);
+  });
+
+  it("저장값이 없고 시스템이 라이트면 theme은 light이고 html에 light 클래스가 붙는다", async () => {
+    setSystemDark(false);
+    const { useSettingsStore: store } = await import("@/store/settingsStore");
+    expect(store.getState().theme).toBe("light");
+    expect(document.documentElement.classList.contains("light")).toBe(true);
+  });
+
+  it("저장된 테마가 있으면 시스템 설정보다 우선한다", async () => {
+    setSystemDark(true);
+    mockLocalStorage.setItem(
+      "kiyo-settings",
+      JSON.stringify({ state: { theme: "light" }, version: 0 }),
+    );
+    const { useSettingsStore: store } = await import("@/store/settingsStore");
+    expect(store.getState().theme).toBe("light");
+    expect(document.documentElement.classList.contains("light")).toBe(true);
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
+  });
+});

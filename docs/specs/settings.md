@@ -35,7 +35,7 @@ KIYO 앱의 앱 설정(테마, 폰트, 자동 잠금, 자동백업, Autofill 활
 
 | 필드 | 타입 | 필수 | 설명 |
 |------|------|------|------|
-| `theme` | `"light" \| "dark"` | Y | 앱 테마 |
+| `theme` | `"light" \| "dark"` | Y | 앱 테마. 저장된 값이 없으면 기기의 시스템 테마(`prefers-color-scheme`)를 따른다 |
 | `fontSize` | `FontSize` ("small" \| "medium" \| "large") | Y | 글자 크기 |
 | `autoLockTimeout` | `AutoLockTimeout` | Y | 자동 잠금 시간 (none/1m/10m/30m). 저장된 값이 없으면 `30m` |
 | `autofillEnabled` | boolean | Y | Android Autofill 서비스 활성화 여부 |
@@ -56,6 +56,10 @@ KIYO 앱의 앱 설정(테마, 폰트, 자동 잠금, 자동백업, Autofill 활
 **Given** 사용자가 테마를 변경한다  
 **When** `setTheme(theme)`가 호출된다  
 **Then** 테마가 변경되며, document의 클래스에 즉시 적용된다.
+
+**Given** 저장된 테마가 없다(첫 실행, 앱 데이터 삭제 후)  
+**When** 앱이 시작된다  
+**Then** 기기의 시스템 테마를 기본값으로 쓰고, 그 테마 클래스(`light`/`dark`)를 화면 렌더 전에 document에 붙인다. 설정의 다크모드 토글은 실제 화면 테마와 같은 상태로 보인다.
 
 ### FR-5: 글자 크기 설정
 **Given** 사용자가 글자 크기를 변경한다  
