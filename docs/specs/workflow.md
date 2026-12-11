@@ -65,6 +65,7 @@
 | 웹 E2E (`npm run test:e2e`, Playwright) | CI(PR 자동) | 필수 |
 | Android 단위 테스트 + release 빌드 | CI `android` 잡(PR 자동) | 필수 |
 | Android 에뮬레이터 E2E | `android-e2e` 워크플로. `master` 대상 PR(릴리스)에서만 자동 실행(문서만 바뀐 경우 제외). 새 커밋을 올리면 이전 실행은 취소되고 다시 돈다. `dev` 대상 PR과 push에서는 돌지 않는다 | 릴리스 PR에서 필수 (15~20분). `dev` 대상 PR은 필요할 때 PR 브랜치에서 수동 실행(`workflow_dispatch`) |
+| **버그 수정 시 회귀 테스트 포함** (`testing.md` §20: "고치기 전에 실패하고 고친 뒤 통과하는 테스트 하나 이상") | PR 설명/코드 리뷰에서 확인 | **버그 수정 PR만 필수** |
 
 - Android 코드를 바꿨으면 `npx cap sync android`를 실행한다.
 
@@ -106,8 +107,13 @@
    - 결과는 `docs/reviews/YYYY-MM-DD-browser-automation-usability-review.md`로 남긴다.
    - 지적마다 코드로 확인하고 결함 / 의도된 동작 / 웹 전용으로 나눈다(스킬의 "코드로 확인", "문제 분류" 단계). 확인 결과는 보고서 끝에 "코드 확인 결과" 절로 덧붙인다.
    - 중요도 "높음" 결함은 릴리스 전에 `dev` 대상 PR로 고친다. 이번에 고치지 않기로 한 결함은 릴리스 PR 설명에 이유와 함께 적는다.
-   - 같은 때 `docs/specs/testing.md`의 "릴리스 전: 테스트 감사"도 한다.
-2. `dev` 대상 PR로 `package.json`의 `version`을 릴리스 버전으로 바꾼다(예: `0.2.0-dev.3` → `0.2.0`). 1단계 검토 문서와 테스트 감사 문서도 이 PR에 넣는다.
+   - 같은 때 `docs/specs/testing.md`의 **"릴리스 전: 테스트 감사"**도 한다:
+     - **변이 테스트**: `npm run test:mutation`(Stryker) 실행 → `reports/mutation/` HTML 확인
+     - **커버리지**: `npx vitest run --coverage`로 `src/crypto/`, `src/persistence/`, `src/store/` 미테스트 분기 확인
+     - **Android 테스트**: `testing.md` 2번 기준(깨뜨려 보기)로 훑기
+     - **결과 문서화**: `docs/reviews/YYYY-MM-DD-<감사 이름>.md`(예: `2026-12-04-mutation-audit.md`)로 저장
+     - 가짜·약한 테스트는 `dev` 대상 PR로 고치거나 GitHub 이슈로 남김
+2. `dev` 대상 PR로 `package.json`의 `version`을 릴리스 버전으로 바꾼다(예: `0.2.0-dev.3` → `0.2.0`). 1단계 검토 문서(**브라우저 자동화 사용성 검토 + 테스트 감사 문서**)도 이 PR에 넣는다.
 3. `dev` → `master` PR을 올리고, PR에서 자동으로 도는 CI와 `android-e2e`가 모두 통과했는지 확인한다.
 4. **실사용 검토(Android)**: 릴리스 PR 브랜치로 앱을 빌드해(`npm run android:build`) 실제 기기에 설치하고, 볼트 열기·잠금, 자동완성, 생체인증, 백업 같은 주요 흐름을 직접 써 본다. 문제가 있으면 `dev`에서 고친 뒤 3단계부터 다시 한다.
 5. 이상이 없으면 merge commit으로 병합한다.
