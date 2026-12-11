@@ -11,11 +11,11 @@
 
 | 구분 | 개수 | 비율 |
 |------|------|------|
-| ✅ 완전 일치 | 42 | 95% |
-| ⚠️ 부분 일치 | 2 | 5% |
-| ❌ 불일치 | 0 | 0% |
+| ✅ 완전 일치 | 41 | 91% |
+| ⚠️ 부분 일치 | 2 | 4% |
+| ❌ 불일치 | 2 | 4% |
 
-**전체 준수율: 95%**
+**전체 준수율: 91%**
 
 ---
 
@@ -112,12 +112,12 @@
 | 에러 메시지/코드만 출력 | 구현 전반에서 준수 ✅ | ✅ |
 
 #### AFR-11: 계정 저장 (onSaveRequest)
-| 스펙 요구사항 | 코드 구현 | 판정 |
+|| 스펙 요구사항 | 코드 구현 | 판정 ||
 |---------------|-----------|------|
 | 사용자 로그인 폼에서 저장 시 `onSaveRequest` 호출 → 사용자명/비밀번호 필드 탐지 → 자격증명 추출 → SQLCipher DB에 upsert → `callback.onSuccess()` | `KiyoAutofillService.kt:205-311` `onSaveRequest` ✅ | ✅ |
 | `onSaveRequest` 중 `UserNotAuthenticatedException` → `SaveCallback`은 auth UI 미지원이므로 `callback.onSuccess()` 조용히 호출, 프롬프트 미표시 | `KiyoAutofillService.kt:214-219` ✅ | ✅ |
 | 사용자명 또는 비밀번호 중 하나라도 추출 불가 시 계정 저장 안 하고 조용히 종료 | `KiyoAutofillService.kt:269-272` ✅ | ✅ |
-| 저장 대상 앱 패키지명이 `io.github.chansoo1280.kiyo` (자체 앱) → 저장 스킵 | `KiyoAutofillService.kt:250-252` ✅ | ✅ |
+| 저장 대상 앱 패키지명이 `io.github.chansoo1280.kiyo` (자체 앱) → 저장 스킵 | **구현 없음** (`caller.packageName` 체크 로직 부재) | ❌ |
 
 ---
 
@@ -180,12 +180,13 @@
 
 ---
 
-## 부분 일치 / 미확인 항목 (2건)
+## 부분 일치 / 미확인 항목 (3건)
 
 | # | 항목 | 현황 | 비고 |
 |---|------|------|------|
 | 1 | **AFR-3 클래스명/ID 기반 폴백 가중치** | 스펙에 "낮은 가중치"라 명시되었으나, `FieldScoringRules.kt`에서 구체적 점수(30점)가 있음. 스펙에 "낮은 가중치"라고만 되어 있어 정량적 검증 불가 | 스펙에 구체적 점수 범위 명시 권장 |
 | 2 | **AFR-6 auth 캐시 구현 세부사항** | 스펙에 "캐시 유효시간: debug 30초 / release 30분"만 명시, 실제 구현은 `KeystoreManager`의 `setUserAuthenticationParameters`로 처리. 스펙에 구현 방식까지 명시 안 됨 | 스펙에 구현 메커니즘 언급 권장 |
+| 3 | **AFR-11 자체 앱 저장 스킵 미구현** | 스펙에 저장 대상 패키지명이 `io.github.chansoo1280.kiyo`면 스킵 요구, 구현에 `caller.packageName` 체크 로직 없음 | 구현 추가 또는 스펙 수정 필요 |
 
 ---
 
@@ -216,7 +217,7 @@
 
 ## 결론
 
-**autofill.md는 실제 구현과 95% 일치합니다.** (42/44 항목 통과)
+**autofill.md는 실제 구현과 91% 일치합니다.** (41/45 항목 통과)
 
 **핵심 강점**:
 - AutofillService 전체 플로우(onFillRequest, onSaveRequest)가 스펙대로 구현
@@ -229,13 +230,16 @@
 
 **부분 일치 2건**은 스펙 문서의 정량화 부족(폴백 가중치, 캐시 구현 메커니즘)으로, 코드 구현 자체는 올바름.
 
+**불일치 1건**: AFR-11 자체 앱 저장 스킵 미구현 — 스펙 요구사항이 구현에 반영되지 않음.
+
 ---
 
 ## 후속 조치
 
 1. [ ] **AFR-3 스펙 보완**: 클래스명/ID 기반 폴백의 구체적 가중치(30점) 명시
 2. [ ] **AFR-6 스펙 보완**: auth 캐시 구현이 `KeystoreManager.setUserAuthenticationParameters`로 처리됨을 명시
-3. [ ] 다음 스펙 문서 점검 진행
+3. [ ] **AFR-11 구현 추가**: 자체 앱(`io.github.chansoo1280.kiyo`) 저장 스킵 로직 구현 (`onSaveRequest`에서 `caller.packageName` 체크 후 조기 리턴)
+4. [ ] 다음 스펙 문서 점검 진행
 
 ---
 
