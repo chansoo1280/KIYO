@@ -11,7 +11,6 @@ export async function seedTestAccountsViaIndexedDB(page: Page, options: SeedData
     accountCount = 500,
   } = options;
 
-  // Generate accounts data
   const accounts = Array.from({ length: accountCount }, (_, i) => ({
     id: i + 1,
     templateId: 'default',
@@ -49,21 +48,16 @@ export async function seedTestAccountsViaIndexedDB(page: Page, options: SeedData
     initialized: true,
   };
 
-  // First navigate to the app (root shows the vault list; /accounts may redirect)
   await page.goto('/');
   await page.waitForLoadState('networkidle');
 
-  // Inject session and vault data via IndexedDB
   await page.evaluate(async (data) => {
     const { vaultFileName, vaultData, session } = data;
     
-    // Set session in localStorage
     localStorage.setItem('kiyo-session', JSON.stringify(session));
-    // Keep the non-virtualized list for the setup seed (role="button" items)
     localStorage.removeItem('virtualized_list');
     console.log('[SEED] Session set in localStorage');
     
-    // Save vault to IndexedDB
     return new Promise((resolve, reject) => {
       const request = indexedDB.open('kiyo-db');
       request.onsuccess = () => {
@@ -94,17 +88,13 @@ export async function seedTestAccountsViaIndexedDB(page: Page, options: SeedData
     });
   }, { vaultFileName, vaultData, session });
 
-  // Wait a bit for IndexedDB to complete
   await page.waitForTimeout(1000);
   
-  // Reload page to load the vault
   await page.reload({ waitUntil: 'networkidle' });
   
-  // Debug: check what's on page after reload
   const pageText = await page.evaluate(() => document.body.innerText.slice(0, 200));
   console.log('[SEED] Page text after reload:', pageText);
   
-  // Click on the vault file to activate it
   await page.evaluate((vaultFileName) => {
     const buttons = Array.from(document.querySelectorAll('button'));
     const vaultButton = buttons.find(b => b.textContent.includes(vaultFileName));
@@ -116,7 +106,6 @@ export async function seedTestAccountsViaIndexedDB(page: Page, options: SeedData
     }
   }, vaultFileName);
   
-  // Wait for accounts to render - may take longer for 500 accounts
   await page.waitForSelector('article[role="button"]', { timeout: 60000 });
   
   const count = await page.locator('article[role="button"]').count();

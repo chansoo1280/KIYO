@@ -6,14 +6,6 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const STORAGE_STATE = path.join(__dirname, 'e2e/.auth/virtualization-auth.json');
 
-/**
- * Virtualization A/B test suite.
- *
- * The setup project seeds a vault into IndexedDB and saves it as a storage state
- * (including IndexedDB) so every measurement run starts from identical data.
- * Only the virtualization specs use this state — the regular functional suite
- * keeps the original clean-context setup.
- */
 export default defineConfig({
   testDir: './e2e',
   testMatch: /specs\/virtualization\/(?!seed-verification).*\.spec\.ts/,

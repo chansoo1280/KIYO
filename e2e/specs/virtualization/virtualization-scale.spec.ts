@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
@@ -6,7 +6,6 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Configuration
 const ACCOUNT_COUNTS = process.env.ACCOUNT_COUNTS?.split(',').map(Number) || [1000, 2000, 5000];
 const RESULTS_DIR = path.join(__dirname, '../../../e2e-results/virtualization-scale');
 const ITERATIONS_PER_VARIANT = parseInt(process.env.ITERATIONS || '5', 10);
@@ -78,20 +77,16 @@ function saveResult(result: TestResult): void {
   console.log(`[SAVE] ${filename}`);
 }
   
-async function loadAccountsAndMeasure(page: any, accountCount: number, variant: 'baseline' | 'treatment', iteration: number, runOrder: number): Promise<TestResult> {
+async function loadAccountsAndMeasure(page: Page, accountCount: number, variant: 'baseline' | 'treatment', iteration: number, runOrder: number): Promise<TestResult> {
   console.log(`\n[${variant.toUpperCase()}] Iteration ${iteration}/${ITERATIONS_PER_VARIANT} - ${accountCount} accounts (runOrder: ${runOrder})`);
   
-  // Generate and seed accounts, then navigate with correct virtual flag
   await seedAccountsForTest(page, accountCount, variant);
   
-  // Wait for accounts to render
   await page.waitForSelector('article[role="listitem"], article[role="button"]', { timeout: 30000 });
   await page.waitForTimeout(500);
   
-  // Measure initial render (using performance marks if available)
   const initialRender = await measureInitialRender(page);
   
-  // Debug: Check virtualizer state
   const virtualizerDebug = await page.evaluate(() => {
     return {
       virtualItemsCount: document.querySelectorAll('article[role="listitem"]').length,
@@ -99,10 +94,8 @@ async function loadAccountsAndMeasure(page: any, accountCount: number, variant: 
   });
   console.log('[TEST] Virtualizer debug:', JSON.stringify(virtualizerDebug, null, 2));
   
-  // Measure scroll performance
   const scroll = await measureScrollPerformance(page);
   
-  // Measure interaction performance
   const interaction = await measureInteractionPerformance(page);
   
   return {
@@ -117,7 +110,7 @@ async function loadAccountsAndMeasure(page: any, accountCount: number, variant: 
   };
 }
 
-async function seedAccountsForTest(page: any, accountCount: number, variant: 'baseline' | 'treatment'): Promise<void> {
+async function seedAccountsForTest(page: Page, accountCount: number, variant: 'baseline' | 'treatment'): Promise<void> {
   const vaultFileName = `scale-test-${accountCount}-${Date.now()}.json`;
   
   const accounts = Array.from({ length: accountCount }, (_, i) => ({
@@ -141,12 +134,11 @@ async function seedAccountsForTest(page: any, accountCount: number, variant: 'ba
     iconId: '',
   }));
 
-  // Seed through the app's own debug helpers so the Dexie schema and store stay in sync.
   await page.goto('/accounts');
   await page.waitForLoadState('networkidle');
 
   await page.evaluate(async ({ vaultFileName, accounts }: { vaultFileName: string; accounts: unknown[] }) => {
-    const debug = (window as any).__KIYO_DEBUG__;
+    const debug = window.__KIYO_DEBUG__!;
     debug.__setSession({ activeFileName: vaultFileName });
     debug.__seedAccounts(accounts);
     await debug.__requestSave();
@@ -154,7 +146,6 @@ async function seedAccountsForTest(page: any, accountCount: number, variant: 'ba
 
   await page.waitForTimeout(1000);
 
-  // Clear the session so the vault list appears instead of an auto-load attempt.
   await page.evaluate(() => {
     localStorage.setItem('kiyo-session', JSON.stringify({
       state: { activeFileName: null, salt: null, lastSyncTime: null, lastSyncedAutofillCount: null },
@@ -162,7 +153,6 @@ async function seedAccountsForTest(page: any, accountCount: number, variant: 'ba
     }));
   });
 
-  // Set the virtualization flag before navigation so the hook reads it on mount.
   await page.evaluate((variant: 'baseline' | 'treatment') => {
     if (variant === 'treatment') {
       localStorage.setItem('virtualized_list', 'true');
@@ -174,7 +164,6 @@ async function seedAccountsForTest(page: any, accountCount: number, variant: 'ba
   await page.goto('/');
   await page.waitForLoadState('networkidle');
 
-  // Select the vault through the app's real vault-selection flow.
   await page.waitForFunction(() => {
     const buttons = Array.from(document.querySelectorAll('button')).filter(b => b.textContent?.includes('.json'));
     return buttons.length > 0;
@@ -188,14 +177,12 @@ async function seedAccountsForTest(page: any, accountCount: number, variant: 'ba
   await page.waitForURL('**/accounts', { timeout: 15000 });
   await page.waitForTimeout(1500);
 
-  // Wait for accounts to render
   await page.waitForSelector('article[role="listitem"], article[role="button"]', { timeout: 30000 });
   await page.waitForTimeout(500);
 }
 
-async function measureInitialRender(page: any): Promise<InitialRenderMetrics> {
+async function measureInitialRender(page: Page): Promise<InitialRenderMetrics> {
   return await page.evaluate(() => {
-    // Try to get timing from performance marks set by the app
     const marks = performance.getEntriesByType('mark');
     const dataLoadStartMark = marks.find(m => m.name === 'vault:load:start');
     const dataLoadEndMark = marks.find(m => m.name === 'vault:load:end');
@@ -209,16 +196,14 @@ async function measureInitialRender(page: any): Promise<InitialRenderMetrics> {
     
     const longTaskEntries = performance.getEntriesByType('longtask');
     let totalTBT = 0;
-    longTaskEntries.forEach((task: any) => {
+    longTaskEntries.forEach((task) => {
       if (task.duration > 50) totalTBT += task.duration - 50;
     });
     
-    // Fallback to navigation timing if marks not available
     const navStart = nav?.startTime || 0;
     const domContentLoaded = nav?.domContentLoadedEventEnd || 0;
     const loadComplete = nav?.loadEventEnd || 0;
 
-    // Count actual DOM account nodes (virtualized list uses role="listitem")
     const domAccountNodes = document.querySelectorAll('article[role="listitem"], article[role="button"]').length;
 
     return {
@@ -236,10 +221,9 @@ async function measureInitialRender(page: any): Promise<InitialRenderMetrics> {
   });
 }
 
-async function measureScrollPerformance(page: any): Promise<ScrollMetrics> {
-  // Start measurement in page context
+async function measureScrollPerformance(page: Page): Promise<ScrollMetrics> {
   await page.evaluate(() => {
-    (window as any).__scrollMeasurement = {
+    window.__scrollMeasurement! = {
       frameTimings: [] as { frameTime: number; fps: number }[],
       startTime: performance.now(),
       lastTime: performance.now(),
@@ -251,7 +235,7 @@ async function measureScrollPerformance(page: any): Promise<ScrollMetrics> {
     };
 
     function measureFrame() {
-      const m = (window as any).__scrollMeasurement;
+      const m = window.__scrollMeasurement!;
       const now = performance.now();
       const frameTime = now - m.lastTime;
       const fps = 1000 / frameTime;
@@ -270,7 +254,7 @@ async function measureScrollPerformance(page: any): Promise<ScrollMetrics> {
     }
 
     function scrollStep() {
-      const m = (window as any).__scrollMeasurement;
+      const m = window.__scrollMeasurement!;
       const now = performance.now();
       const elapsed = now - m.startTime;
 
@@ -287,16 +271,13 @@ async function measureScrollPerformance(page: any): Promise<ScrollMetrics> {
     requestAnimationFrame(scrollStep);
   });
 
-  // Wait for measurement to complete
-  await page.waitForFunction(() => (window as any).__scrollMeasurement?.scrollFinished === true, { timeout: 15000 });
+  await page.waitForFunction(() => window.__scrollMeasurement?.scrollFinished === true, { timeout: 15000 });
 
-  // Retrieve results
   return await page.evaluate(() => {
-    const m = (window as any).__scrollMeasurement;
-    const frameTimes = m.frameTimings.map((f: any) => f.frameTime);
+    const m = window.__scrollMeasurement!;
+    const frameTimes = m.frameTimings.map((f) => f.frameTime);
     const totalFrames = m.frameTimings.length;
 
-    // Inline percentile calculation
     const p = (arr: number[], pct: number) => {
       if (arr.length === 0) return 0;
       const sorted = [...arr].sort((a, b) => a - b);
@@ -322,16 +303,16 @@ async function measureScrollPerformance(page: any): Promise<ScrollMetrics> {
       over16msRatio: totalFrames > 0 ? framesOver16 / totalFrames : 0,
       over33msRatio: totalFrames > 0 ? framesOver33 / totalFrames : 0,
       over50msRatio: totalFrames > 0 ? framesOver50 / totalFrames : 0,
-      avgFPS: m.frameTimings.reduce((a: number, b: any) => a + b.fps, 0) / totalFrames,
-      minFPS: Math.min(...m.frameTimings.map((f: any) => f.fps)),
-      maxFPS: Math.max(...m.frameTimings.map((f: any) => f.fps)),
+      avgFPS: m.frameTimings.reduce((a: number, b) => a + b.fps, 0) / totalFrames,
+      minFPS: Math.min(...m.frameTimings.map((f) => f.fps)),
+      maxFPS: Math.max(...m.frameTimings.map((f) => f.fps)),
       totalFrames,
       scrollDuration: m.SCROLL_DURATION,
     };
   });
 }
 
-async function measureInteractionPerformance(page: any): Promise<InteractionMetrics> {
+async function measureInteractionPerformance(page: Page): Promise<InteractionMetrics> {
   return await page.evaluate(() => {
     return new Promise<InteractionMetrics>((resolve) => {
       const inpValues: number[] = [];
@@ -339,7 +320,7 @@ async function measureInteractionPerformance(page: any): Promise<InteractionMetr
       const observer = new PerformanceObserver((list) => {
         for (const entry of list.getEntries()) {
           if (entry.entryType === 'event') {
-            const eventEntry = entry as any;
+            const eventEntry = entry as PerformanceEventTiming;
             if (eventEntry.processingStart !== undefined) {
               inpValues.push(eventEntry.processingStart - eventEntry.startTime);
             }
@@ -349,7 +330,6 @@ async function measureInteractionPerformance(page: any): Promise<InteractionMetr
       
       observer.observe({ type: 'event', buffered: true });
       
-      // Click first account after brief delay
       setTimeout(() => {
         const firstAccount = document.querySelector('article[role="button"]');
         if (firstAccount) {
@@ -375,12 +355,9 @@ async function measureInteractionPerformance(page: any): Promise<InteractionMetr
   });
 }
 
-// Main test suite
 test.describe('Virtualized Account List - Scale Performance Test', () => {
-  // Disable storage state for independent test runs
   test.use({ storageState: undefined });
   
-  // Generate all test runs with randomized order to avoid bias
   const allRuns: { accountCount: number; variant: 'baseline' | 'treatment'; iteration: number }[] = [];
   for (const accountCount of ACCOUNT_COUNTS) {
     for (let i = 1; i <= ITERATIONS_PER_VARIANT; i++) {
@@ -388,7 +365,6 @@ test.describe('Virtualized Account List - Scale Performance Test', () => {
       allRuns.push({ accountCount, variant: 'treatment', iteration: i });
     }
   }
-  // Shuffle runs to randomize order (avoid systematic bias)
   for (let i = allRuns.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [allRuns[i], allRuns[j]] = [allRuns[j], allRuns[i]];
@@ -399,10 +375,8 @@ test.describe('Virtualized Account List - Scale Performance Test', () => {
       const result = await loadAccountsAndMeasure(page, run.accountCount, run.variant, run.iteration, runOrder);
       saveResult(result);
       
-      // Basic sanity checks
       expect(result.scroll.totalFrames).toBeGreaterThan(10);
       expect(result.initialRender.totalDuration).toBeGreaterThan(0);
-      // Verify virtualization is working (fewer DOM nodes for treatment)
       if (run.variant === 'treatment') {
         console.log(`[VERIFY] Virtualized DOM nodes: ${result.initialRender.domAccountNodes} / ${run.accountCount}`);
         expect(result.initialRender.domAccountNodes).toBeGreaterThan(0);
@@ -415,9 +389,7 @@ test.describe('Virtualized Account List - Scale Performance Test', () => {
   });
 });
 
-// Summary report generation (runs after all tests)
-test('generate summary report', async () => {
-  // Wait a bit for all results to be written
+test.afterAll(async () => {
   await new Promise(r => setTimeout(r, 1000));
   
   const files = fs.readdirSync(RESULTS_DIR)
@@ -431,7 +403,6 @@ test('generate summary report', async () => {
   
   const results: TestResult[] = files.map(f => JSON.parse(fs.readFileSync(f, 'utf-8')));
   
-  // Group by account count and variant
   const grouped = new Map<string, TestResult[]>();
   for (const r of results) {
     const key = `${r.accountCount}-${r.variant}`;
@@ -452,14 +423,12 @@ test('generate summary report', async () => {
     console.log(`\n📊 ${accountCount} Accounts (${baseline.length} iterations each)`);
     console.log('─────────────────────────────────────────────────');
     
-    // DOM Node Count Verification
     const bNodes = baseline.map(r => r.initialRender.domAccountNodes);
     const tNodes = treatment.map(r => r.initialRender.domAccountNodes);
     console.log(`  DOM Account Nodes:`);
     console.log(`    Baseline:  avg=${avg(bNodes).toFixed(0)} (expected ~${accountCount})`);
     console.log(`    Treatment: avg=${avg(tNodes).toFixed(0)} (expected ~${Math.min(30, accountCount)} viewport+overscan)`);
     
-    // Initial Render
     const bInit = baseline.map(r => r.initialRender.totalDuration);
     const tInit = treatment.map(r => r.initialRender.totalDuration);
     console.log(`  Initial Render (ms):`);
@@ -467,7 +436,6 @@ test('generate summary report', async () => {
     console.log(`    Treatment: mean=${avg(tInit).toFixed(1)}  median=${median(tInit).toFixed(1)}  p95=${percentile(tInit, 95).toFixed(1)}`);
     console.log(`    Diff:      ${((avg(tInit) - avg(bInit)) / avg(bInit) * 100).toFixed(1)}%`);
     
-    // Scroll - p95 frame time
     const bP95 = baseline.map(r => r.scroll.p95FrameTime);
     const tP95 = treatment.map(r => r.scroll.p95FrameTime);
     console.log(`  Scroll p95 Frame Time (ms):`);
@@ -475,14 +443,12 @@ test('generate summary report', async () => {
     console.log(`    Treatment: ${avg(tP95).toFixed(2)}`);
     console.log(`    Diff:      ${((avg(tP95) - avg(bP95)) / avg(bP95) * 100).toFixed(1)}%`);
     
-    // Scroll - p50 frame time
     const bP50 = baseline.map(r => r.scroll.p50FrameTime);
     const tP50 = treatment.map(r => r.scroll.p50FrameTime);
     console.log(`  Scroll p50 Frame Time (ms):`);
     console.log(`    Baseline:  ${avg(bP50).toFixed(2)}`);
     console.log(`    Treatment: ${avg(tP50).toFixed(2)}`);
     
-    // Scroll - over 16.67ms ratio
     const bOver16 = baseline.map(r => r.scroll.over16msRatio);
     const tOver16 = treatment.map(r => r.scroll.over16msRatio);
     console.log(`  Frames > 16.67ms (60fps miss):`);
@@ -490,7 +456,6 @@ test('generate summary report', async () => {
     console.log(`    Treatment: ${(avg(tOver16) * 100).toFixed(1)}%`);
     console.log(`    Diff:      ${((avg(tOver16) - avg(bOver16)) * 100).toFixed(1)}pp`);
     
-    // Scroll - over 50ms ratio
     const bOver50 = baseline.map(r => r.scroll.over50msRatio);
     const tOver50 = treatment.map(r => r.scroll.over50msRatio);
     console.log(`  Frames > 50ms (Long frame):`);
@@ -498,7 +463,6 @@ test('generate summary report', async () => {
     console.log(`    Treatment: ${(avg(tOver50) * 100).toFixed(1)}%`);
     console.log(`    Diff:      ${((avg(tOver50) - avg(bOver50)) * 100).toFixed(1)}pp`);
     
-    // Interaction
     const bINP = baseline.map(r => r.interaction.maxINP);
     const tINP = treatment.map(r => r.interaction.maxINP);
     console.log(`  Max INP (ms):`);
@@ -508,7 +472,6 @@ test('generate summary report', async () => {
   
   console.log('\n═══════════════════════════════════════════════════\\n');
   
-  // Save summary as JSON for CI
   const summaryPath = path.join(RESULTS_DIR, 'summary.json');
   fs.writeFileSync(summaryPath, JSON.stringify({
     timestamp: new Date().toISOString(),

@@ -34,7 +34,7 @@
 
 ### FR-001: 가상화된 리스트 렌더링
 
-**Given** 계정 리스트 페이지에 진입했을 때, **When** 계정 수가 100개를 초과하면, **Then** 뷰포트 내 보이는 행 + 오버스캔(상하 5개)만 DOM에 마운트된다.
+**Given** 계정 리스트 페이지에 진입했고 가상화 플래그가 켜져 있을 때, **When** 필터링된 계정 수가 `VIRTUALIZATION_THRESHOLD`(현재 100개)를 초과하면, **Then** 뷰포트 내 보이는 행 + 오버스캔(상하 5개)만 DOM에 마운트된다.
 
 ### FR-002: 스크롤 성능
 
@@ -59,6 +59,8 @@
 ### FR-007: 스크롤 복원
 
 **Given** 계정 상세 페이지에서 뒤로 가기(`navigate(-1)`) 시, **When** 리스트가 다시 마운트되면, **Then** 이전 스크롤 위치가 복원된다.
+
+> 미구현. 가상화가 꺼진 기존 목록에도 없는 동작이라 별도 작업으로 다룬다.
 
 ## Non-Functional Requirements
 
@@ -102,17 +104,17 @@
 | AB-003 | `estimateSize` 전략 | 고정 100px vs 샘플 평균 vs `measureElement` 실시간 | 스크롤바 점프 발생 횟수, 레이아웃 시프트(CLS) | `measureElement`에서 점프 0회, CLS < 0.1 |
 | AB-004 | 행 키 타입 | `number` vs `string` | 리렌더 횟수, React DevTools 프로파일링 | 문자열 키에서 불필요 리렌더 0회 |
 
-> **실험 방법**: 기능 플래그(`localStorage['virtualized_list']` 또는 URL 파라미터 `?virtual=1`)로 런타임 전환, Performance Observer + `web-vitals` 라이브러리로 자동 수집, 최소 50 세션/변수 수집 후 통계적 유의성(p < 0.05) 검증.
+> **실험 방법**: 기능 플래그(`localStorage['virtualized_list']` 또는 URL 파라미터 `?virtual=1`)로 런타임 전환, `npm run test:e2e:virtualization` 측정 스위트로 수집(앱 안의 지표 수집 코드는 두지 않는다), 최소 50 세션/변수 수집 후 통계적 유의성(p < 0.05) 검증.
 
 ## Open Questions
 
 1. **행 높이 추정치(`estimateSize`)**: 현재 행 높이가 가변적(80~120px). 기본값 100px로 두면 스크롤바 점프 발생 가능성 있음.
    - 선택지: A) 100px 고정 추정 + 동적 측정, B) 첫 렌더 시 샘플 10개 측정해 평균 사용, C) `measureElement` 콜백으로 실시간 측정
-   - **추천**: C) `@tanstack/react-virtual`의 `measureElement` + `estimateSize: 100` 조합 (가장 안정적)
+   - **결정**: C) `measureElement`로 실제 높이를 잰다. 추정치는 행 76px + 간격 12px
 
 2. **오버스캔 크기**: 상하 몇 개를 미리 렌더할지.
    - 선택지: A) 3개, B) 5개(기본), C) 10개
-   - **추천**: B) 5개 (모바일 터치 스크롤 감안)
+   - **결정**: B) 5개 (모바일 터치 스크롤 감안)
 
 3. **스크롤 컨테이너**: `window` vs 내부 스크롤 컨테이너(`div[overflow-y:auto]`).
    - 현재 `PageShell`이 `maxWidth="xl"`로 중앙 정렬, `window` 스크롤 사용 중
@@ -129,6 +131,14 @@
 - `docs/specs/ux.md` — 상호작용 패턴, 토스트/피드백 규칙
 - `@tanstack/react-virtual` 문서: https://tanstack.com/virtual/v3
 
+## 구현 메모
+
+- 가상화 기준: `src/pages/Accounts/components/VirtualizedAccountList.tsx`의 `VIRTUALIZATION_THRESHOLD`. 값을 바꾸면 FR-001도 함께 고친다.
+- 플래그: `?virtual=1` 또는 `localStorage['virtualized_list'] = 'true'`. 기본값은 꺼짐.
+- 스크롤: `useWindowVirtualizer` + `scrollMargin`(목록 위 헤더·태그 높이). 행 카드는 기존 목록과 같은 `AccountRow`를 쓴다.
+- 키보드: 행에서 `ArrowUp`/`ArrowDown`/`Home`/`End`로 포커스를 옮기고, 화면 밖 행은 `scrollToIndex` 뒤 포커스한다. 복사 버튼에서 누른 `Enter`는 상세로 가지 않는다.
+
 ## 구현 이력
 
 - 2026-12-12: 스펙 초안 작성 (Specify 단계)
+- 2026-12-12: 구현. 리뷰 후 window 스크롤로 되돌리고, 행 높이 측정·키보드 포커스 이동·추가 버튼 위치를 고침

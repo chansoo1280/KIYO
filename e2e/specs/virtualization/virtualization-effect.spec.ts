@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 const ACCOUNT_COUNT = 1000;
 
@@ -29,9 +29,9 @@ function generateAccounts(count: number) {
   return result;
 }
 
-async function verifyAccountCount(page: any): Promise<number> {
+async function verifyAccountCount(page: Page): Promise<number> {
   return await page.evaluate(async () => {
-    const db = (window as any).__KIYO_DEBUG__?.__db;
+    const db = window.__KIYO_DEBUG__?.__db;
     if (!db?.files) return -1;
 
     const files = await db.files.toArray();
@@ -44,42 +44,36 @@ async function verifyAccountCount(page: any): Promise<number> {
         if (vaultData.accounts && Array.isArray(vaultData.accounts)) {
           totalAccounts += vaultData.accounts.length;
         }
-      } catch (e) {
-        // Ignore parse errors
+      } catch {
       }
     }
     return totalAccounts;
   });
 }
 
-/** Seed N accounts, then load the vault through the app's real vault-selection flow. */
-async function seedAndLoadVault(page: any, count: number, virtualization: boolean) {
+async function seedAndLoadVault(page: Page, count: number, virtualization: boolean) {
   await page.goto('/accounts?debug=1');
   await page.waitForLoadState('networkidle');
 
-  // Clear IndexedDB so each run starts from a known state
   await page.evaluate(async () => {
-    const db = (window as any).__KIYO_DEBUG__?.__db;
+    const db = window.__KIYO_DEBUG__?.__db;
     if (db?.files) await db.files.clear();
   });
 
-  // Seed
   await page.goto('/accounts?debug=1');
   await page.waitForLoadState('networkidle');
   await page.evaluate(async (accs: unknown[]) => {
-    const debug = (window as any).__KIYO_DEBUG__;
+    const debug = window.__KIYO_DEBUG__!;
     debug.__setSession({ activeFileName: 'test-vault-' + Date.now() + '.json' });
     debug.__seedAccounts(accs);
     await debug.__requestSave();
   }, generateAccounts(count));
   await page.waitForTimeout(1000);
 
-  // IndexedDB persistence check
   const indexedDBCount = await verifyAccountCount(page);
   console.log('[VERIFY] IndexedDB account count:', indexedDBCount);
   expect(indexedDBCount).toBe(count);
 
-  // Force vault list to appear (clear session so app does not auto-load)
   await page.evaluate(() => {
     localStorage.setItem('kiyo-session', JSON.stringify({
       state: { activeFileName: null, salt: null, lastSyncTime: null, lastSyncedAutofillCount: null },
@@ -87,7 +81,6 @@ async function seedAndLoadVault(page: any, count: number, virtualization: boolea
     }));
   });
 
-  // Set virtualization flag BEFORE navigation so the hook reads it on mount
   if (virtualization) {
     await page.evaluate(() => localStorage.setItem('virtualized_list', 'true'));
   } else {
@@ -97,7 +90,6 @@ async function seedAndLoadVault(page: any, count: number, virtualization: boolea
   await page.goto('/?debug=1');
   await page.waitForLoadState('networkidle');
 
-  // Click vault button (app's real vault selection flow)
   await page.waitForFunction(() => {
     const buttons = Array.from(document.querySelectorAll('button')).filter(b => b.textContent?.includes('.json'));
     return buttons.length > 0;
@@ -110,9 +102,8 @@ async function seedAndLoadVault(page: any, count: number, virtualization: boolea
   await page.waitForURL('**/accounts', { timeout: 15000 });
   await page.waitForTimeout(1500);
 
-  // In-memory count
   const memoryCount = await page.evaluate(() => {
-    return (window as any).__KIYO_DEBUG__?.getAccountStore?.()?.accountsCount || 0;
+    return window.__KIYO_DEBUG__?.getAccountStore?.()?.accountsCount || 0;
   });
   console.log('[VERIFY] In-memory account count:', memoryCount);
   expect(memoryCount).toBe(count);
@@ -134,7 +125,6 @@ test.describe('Virtualization Effect Verification (1000 accounts)', () => {
   test('Treatment: Virtualization ON limits rendered DOM', async ({ page }) => {
     await seedAndLoadVault(page, ACCOUNT_COUNT, true);
 
-    // Virtualized list uses role="list" / role="listitem"
     const virtualized = await page.evaluate(() => document.querySelector('div[role="list"]') !== null);
     console.log('[VERIFY] Virtualized list present:', virtualized);
     expect(virtualized).toBe(true);
@@ -144,13 +134,12 @@ test.describe('Virtualization Effect Verification (1000 accounts)', () => {
     expect(domCount).toBeGreaterThan(0);
     expect(domCount).toBeLessThan(ACCOUNT_COUNT);
 
-    // Scroll inside the list container and verify new accounts render
     const scrollArea = page.getByTestId('account-list-scroll-area');
     await expect(scrollArea).toBeVisible();
 
     const firstTitleBefore = await page.locator('article[role="listitem"]').first().innerText();
 
-    await scrollArea.evaluate((el) => { el.scrollTop = 50000; });
+    await page.evaluate(() => window.scrollTo(0, 50000));
     await page.waitForTimeout(800);
 
     const firstTitleAfter = await page.locator('article[role="listitem"]').first().innerText();
@@ -163,8 +152,7 @@ test.describe('Virtualization Effect Verification (1000 accounts)', () => {
     expect(firstTitleAfter).not.toBe(firstTitleBefore);
     expect(domAfterScroll).toBeLessThan(ACCOUNT_COUNT);
 
-    // Last account must be reachable
-    await scrollArea.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await page.waitForTimeout(800);
     const lastTitle = await page.locator('article[role="listitem"]').last().innerText();
     console.log('[VERIFY] last account text:', lastTitle.slice(0, 40).replace(/\n/g, ' '));

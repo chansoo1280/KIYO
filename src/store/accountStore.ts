@@ -232,9 +232,6 @@ export const useAccountStore = create<AccountState>()(
 );
 
 if (import.meta.env.DEV) {
-  // Import db for debug interface
-  const { db } = await import('@/database/db');
-  
   (window as unknown as Record<string, unknown>).__KIYO_DEBUG__ = {
     ...((window as unknown as Record<string, unknown>).__KIYO_DEBUG__ ?? {}),
     getAccountStore: () => {
@@ -244,16 +241,9 @@ if (import.meta.env.DEV) {
         accounts: state.accounts,
       };
     },
-    // Test seeding helper
     __seedAccounts: (accounts: Account[]) => {
       useAccountStore.getState().init(accounts);
     },
-    // Test seeding helper - trigger save to IndexedDB
-    __requestSave: async () => {
-      const { requestSave } = await import('@/persistence/persistencePort');
-      await requestSave();
-    },
-    // Dexie instance for direct table access
-    __db: db,
+    __requestSave: () => requestSave(),
   };
 }
