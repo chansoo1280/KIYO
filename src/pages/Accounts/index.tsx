@@ -182,7 +182,7 @@ const AccountList = () => {
   // Virtualized list for large datasets
   if (useVirtualized && filteredAccounts.length > 50) {
     return (
-      <PageShell maxWidth="xl" withBottomTabs>
+      <PageShell maxWidth="xl" withBottomTabs fill>
         <PageHeader
           title={headerTitle}
           titleTestId="accounts-header-title"
@@ -294,16 +294,18 @@ const AccountList = () => {
           {copied ? `복사했습니다. ${CLIPBOARD_CLEAR_SECONDS}초 뒤 클립보드에서 지워집니다.` : ""}
         </span>
 
-        <VirtualizedAccountList
-          accounts={filteredAccounts}
-          onAccountClick={handleAccountClick}
-          onCopyPassword={copyField}
-          onCopyEmail={copyField}
-          isCopied={isCopied}
-          showBigAddButton={showBigAddButton}
-          addButtonRef={addButtonRef}
-          onAddClick={() => setShowTemplatePicker(true)}
-        />
+        <div className="min-h-0 flex-1">
+          <VirtualizedAccountList
+            accounts={filteredAccounts}
+            onAccountClick={handleAccountClick}
+            onCopyPassword={copyField}
+            onCopyEmail={copyField}
+            isCopied={isCopied}
+            showBigAddButton={showBigAddButton}
+            addButtonRef={addButtonRef}
+            onAddClick={() => setShowTemplatePicker(true)}
+          />
+        </div>
 
         <div className="fixed right-5 bottom-32 z-20 flex flex-col gap-3">
           {accounts.length > 0 && !addButtonVisible && (

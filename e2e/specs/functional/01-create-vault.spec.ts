@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
-import { clearIndexedDB } from './fixtures/indexeddb.fixture';
-import { TEST_PIN } from './fixtures/test-data';
-import { HOME_URL } from './utils/account-helpers';
+import { clearIndexedDB } from '../../fixtures/indexeddb.fixture';
+import { TEST_PIN } from '../../fixtures/test-data';
+import { HOME_URL } from '../../utils/account-helpers';
 
 test.describe('볼트 생성 (Vault Creation) — Plan-7a 페이지 기반', () => {
   test.beforeEach(async ({ page }) => {

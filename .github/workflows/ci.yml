@@ -54,8 +54,9 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
+      # 가상화 A/B 성능 스위트는 측정 목적이라 CI에서 제외한다 (로컬: npm run test:e2e:virtualization)
       - name: Run web e2e (Playwright)
-        run: npm run test:e2e
+        run: npm run test:e2e -- --project=chromium --project=seed-verification
 
       - name: Upload Playwright report
         if: failure()

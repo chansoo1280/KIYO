@@ -1,8 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
-import { clearIndexedDB } from './fixtures/indexeddb.fixture';
-import { TEST_PIN } from './fixtures/test-data';
-import { HomePage, AccountListPage } from './pages/HomePage';
-import { ACCOUNT_LIST_URL } from './utils/account-helpers';
+import { clearIndexedDB } from '../../fixtures/indexeddb.fixture';
+import { TEST_PIN } from '../../fixtures/test-data';
+import { HomePage, AccountListPage } from '../../pages/HomePage';
+import { ACCOUNT_LIST_URL } from '../../utils/account-helpers';
 
 async function setAutoLock(page: Page, accountListPage: AccountListPage, value: 'none' | '1m') {
   await accountListPage.openSettingsSection('잠금·인증');

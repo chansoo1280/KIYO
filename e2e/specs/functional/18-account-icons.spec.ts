@@ -1,8 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
-import { clearIndexedDB } from './fixtures/indexeddb.fixture';
-import { createVault } from './utils/vault-creation';
-import { ACCOUNT_LIST_URL } from './utils/account-helpers';
-import { AccountListPage } from './pages/HomePage';
+import { clearIndexedDB } from '../../fixtures/indexeddb.fixture';
+import { createVault } from '../../utils/vault-creation';
+import { ACCOUNT_LIST_URL } from '../../utils/account-helpers';
+import { AccountListPage } from '../../pages/HomePage';
 
 async function openAccountEdit(page: Page, accountName: string) {
   const list = new AccountListPage(page);

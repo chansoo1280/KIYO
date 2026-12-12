@@ -1,17 +1,15 @@
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
 import { useRef, useCallback, type RefObject } from "react";
 
 export interface UseVirtualizedListOptions<T> {
   items: T[];
   estimateSize?: number;
   overscan?: number;
-  scrollElement?: Element | Window;
   getItemKey?: (item: T, index: number) => string;
 }
 
 export interface UseVirtualizedListReturn<T> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  virtualizer: any;
+  virtualizer: Virtualizer<HTMLDivElement, Element>;
   parentRef: RefObject<HTMLDivElement | null>;
   scrollToIndex: (index: number, options?: { align?: "start" | "center" | "end" | "auto" }) => void;
   measureElement: (element: HTMLElement) => void;
@@ -23,28 +21,22 @@ export function useVirtualizedList<T>({
   items,
   estimateSize = 100,
   overscan = 5,
-  scrollElement,
   getItemKey = (_, index: number) => String(index),
 }: UseVirtualizedListOptions<T>): UseVirtualizedListReturn<T> {
   const parentRef = useRef<HTMLDivElement | null>(null);
 
-  // Default to window if not provided and window is available
-  const scrollEl = scrollElement ?? (typeof window !== "undefined" ? window : document.documentElement);
+  // Element-based scrolling: parentRef is both the scroll container and measurement root
+  const getScrollElement = useCallback(() => parentRef.current, []);
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const virtualizer: any = useVirtualizer({
+  // TanStack Virtual v3는 React Compiler 미지원 라이브러리다 (공식 이슈 #458).
+  // eslint-disable-next-line react-hooks/incompatible-library -- useVirtualizer가 컴파일러 분석 대상이 아님
+  const virtualizer = useVirtualizer({
     count: items.length,
-    getScrollElement: () => scrollEl as Element | Window,
+    getScrollElement,
     estimateSize: () => estimateSize,
     overscan,
     getItemKey: (index: number) => getItemKey(items[index], index),
-    measureElement: (element: Element | null) => {
-      if (element) {
-        return virtualizer.measureElement(element);
-      }
-      return 0;
-    },
-  } as any); // eslint-disable-line @typescript-eslint/no-explicit-any
+  });
 
   const scrollToIndex = useCallback(
     (index: number, options?: { align?: "start" | "center" | "end" | "auto" }) => {

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { clearIndexedDB } from './fixtures/indexeddb.fixture';
-import { createVault } from './utils/vault-creation';
+import { clearIndexedDB } from '../../fixtures/indexeddb.fixture';
+import { createVault } from '../../utils/vault-creation';
 
 test.describe('AccountList Empty State', () => {
   test.beforeEach(async ({ page }) => {

@@ -4,6 +4,37 @@ import { MemoryRouter } from "react-router-dom";
 import { VirtualizedAccountList } from "./VirtualizedAccountList";
 import type { FieldType } from "@/models/fieldTypes";
 
+// jsdom has no layout engine, so the scroll container reports clientHeight = 0.
+// Mock the virtualizer so it returns a deterministic visible window of items.
+const VIRTUAL_ITEM_COUNT = 20;
+const ESTIMATE_SIZE = 100;
+
+vi.mock("@tanstack/react-virtual", () => ({
+  useVirtualizer: ({ count, estimateSize, overscan }: {
+    count: number;
+    estimateSize: () => number;
+    overscan?: number;
+  }) => {
+    const visibleCount = Math.min(count, VIRTUAL_ITEM_COUNT + (overscan ?? 0));
+    const virtualItems = Array.from({ length: visibleCount }, (_, index) => ({
+      index,
+      key: index,
+      start: index * ESTIMATE_SIZE,
+      size: ESTIMATE_SIZE,
+      end: (index + 1) * ESTIMATE_SIZE,
+      lane: 0,
+    }));
+
+    return {
+      getVirtualItems: () => virtualItems,
+      getTotalSize: () => count * estimateSize(),
+      scrollElement: null,
+      scrollToIndex: vi.fn(),
+      measureElement: vi.fn(),
+    };
+  },
+}));
+
 const mockAccounts = Array.from({ length: 100 }, (_, i) => ({
   id: i + 1,
   templateId: "default",

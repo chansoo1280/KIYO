@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
-import { clearIndexedDB } from './fixtures/indexeddb.fixture';
-import { createVault } from './utils/vault-creation';
-import { createAccount } from './utils/account-helpers';
+import { clearIndexedDB } from '../../fixtures/indexeddb.fixture';
+import { createVault } from '../../utils/vault-creation';
+import { createAccount } from '../../utils/account-helpers';
 
 const readClipboard = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
 

@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
-import { clearIndexedDB } from './fixtures/indexeddb.fixture';
-import { TEST_PIN } from './fixtures/test-data';
-import { HomePage, AccountListPage } from './pages/HomePage';
-import { TemplateListPage, TemplateEditPage } from './pages/TemplatePages';
+import { clearIndexedDB } from '../../fixtures/indexeddb.fixture';
+import { TEST_PIN } from '../../fixtures/test-data';
+import { HomePage, AccountListPage } from '../../pages/HomePage';
+import { TemplateListPage, TemplateEditPage } from '../../pages/TemplatePages';
 
 test.describe('템플릿 CRUD (Template CRUD)', () => {
   let homePage: HomePage;

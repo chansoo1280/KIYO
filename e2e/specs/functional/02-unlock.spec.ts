@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
-import { clearIndexedDB } from './fixtures/indexeddb.fixture';
-import { TEST_PIN, WRONG_PIN } from './fixtures/test-data';
-import { createVault } from './utils/vault-creation';
+import { clearIndexedDB } from '../../fixtures/indexeddb.fixture';
+import { TEST_PIN, WRONG_PIN } from '../../fixtures/test-data';
+import { createVault } from '../../utils/vault-creation';
 
 test.describe('PIN 언락 (PIN Unlock)', () => {
   test.beforeEach(async ({ page }) => {

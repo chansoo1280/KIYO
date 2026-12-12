@@ -16,7 +16,14 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
+      testMatch: /specs\/functional\/.*\.spec\.ts/,
       use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      // Validates the seeding infrastructure itself, so it must start from an empty DB.
+      name: 'seed-verification',
+      testMatch: /specs\/virtualization\/seed-verification\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], storageState: undefined },
     },
   ],
   webServer: {

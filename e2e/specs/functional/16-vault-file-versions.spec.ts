@@ -1,13 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { clearIndexedDB } from './fixtures/indexeddb.fixture';
-import { TEST_PIN } from './fixtures/test-data';
-import { createVault } from './utils/vault-creation';
-import { ACCOUNT_LIST_URL } from './utils/account-helpers';
-import { AccountListPage } from './pages/HomePage';
+import { clearIndexedDB } from '../../fixtures/indexeddb.fixture';
+import { TEST_PIN } from '../../fixtures/test-data';
+import { createVault } from '../../utils/vault-creation';
+import { ACCOUNT_LIST_URL } from '../../utils/account-helpers';
+import { AccountListPage } from '../../pages/HomePage';
 
-const SAMPLE_DIR = fileURLToPath(new URL('./fixtures/vault-files/', import.meta.url));
+const SAMPLE_DIR = fileURLToPath(new URL('../../fixtures/vault-files/', import.meta.url));
 const BACKUP_PASSWORD = 'e2e-backup-pw';
 const EXPORT_PASSWORD = 'e2e-export-pw1';
 

@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
-import { clearIndexedDB } from './fixtures/indexeddb.fixture';
-import { TEST_PIN } from './fixtures/test-data';
-import { HomePage, AccountListPage } from './pages/HomePage';
-import { createAccount } from './utils/account-helpers';
+import { clearIndexedDB } from '../../fixtures/indexeddb.fixture';
+import { TEST_PIN } from '../../fixtures/test-data';
+import { HomePage, AccountListPage } from '../../pages/HomePage';
+import { createAccount } from '../../utils/account-helpers';
 
 test.describe('검색 (Search)', () => {
   let homePage: HomePage;

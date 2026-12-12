@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test';
-import { clearIndexedDB } from './fixtures/indexeddb.fixture';
-import { createVault } from './utils/vault-creation';
-import { expectDbFilesContain, expectStoresReset } from './utils/db-helpers';
-import { HOME_URL } from './utils/account-helpers';
-import { moveToOtherFile, openSettingsSection } from './utils/settings-helpers';
+import { clearIndexedDB } from '../../fixtures/indexeddb.fixture';
+import { createVault } from '../../utils/vault-creation';
+import { expectDbFilesContain, expectStoresReset } from '../../utils/db-helpers';
+import { HOME_URL } from '../../utils/account-helpers';
+import { moveToOtherFile, openSettingsSection } from '../../utils/settings-helpers';
 
 test.describe('closeDataFile (multi-vault: 이전 vault 행 보존)', () => {
   test.beforeEach(async ({ page }) => {

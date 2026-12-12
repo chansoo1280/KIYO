@@ -18,7 +18,7 @@ export function useVirtualizedListFlag(): boolean {
       return stored === "true";
     }
 
-    // Default: enabled for accounts > 100
+    // Default: disabled
     return false;
   }, []);
 
