@@ -9,7 +9,7 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import org.junit.Assert.assertTrue
-import java.io.FileInputStream
+import android.os.ParcelFileDescriptor
 
 object DeviceOpsHelper {
 
@@ -21,9 +21,7 @@ object DeviceOpsHelper {
         val uiAutomation = instrumentation.uiAutomation
         var output = ""
         for (attempt in 1..3) {
-            val stream = uiAutomation.executeShellCommand("locksettings set-pin $pin")
-            output = FileInputStream(stream.fileDescriptor).bufferedReader().readText()
-            stream.close()
+            output = readShellOutput(uiAutomation.executeShellCommand("locksettings set-pin $pin"))
             if (output.contains("Pin set", ignoreCase = true)) {
                 Log.i(TAG, "Device PIN set (attempt $attempt): ${output.trim()}")
                 break
@@ -44,8 +42,7 @@ object DeviceOpsHelper {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val uiAutomation = instrumentation.uiAutomation
         for (attempt in 1..3) {
-            val output = uiAutomation.executeShellCommand("locksettings clear --old $pin")
-                .let { pf -> FileInputStream(pf.fileDescriptor).bufferedReader().readText() }
+            val output = readShellOutput(uiAutomation.executeShellCommand("locksettings clear --old $pin"))
             val keyguardManager = context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
             if (!keyguardManager.isDeviceSecure) {
                 Log.i(TAG, "Device PIN cleared (attempt $attempt)")
@@ -100,7 +97,7 @@ object DeviceOpsHelper {
     fun shell(command: String): String =
         InstrumentationRegistry.getInstrumentation().uiAutomation
             .executeShellCommand(command)
-            .let { pf -> FileInputStream(pf.fileDescriptor).bufferedReader().use { it.readText() } }
+            .let(::readShellOutput)
 
     fun findSharedFile(fileName: String): String? =
         shell("find /storage/emulated/0 -type f -name $fileName")
@@ -112,6 +109,9 @@ object DeviceOpsHelper {
     fun readLogcat(lines: Int = 500): String {
         return InstrumentationRegistry.getInstrumentation().uiAutomation
             .executeShellCommand("logcat -d -t $lines")
-            .let { pf -> FileInputStream(pf.fileDescriptor).bufferedReader().readText() }
+            .let(::readShellOutput)
     }
+
+    private fun readShellOutput(pf: ParcelFileDescriptor): String =
+        ParcelFileDescriptor.AutoCloseInputStream(pf).bufferedReader().use { it.readText() }
 }
