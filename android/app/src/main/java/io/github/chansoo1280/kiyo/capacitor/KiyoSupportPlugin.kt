@@ -25,7 +25,7 @@ class KiyoSupportPlugin : Plugin() {
         var debugForceShareFallback: Boolean = false
     }
 
-    override fun load() {
+    fun installConsoleHook() {
         val currentBridge = bridge ?: return
         val webView = currentBridge.webView ?: return
         webView.webChromeClient = object : BridgeWebChromeClient(currentBridge) {
