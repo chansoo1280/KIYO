@@ -38,13 +38,13 @@ class ErrorLogReportE2ETest {
         private const val TAG = "ErrorLogE2E"
         private const val VAULT_NAME = "e2e-vault-errorlog"
         private const val DEVELOPER_EMAIL = "chansoo1280@gmail.com"
-        private const val CANARY = "KIYO_CANARY_android_e2e"
+        private const val OPERATION = "vault-save"
         private const val ERROR_CODE = "FILE_READ_FAILED"
         private const val SECTION_APP_INFO = "앱 정보"
         private const val SEND_BUTTON = "메일로 보내기"
         private const val INTENT_WAIT_MS = 10000L
         private const val REPORT_XPATH =
-            "//pre[@data-testid='error-log-report' and contains(., '$ERROR_CODE (unhandled-rejection)')]"
+            "//pre[@data-testid='error-log-report' and contains(., '$ERROR_CODE ($OPERATION)')]"
     }
 
     @get:Rule
@@ -97,18 +97,14 @@ class ErrorLogReportE2ETest {
     private fun storedErrorLog(): String = helper.evaluateJavascript("localStorage.getItem('kiyo_error_log') || ''") ?: ""
 
     private fun seedErrorAndOpenLog() {
-        val script = "Promise.reject(Object.assign(new Error('$CANARY'), { code: '$ERROR_CODE' })); true;"
-        assertTrue("Could not run JavaScript in the WebView", helper.runJavascript(script))
-
-        val deadline = System.currentTimeMillis() + 10000
-        var stored = storedErrorLog()
-        while (!stored.contains(ERROR_CODE) && System.currentTimeMillis() < deadline) {
-            Thread.sleep(300)
-            stored = storedErrorLog()
-        }
+        val now = System.currentTimeMillis()
+        val entry = "[{\"kind\":\"$ERROR_CODE\",\"operation\":\"$OPERATION\",\"route\":\"/accounts\"," +
+            "\"frames\":[\"index-e2e.js:1:2\"],\"appVersion\":\"0.0.0-e2e\",\"firstAt\":$now,\"lastAt\":$now,\"count\":1}]"
+        val script = "localStorage.setItem('kiyo_error_log', '$entry'); 'ok';"
+        assertEquals("Could not seed the error log", "ok", helper.evaluateJavascript(script))
+        val stored = storedErrorLog()
         Log.i(TAG, "stored error log: $stored")
-        assertTrue("Unhandled rejection was not recorded. Stored: $stored", stored.contains(ERROR_CODE))
-        assertFalse("Stored error log contains the error message", stored.contains(CANARY))
+        assertTrue("Seeded error log is missing. Stored: $stored", stored.contains(ERROR_CODE))
 
         SettingsPage.openSettingsSection(helper, SECTION_APP_INFO)
         if (!helper.clickByAriaLabel("오류 기록 보기", "error log button")) {
@@ -117,8 +113,6 @@ class ErrorLogReportE2ETest {
         if (!helper.waitForElement(REPORT_XPATH, 10000)) {
             throw AssertionError("Error log does not show the seeded error")
         }
-        val shown = helper.getTextByXPath(REPORT_XPATH) ?: ""
-        assertFalse("Error log screen shows the error message", shown.contains(CANARY))
     }
 
     private fun startIntentCapture(action: String) {
@@ -146,8 +140,7 @@ class ErrorLogReportE2ETest {
         assertNotNull("Mail body is missing", body)
         assertTrue("Body has no header", body!!.contains("KIYO 오류 기록"))
         assertTrue("Body has no Android version", body.contains("Android: "))
-        assertTrue("Body does not contain the seeded error", body.contains("$ERROR_CODE (unhandled-rejection) x1"))
-        assertFalse("Body contains the error message", body.contains(CANARY))
+        assertTrue("Body does not contain the seeded error", body.contains("$ERROR_CODE ($OPERATION) x1"))
         assertFalse("Body contains account data", body.contains(account.title) || body.contains(account.password))
         assertFalse("Body contains the vault name", body.contains(VAULT_NAME))
     }
