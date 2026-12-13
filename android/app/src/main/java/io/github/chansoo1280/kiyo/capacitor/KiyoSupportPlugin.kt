@@ -10,12 +10,17 @@ import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
+import io.github.chansoo1280.kiyo.BuildConfig
 
 @CapacitorPlugin(name = "KiyoSupport")
 class KiyoSupportPlugin : Plugin() {
 
     companion object {
         private const val MAX_BODY_LENGTH = 100_000
+
+        @Volatile
+        @JvmStatic
+        var debugForceShareFallback: Boolean = false
     }
 
     @PluginMethod
@@ -57,6 +62,9 @@ class KiyoSupportPlugin : Plugin() {
             putExtra(Intent.EXTRA_TEXT, body)
         }
         try {
+            if (BuildConfig.DEBUG && debugForceShareFallback) {
+                throw ActivityNotFoundException("forced share fallback")
+            }
             currentActivity.startActivity(mailIntent)
             call.resolve(JSObject().put("method", "mail"))
             return
