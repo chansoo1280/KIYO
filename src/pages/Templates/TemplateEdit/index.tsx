@@ -18,6 +18,7 @@ import IconPicker from "./components/IconPicker";
 import { TemplateFieldEditor } from "./components/TemplateFieldEditor";
 import { ConfirmDialog } from "@/components/dialogs/ConfirmDialog";
 import ErrorMessage from "@/components/feedback/ErrorMessage";
+import { devLog } from "@/utils/devLog";
 
 const TemplateEdit = () => {
   const navigate = useNavigate();
@@ -91,7 +92,7 @@ const TemplateEdit = () => {
       }
       navigate("/templates");
     } catch (error) {
-      console.error("템플릿 저장 실패:", error instanceof Error ? error.message : String(error), error);
+      devLog.error("템플릿 저장 실패:", error instanceof Error ? error.message : String(error), error);
       recordError(error, "template-save");
       setErrors([mapError(error)]);
     }

@@ -8,6 +8,7 @@ import type { KiyoVaultData } from "@/models/vault";
 import type { EncryptedKiyoVaultData } from "@/crypto/encryption";
 import type { EncryptedKiyoBackupData } from "@/crypto/backupEncryption";
 import type { EncryptedKiyoExportData } from "@/crypto/exportEncryption";
+import { devLog } from "@/utils/devLog";
 
 export const isNativeFileStorageAvailable = () => Capacitor.isNativePlatform();
 
@@ -21,7 +22,7 @@ export const exportBackupFile = async (
   data: EncryptedKiyoVaultData | EncryptedKiyoExportData | KiyoVaultData
 ): Promise<{ success: boolean; uri?: string }> => {
   if (!fileName) {
-    console.error("exportBackupFile: fileName is empty");
+    devLog.error("exportBackupFile: fileName is empty");
     throw FileExportError.create(
       FileExportErrorCode.INVALID_FILE_NAME,
       "fileName is empty",
@@ -61,7 +62,7 @@ export const exportBackupFile = async (
     return { success: true, uri: result.uri };
   } catch (error) {
     if (error instanceof FileExportError) throw error;
-    console.error("exportBackupFile: saveFile failed", error instanceof Error ? error.message : String(error), error instanceof Error ? error.stack : "");
+    devLog.error("exportBackupFile: saveFile failed", error instanceof Error ? error.message : String(error), error instanceof Error ? error.stack : "");
     throw FileExportError.create(
       FileExportErrorCode.WRITE_FAILED,
       "Failed to write backup file",
@@ -97,7 +98,7 @@ export const writeBackupToUri = async (
       errorMessage: result.errorMessage,
     };
   } catch (error) {
-    console.error("writeBackupToUri failed", error instanceof Error ? error.message : String(error));
+    devLog.error("writeBackupToUri failed", error instanceof Error ? error.message : String(error));
     return { success: false, errorCode: "EXCEPTION", errorMessage: error instanceof Error ? error.message : String(error) };
   }
 };
@@ -111,7 +112,7 @@ export const readBackupFromUri = async (uri: string): Promise<string | null> => 
     const result = await KiyoFile.readFromUri({ uri });
     return result.success ? result.data : null;
   } catch (error) {
-    console.error("readBackupFromUri failed", error instanceof Error ? error.message : String(error));
+    devLog.error("readBackupFromUri failed", error instanceof Error ? error.message : String(error));
     return null;
   }
 };
@@ -133,7 +134,7 @@ export const pickBackupFolder = async (): Promise<{
     }
     return { success: result.success, uri: result.uri, errorCode: result.errorCode };
   } catch (error) {
-    console.error("pickBackupFolder failed", error instanceof Error ? error.message : String(error));
+    devLog.error("pickBackupFolder failed", error instanceof Error ? error.message : String(error));
     return { success: false };
   }
 };
@@ -150,7 +151,7 @@ export const checkBackupFolder = async (uri: string): Promise<BackupFolderCheck>
     if (!hasPermission) return "noPermission";
     return folderAccessible === true ? "ok" : "folderUnavailable";
   } catch (error) {
-    console.warn("checkBackupFolder failed", error instanceof Error ? error.message : String(error));
+    devLog.warn("checkBackupFolder failed", error instanceof Error ? error.message : String(error));
     return "folderUnavailable";
   }
 };
@@ -160,6 +161,6 @@ export const releaseBackupFolder = async (uri: string | null | undefined): Promi
   try {
     await KiyoFile.releaseUriPermission({ uri });
   } catch (error) {
-    console.warn("releaseBackupFolder failed", error instanceof Error ? error.message : String(error));
+    devLog.warn("releaseBackupFolder failed", error instanceof Error ? error.message : String(error));
   }
 };

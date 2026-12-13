@@ -9,6 +9,7 @@ import { KiyoAutofill } from "@/plugins/kiyoautofill";
 import { useSettingsStore } from "@/store/settingsStore";
 import { mapError } from "@/utils/mapError";
 import { recordError } from "@/errorLog";
+import { devLog } from "@/utils/devLog";
 
 const nextAccountId = (accounts: Account[]): number => {
   if (accounts.length === 0) return 1;
@@ -156,28 +157,22 @@ export const useAccountStore = create<AccountState>()(
           });
 
           if (result.success) {
-            if (import.meta.env.DEV) {
-              console.log(
-                `[Autofill] Synced ${result.syncedCount} accounts, ${result.errorCount} errors`
-              );
-            }
+            devLog.log(
+              `[Autofill] Synced ${result.syncedCount} accounts, ${result.errorCount} errors`
+            );
           } else {
-            if (import.meta.env.DEV) {
-              console.warn(
-                `[Autofill] Sync completed with errors: ${result.errorCount} errors`
-              );
-            }
+            devLog.warn(
+              `[Autofill] Sync completed with errors: ${result.errorCount} errors`
+            );
           }
         } catch (error) {
           recordError(error, "autofill-sync");
           useSessionStore.getState().setSyncError(mapError(error));
-          if (import.meta.env.DEV) {
-            console.error(
-              "[Autofill] Failed to sync accounts:",
-              error instanceof Error ? error.message : String(error),
-              error
-            );
-          }
+          devLog.error(
+            "[Autofill] Failed to sync accounts:",
+            error instanceof Error ? error.message : String(error),
+            error
+          );
         }
       },
 

@@ -60,6 +60,7 @@ import {
   isValidExportPassword,
 } from "@/crypto/exportEncryption";
 import { useAutoBackupStatusStore } from "@/store/autoBackupStatusStore";
+import { devLog } from "@/utils/devLog";
 
 export function buildSnapshotFromStores(fileName: string): KiyoVaultData {
   return {
@@ -80,7 +81,7 @@ export async function saveVault(
   const settings = useSettingsStore.getState();
 
   if (session.salt && !session.cryptoKey) {
-    console.warn("[saveVault] skipped: encrypted vault is locked");
+    devLog.warn("[saveVault] skipped: encrypted vault is locked");
     return;
   }
 
@@ -119,7 +120,7 @@ async function writeAutoBackup(
     if (!backupKey) {
       if (!(await checkAutoBackupPassword())) {
         status.setStatus("idle");
-        console.warn("[autoBackup] skipped: no backup key for this vault yet");
+        devLog.warn("[autoBackup] skipped: no backup key for this vault yet");
       }
       return;
     }
@@ -137,7 +138,7 @@ async function writeAutoBackup(
       status.setStatus("ok");
       return;
     }
-    console.warn("[autoBackup] writeBackupToUri failed:", result.errorCode, result.errorMessage ?? "");
+    devLog.warn("[autoBackup] writeBackupToUri failed:", result.errorCode, result.errorMessage ?? "");
     recordError({ errorCode: result.errorCode ?? "WRITE_FAILED" }, "auto-backup");
     if (result.errorCode === "PERMISSION_REVOKED") {
       await disableAutoBackup("permissionRevoked");
@@ -146,7 +147,7 @@ async function writeAutoBackup(
     status.setStatus("failed", result.errorMessage ?? result.errorCode ?? null);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    console.warn("[autoBackup] backup failed:", message);
+    devLog.warn("[autoBackup] backup failed:", message);
     recordError(error, "auto-backup");
     status.setStatus("failed", message);
   }
@@ -160,7 +161,7 @@ function ensureBackupKeyAndBackup(fileName: string, pin: string): void {
     try {
       await saveVault(fileName, buildSnapshotFromStores(fileName));
     } catch (error) {
-      console.warn(
+      devLog.warn(
         "[autoBackup] backup after key creation failed:",
         error instanceof Error ? error.message : String(error)
       );
@@ -172,7 +173,7 @@ async function resetBackupKeyForNewVault(fileName: string, pin: string): Promise
   try {
     await removeBackupKey(fileName);
   } catch (error) {
-    console.warn(
+    devLog.warn(
       "[autoBackup] stale backup key removal failed:",
       error instanceof Error ? error.message : String(error)
     );
@@ -522,7 +523,7 @@ export const deleteVault = async (fileName: string): Promise<void> => {
   try {
     await removeBackupKey(fileName);
   } catch (error) {
-    console.warn(
+    devLog.warn(
       "[autoBackup] backup key removal on delete failed:",
       error instanceof Error ? error.message : String(error)
     );
@@ -541,7 +542,7 @@ export const changePin = async (
   try {
     await rotateBackupKeyForNewPin(fileName, newPin);
   } catch (error) {
-    console.warn(
+    devLog.warn(
       "[autoBackup] backup key rotation failed:",
       error instanceof Error ? error.message : String(error)
     );
@@ -562,7 +563,7 @@ export const renameVault = async (newName: string): Promise<string> => {
   try {
     await moveBackupKey(oldFileName, newFileName);
   } catch (error) {
-    console.warn(
+    devLog.warn(
       "[autoBackup] backup key move failed:",
       error instanceof Error ? error.message : String(error)
     );

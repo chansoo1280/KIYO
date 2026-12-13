@@ -31,6 +31,7 @@ import {
   recordPinFailure,
   resetPinAttempts,
 } from "@/security/pinAttemptLimiter";
+import { devLog } from "@/utils/devLog";
 
 const isWrongPinError = (err: unknown) =>
   isFileStorageError(err) &&
@@ -93,7 +94,7 @@ const Auth = () => {
             }
           }
         } catch (err) {
-          console.warn("Biometric check failed:", err);
+          devLog.warn("Biometric check failed:", err);
         }
       }
     };
@@ -138,7 +139,7 @@ const Auth = () => {
       resetPinAttempts();
       navigate(consumePendingRoute("/accounts"), { replace: true });
     } catch (err) {
-      console.error("PIN verification failed:", err instanceof Error ? err.message : String(err), err);
+      devLog.error("PIN verification failed:", err instanceof Error ? err.message : String(err), err);
       recordError(err, "vault-unlock");
       setError(mapError(err));
       if (isWrongPinError(err)) {
@@ -190,7 +191,7 @@ const Auth = () => {
       setLockRemainingMs(0);
       navigate(consumePendingRoute("/accounts"), { replace: true });
     } catch (err) {
-      console.error("Biometric login failed:", err instanceof Error ? err.message : String(err), err);
+      devLog.error("Biometric login failed:", err instanceof Error ? err.message : String(err), err);
       const anyErr = err as { message?: string; data?: { keyCorrupted?: boolean; errorCode?: number } };
       if (anyErr?.data?.errorCode === BIOMETRIC_SYSTEM_CANCELED) {
         autoPromptArmedRef.current = true;

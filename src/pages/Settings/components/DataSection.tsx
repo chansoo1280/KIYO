@@ -32,6 +32,7 @@ import {
 } from "@/store/autoBackupStatusStore";
 import AutoBackupPasswordDialog from "./AutoBackupPasswordDialog";
 import PinConfirmDialog from "./PinConfirmDialog";
+import { devLog } from "@/utils/devLog";
 
 async function assertActivePin(pin: string): Promise<string> {
   const activeFileName = useSessionStore.getState().activeFileName;
@@ -168,7 +169,7 @@ export function DataSection() {
           await saveStoresToFile();
         }
       } catch (e) {
-        console.warn("Initial auto-backup failed:", e);
+        devLog.warn("Initial auto-backup failed:", e);
       }
     }
   };
@@ -190,7 +191,7 @@ export function DataSection() {
           setDataMessage("자동 백업 위치가 설정되고 첫 백업이 완료되었습니다.");
         }
       } catch (e) {
-        console.warn("Initial auto-backup failed:", e);
+        devLog.warn("Initial auto-backup failed:", e);
       }
     } else {
       await setAutoBackupEnabled(false);

@@ -90,7 +90,7 @@
 | S-4 | 자동 잠금: 마지막 활동 이후 경과 시간(절대 시간)으로 판단한다. 백그라운드에서 돌아왔을 때 시간이 지났으면 잠그고, 아니면 그대로 둔다. 활동 시 리셋 | `useAutoLock` 테스트 |
 | S-5 | 잘못된 PIN과 데이터 손상을 사용자에게 구분해 드러내지 않는다(오라클 방지) | `mapError`, Auth 테스트 |
 | S-6 | 볼트를 닫거나 바꾸면 이전 볼트의 계정·템플릿·메타데이터 store와 Autofill DB를 비운다 | 통합 테스트 |
-| S-7 | 릴리스 빌드 로그(`console.*`, `Log.*`)에 PIN, 키, salt, 암호문, 계정 비밀번호, `packageNames`를 남기지 않는다. PIN, 키, 계정 비밀번호는 디버그 빌드에서도 남기지 않는다. 릴리스에서는 R8이 `Log.v/d/i`를 지운다(`proguard-rules.pro`) | 코드 리뷰 |
+| S-7 | 릴리스 빌드 로그(`console.*`, `Log.*`)에 PIN, 키, salt, 암호문, 계정 비밀번호, `packageNames`를 남기지 않는다. PIN, 키, 계정 비밀번호는 디버그 빌드에서도 남기지 않는다. 릴리스에서는 R8이 `Log.v/d/i`를 지운다(`proguard-rules.pro`). 웹 코드는 `console.*` 대신 개발 모드에서만 출력하는 `devLog`(`src/utils/devLog.ts`)를 쓴다 | 코드 리뷰, ESLint `no-console` |
 | S-8 | 용도마다 다른 Keystore 키를 쓰고(3장 표), 감싼 값은 AES-GCM으로 저장해 태그 검증 실패를 위조·손상으로 본다 | `KeystoreManagerTest`, `DatabaseKeyManagerTest` |
 | S-9 | 비인증 Keystore 키(`kiyo_index_master_key`, `kiyo_backup_secret_key`)는 계정 비밀번호를 직접 보호하는 데 쓰지 않는다. 단, 자동백업 키는 백업 파일(볼트 전체)을 연다는 점에 유의한다(1장 범위 밖) | 코드 리뷰 |
 | S-10 | 인터넷 권한, 네트워크 라이브러리(OkHttp 등), `fetch`/XHR/WebSocket을 추가하지 않는다. 오류 기록 보내기는 메일 앱을 Intent로 열기만 하므로 네트워크 사용이 아니다 | Manifest 검토, grep |

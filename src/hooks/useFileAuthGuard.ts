@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { fileTable } from "@/database/fileTable";
 import { useSessionStore } from "@/store/sessionStore";
 import { activatePlaintextVault } from "@/persistence/vaultPersistence";
+import { devLog } from "@/utils/devLog";
 
 export interface FileAuthStatus {
   activeFileName: string | null;
@@ -39,7 +40,7 @@ export function useFileAuthGuard() {
         }
           
       } catch (error) {
-        console.error("useFileAuthGuard: getFileInfo failed:", error instanceof Error ? error.message : String(error), error);
+        devLog.error("useFileAuthGuard: getFileInfo failed:", error instanceof Error ? error.message : String(error), error);
       }
     };
 
