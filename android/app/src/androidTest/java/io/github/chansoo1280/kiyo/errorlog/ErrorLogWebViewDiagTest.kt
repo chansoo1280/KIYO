@@ -16,7 +16,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ErrorLogWebViewDiagTest {
 
-    private val tag = "ErrorLogDiag"
+    private val tag = "ErrorLogDiagE2E"
 
     @Test
     fun diagnose() {
