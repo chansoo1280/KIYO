@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { App } from "@capacitor/app";
 import { Fingerprint } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useSessionStore } from "@/store/sessionStore";
@@ -34,6 +35,8 @@ const isWrongPinError = (err: unknown) =>
   (err.code === FileStorageErrorCode.PIN_MISMATCH ||
     err.code === FileStorageErrorCode.INVALID_PIN);
 
+const BIOMETRIC_SYSTEM_CANCELED = 5;
+
 const formatRemaining = (ms: number) => {
   const totalSeconds = Math.ceil(ms / 1000);
   const minutes = Math.floor(totalSeconds / 60);
@@ -52,6 +55,8 @@ const Auth = () => {
   const [showBiometricButton, setShowBiometricButton] = useState(false);
   const [lockRemainingMs, setLockRemainingMs] = useState(() => getPinLockRemainingMs());
   const isPinLocked = lockRemainingMs > 0;
+  const busyRef = useRef(false);
+  const autoPromptArmedRef = useRef(true);
 
   useEffect(() => {
     if (!isPinLocked) return;
@@ -114,6 +119,7 @@ const Auth = () => {
       return;
     }
 
+    busyRef.current = true;
     setIsVerifying(true);
     setError("");
 
@@ -123,7 +129,6 @@ const Auth = () => {
       if (!decrypted) {
         setError("PIN 번호가 올바르지 않습니다.");
         setLockRemainingMs(recordPinFailure());
-        setIsVerifying(false);
         return;
       }
 
@@ -136,16 +141,19 @@ const Auth = () => {
         setLockRemainingMs(recordPinFailure());
       }
     } finally {
+      busyRef.current = false;
       setIsVerifying(false);
     }
   };
 
-  const handleBiometricLogin = async () => {
+  const handleBiometricLogin = useCallback(async () => {
+    if (busyRef.current) return;
     if (!fileName) {
       setError("파일 정보가 없습니다.");
       return;
     }
 
+    busyRef.current = true;
     setIsVerifying(true);
     setError("");
 
@@ -179,16 +187,41 @@ const Auth = () => {
       navigate(consumePendingRoute("/accounts"), { replace: true });
     } catch (err) {
       console.error("Biometric login failed:", err instanceof Error ? err.message : String(err), err);
-      const anyErr = err as { message?: string; data?: { keyCorrupted?: boolean } };
-      if (anyErr?.data?.keyCorrupted) {
+      const anyErr = err as { message?: string; data?: { keyCorrupted?: boolean; errorCode?: number } };
+      if (anyErr?.data?.errorCode === BIOMETRIC_SYSTEM_CANCELED) {
+        autoPromptArmedRef.current = true;
+      } else if (anyErr?.data?.keyCorrupted) {
         setError("저장된 생체인증 키가 손상되었습니다. PIN으로 로그인한 뒤 설정에서 생체인증을 다시 등록해 주세요.");
       } else {
         setError("생체인증에 실패했습니다. PIN으로 로그인해 주세요.");
       }
     } finally {
+      busyRef.current = false;
       setIsVerifying(false);
     }
-  };
+  }, [fileName, navigate]);
+
+  useEffect(() => {
+    if (!showBiometricButton) return;
+    let disposed = false;
+    const tryAutoPrompt = () => {
+      if (disposed || !autoPromptArmedRef.current || busyRef.current) return;
+      autoPromptArmedRef.current = false;
+      void handleBiometricLogin();
+    };
+    App.getState()
+      .then(({ isActive }) => {
+        if (isActive) tryAutoPrompt();
+      })
+      .catch(tryAutoPrompt);
+    const listener = App.addListener("appStateChange", ({ isActive }) => {
+      if (isActive) tryAutoPrompt();
+    });
+    return () => {
+      disposed = true;
+      void listener.then((handle) => handle.remove());
+    };
+  }, [showBiometricButton, handleBiometricLogin]);
 
   const handleBackToHome = async () => {
     await closeDataFile();
