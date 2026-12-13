@@ -22,6 +22,7 @@
 | `/accounts/new`, `/accounts/:id/edit` | 계정 편집 | 템플릿 선택, 필드 편집, 웹사이트 프리셋, 비밀번호 생성기 |
 | `/accounts/:id` | 계정 상세 | 필드 보기, 복사(30초 뒤 클립보드 삭제) |
 | `/templates`, `/templates/new`, `/templates/:id/edit` | 템플릿 | 목록, 편집 |
+| `/error-log` | 오류 기록 | 잠금 전에도 열린다(`useLockRedirect` 예외). 기록 보기, 메일 앱으로 보내기(받는 사람·제목·본문 채움, 메일 앱이 없으면 공유 시트), 기록 지우기([009-error-log](009-error-log/spec.md)) |
 | `/autofill-test` | 자동완성 테스트 로그인 | 개발 빌드에만 있다. 자동완성 동작을 손으로 확인하는 로그인 폼 |
 | `/settings` | 설정 목록 | 잠금·인증, 파일 관리, 백업/복원, 화면 표시, 비밀번호 자동완성(웹 등 Android 밖에서는 "Android에서만 사용 가능" 안내), 앱 정보 행. 각 행은 섹션 상세 페이지로 이동. 행 이름과 섹션별 항목은 [ui.md](ui.md) FR-14. 상세 경로: /settings/security, /settings/file, /settings/data, /settings/display, /settings/autofill, /settings/about |
 

@@ -46,3 +46,4 @@ coverage
 # Stryker
 .stryker-tmp/
 reports/mutation/
+release-sourcemaps/

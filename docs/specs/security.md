@@ -93,7 +93,7 @@
 | S-7 | 릴리스 빌드 로그(`console.*`, `Log.*`)에 PIN, 키, salt, 암호문, 계정 비밀번호, `packageNames`를 남기지 않는다. PIN, 키, 계정 비밀번호는 디버그 빌드에서도 남기지 않는다. 릴리스에서는 R8이 `Log.v/d/i`를 지운다(`proguard-rules.pro`) | 코드 리뷰 |
 | S-8 | 용도마다 다른 Keystore 키를 쓰고(3장 표), 감싼 값은 AES-GCM으로 저장해 태그 검증 실패를 위조·손상으로 본다 | `KeystoreManagerTest`, `DatabaseKeyManagerTest` |
 | S-9 | 비인증 Keystore 키(`kiyo_index_master_key`, `kiyo_backup_secret_key`)는 계정 비밀번호를 직접 보호하는 데 쓰지 않는다. 단, 자동백업 키는 백업 파일(볼트 전체)을 연다는 점에 유의한다(1장 범위 밖) | 코드 리뷰 |
-| S-10 | 인터넷 권한, 네트워크 라이브러리(OkHttp 등), `fetch`/XHR/WebSocket을 추가하지 않는다 | Manifest 검토, grep |
+| S-10 | 인터넷 권한, 네트워크 라이브러리(OkHttp 등), `fetch`/XHR/WebSocket을 추가하지 않는다. 오류 기록 보내기는 메일 앱을 Intent로 열기만 하므로 네트워크 사용이 아니다 | Manifest 검토, grep |
 | S-11 | 볼트 내보내기는 잠금 해제 상태에서 한다. 암호화 여부를 고를 수 있고(기본 켜짐), 암호화하면 12~20자 내보내기 비밀번호를 두 번 입력받아 v3 형식으로 저장한다(4.1절). 끄면 평문으로 내보낸다. 가져올 때는 형식에 맞는 비밀(내보내기 비밀번호, PIN, PIN + 자동백업 비밀번호)을 입력해야 한다 | `vault-export-import.md`, `exportEncryption.test.ts`, `vaultSecurity.integration.test.ts` |
 | S-12 | 기기를 바꾸거나 초기화해서 Keystore 키를 잃으면 옮기지 않고 새로 만든다. 사용자는 생체인증, 자동완성, 자동백업 비밀번호를 다시 설정한다 | 정책 |
 | S-13 | 생체인증 시도 제한·락아웃은 BiometricPrompt 기본 동작에 맡긴다. 한 번 못 알아본 것은 실패로 끝내지 않고 다시 시도하게 한다. 생체인증 대신 PIN으로 시도하는 경우는 S-16 대기가 적용된다 | 정책, [0002](../decisions/0002-biometric-no-cryptoobject.md) |
@@ -101,6 +101,7 @@
 | S-15 | 비밀이나 난수가 필요한 값(생성 비밀번호, 키, salt, IV)은 모두 보안 난수(`crypto.getRandomValues`, Android는 Keystore·`SecureRandom`)로 만든다. `Math.random`은 쓰지 않고, 범위를 줄일 때는 나머지 편향이 없게 뽑는다 | `npm run lint`(`src`에서 `Math.random` 금지), `passwordGenerator.test.ts` |
 | S-16 | 잠금 해제 화면의 PIN 실패 대기(5장): 5번 연속 실패 후 30초, 이후 두 배씩, 최대 15분. 성공하면 초기화 | `pinAttemptLimiter.test.ts`, `Auth.test.tsx` |
 | S-17 | 외부에 열린 컴포넌트는 다른 앱이 넣은 extra로 동작을 바꾸지 않는다(`MainActivity`는 extra를 읽지 않는다). 테스트용 브리지 메서드(`getAccounts`, `updateAccount`, `deleteAccount`, `toggleFavorite`, `syncAccountsForTest`)는 디버그 빌드에서만 동작한다. 웹의 `window.__KIYO_DEBUG__`(스토어 상태, 시드·저장 헬퍼, Dexie 인스턴스)는 `import.meta.env.DEV`에서만 만들고 프로덕션 번들에 들어가지 않는다. 릴리스 WebView는 CSP(`script-src 'self'`, 외부 연결 없음)를 건다 | 코드 리뷰, `vite.config.ts` |
+| S-18 | 오류 기록은 기기 안(localStorage `kiyo_error_log`)에만 두고 허용 목록 값(오류 코드·이름, 정해진 작업 이름, 경로 틀, 스택의 파일:줄:칸, 앱 버전, 시각, 횟수)만 담는다. 오류 메시지 문장, 계정·템플릿 값, 볼트 파일 이름, 폴더 경로, PIN·키·암호문은 남기지 않는다. 사용자가 오류 기록 화면에서 내용을 보고 메일 앱으로 직접 보낼 때만 기기 밖으로 나간다([009-error-log](009-error-log/spec.md)) | `sanitize.test.ts`, `errorLog.test.ts`, `errorLog.integration.test.ts` |
 
 ### 키 자료가 브리지를 넘는 경우
 React와 Android는 각자 키를 관리하지만 아래 두 경우는 Capacitor 브리지를 거친다.

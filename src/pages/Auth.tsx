@@ -12,11 +12,13 @@ import { fileTable } from "@/database/fileTable";
 import { KiyoSecureKey } from "@/plugins/kiyosecurekey";
 import { MIN_PIN_LENGTH } from "@/crypto/pinStrength";
 import { mapError } from "@/utils/mapError";
+import { recordError } from "@/errorLog";
 import Button from "@/components/Button";
 import { BackButton } from "@/components/BackButton";
 import { Input } from "@/components/inputs";
 import { PageHeader } from "@/components/PageHeader";
 import { PageShell } from "@/components/PageShell";
+import { ErrorLogLink } from "@/components/ErrorLogLink";
 import type { EncryptedKiyoVaultData } from "@/crypto/encryption";
 import { decryptData } from "@/crypto/encryption";
 import { consumePendingRoute } from "@/navigation/pendingRoute";
@@ -36,6 +38,7 @@ const isWrongPinError = (err: unknown) =>
     err.code === FileStorageErrorCode.INVALID_PIN);
 
 const BIOMETRIC_SYSTEM_CANCELED = 5;
+const BIOMETRIC_USER_CANCELED = [10, 13];
 
 const formatRemaining = (ms: number) => {
   const totalSeconds = Math.ceil(ms / 1000);
@@ -136,6 +139,7 @@ const Auth = () => {
       navigate(consumePendingRoute("/accounts"), { replace: true });
     } catch (err) {
       console.error("PIN verification failed:", err instanceof Error ? err.message : String(err), err);
+      recordError(err, "vault-unlock");
       setError(mapError(err));
       if (isWrongPinError(err)) {
         setLockRemainingMs(recordPinFailure());
@@ -191,8 +195,12 @@ const Auth = () => {
       if (anyErr?.data?.errorCode === BIOMETRIC_SYSTEM_CANCELED) {
         autoPromptArmedRef.current = true;
       } else if (anyErr?.data?.keyCorrupted) {
+        recordError(err, "biometric");
         setError("저장된 생체인증 키가 손상되었습니다. PIN으로 로그인한 뒤 설정에서 생체인증을 다시 등록해 주세요.");
       } else {
+        if (!BIOMETRIC_USER_CANCELED.includes(anyErr?.data?.errorCode ?? -1)) {
+          recordError(err, "biometric");
+        }
         setError("생체인증에 실패했습니다. PIN으로 로그인해 주세요.");
       }
     } finally {
@@ -333,6 +341,7 @@ const Auth = () => {
             />
           </div>
         </section>
+        <ErrorLogLink />
     </PageShell>
   );
 };

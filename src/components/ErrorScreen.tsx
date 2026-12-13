@@ -70,6 +70,11 @@ export function ErrorScreen(props: ErrorScreenProps) {
             variant="primary"
             onClick={() => navigate("/home", { replace: true })}
           />
+          <Button
+            label="오류 기록 보기"
+            variant="secondary"
+            onClick={() => navigate("/error-log")}
+          />
         </div>
       </div>
     </main>

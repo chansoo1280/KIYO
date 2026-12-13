@@ -11,6 +11,7 @@ import { useTemplateStore } from "@/store/templateStore";
 import type { Template, TemplateField } from "@/models/template";
 import { isAutofillEnabled, toStoredAutofillEnabled } from "@/models/account";
 import { mapError } from "@/utils/mapError";
+import { recordError } from "@/errorLog";
 import { Switch } from "@/components/Switch";
 import { Input } from "@/components/inputs";
 import IconPicker from "./components/IconPicker";
@@ -91,6 +92,7 @@ const TemplateEdit = () => {
       navigate("/templates");
     } catch (error) {
       console.error("템플릿 저장 실패:", error instanceof Error ? error.message : String(error), error);
+      recordError(error, "template-save");
       setErrors([mapError(error)]);
     }
   };
@@ -161,6 +163,7 @@ const TemplateEdit = () => {
       setShowDeleteConfirm(false);
       navigate("/templates");
     } catch (err) {
+      recordError(err, "template-delete");
       setDeleteError(mapError(err));
     }
   };

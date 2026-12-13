@@ -65,6 +65,7 @@ interface KiyoVaultData {
 | --- | --- |
 | `kiyo-session` | `activeFileName`, `salt`, `lastSyncTime`, `lastSyncedAutofillCount` |
 | `kiyo-settings` | `theme`, `fontSize`, `autoLockTimeout`, `autofillEnabled`, `autoBackupEnabled`, `autoBackupUri`, `autoBackupNotice` |
+| `kiyo_error_log` | 오류 기록 항목 배열(zustand 아님). 항목: `kind`, `operation`, `route`, `frames`(최대 5개), `appVersion`, `firstAt`, `lastAt`, `count`. 최근 30일, 최대 200건. 읽을 때 형식이 맞지 않는 항목은 버린다([security.md](security.md) S-18) |
 
 비밀이 아닌 값만 둔다. 볼트 키, PIN은 여기에 두지 않는다.
 
