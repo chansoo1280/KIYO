@@ -134,6 +134,7 @@
    ```
 
 - `versionName`은 `package.json`의 `version`을 쓴다. `versionCode`는 Play 업로드마다 1씩 올려야 하며 `KIYO_VERSION_CODE` 환경변수로 지정한다(기본 1).
+- 웹 빌드는 소스맵을 만들되 번들(APK/AAB)에는 넣지 않고 `release-sourcemaps/<버전>/`으로 옮긴다(git 제외). 오류 기록의 "파일:줄:칸"을 원래 코드 위치로 바꾸는 데 쓰므로, 업로드한 버전의 이 폴더를 압축해 업로드 키와 별도로 보관한다.
 - 릴리스 빌드는 R8 난독화가 켜져 있으므로 업로드 전에 실기기에서 자동완성, 생체인증, 파일 가져오기를 확인한다.
 - Play Console에서는 Play App Signing을 쓰고 위 키를 업로드 키로 등록한다.
 - Windows에서 `npm run android:release`가 `gradlew.bat`을 찾지 못하면 웹 빌드와 `npx cap sync android` 뒤 `android` 폴더에서 Gradle(`gradlew.bat bundleRelease`)을 직접 실행한다.

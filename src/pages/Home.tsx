@@ -8,12 +8,14 @@ import {
   isFileStorageError,
 } from "@/database/fileStorage.error";
 import { mapError } from "@/utils/mapError";
+import { recordError } from "@/errorLog";
 import { deleteVault, setupVaultSession } from "@/persistence/vaultPersistence";
 import FileOpenDialog from "@/components/dialogs/FileOpenDialog";
 import { ConfirmDialog } from "@/components/dialogs/ConfirmDialog";
 import Button from "@/components/Button";
 import { DeleteButton } from "@/components/DeleteButton";
 import { PageShell } from "@/components/PageShell";
+import { ErrorLogLink } from "@/components/ErrorLogLink";
 import { Lock, LockOpen, FilePlus, FolderOpen } from "lucide-react";
 import { activatePlaintextVault } from "@/persistence/vaultPersistence";
 
@@ -76,6 +78,7 @@ const Home = () => {
           error instanceof Error ? error : new Error(String(error)),
         );
       }
+      recordError(error, "vault-delete");
       setDeleteError(mapError(error));
     } finally {
       setIsDeleting(false);
@@ -229,6 +232,7 @@ const Home = () => {
             </ul>
           </section>
         )}
+      <ErrorLogLink />
       <FileOpenDialog
         open={showOpenDialog}
         onClose={() => setShowOpenDialog(false)}

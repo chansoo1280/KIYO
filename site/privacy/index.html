@@ -35,6 +35,7 @@
   <li><strong>생체인증:</strong> 지문이나 얼굴 인증은 Android 시스템이 처리합니다. 앱은 생체 정보를 받거나 저장하지 않습니다.</li>
   <li><strong>클립보드:</strong> 사용자가 복사 버튼을 누른 값만 클립보드에 넣으며, 민감 정보로 표시하고 일정 시간 뒤 또는 잠금 시 지웁니다.</li>
   <li><strong>파일:</strong> 백업 파일 내보내기와 가져오기는 사용자가 직접 고른 위치에서만 이루어집니다. 백업 파일은 암호화되어 있습니다.</li>
+  <li><strong>오류 기록:</strong> 앱은 오류가 나면 오류의 종류와 코드 위치, 앱 버전을 기기 안에만 최근 30일, 최대 200건까지 기록합니다. 계정정보, 파일 이름, PIN 등 사용자가 입력한 내용은 기록하지 않습니다. 사용자가 설정 &gt; 앱 정보 &gt; 오류 기록에서 직접 메일로 보낼 때만 기기 정보(Android 버전, 기기 모델, WebView 버전)와 함께 개발자에게 전달됩니다. 보내기 전에 내용을 모두 확인할 수 있고, 언제든 지울 수 있습니다.</li>
 </ul>
 
 <h2>4. 제3자 제공</h2>
@@ -57,6 +58,7 @@
 <p>KIYO is an offline account manager. It does not collect, transmit, sell or share any personal data. The app has no internet permission and uses no accounts, analytics, ads or crash reporting.</p>
 <p>Everything you enter is stored only on your device, encrypted with AES-GCM using a key derived from your PIN (PBKDF2). Autofill data is kept in an encrypted database protected by the Android Keystore. App data is excluded from Android cloud backup and device-to-device transfer.</p>
 <p>If you enable KIYO as your autofill service, it analyzes the structure of login screens on your device to find username and password fields and suggest saved accounts; nothing leaves the device. Biometric authentication is handled entirely by Android, and KIYO never receives biometric data. Values you copy are marked as sensitive and cleared from the clipboard after a short time or when the vault locks. Backups are encrypted files written only where you choose.</p>
+<p>When an error occurs, KIYO keeps an error log on the device only (up to 200 entries, 30 days) containing the error type, code location and app version, never your account data, file names or PIN. It is sent to the developer only if you choose to email it from Settings &gt; App info &gt; Error log, together with the Android version, device model and WebView version. You can review the full content before sending and clear it at any time.</p>
 <p>Deleting a data file in the app, or uninstalling the app, removes the data stored on the device. Backup files you exported must be deleted by you. Changes to this policy will be posted on this page. Questions: <a href="https://github.com/chansoo1280/KIYO/issues">GitHub Issues</a>.</p>
 </div>
 </body>

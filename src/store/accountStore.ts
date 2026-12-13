@@ -8,6 +8,7 @@ import { Capacitor } from "@capacitor/core";
 import { KiyoAutofill } from "@/plugins/kiyoautofill";
 import { useSettingsStore } from "@/store/settingsStore";
 import { mapError } from "@/utils/mapError";
+import { recordError } from "@/errorLog";
 
 const nextAccountId = (accounts: Account[]): number => {
   if (accounts.length === 0) return 1;
@@ -168,6 +169,7 @@ export const useAccountStore = create<AccountState>()(
             }
           }
         } catch (error) {
+          recordError(error, "autofill-sync");
           useSessionStore.getState().setSyncError(mapError(error));
           if (import.meta.env.DEV) {
             console.error(

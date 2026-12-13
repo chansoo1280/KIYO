@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useSessionStore } from "@/store/sessionStore";
 
-const UNGUARDED_PATHS = ["/", "/home", "/auth", "/create-vault"];
+const UNGUARDED_PATHS = ["/", "/home", "/auth", "/create-vault", "/error-log"];
 
 export function useLockRedirect(): void {
   const navigate = useNavigate();

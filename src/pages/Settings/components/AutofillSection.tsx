@@ -16,6 +16,7 @@ import { selectAutofillSyncAccounts } from "@/models/account";
 import { useSessionStore } from "@/store/sessionStore";
 import { useSettingsStore } from "@/store/settingsStore";
 import { mapError } from "@/utils/mapError";
+import { recordError } from "@/errorLog";
 
 export const AutofillSection: React.FC = () => {
   const [status, setStatus] = useState<AutofillStatus | null>(null);
@@ -50,6 +51,7 @@ export const AutofillSection: React.FC = () => {
       setStatus(statusResult);
       
     } catch (err) {
+      recordError(err, "autofill-settings");
       setError(mapError(err));
     } finally {
       setLoading(false);
@@ -67,6 +69,7 @@ export const AutofillSection: React.FC = () => {
       await checkStatus();
       showMessage("자동완성 설정 화면이 열렸습니다. KIYO 자동완성을 활성화해주세요.");
     } catch (err) {
+      recordError(err, "autofill-settings");
       setError(mapError(err));
     } finally {
       setLoading(false);
@@ -101,6 +104,7 @@ export const AutofillSection: React.FC = () => {
       }
       await checkStatus();
     } catch (err) {
+      recordError(err, "autofill-settings");
       setError(mapError(err));
       showMessage("동기화 실패");
     } finally {
@@ -143,6 +147,7 @@ export const AutofillSection: React.FC = () => {
         }
         await checkStatus();
       } catch (err) {
+        recordError(err, "autofill-settings");
         setError(mapError(err));
         showMessage("데이터 삭제 실패");
       }

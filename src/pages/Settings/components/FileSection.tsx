@@ -9,6 +9,7 @@ import { VaultRenameDialog } from "./VaultRenameDialog";
 import { closeDataFile, renameVault } from "@/persistence/vaultPersistence";
 import { useSessionStore } from "@/store/sessionStore";
 import { mapError } from "@/utils/mapError";
+import { recordError } from "@/errorLog";
 
 export function FileSection() {
   const [showRenameDialog, setShowRenameDialog] = useState(false);
@@ -43,6 +44,7 @@ export function FileSection() {
       await closeDataFile();
       navigate("/", { state: { selectFile: true }, replace: true });
     } catch (err) {
+      recordError(err, "vault-close");
       setMoveError(mapError(err));
     } finally {
       setIsMoving(false);

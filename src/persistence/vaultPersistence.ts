@@ -24,6 +24,7 @@ import { useSessionStore, type LockReason } from "@/store/sessionStore";
 import { useSettingsStore } from "@/store/settingsStore";
 import type { KiyoVaultData, FileMetadata } from "@/models/vault";
 import { APP_VERSION } from "@/constants/appVersion";
+import { recordError } from "@/errorLog";
 import { devAccounts } from "@/constants/devAccounts";
 import { BUILTIN_TEMPLATES } from "@/constants/builtinTemplates";
 import { KiyoAutofill } from "@/plugins/kiyoautofill";
@@ -83,11 +84,16 @@ export async function saveVault(
     return;
   }
 
-  if (session.cryptoKey && session.salt) {
-    const encrypted = await encryptData(snapshot, session.cryptoKey, session.salt);
-    await fileTable.upsertFileRecord(fileName, encrypted);
-  } else {
-    await fileTable.upsertFileRecord(fileName, snapshot);
+  try {
+    if (session.cryptoKey && session.salt) {
+      const encrypted = await encryptData(snapshot, session.cryptoKey, session.salt);
+      await fileTable.upsertFileRecord(fileName, encrypted);
+    } else {
+      await fileTable.upsertFileRecord(fileName, snapshot);
+    }
+  } catch (error) {
+    recordError(error, "vault-save");
+    throw error;
   }
 
   // 참고: docs/specs/auto-backup.md 4.3
@@ -132,6 +138,7 @@ async function writeAutoBackup(
       return;
     }
     console.warn("[autoBackup] writeBackupToUri failed:", result.errorCode, result.errorMessage ?? "");
+    recordError({ errorCode: result.errorCode ?? "WRITE_FAILED" }, "auto-backup");
     if (result.errorCode === "PERMISSION_REVOKED") {
       await disableAutoBackup("permissionRevoked");
       return;
@@ -140,6 +147,7 @@ async function writeAutoBackup(
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.warn("[autoBackup] backup failed:", message);
+    recordError(error, "auto-backup");
     status.setStatus("failed", message);
   }
 }

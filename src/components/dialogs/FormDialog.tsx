@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { BaseDialog } from "./BaseDialog";
 import type { ReactNode } from "react";
 import { mapError } from "@/utils/mapError";
+import { recordError } from "@/errorLog";
 import Button from "@/components/Button";
 
 interface FormDialogProps {
@@ -49,6 +50,7 @@ export const FormDialog = ({
         await onSubmit(event);
         setInternalError(null);
       } catch (error) {
+        recordError(error, "form-submit");
         setInternalError(mapError(error));
         console.error("FormDialog submit error:", error);
       }
