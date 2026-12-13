@@ -139,6 +139,7 @@ if [ "$GROUP" = "b" ] || [ "$GROUP" = "all" ]; then
   run "auto-backup-pin-hint" android/run-autosave-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.backup.AutoBackupPinHintE2ETest
   run "clipboard" android/run-autosave-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.clipboard.ClipboardE2ETest
   run "navigation" android/run-autosave-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.navigation.NavigationE2ETest
+  run "error-log" android/run-autosave-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.errorlog.ErrorLogReportE2ETest
   run_cmd "flag-secure" ./scripts/ci/check-flag-secure.sh
 fi
 

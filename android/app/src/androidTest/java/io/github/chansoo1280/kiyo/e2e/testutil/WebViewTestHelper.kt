@@ -399,6 +399,13 @@ class WebViewTestHelper(private val tag: String = "WebViewTestHelper") {
         }
     }
 
+    fun runJavascript(script: String, timeoutMs: Long = 5000): Boolean {
+        val webView = getWebView(InstrumentationRegistry.getInstrumentation().targetContext) ?: return false
+        val latch = java.util.concurrent.CountDownLatch(1)
+        webView.post { webView.evaluateJavascript(script) { latch.countDown() } }
+        return latch.await(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
+    }
+
     private fun readTextByXPath(xpath: String): String? {
         try {
             val instrumentation = InstrumentationRegistry.getInstrumentation()
