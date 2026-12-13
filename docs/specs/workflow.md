@@ -135,7 +135,14 @@
 
 - `versionName`은 `package.json`의 `version`을 쓴다. `versionCode`는 Play 업로드마다 1씩 올려야 하며 `KIYO_VERSION_CODE` 환경변수로 지정한다(기본 1).
 - 웹 빌드는 소스맵을 만들되 번들(APK/AAB)에는 넣지 않고 `release-sourcemaps/<버전>/`으로 옮긴다(git 제외). 오류 기록의 "파일:줄:칸"을 원래 코드 위치로 바꾸는 데 쓰므로, 업로드한 버전의 이 폴더를 압축해 업로드 키와 별도로 보관한다.
-- 릴리스 빌드는 R8 난독화가 켜져 있으므로 업로드 전에 실기기에서 자동완성, 생체인증, 파일 가져오기를 확인한다.
+- 릴리스 빌드는 R8 난독화가 켜져 있다. `master` 대상 PR의 Android E2E는 이 설정으로 빌드한 앱으로 돈다(아래 "난독화 빌드 e2e"). 그래도 서명된 AAB/APK를 실기기에서 한 번 열어 자동완성, 생체인증, 파일 가져오기를 확인한다(Play 서명, 실제 기기의 생체 센서와 자동완성 화면은 에뮬레이터로 대신할 수 없다).
+
+### 난독화 빌드 e2e
+
+- Gradle 속성 `e2eMinified=true`(`-Pe2eMinified=true` 또는 환경변수 `ORG_GRADLE_PROJECT_e2eMinified=true`)를 주면 `debug` 빌드가 릴리스와 같은 R8 설정(`minifyEnabled`, `shrinkResources`, `proguard-rules.pro`)과 `debuggable false`로 만들어진다. 계측 테스트가 쓰는 디버그 훅만 `proguard-e2e.pro`로 남기고, 테스트 APK는 `proguard-e2e-test.pro`로 줄이지 않는다.
+- `android-e2e` 워크플로는 `master` 대상 PR에서 늘 이 빌드로 돈다. 수동 실행은 `build` 입력으로 `minified`(기본)와 `debug`를 고른다.
+- 난독화 빌드에서는 `scripts/ci/check-release-logs.sh`가 logcat에 앱 태그의 `Log.v/d/i` 줄과 `Capacitor/Console`(웹 콘솔) 줄이 없는지 확인한다([security.md](security.md) S-7).
+- 플러그인이나 리플렉션으로 부르는 클래스를 추가했는데 이 e2e가 실패하면 `proguard-rules.pro`에 keep 규칙을 더한다. `proguard-e2e.pro`에 넣으면 릴리스에는 적용되지 않는다.
 - Play Console에서는 Play App Signing을 쓰고 위 키를 업로드 키로 등록한다.
 - Windows에서 `npm run android:release`가 `gradlew.bat`을 찾지 못하면 웹 빌드와 `npx cap sync android` 뒤 `android` 폴더에서 Gradle(`gradlew.bat bundleRelease`)을 직접 실행한다.
 

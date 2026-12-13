@@ -143,6 +143,13 @@ if [ "$GROUP" = "b" ] || [ "$GROUP" = "all" ]; then
   run_cmd "flag-secure" ./scripts/ci/check-flag-secure.sh
 fi
 
+# 난독화(릴리스와 같은 R8) 빌드에서는 디버그 로그가 남지 않아야 한다(security.md S-7).
+#   Capacitor/Console: 웹 콘솔을 logcat으로 넘기는 줄(디버그 빌드에서만 나와야 함)
+#   Log.v/d/i: R8이 지운다(proguard-rules.pro). 앱 프로세스 PID로 걸러 본다.
+if [ "${ORG_GRADLE_PROJECT_e2eMinified:-false}" = "true" ]; then
+  run_cmd "release-logs" ./scripts/ci/check-release-logs.sh "$OUT/logcat.txt"
+fi
+
 $ADB exec-out run-as io.github.chansoo1280.kiyo tar -cf - -C cache . > "$OUT/app-cache.tar" 2>/dev/null || true
 $ADB exec-out screencap -p > "$OUT/final-screen.png" 2>/dev/null || true
 kill "$LOGCAT_PID" 2>/dev/null || true

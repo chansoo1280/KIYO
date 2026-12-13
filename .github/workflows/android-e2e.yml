@@ -16,12 +16,19 @@ on:
         type: choice
         options: [both, a, b]
         default: both
+      build:
+        description: "앱 빌드 (minified: 릴리스와 같은 R8 난독화·축소, debug: 일반 디버그 빌드)"
+        type: choice
+        options: [minified, debug]
+        default: minified
 
 concurrency:
   group: android-e2e-${{ github.ref }}
   cancel-in-progress: true
 
 env:
+  # 참고: docs/specs/workflow.md "난독화 빌드 e2e". master 대상 PR은 늘 난독화 빌드로 돈다.
+  ORG_GRADLE_PROJECT_e2eMinified: ${{ github.event_name != 'workflow_dispatch' || inputs.build == 'minified' }}
   API_LEVEL: 34
   TARGET: google_apis
   ARCH: x86_64
