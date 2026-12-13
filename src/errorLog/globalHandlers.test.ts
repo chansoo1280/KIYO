@@ -36,3 +36,15 @@ describe("installGlobalErrorHandlers", () => {
     expect(readErrorLog()[0]?.count).toBe(1);
   });
 });
+
+describe("toNativeRejectionError", () => {
+  it("keeps only a valid name and frame", async () => {
+    const { toNativeRejectionError } = await import("@/errorLog/globalHandlers");
+    const { toKind, toFrames } = await import("@/errorLog/sanitize");
+    const err = toNativeRejectionError({ kind: "TypeError", frame: "index-Ab12.js:42:0" });
+    expect(toKind(err)).toBe("TypeError");
+    expect(toFrames(err)).toEqual(["index-Ab12.js:42:0"]);
+    expect(toFrames(toNativeRejectionError({ kind: "Error", frame: "" }))).toEqual([]);
+    expect(toKind(toNativeRejectionError({ kind: "my secret", frame: "x" }))).toBe("UNKNOWN");
+  });
+});
