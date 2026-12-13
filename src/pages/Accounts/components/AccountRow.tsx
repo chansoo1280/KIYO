@@ -1,4 +1,4 @@
-import type { HTMLAttributes, ReactNode } from "react";
+import { memo, type HTMLAttributes, type ReactNode } from "react";
 import { Star, KeyRound, AtSign, Check } from "lucide-react";
 import type { Account } from "@/models/account";
 import { AccountAvatar } from "@/components/AccountAvatar";
@@ -28,7 +28,7 @@ function copyLabel(copied: boolean, icon: ReactNode) {
   );
 }
 
-export function AccountRow({
+export const AccountRow = memo(function AccountRow({
   account,
   onOpen,
   onCopy,
@@ -111,4 +111,4 @@ export function AccountRow({
       </div>
     </article>
   );
-}
+});

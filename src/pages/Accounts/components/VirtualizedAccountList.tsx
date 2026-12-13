@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import type { Account } from "@/models/account";
 import { AccountRow } from "./AccountRow";
@@ -43,24 +43,28 @@ export function VirtualizedAccountList({
     estimateSize: () => ESTIMATED_ROW_HEIGHT + ROW_GAP,
     overscan: OVERSCAN,
     scrollMargin,
+    useFlushSync: false,
     getItemKey: (index) => String(accounts[index].id),
   });
 
-  const rowElement = (index: number) =>
-    listRef.current?.querySelector<HTMLElement>(`[data-index="${index}"] > article`);
+  const focusRow = useCallback(
+    (index: number) => {
+      const rowElement = () =>
+        listRef.current?.querySelector<HTMLElement>(`[data-index="${index}"] > article`);
+      virtualizer.scrollToIndex(index, { align: "auto" });
+      const row = rowElement();
+      if (row) {
+        row.focus({ preventScroll: true });
+        return;
+      }
+      requestAnimationFrame(() => rowElement()?.focus({ preventScroll: true }));
+    },
+    [virtualizer],
+  );
 
-  const focusRow = (index: number) => {
-    virtualizer.scrollToIndex(index, { align: "auto" });
-    const row = rowElement(index);
-    if (row) {
-      row.focus({ preventScroll: true });
-      return;
-    }
-    requestAnimationFrame(() => rowElement(index)?.focus({ preventScroll: true }));
-  };
-
-  const handleRowKeyDown = (event: KeyboardEvent<HTMLElement>, index: number) => {
+  const handleRowKeyDown = useCallback((event: KeyboardEvent<HTMLElement>) => {
     if (event.target !== event.currentTarget) return;
+    const index = Number(event.currentTarget.parentElement?.dataset.index);
     const next =
       event.key === "ArrowDown" ? index + 1
       : event.key === "ArrowUp" ? index - 1
@@ -70,7 +74,7 @@ export function VirtualizedAccountList({
     if (next === null || next < 0 || next >= accounts.length) return;
     event.preventDefault();
     focusRow(next);
-  };
+  }, [accounts.length, focusRow]);
 
   return (
     <div
@@ -103,7 +107,7 @@ export function VirtualizedAccountList({
               onOpen={onOpen}
               onCopy={onCopy}
               isCopied={isCopied}
-              onKeyDown={(event) => handleRowKeyDown(event, virtualRow.index)}
+              onKeyDown={handleRowKeyDown}
             />
           </div>
         );
