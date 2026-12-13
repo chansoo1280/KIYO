@@ -6,7 +6,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
-import io.github.chansoo1280.kiyo.e2e.pageobjects.AccountsPage
 import io.github.chansoo1280.kiyo.e2e.testutil.E2EEnv
 import io.github.chansoo1280.kiyo.e2e.testutil.NativeAuthPromptHandler
 import io.github.chansoo1280.kiyo.e2e.testutil.TestDataFactory
@@ -34,7 +33,7 @@ class ErrorLogWebViewDiagTest {
             nativeAuth = NativeAuthPromptHandler(device),
             encrypted = false,
         )
-        AccountsPage(helper).waitForLoad()
+        helper.waitForWebViewReady()
 
         Log.i(tag, "DIAG ua=" + helper.evaluateJavascript("navigator.userAgent"))
         Log.i(tag, "DIAG hasPRE=" + helper.evaluateJavascript("typeof PromiseRejectionEvent"))
