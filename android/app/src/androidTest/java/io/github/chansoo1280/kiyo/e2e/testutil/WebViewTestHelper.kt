@@ -399,11 +399,26 @@ class WebViewTestHelper(private val tag: String = "WebViewTestHelper") {
         }
     }
 
-    fun runJavascript(script: String, timeoutMs: Long = 5000): Boolean {
-        val webView = getWebView(InstrumentationRegistry.getInstrumentation().targetContext) ?: return false
+    fun runJavascript(script: String, timeoutMs: Long = 5000): Boolean =
+        evaluateJavascript(script, timeoutMs) != null
+
+    fun evaluateJavascript(script: String, timeoutMs: Long = 5000): String? {
+        val webView = getWebView(InstrumentationRegistry.getInstrumentation().targetContext) ?: return null
         val latch = java.util.concurrent.CountDownLatch(1)
-        webView.post { webView.evaluateJavascript(script) { latch.countDown() } }
-        return latch.await(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
+        var raw: String? = null
+        webView.post {
+            webView.evaluateJavascript(script) { value ->
+                raw = value
+                latch.countDown()
+            }
+        }
+        if (!latch.await(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)) return null
+        val value = raw ?: return ""
+        return try {
+            org.json.JSONObject("{\"v\":$value}").optString("v", "")
+        } catch (e: Exception) {
+            value
+        }
     }
 
     private fun readTextByXPath(xpath: String): String? {

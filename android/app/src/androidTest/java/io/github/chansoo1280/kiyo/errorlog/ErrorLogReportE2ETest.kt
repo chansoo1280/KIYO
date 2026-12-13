@@ -43,6 +43,8 @@ class ErrorLogReportE2ETest {
         private const val SECTION_APP_INFO = "앱 정보"
         private const val SEND_BUTTON = "메일로 보내기"
         private const val INTENT_WAIT_MS = 10000L
+        private const val REPORT_XPATH =
+            "//pre[@data-testid='error-log-report' and contains(., '$ERROR_CODE (unhandled-rejection)')]"
     }
 
     @get:Rule
@@ -92,17 +94,31 @@ class ErrorLogReportE2ETest {
         runCatching { helper.runJavascript("localStorage.removeItem('kiyo_error_log')") }
     }
 
+    private fun storedErrorLog(): String = helper.evaluateJavascript("localStorage.getItem('kiyo_error_log') || ''") ?: ""
+
     private fun seedErrorAndOpenLog() {
         val script = "Promise.reject(Object.assign(new Error('$CANARY'), { code: '$ERROR_CODE' })); true;"
         assertTrue("Could not run JavaScript in the WebView", helper.runJavascript(script))
+
+        val deadline = System.currentTimeMillis() + 10000
+        var stored = storedErrorLog()
+        while (!stored.contains(ERROR_CODE) && System.currentTimeMillis() < deadline) {
+            Thread.sleep(300)
+            stored = storedErrorLog()
+        }
+        Log.i(TAG, "stored error log: $stored")
+        assertTrue("Unhandled rejection was not recorded. Stored: $stored", stored.contains(ERROR_CODE))
+        assertFalse("Stored error log contains the error message", stored.contains(CANARY))
+
         SettingsPage.openSettingsSection(helper, SECTION_APP_INFO)
         if (!helper.clickByAriaLabel("오류 기록 보기", "error log button")) {
             throw AssertionError("Could not click '오류 기록 보기'")
         }
-        if (!helper.waitForTextContains("$ERROR_CODE (unhandled-rejection)", 10000)) {
+        if (!helper.waitForElement(REPORT_XPATH, 10000)) {
             throw AssertionError("Error log does not show the seeded error")
         }
-        assertFalse("Error log screen shows the error message", helper.isTextPresent(CANARY))
+        val shown = helper.getTextByXPath(REPORT_XPATH) ?: ""
+        assertFalse("Error log screen shows the error message", shown.contains(CANARY))
     }
 
     private fun startIntentCapture(action: String) {
