@@ -285,6 +285,8 @@ class WebViewTestHelper(private val tag: String = "WebViewTestHelper") {
             val summary = buildString {
                 appendLine("packages: " + Regex("package=\"([^\"]+)\"").findAll(internalFile.readText())
                     .map { it.groupValues[1] }.toSet().joinToString(", "))
+                appendLine("res: " + Regex("resource-id=\"([^\"]+)\"").findAll(internalFile.readText())
+                    .map { it.groupValues[1] }.toSet().take(40).joinToString(", "))
                 Regex("class=\"android[.]widget[.](TextView|EditText|Button)\"[^>]*text=\"([^\"]+)\"")
                     .findAll(internalFile.readText()).forEach { m ->
                         val t = m.groupValues[2]
@@ -294,6 +296,7 @@ class WebViewTestHelper(private val tag: String = "WebViewTestHelper") {
             val summaryFile = File(context.cacheDir, "${fileName.removeSuffix(".xml")}_summary.txt")
             summaryFile.writeText(summary)
             Log.e(tag, "VIEW_SUMMARY: ${summaryFile.name} (text nodes only)")
+            summary.lineSequence().filter { it.isNotBlank() }.take(60).forEach { Log.e(tag, "VIEW_SUMMARY| $it") }
         } catch (e: Exception) {
             Log.w(tag, "Summary generation failed: ${e.message}")
         }

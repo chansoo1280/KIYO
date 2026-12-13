@@ -23,6 +23,9 @@ def hasReleaseSigning = [releaseStoreFile, releaseStorePassword, releaseKeyAlias
 def appVersionName = new groovy.json.JsonSlurper().parse(rootProject.file("../package.json")).version
 def appVersionCode = (System.getenv("KIYO_VERSION_CODE") ?: "1").toInteger()
 
+// e2e를 릴리스와 같은 R8 설정(난독화·축소)으로 돌릴 때 켠다: -Pe2eMinified=true 또는 ORG_GRADLE_PROJECT_e2eMinified=true
+def e2eMinified = (project.findProperty("e2eMinified") ?: "false").toString().toBoolean()
+
 android {
     namespace = "io.github.chansoo1280.kiyo"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -58,11 +61,19 @@ android {
     buildTypes {
         debug {
             buildConfigField "boolean", "DEBUG", "true"
+            // 참고: docs/specs/workflow.md "난독화 빌드 e2e"
+            if (e2eMinified) {
+                debuggable false
+                minifyEnabled true
+                shrinkResources true
+                proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro', 'proguard-e2e.pro'
+                testProguardFiles 'proguard-e2e-test.pro'
+            }
         }
         release {
             minifyEnabled true
             shrinkResources true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro', 'proguard-release-logs.pro'
             if (hasReleaseSigning) {
                 signingConfig signingConfigs.release
             }

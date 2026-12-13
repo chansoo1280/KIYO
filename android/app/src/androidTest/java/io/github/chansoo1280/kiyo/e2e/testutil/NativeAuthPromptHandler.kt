@@ -3,6 +3,7 @@ package io.github.chansoo1280.kiyo.e2e.testutil
 import android.util.Log
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
+import java.util.regex.Pattern
 
 interface NativeAuthPrompt {
     fun waitForNativeAuthPrompt(timeoutMs: Long = 20000): Boolean
@@ -16,6 +17,8 @@ class NativeAuthPromptHandler(private val device: UiDevice) : NativeAuthPrompt {
         const val PACKAGE = "com.kiyo.autofilltest"
         const val ACTIVITY = "com.kiyo.autofilltest.AutofillTestHostActivity"
         private const val TAG = "NativeAuthPrompt"
+        private val SYSTEMUI_BIOMETRIC_RES: Pattern =
+            Pattern.compile("com\\.android\\.systemui:id/(biometric_.*|button_negative|auth_credential_.*)")
     }
 
     override fun waitForNativeAuthPrompt(timeoutMs: Long): Boolean {
@@ -26,7 +29,8 @@ class NativeAuthPromptHandler(private val device: UiDevice) : NativeAuthPrompt {
                 return true
             }
             if (device.hasObject(By.desc("지문")) || device.hasObject(By.desc("얼굴")) ||
-                device.hasObject(By.desc("PIN")) || device.hasObject(By.desc("패턴"))) {
+                device.hasObject(By.desc("PIN")) || device.hasObject(By.desc("패턴")) ||
+                device.hasObject(By.res(SYSTEMUI_BIOMETRIC_RES))) {
                 Log.i(TAG, "Native auth prompt detected: BiometricPrompt")
                 return true
             }
