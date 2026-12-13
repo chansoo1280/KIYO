@@ -1,5 +1,6 @@
 package io.github.chansoo1280.kiyo.e2e.pageobjects
 
+import io.github.chansoo1280.kiyo.e2e.testutil.NativeAuthPrompt
 import io.github.chansoo1280.kiyo.e2e.testutil.WebViewTestHelper
 
 class AuthPage(helper: WebViewTestHelper) : BasePage(helper) {
@@ -10,6 +11,7 @@ class AuthPage(helper: WebViewTestHelper) : BasePage(helper) {
         const val MARKER_TEXT = "KIYO 잠금 해제"
         const val FILE_SELECT_MARKER = "파일을 선택하세요"
         const val CREATE_FILE_MARKER = "파일 생성"
+        private const val AUTO_PROMPT_TIMEOUT_MS = 8000L
 
         fun isCurrentVia(helper: WebViewTestHelper, timeoutMs: Long = 500): Boolean =
             runCatching { helper.waitForText(MARKER_TEXT, timeoutMs) }.getOrDefault(false)
@@ -25,15 +27,19 @@ class AuthPage(helper: WebViewTestHelper) : BasePage(helper) {
     fun waitForFingerprintButton(timeoutMs: Long = 8000): Boolean =
         helper.waitForText("지문으로 로그인", timeoutMs)
 
-    fun tapFingerprintLogin(onPromptVisible: () -> Unit) {
-        if (!waitForFingerprintButton()) {
-            throw AssertionError("Fingerprint login button not shown on auth screen")
+    fun awaitFingerprintPrompt(nativeAuth: NativeAuthPrompt, onPromptVisible: () -> Unit) {
+        if (nativeAuth.waitForNativeAuthPrompt(AUTO_PROMPT_TIMEOUT_MS)) {
+            log("BiometricPrompt opened automatically")
+        } else {
+            log("BiometricPrompt did not open automatically, tapping fingerprint login button")
+            if (!waitForFingerprintButton()) {
+                throw AssertionError("Fingerprint login button not shown on auth screen")
+            }
+            if (!helper.clickByText("지문으로 로그인", "biometric login button")) {
+                throw AssertionError("Could not click fingerprint login button")
+            }
+            log("Waiting for native BiometricPrompt to render...")
         }
-        if (!helper.clickByText("지문으로 로그인", "biometric login button")) {
-            throw AssertionError("Could not click fingerprint login button")
-        }
-
-        log("Waiting for native BiometricPrompt to render...")
         Thread.sleep(1000)
         onPromptVisible()
     }

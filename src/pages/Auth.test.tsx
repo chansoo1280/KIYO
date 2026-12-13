@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { useSessionStore } from "@/store/sessionStore";
 
@@ -7,9 +7,34 @@ vi.mock("@/database/fileTable", () => ({
   fileTable: { getFileInfo: vi.fn().mockResolvedValue({ encrypted: true }) },
 }));
 
-vi.mock("@/plugins/kiyosecurekey", () => ({
-  KiyoSecureKey: { hasKey: vi.fn().mockResolvedValue({ exists: false }) },
+const secureKeyMock = vi.hoisted(() => ({
+  hasKey: vi.fn(),
+  isBiometryAvailable: vi.fn(),
+  unlockKeyWithBiometric: vi.fn(),
 }));
+vi.mock("@/plugins/kiyosecurekey", () => ({ KiyoSecureKey: secureKeyMock }));
+
+const appMock = vi.hoisted(() => {
+  const state = { isActive: true, listeners: [] as Array<(s: { isActive: boolean }) => void> };
+  return {
+    state,
+    App: {
+      getState: vi.fn(async () => ({ isActive: state.isActive })),
+      addListener: vi.fn(async (_event: string, cb: (s: { isActive: boolean }) => void) => {
+        state.listeners.push(cb);
+        return { remove: async () => {
+          state.listeners = state.listeners.filter((l) => l !== cb);
+        } };
+      }),
+    },
+  };
+});
+vi.mock("@capacitor/app", () => ({ App: appMock.App }));
+
+const setAppActive = (isActive: boolean) => {
+  appMock.state.isActive = isActive;
+  appMock.state.listeners.forEach((cb) => cb({ isActive }));
+};
 
 const unlockVaultMock = vi.fn();
 vi.mock("@/persistence/vaultPersistence", () => ({
@@ -28,6 +53,14 @@ const renderAuth = () =>
       <Auth />
     </MemoryRouter>,
   );
+
+beforeEach(() => {
+  secureKeyMock.hasKey.mockReset().mockResolvedValue({ exists: false });
+  secureKeyMock.isBiometryAvailable.mockReset().mockResolvedValue({ available: false, type: "none" });
+  secureKeyMock.unlockKeyWithBiometric.mockReset().mockRejectedValue(new Error("not mocked"));
+  appMock.state.isActive = true;
+  appMock.state.listeners = [];
+});
 
 describe("Auth 자동 잠금 안내", () => {
   beforeEach(() => {
@@ -101,5 +134,79 @@ describe("Auth PIN 실패 대기", () => {
 
     expect(await screen.findByTestId("pin-lockout")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "확인" })).toBeDisabled();
+  });
+});
+
+describe("Auth 생체인증 자동 요청", () => {
+  const biometricError = (errorCode: number) =>
+    Object.assign(new Error("Biometric authentication failed"), { data: { errorCode, biometricError: true } });
+
+  beforeEach(() => {
+    useSessionStore.setState({ activeFileName: "vault.json", cryptoKey: null, lockReason: null });
+    secureKeyMock.hasKey.mockResolvedValue({ exists: true });
+    secureKeyMock.isBiometryAvailable.mockResolvedValue({ available: true, type: "fingerprint" });
+  });
+
+  it("생체인증을 쓸 수 있으면 들어오자마자 한 번 요청한다", async () => {
+    secureKeyMock.unlockKeyWithBiometric.mockRejectedValue(biometricError(10));
+    renderAuth();
+
+    await waitFor(() => expect(secureKeyMock.unlockKeyWithBiometric).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole("alert")).toHaveTextContent("PIN으로 로그인해 주세요");
+  });
+
+  it("저장한 키가 없으면 요청하지 않는다", async () => {
+    secureKeyMock.hasKey.mockResolvedValue({ exists: false });
+    renderAuth();
+
+    await waitFor(() => expect(secureKeyMock.hasKey).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(secureKeyMock.unlockKeyWithBiometric).not.toHaveBeenCalled();
+  });
+
+  it("앱이 보이지 않을 때 들어오면 보일 때 요청한다", async () => {
+    appMock.state.isActive = false;
+    renderAuth();
+
+    expect(await screen.findByText("지문으로 로그인")).toBeInTheDocument();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(secureKeyMock.unlockKeyWithBiometric).not.toHaveBeenCalled();
+
+    act(() => setAppActive(true));
+    await waitFor(() => expect(secureKeyMock.unlockKeyWithBiometric).toHaveBeenCalledTimes(1));
+  });
+
+  it("사용자가 취소하면 앱이 다시 보여도 다시 요청하지 않는다", async () => {
+    secureKeyMock.unlockKeyWithBiometric.mockRejectedValue(biometricError(10));
+    renderAuth();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("생체인증에 실패했습니다");
+    act(() => {
+      setAppActive(false);
+      setAppActive(true);
+    });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(secureKeyMock.unlockKeyWithBiometric).toHaveBeenCalledTimes(1);
+  });
+
+  it("시스템이 창을 닫으면 문구 없이 앱이 다시 보일 때 한 번 더 요청한다", async () => {
+    secureKeyMock.unlockKeyWithBiometric.mockRejectedValue(biometricError(5));
+    renderAuth();
+
+    await waitFor(() => expect(secureKeyMock.unlockKeyWithBiometric).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByText("지문으로 로그인").closest("button")).not.toBeDisabled());
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    secureKeyMock.unlockKeyWithBiometric.mockRejectedValue(biometricError(10));
+    act(() => {
+      setAppActive(false);
+      setAppActive(true);
+    });
+    await waitFor(() => expect(secureKeyMock.unlockKeyWithBiometric).toHaveBeenCalledTimes(2));
+    expect(await screen.findByRole("alert")).toHaveTextContent("생체인증에 실패했습니다");
+
+    act(() => setAppActive(true));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(secureKeyMock.unlockKeyWithBiometric).toHaveBeenCalledTimes(2);
   });
 });

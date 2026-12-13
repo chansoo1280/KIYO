@@ -59,6 +59,7 @@ class BiometricUnlockE2ETest {
     private lateinit var helper: WebViewTestHelper
     private lateinit var authPage: AuthPage
     private lateinit var settingsPage: SettingsPage
+    private lateinit var nativeAuth: NativeAuthPromptHandler
 
     private lateinit var vaultName: String
     private lateinit var account: TestDataFactory.AccountInfo
@@ -71,7 +72,8 @@ class BiometricUnlockE2ETest {
         context = ApplicationProvider.getApplicationContext()
         helper = WebViewTestHelper(TAG)
         authPage = AuthPage(helper)
-        settingsPage = SettingsPage(helper, NativeAuthPromptHandler(device))
+        nativeAuth = NativeAuthPromptHandler(device)
+        settingsPage = SettingsPage(helper, nativeAuth)
 
         vaultName = E2EEnv.requestedVaultName()
             ?: TestDataFactory.uniqueVaultName(encrypted = true)
@@ -93,7 +95,7 @@ class BiometricUnlockE2ETest {
                 device = device,
                 context = context,
                 helper = helper,
-                nativeAuth = NativeAuthPromptHandler(device),
+                nativeAuth = nativeAuth,
                 encrypted = true,
             )
         }
@@ -107,7 +109,9 @@ class BiometricUnlockE2ETest {
         context.startActivity(intent)
         device.wait(Until.hasObject(By.pkg("io.github.chansoo1280.kiyo").depth(0)), 15000)
         Thread.sleep(3000)
-        authPage.waitForScreen()
+        if (!nativeAuth.waitForNativeAuthPrompt(5000)) {
+            authPage.waitForScreen()
+        }
     }
 
     private fun nextMarker(prefix: String): String = "$prefix-${++markerSeq}"
@@ -120,14 +124,8 @@ class BiometricUnlockE2ETest {
         }
     }
 
-    private enum class LockMode { RESTART, SESSION_LOCK }
-
-    private fun tapBiometricLoginButton(scenario: String, mode: LockMode) {
-        when (mode) {
-            LockMode.RESTART -> restartToAuthScreen()
-            LockMode.SESSION_LOCK -> authPage.waitForScreen()
-        }
-        authPage.tapFingerprintLogin {
+    private fun unlockWithFingerprint(scenario: String) {
+        authPage.awaitFingerprintPrompt(nativeAuth) {
             Log.i(MARKER_TAG, "${nextMarker(scenario)} AWAIT_FINGER")
         }
     }
@@ -148,7 +146,7 @@ class BiometricUnlockE2ETest {
         try {
             restartToAuthScreen()
 
-            tapBiometricLoginButton(scenario, LockMode.SESSION_LOCK)
+            unlockWithFingerprint(scenario)
 
             if (!helper.waitForElement(AccountsPage.MARKER_XPATH, 30000)) {
                 throw AssertionError("Accounts list did not load after fingerprint unlock")
@@ -172,7 +170,7 @@ class BiometricUnlockE2ETest {
         try {
             restartToAuthScreen()
 
-            authPage.tapFingerprintLogin {
+            authPage.awaitFingerprintPrompt(nativeAuth) {
                 Log.i(MARKER_TAG, "${nextMarker(scenario)} WRONG_THEN_FINGER")
             }
 
@@ -192,7 +190,7 @@ class BiometricUnlockE2ETest {
         try {
             restartToAuthScreen()
 
-            authPage.tapFingerprintLogin {
+            authPage.awaitFingerprintPrompt(nativeAuth) {
                 Log.i(MARKER_TAG, "${nextMarker(scenario)} CANCEL_FINGER")
             }
 

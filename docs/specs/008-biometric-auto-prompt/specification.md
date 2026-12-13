@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-13
 
-**Status**: Draft
+**Status**: Implemented
 
 ## Goal
 
@@ -57,14 +57,15 @@
 
 ## Acceptance Criteria
 
-- [ ] AC-1: 생체인증 조건을 만족하면 인증 화면 진입 시 버튼 없이 `unlockKeyWithBiometric`이 한 번 호출된다(단위 테스트).
-- [ ] AC-2: 조건을 만족하지 않으면 호출되지 않는다(단위 테스트).
-- [ ] AC-3: 앱이 보이지 않을 때 들어오면 보일 때까지 호출하지 않고, 보이면 한 번 호출한다(단위 테스트).
-- [ ] AC-4: 사용자가 취소하면 실패 문구를 보여 주고, 앱이 다시 보여도 다시 호출하지 않는다(단위 테스트).
-- [ ] AC-5: `ERROR_CANCELED`로 끝나면 문구 없이, 앱이 다시 보일 때 한 번 더 호출한다(단위 테스트).
+- [x] AC-1: 생체인증 조건을 만족하면 인증 화면 진입 시 버튼 없이 `unlockKeyWithBiometric`이 한 번 호출된다(단위 테스트).
+- [x] AC-2: 조건을 만족하지 않으면 호출되지 않는다(단위 테스트).
+- [x] AC-3: 앱이 보이지 않을 때 들어오면 보일 때까지 호출하지 않고, 보이면 한 번 호출한다(단위 테스트).
+- [x] AC-4: 사용자가 취소하면 실패 문구를 보여 주고, 앱이 다시 보여도 다시 호출하지 않는다(단위 테스트).
+- [x] AC-5: `ERROR_CANCELED`로 끝나면 문구 없이, 앱이 다시 보일 때 한 번 더 호출한다(단위 테스트).
 - [ ] AC-6: Android 생체인증 E2E가 버튼을 누르지 않고 자동으로 뜬 창으로 잠금 해제, 취소 후 PIN 폴백을 통과한다(지문 스크립트 환경에서 수동 실행).
 
 ## 구현 메모
 
 - 앱이 보이는지는 `@capacitor/app`의 `getState()`와 `appStateChange`로 판단한다.
 - 반영 문서: [biometric-unlock.md](../biometric-unlock.md) 4장.
+- 단위 테스트: `src/pages/Auth.test.tsx` "Auth 생체인증 자동 요청". Android E2E: `BiometricUnlockE2ETest`는 자동으로 뜬 창을 기다리고, 뜨지 않으면 버튼을 누른다.
