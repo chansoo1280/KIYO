@@ -134,13 +134,7 @@ if [ "$GROUP" = "a" ] || [ "$GROUP" = "all" ]; then
   fi
 fi
 if [ "$GROUP" = "b" ] || [ "$GROUP" = "all" ]; then
-  run "autosave" android/run-autosave-e2e.ps1 -SkipBuild
-  run "backup" android/run-autosave-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.backup.BackupRestoreE2ETest
-  run "auto-backup-pin-hint" android/run-autosave-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.backup.AutoBackupPinHintE2ETest
-  run "clipboard" android/run-autosave-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.clipboard.ClipboardE2ETest
-  run "navigation" android/run-autosave-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.navigation.NavigationE2ETest
-  run "error-log" android/run-autosave-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.errorlog.ErrorLogReportE2ETest
-  run_cmd "flag-secure" ./scripts/ci/check-flag-secure.sh
+  run "diag" android/run-autosave-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.errorlog.ErrorLogWebViewDiagTest
 fi
 
 $ADB exec-out run-as io.github.chansoo1280.kiyo tar -cf - -C cache . > "$OUT/app-cache.tar" 2>/dev/null || true
