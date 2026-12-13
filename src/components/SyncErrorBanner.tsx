@@ -10,7 +10,7 @@ export function SyncErrorBanner() {
     <div
       role="alert"
       data-testid="sync-error-banner"
-      className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between gap-3 bg-[var(--color-error)] px-4 py-3 text-sm font-medium text-white shadow-md"
+      className="flex items-center justify-between gap-3 bg-[var(--color-error)] px-4 py-3 text-sm font-medium text-white shadow-md"
     >
       <span className="flex-1">{lastSyncError}</span>
       <button

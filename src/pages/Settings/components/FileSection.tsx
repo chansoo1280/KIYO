@@ -5,15 +5,18 @@ import Button from "@/components/Button";
 import { SettingsSection } from "@/components/SettingsSection";
 import { SettingsRow } from "@/components/SettingsRow";
 import { ConfirmDialog } from "@/components/dialogs/ConfirmDialog";
+import { UnsavedChangesDialog } from "@/components/dialogs/UnsavedChangesDialog";
 import { VaultRenameDialog } from "./VaultRenameDialog";
 import { closeDataFile, renameVault } from "@/persistence/vaultPersistence";
 import { useSessionStore } from "@/store/sessionStore";
+import { useUnsavedChangesStore } from "@/store/unsavedChangesStore";
 import { mapError } from "@/utils/mapError";
 import { recordError } from "@/errorLog";
 
 export function FileSection() {
   const [showRenameDialog, setShowRenameDialog] = useState(false);
   const [showMoveConfirm, setShowMoveConfirm] = useState(false);
+  const [showUnsavedConfirm, setShowUnsavedConfirm] = useState(false);
   const [isMoving, setIsMoving] = useState(false);
   const [moveError, setMoveError] = useState<string | null>(null);
   const [fileMessage, setFileMessage] = useState("");
@@ -34,6 +37,10 @@ export function FileSection() {
   const handleMoveClick = () => {
     setFileMessage("");
     setMoveError(null);
+    if (useUnsavedChangesStore.getState().saveFailed) {
+      setShowUnsavedConfirm(true);
+      return;
+    }
     setShowMoveConfirm(true);
   };
 
@@ -73,6 +80,15 @@ export function FileSection() {
       {fileMessage && (
         <p className="text-sm font-medium text-[var(--color-accent)]">{fileMessage}</p>
       )}
+
+      <UnsavedChangesDialog
+        open={showUnsavedConfirm}
+        onClose={() => setShowUnsavedConfirm(false)}
+        onContinue={() => {
+          setShowUnsavedConfirm(false);
+          setShowMoveConfirm(true);
+        }}
+      />
 
       <ConfirmDialog
         open={showMoveConfirm}

@@ -2,6 +2,7 @@ import { KiyoBackupSecret } from "@/plugins/kiyobackupsecret";
 import { deriveBackupKeyBytes } from "@/crypto/backupEncryption";
 import { fromBase64, toBase64 } from "@/crypto/crypto.utils";
 import { useSettingsStore } from "@/store/settingsStore";
+import { devLog } from "@/utils/devLog";
 
 const PASSWORD_NAME = "autoBackup.password";
 const PASSWORD_SET_AT_NAME = "autoBackup.passwordSetAt";
@@ -67,7 +68,7 @@ export async function createBackupKey(
   const keyBytes = await deriveBackupKeyBytes(pin, backupPassword, salt);
   return withSecretLock(async () => {
     if ((await getBackupPassword()) !== backupPassword) {
-      console.warn("[autoBackup] backup password changed while deriving key; discarded");
+      devLog.warn("[autoBackup] backup password changed while deriving key; discarded");
       return null;
     }
     await KiyoBackupSecret.set({
@@ -116,7 +117,7 @@ export async function ensureBackupKeyWithPin(fileName: string, pin: string): Pro
     if (!password) return false;
     return (await createBackupKey(fileName, pin, password)) !== null;
   } catch (error) {
-    console.warn(
+    devLog.warn(
       "[autoBackup] backup key setup failed:",
       error instanceof Error ? error.message : String(error),
     );

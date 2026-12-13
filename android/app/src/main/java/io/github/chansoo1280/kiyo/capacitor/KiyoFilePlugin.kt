@@ -309,7 +309,7 @@ class KiyoFilePlugin : Plugin() {
                 Log.e(TAG, "Error writing to URI", e)
                 call.resolve(JSObject().apply {
                     put("success", false)
-                    put("errorCode", "WRITE_FAILED")
+                    put("errorCode", if (isNoSpaceError(e)) "NO_SPACE" else "WRITE_FAILED")
                     put("errorMessage", e.message)
                 })
             }

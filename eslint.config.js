@@ -25,6 +25,14 @@ export default defineConfig([
     },
   },
   {
+    // 참고: docs/specs/security.md S-7
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/**/*.test.{ts,tsx}', 'src/utils/devLog.ts', 'src/test/**'],
+    rules: {
+      'no-console': ['error'],
+    },
+  },
+  {
     // 참고: docs/specs/security.md S-15
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/**/*.test.{ts,tsx}'],

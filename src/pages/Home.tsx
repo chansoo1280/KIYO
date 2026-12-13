@@ -18,6 +18,7 @@ import { PageShell } from "@/components/PageShell";
 import { ErrorLogLink } from "@/components/ErrorLogLink";
 import { Lock, LockOpen, FilePlus, FolderOpen } from "lucide-react";
 import { activatePlaintextVault } from "@/persistence/vaultPersistence";
+import { devLog } from "@/utils/devLog";
 
 const Home = () => {
   const navigate = useNavigate();
@@ -68,12 +69,12 @@ const Home = () => {
     } catch (error) {
       const isFileErr = isFileStorageError(error);
       if (isFileErr) {
-        console.error(
+        devLog.error(
           `[Home] 파일 삭제 실패 (${error.code}): ${pendingDeleteFileName}`,
           error.originalError,
         );
       } else {
-        console.error(
+        devLog.error(
           `[Home] 파일 삭제 실패 (알 수 없는 오류): ${pendingDeleteFileName}`,
           error instanceof Error ? error : new Error(String(error)),
         );

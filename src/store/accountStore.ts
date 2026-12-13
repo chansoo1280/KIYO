@@ -9,6 +9,7 @@ import { KiyoAutofill } from "@/plugins/kiyoautofill";
 import { useSettingsStore } from "@/store/settingsStore";
 import { mapError } from "@/utils/mapError";
 import { recordError } from "@/errorLog";
+import { devLog } from "@/utils/devLog";
 
 const nextAccountId = (accounts: Account[]): number => {
   if (accounts.length === 0) return 1;
@@ -24,7 +25,6 @@ export interface AccountState {
   deleteAccount: (id: number) => Promise<void>;
   getAccountById: (id: number) => Account | undefined;
   clearAccounts: () => Promise<void>;
-  retrySave: () => Promise<void>;
   syncToAutofill: () => Promise<void>;
   getAutofillAccounts(): Promise<{
     username: string;
@@ -121,18 +121,6 @@ export const useAccountStore = create<AccountState>()(
 
       getAccountById: (id) => get().accounts.find((a) => a.id === id),
 
-      retrySave: async () => {
-        set({ syncStatus: "syncing", syncError: null });
-        try {
-          await requestSave();
-          set({ syncStatus: "synced", syncError: null });
-        } catch (error) {
-          const message =
-            error instanceof Error ? error.message : "알 수 없는 오류가 발생했습니다.";
-          set({ syncStatus: "failed", syncError: message });
-        }
-      },
-
       syncToAutofill: async () => {
         if (Capacitor.getPlatform() !== "android") {
           return;
@@ -156,28 +144,22 @@ export const useAccountStore = create<AccountState>()(
           });
 
           if (result.success) {
-            if (import.meta.env.DEV) {
-              console.log(
-                `[Autofill] Synced ${result.syncedCount} accounts, ${result.errorCount} errors`
-              );
-            }
+            devLog.log(
+              `[Autofill] Synced ${result.syncedCount} accounts, ${result.errorCount} errors`
+            );
           } else {
-            if (import.meta.env.DEV) {
-              console.warn(
-                `[Autofill] Sync completed with errors: ${result.errorCount} errors`
-              );
-            }
+            devLog.warn(
+              `[Autofill] Sync completed with errors: ${result.errorCount} errors`
+            );
           }
         } catch (error) {
           recordError(error, "autofill-sync");
           useSessionStore.getState().setSyncError(mapError(error));
-          if (import.meta.env.DEV) {
-            console.error(
-              "[Autofill] Failed to sync accounts:",
-              error instanceof Error ? error.message : String(error),
-              error
-            );
-          }
+          devLog.error(
+            "[Autofill] Failed to sync accounts:",
+            error instanceof Error ? error.message : String(error),
+            error
+          );
         }
       },
 

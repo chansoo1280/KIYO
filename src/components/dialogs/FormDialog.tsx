@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { mapError } from "@/utils/mapError";
 import { recordError } from "@/errorLog";
 import Button from "@/components/Button";
+import { devLog } from "@/utils/devLog";
 
 interface FormDialogProps {
   open: boolean;
@@ -52,7 +53,7 @@ export const FormDialog = ({
       } catch (error) {
         recordError(error, "form-submit");
         setInternalError(mapError(error));
-        console.error("FormDialog submit error:", error);
+        devLog.error("FormDialog submit error:", error);
       }
     },
     [disabled, isLoading, onSubmit]

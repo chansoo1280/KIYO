@@ -6,6 +6,7 @@ import {
 import { clearBackupSecrets, getBackupPassword } from "@/persistence/backupSecrets";
 import { useAutoBackupStatusStore } from "@/store/autoBackupStatusStore";
 import { useSettingsStore } from "@/store/settingsStore";
+import { devLog } from "@/utils/devLog";
 
 export async function disableAutoBackup(
   reason: "user" | "permissionRevoked" = "user",
@@ -28,7 +29,7 @@ export async function verifyAutoBackupFolder(): Promise<BackupFolderCheck | null
   const result = await checkBackupFolder(autoBackupUri);
   const statusStore = useAutoBackupStatusStore.getState();
   if (result === "noPermission") {
-    console.warn("[autoBackup] folder permission missing; turning auto-backup off");
+    devLog.warn("[autoBackup] folder permission missing; turning auto-backup off");
     await disableAutoBackup("permissionRevoked");
   } else if (result === "folderUnavailable") {
     statusStore.setStatus("folderUnavailable");

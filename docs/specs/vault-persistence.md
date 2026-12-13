@@ -52,6 +52,14 @@ KIYO의 볼트 데이터는 다음 세 저장 공간에 분산되어 존재한�
 
 PIN은 어떤 형태(평문, 암호문, 해시)로도 저장하지 않는다. 볼트 키(cryptoKey)는 메모리(SecuritySession)에만 보관하며 디스크에 평문으로 저장하지 않는다. 세션 복원을 위해 디스크에 persist할 수 있는 정보는 fileName과 salt에 한정된다. Keystore로 래핑해 저장하는 예외(생체인증용 볼트 키, 자동 백업 키)는 CONSTITUTION.md §5와 `docs/specs/security.md`를 따른다.
 
+### FR-6: 저장 실패와 저장 공간 부족
+
+- 저장이 실패해도 앱 내부 DB의 이전 볼트는 그대로 남는다. 볼트는 레코드 하나로 통째로 쓰므로 일부만 저장된 상태가 생기지 않는다(구현됨).
+- 저장 공간이 부족해 실패하면 "저장 공간이 부족합니다."로 알린다(구현됨). 저장 계층은 공간 부족(`QuotaExceededError`, Dexie가 감싼 경우 포함)을 `FileStorageError` `STORAGE_QUOTA_EXCEEDED`로 바꿔 다른 저장 실패와 구분해 돌려준다(구현됨, `fileTable.upsertFileRecord`).
+- 저장에 실패한 변경(계정·템플릿·메타데이터)은 메모리에 남긴다. 다시 저장하면 그 변경을 포함해 저장한다(구현됨).
+- 저장되지 않은 변경이 있으면 알리고, 사용자가 잠그거나 볼트를 닫기 전에 경고한다. 자동 잠금은 미루지 않는다: 잠그기 직전에 한 번 더 저장하고, 실패하면 변경을 버리고 잠근 뒤 다음 잠금 해제 때 알린다. 화면 동작은 [ux.md](ux.md) 4장 "저장 실패"를 따른다(구현됨. 상태는 `unsavedChangesStore`, 잠금 직전 재시도는 `lockVault`).
+- 앱이 강제 종료되면 저장되지 않은 변경은 사라진다. 다른 위치에 임시로 따로 쓰지 않는다(공간이 부족한 상황에서는 그 쓰기도 실패할 가능성이 크다).
+
 ## Non-Functional Requirements
 
 - **보안**: PIN → PBKDF2(100,000 iterations, SHA-256) → AES-GCM-256 키 유도를 준수해야 한다.
@@ -114,4 +122,5 @@ Store와 FileStorage가 서로를 직접 부르지 않도록(FR-1) Persistence C
 
 - Persistence Coordinator를 zustand subscribe 기반 자동 저장으로 구현할지, 명시적 함수 호출로 구현할지. → **결정 완료: 명시적 함수 호출** (`src/persistence/vaultPersistence.ts` 구현 완료)
 - 볼트 스냅샷 구성을 Coordinator에서 담당할지, Store에서 넘겨받을지. → **결정 완료: Coordinator** (`buildSnapshotFromStores`가 Coordinator에서 스냅샷 구성)
+- 저장되지 않은 변경이 있을 때 자동 잠금이 오면 어떻게 할지. → **결정 완료**(사용자, 2026-12-13): 잠금을 미루지 않는다. 잠그기 직전에 한 번 더 저장하고, 그래도 실패하면 변경을 버리고 잠근다. 다음 잠금 해제 때 알린다([ux.md](ux.md) 4장 "저장 실패").
 - 기존 `saveStoresToFile` 함수 인터페이스를 유지할지 새로 설계할지. → **결정 완료: 유지** (`vaultPersistence.ts`에서 `saveStoresToFile` 인터페이스 유지)
