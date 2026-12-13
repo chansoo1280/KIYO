@@ -97,7 +97,7 @@ interface ErrorLogEntry {
 | --- | --- |
 | 렌더 오류 | `AppErrorBoundary.componentDidCatch`에서 `recordError(error, "render")` |
 | 전역 오류·처리되지 않은 거부 | `main.tsx`에서 `installGlobalErrorHandlers()` (window `error`, `unhandledrejection`) |
-| Android의 처리되지 않은 거부 | Android WebView는 `unhandledrejection`을 보내지 않는다. `KiyoSupportPlugin.load()`가 `BridgeWebChromeClient`를 상속한 클라이언트로 바꿔 `onConsoleMessage`의 "Uncaught (in promise)" 오류에서 이름과 `파일:줄:0`만 뽑아(`UncaughtRejection.kt`) `uncaughtRejection` 이벤트로 보내고, JS가 `recordError`로 다시 검사해 기록한다 |
+| Android의 처리되지 않은 거부 | Android WebView는 `unhandledrejection`을 보내지 않는다. `MainActivity.onCreate`가 Capacitor 초기화 뒤에 `KiyoSupportPlugin.installConsoleHook()`을 불러 `BridgeWebChromeClient`를 상속한 클라이언트로 바꿔 `onConsoleMessage`의 "Uncaught (in promise)" 오류에서 이름과 `파일:줄:0`만 뽑아(`UncaughtRejection.kt`) `uncaughtRejection` 이벤트로 보내고, JS가 `recordError`로 다시 검사해 기록한다 |
 | 화면에 보이는 실패 | `mapError` 호출 14곳(FormDialog, AccountDetail, AccountEdit, Auth, CreateVault, Home, AutofillSection, FileSection, TemplateEdit, accountStore) 바로 옆에 `recordError(err, "<operation>")`. `mapError`는 순수 함수로 둔다 |
 | 볼트 저장 | `vaultPersistence.ts` 저장 실패 catch (`"vault-save"`) |
 | 자동 백업 | `autoBackup.ts`에서 상태를 실패로 바꾸는 곳 (`"auto-backup"`, 폴더 확인 실패는 `"auto-backup-folder"`) |
