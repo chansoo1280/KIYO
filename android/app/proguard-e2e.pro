@@ -18,3 +18,6 @@
 -keep class com.google.common.** { *; }
 -keep class org.jspecify.** { *; }
 -dontwarn androidx.**
+
+# 테스트가 Capacitor 웹뷰를 R.id로 찾는다. R8이 리소스 ID를 상수로 바꾸고 R 클래스를 지우지 않게 한다.
+-keep class **.R$* { *; }

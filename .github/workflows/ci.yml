@@ -99,3 +99,6 @@ jobs:
       - name: Android unit tests and release build
         working-directory: android
         run: ./gradlew testDebugUnitTest assembleRelease --console=plain
+
+      - name: Check debug logs are stripped from release
+        run: ./scripts/ci/check-release-dex-logs.sh
