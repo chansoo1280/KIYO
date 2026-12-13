@@ -167,8 +167,11 @@ if [ "$status" -ne 0 ]; then
   echo "----- logcat (crash causes)"
   grep -E -A25 "FATAL EXCEPTION" "$OUT/logcat.txt" | grep -E "FATAL|Exception|Error|Caused by|at io\.github|at androidx\.test" | head -n 120 || true
   echo "----- logcat (process death: app kills, native/WebView renderer crashes)"
-  grep -E "FATAL EXCEPTION|Process: com\.kiyo|ANR in|Force stopping com\.kiyo|Killing [0-9]+:com\.kiyo|Process com\.kiyo.* has died|cr_AwBrowserTerminator|Renderer process|render process|F libc|F DEBUG|lowmemorykiller|AutosaveE2E|E2EEnv|Instrumentation" "$OUT/logcat.txt" \
+  grep -E "FATAL EXCEPTION|Process: io\.github\.chansoo1280\.kiyo|ANR in|Force stopping io\.github\.chansoo1280\.kiyo|Killing [0-9]+:io\.github\.chansoo1280\.kiyo|Process io\.github\.chansoo1280\.kiyo.* has died|cr_AwBrowserTerminator|Renderer process|render process|F libc|F DEBUG|lowmemorykiller|AutosaveE2E|E2EEnv|Instrumentation" "$OUT/logcat.txt" \
     | head -n 300 || true
+  echo "----- logcat (activity/WebView lifecycle, last 300)"
+  grep -E "ActivityTaskManager|ActivityManager|chansoo1280\.kiyo|cr_|chromium|WebViewFactory|Capacitor" "$OUT/logcat.txt" \
+    | grep -v -E "Capacitor/Console|E2E" | tail -n 300 || true
   echo "----- logcat (app autofill/keystore tags, last 600)"
   grep -E "KiyoAutofillService|FillResponseBuilder|DatasetFactory|DatabaseKeyManager|KeystoreManager|AutofillRepository|AutofillAuthActivity|SecureKeyManager|AutofillManager| DEBUG +:|SettingsPage|NativeAuth" "$OUT/logcat.txt" \
     | grep -v -E "Master key loaded|notifyViewEnteredForFillDialog|Click failed|SyntaxError|Atom evaluation" | tail -n 600 || true

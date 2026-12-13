@@ -294,6 +294,7 @@ class WebViewTestHelper(private val tag: String = "WebViewTestHelper") {
             val summaryFile = File(context.cacheDir, "${fileName.removeSuffix(".xml")}_summary.txt")
             summaryFile.writeText(summary)
             Log.e(tag, "VIEW_SUMMARY: ${summaryFile.name} (text nodes only)")
+            summary.lineSequence().filter { it.isNotBlank() }.take(60).forEach { Log.e(tag, "VIEW_SUMMARY| $it") }
         } catch (e: Exception) {
             Log.w(tag, "Summary generation failed: ${e.message}")
         }
