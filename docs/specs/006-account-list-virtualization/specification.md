@@ -34,7 +34,7 @@
 
 ### FR-001: 가상화된 리스트 렌더링
 
-**Given** 계정 리스트 페이지에 진입했고 가상화 플래그가 켜져 있을 때, **When** 필터링된 계정 수가 `VIRTUALIZATION_THRESHOLD`(현재 100개)를 초과하면, **Then** 뷰포트 내 보이는 행 + 오버스캔(상하 5개)만 DOM에 마운트된다.
+**Given** 계정 리스트 페이지에 진입했고 가상화 플래그가 꺼져 있지 않을 때(기본값 켜짐), **When** 필터링된 계정 수가 `VIRTUALIZATION_THRESHOLD`(현재 100개)를 초과하면, **Then** 뷰포트 내 보이는 행 + 오버스캔(상하 5개)만 DOM에 마운트된다.
 
 ### FR-002: 스크롤 성능
 
@@ -134,7 +134,7 @@
 ## 구현 메모
 
 - 가상화 기준: `src/pages/Accounts/components/VirtualizedAccountList.tsx`의 `VIRTUALIZATION_THRESHOLD`. 값을 바꾸면 FR-001도 함께 고친다.
-- 플래그: `?virtual=1` 또는 `localStorage['virtualized_list'] = 'true'`. 기본값은 꺼짐.
+- 플래그: 기본값은 켜짐(2026-12-13, 사용자 결정). 끄려면 `?virtual=0` 또는 `localStorage['virtualized_list'] = 'false'`. 문제가 생기면 끌 수 있게 플래그는 남겨 둔다.
 - 스크롤: `useWindowVirtualizer` + `scrollMargin`(목록 위 헤더·태그 높이), `useFlushSync: false`. 행 카드는 기존 목록과 같은 `AccountRow`(memo)를 쓴다. 둘이 없으면 CPU 6배 감속에서 스크롤이 기존 목록보다 3배 느렸다.
 - 측정(2026-12-13, 데스크톱 Chromium CPU 6배 감속, 1회): 볼트 열기 101개 2.05s→0.44s, 500개 3.1s→0.45s, 1000개 3.1s→0.47s, 5000개 기존 목록 4분 넘게 걸려 중단→0.86s. 스크롤 30프레임은 500개 이상에서 가상화가 같거나 빠름(약 2.0s)
 - 키보드: 행에서 `ArrowUp`/`ArrowDown`/`Home`/`End`로 포커스를 옮기고, 화면 밖 행은 `scrollToIndex` 뒤 포커스한다. 복사 버튼에서 누른 `Enter`는 상세로 가지 않는다.
@@ -142,4 +142,5 @@
 ## 구현 이력
 
 - 2026-12-12: 스펙 초안 작성 (Specify 단계)
+- 2026-12-13: 플래그 기본값을 켜짐으로 변경
 - 2026-12-12: 구현. 리뷰 후 window 스크롤로 되돌리고, 행 높이 측정·키보드 포커스 이동·추가 버튼 위치를 고침
