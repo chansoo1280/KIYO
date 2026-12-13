@@ -7,6 +7,7 @@ import { useTemplateStore } from "@/store/templateStore";
 import { BLANK_TEMPLATE_FIELDS } from "@/models/template";
 import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
 import { mapError } from "@/utils/mapError";
+import { recordError } from "@/errorLog";
 import { BackButton } from "@/components/BackButton";
 import { SaveButton } from "@/components/SaveButton";
 import { PageShell } from "@/components/PageShell";
@@ -228,6 +229,7 @@ const AccountEdit = () => {
 
       navigate(`/accounts/${savedAccount.id}`);
     } catch (err) {
+      recordError(err, "account-save");
       setSaveError(mapError(err));
     } finally {
       setIsSaving(false);

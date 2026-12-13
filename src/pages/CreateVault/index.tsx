@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { createDataFile } from "@/persistence/vaultPersistence";
 import { mapError } from "@/utils/mapError";
+import { recordError } from "@/errorLog";
 import { BackButton } from "@/components/BackButton";
 import { PageHeader } from "@/components/PageHeader";
 import { PageShell } from "@/components/PageShell";
@@ -53,6 +54,7 @@ const CreateVaultPage = () => {
       await createDataFile(`${fileName.trim()}.json`);
       navigate("/accounts", { replace: true });
     } catch (err) {
+      recordError(err, "vault-create");
       setError(mapError(err));
     } finally {
       setIsSubmitting(false);
@@ -66,6 +68,7 @@ const CreateVaultPage = () => {
       await createDataFile(`${fileName.trim()}.json`, pin);
       navigate("/accounts", { replace: true });
     } catch (err) {
+      recordError(err, "vault-create");
       setError(mapError(err));
     } finally {
       setIsSubmitting(false);
