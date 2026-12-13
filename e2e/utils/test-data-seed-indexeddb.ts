@@ -55,7 +55,7 @@ export async function seedTestAccountsViaIndexedDB(page: Page, options: SeedData
     const { vaultFileName, vaultData, session } = data;
     
     localStorage.setItem('kiyo-session', JSON.stringify(session));
-    localStorage.removeItem('virtualized_list');
+    localStorage.setItem('virtualized_list', 'false');
     console.log('[SEED] Session set in localStorage');
     
     return new Promise((resolve, reject) => {

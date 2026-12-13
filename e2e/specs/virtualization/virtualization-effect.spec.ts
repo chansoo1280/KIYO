@@ -84,7 +84,7 @@ async function seedAndLoadVault(page: Page, count: number, virtualization: boole
   if (virtualization) {
     await page.evaluate(() => localStorage.setItem('virtualized_list', 'true'));
   } else {
-    await page.evaluate(() => localStorage.removeItem('virtualized_list'));
+    await page.evaluate(() => localStorage.setItem('virtualized_list', 'false'));
   }
 
   await page.goto('/?debug=1');

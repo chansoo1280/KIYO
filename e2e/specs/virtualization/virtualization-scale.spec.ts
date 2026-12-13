@@ -157,7 +157,7 @@ async function seedAccountsForTest(page: Page, accountCount: number, variant: 'b
     if (variant === 'treatment') {
       localStorage.setItem('virtualized_list', 'true');
     } else {
-      localStorage.removeItem('virtualized_list');
+      localStorage.setItem('virtualized_list', 'false');
     }
   }, variant);
 
