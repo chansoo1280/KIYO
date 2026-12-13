@@ -18,6 +18,7 @@ const DataPage = lazy(() => import("@/pages/Settings/DataPage"));
 const DisplayPage = lazy(() => import("@/pages/Settings/DisplayPage"));
 const AutofillPage = lazy(() => import("@/pages/Settings/AutofillPage"));
 const AppInfo = lazy(() => import("@/pages/Settings/AppInfo"));
+const OssLicensesPage = lazy(() => import("@/pages/Settings/OssLicensesPage"));
 const ErrorLogPage = lazy(() => import("@/pages/ErrorLogPage"));
 import { AutoLockIndicator } from "@/components/AutoLockIndicator";
 import { SyncErrorBanner } from "@/components/SyncErrorBanner";
@@ -59,6 +60,7 @@ function App() {
 <Route path="/settings/display" element={<DisplayPage />} />
 <Route path="/settings/autofill" element={<AutofillPage />} />
 <Route path="/settings/about" element={<AppInfo />} />
+<Route path="/settings/about/licenses" element={<OssLicensesPage />} />
         <Route path="/error-log" element={<ErrorLogPage />} />
         {AutofillTestLogin && (
           <Route

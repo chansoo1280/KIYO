@@ -6,6 +6,7 @@ import path from "path";
 import fs from "fs";
 import type { Plugin } from "vite";
 import pkg from "./package.json" with { type: "json" };
+import { ossLicensesPlugin } from "./scripts/licenses/ossLicensesPlugin.ts";
 
 export const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
@@ -61,6 +62,7 @@ export default defineConfig({
     tailwindcss(),
     contentSecurityPolicy(),
     moveSourcemapsOutOfBundle(),
+    ossLicensesPlugin(__dirname),
   ],
   resolve: {
     alias: {
