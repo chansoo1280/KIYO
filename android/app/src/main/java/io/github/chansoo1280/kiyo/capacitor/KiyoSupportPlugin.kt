@@ -4,7 +4,9 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.webkit.ConsoleMessage
 import android.webkit.WebView
+import com.getcapacitor.BridgeWebChromeClient
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
@@ -21,6 +23,30 @@ class KiyoSupportPlugin : Plugin() {
         @Volatile
         @JvmStatic
         var debugForceShareFallback: Boolean = false
+    }
+
+    override fun load() {
+        val currentBridge = bridge ?: return
+        val webView = currentBridge.webView ?: return
+        webView.webChromeClient = object : BridgeWebChromeClient(currentBridge) {
+            override fun onConsoleMessage(consoleMessage: ConsoleMessage): Boolean {
+                if (consoleMessage.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
+                    parseUncaughtRejection(
+                        consoleMessage.message(),
+                        consoleMessage.sourceId(),
+                        consoleMessage.lineNumber(),
+                    )?.let { notifyUncaughtRejection(it) }
+                }
+                return super.onConsoleMessage(consoleMessage)
+            }
+        }
+    }
+
+    private fun notifyUncaughtRejection(rejection: UncaughtRejection) {
+        val data = JSObject()
+        data.put("kind", rejection.kind)
+        data.put("frame", rejection.frame ?: "")
+        notifyListeners("uncaughtRejection", data, true)
     }
 
     @PluginMethod

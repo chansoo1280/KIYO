@@ -146,6 +146,31 @@ class ErrorLogReportE2ETest {
     }
 
     @Test
+    fun unhandledRejectionIsRecordedWithoutMessage() {
+        val canary = "KIYO_CANARY_rejection_e2e"
+        assertEquals(
+            "Could not clear the error log",
+            "ok",
+            helper.evaluateJavascript("localStorage.removeItem('kiyo_error_log'); 'ok'"),
+        )
+        assertTrue(
+            "Could not run JavaScript in the WebView",
+            helper.runJavascript("Promise.reject(new TypeError('$canary')); 'ok'"),
+        )
+
+        val deadline = System.currentTimeMillis() + 10000
+        var stored = storedErrorLog()
+        while (!stored.contains("unhandled-rejection") && System.currentTimeMillis() < deadline) {
+            Thread.sleep(300)
+            stored = storedErrorLog()
+        }
+        Log.i(TAG, "stored after rejection: $stored")
+        assertTrue("Unhandled rejection was not recorded. Stored: $stored", stored.contains("\"kind\":\"TypeError\""))
+        assertTrue("Wrong operation. Stored: $stored", stored.contains("\"operation\":\"unhandled-rejection\""))
+        assertFalse("Stored error log contains the rejection message", stored.contains(canary))
+    }
+
+    @Test
     fun sendOpensMailAppWithRecipientSubjectAndBody() {
         seedErrorAndOpenLog()
         startIntentCapture(Intent.ACTION_SENDTO)
