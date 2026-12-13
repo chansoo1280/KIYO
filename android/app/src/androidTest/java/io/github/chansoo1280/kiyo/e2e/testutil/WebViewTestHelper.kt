@@ -285,6 +285,8 @@ class WebViewTestHelper(private val tag: String = "WebViewTestHelper") {
             val summary = buildString {
                 appendLine("packages: " + Regex("package=\"([^\"]+)\"").findAll(internalFile.readText())
                     .map { it.groupValues[1] }.toSet().joinToString(", "))
+                appendLine("res: " + Regex("resource-id=\"([^\"]+)\"").findAll(internalFile.readText())
+                    .map { it.groupValues[1] }.toSet().take(40).joinToString(", "))
                 Regex("class=\"android[.]widget[.](TextView|EditText|Button)\"[^>]*text=\"([^\"]+)\"")
                     .findAll(internalFile.readText()).forEach { m ->
                         val t = m.groupValues[2]
