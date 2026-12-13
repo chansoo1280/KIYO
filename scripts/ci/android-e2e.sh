@@ -166,6 +166,8 @@ if [ "$status" -ne 0 ]; then
   echo "----- logcat (e2e tags, last 400)"
   grep -E "AUTOFILL_E2E|BIOMETRIC_E2E|AUTOSAVE_E2E|E2E|TestRunner|KiyoFilePlugin|Capacitor/Console" "$OUT/logcat.txt" \
     | grep -v -E "Click failed|SyntaxError|Atom evaluation|Msg: \[object Object\]|Msg: undefined|Msg: \{\}" | tail -n 800 || true
+  echo "----- logcat (crash causes)"
+  grep -E -A25 "FATAL EXCEPTION" "$OUT/logcat.txt" | grep -E "FATAL|Exception|Error|Caused by|at io\.github|at androidx\.test" | head -n 120 || true
   echo "----- logcat (process death: app kills, native/WebView renderer crashes)"
   grep -E "FATAL EXCEPTION|Process: com\.kiyo|ANR in|Force stopping com\.kiyo|Killing [0-9]+:com\.kiyo|Process com\.kiyo.* has died|cr_AwBrowserTerminator|Renderer process|render process|F libc|F DEBUG|lowmemorykiller|AutosaveE2E|E2EEnv|Instrumentation" "$OUT/logcat.txt" \
     | head -n 300 || true

@@ -7,3 +7,14 @@
 -keep class io.github.chansoo1280.kiyo.security.KeystoreManager { *; }
 -keep class io.github.chansoo1280.kiyo.security.DatabaseKeyManager { *; }
 -keep class io.github.chansoo1280.kiyo.securekey.SecureKeyManager { *; }
+
+# 테스트 APK는 앱과 겹치는 라이브러리(AndroidX, Kotlin, 코루틴, Guava)를 앱에서 빌려 쓴다.
+# 앱 빌드에서 이 라이브러리가 지워지거나 이름이 바뀌면 계측 테스트가 시작하자마자 죽으므로 그대로 둔다.
+# 앱 자체 코드와 SQLCipher, Capacitor는 릴리스와 똑같이 R8을 거친다.
+-keep class androidx.** { *; }
+-keep interface androidx.** { *; }
+-keep class kotlin.** { *; }
+-keep class kotlinx.** { *; }
+-keep class com.google.common.** { *; }
+-keep class org.jspecify.** { *; }
+-dontwarn androidx.**
