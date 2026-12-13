@@ -23,7 +23,7 @@ on:
         default: minified
 
 concurrency:
-  group: android-e2e-${{ github.ref }}
+  group: android-e2e-${{ github.ref }}-${{ inputs.build || 'pr' }}
   cancel-in-progress: true
 
 env:
