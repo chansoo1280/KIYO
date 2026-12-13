@@ -38,6 +38,8 @@ class ErrorLogWebViewDiagTest {
         Log.i(tag, "DIAG ua=" + helper.evaluateJavascript("navigator.userAgent"))
         Log.i(tag, "DIAG hasPRE=" + helper.evaluateJavascript("typeof PromiseRejectionEvent"))
 
+        val out = StringBuilder()
+        out.append("ua=").append(helper.evaluateJavascript("navigator.userAgent")).append(" | ")
         val cases = linkedMapOf(
             "eval-reject" to "Promise.reject(Object.assign(new Error('d'), {code:'D_EVAL'})); 'ok'",
             "timer-reject" to "setTimeout(() => { Promise.reject(Object.assign(new Error('d'), {code:'D_TIMER'})); }, 0); 'ok'",
@@ -52,7 +54,9 @@ class ErrorLogWebViewDiagTest {
             Thread.sleep(2000)
             val stored = helper.evaluateJavascript("localStorage.getItem('kiyo_error_log') || ''")
             Log.i(tag, "DIAG case=$name ran=$ran stored=$stored")
+            out.append("case=$name ran=$ran stored=$stored | ")
         }
-        Log.i(tag, "DIAG probe=" + helper.evaluateJavascript("JSON.stringify(window.__diag || null)"))
+        out.append("probe=").append(helper.evaluateJavascript("JSON.stringify(window.__diag || null)"))
+        throw AssertionError("DIAG RESULT " + out.toString())
     }
 }
