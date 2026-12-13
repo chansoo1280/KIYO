@@ -100,7 +100,7 @@
 | S-14 | 손상되거나 변조된 볼트 파일과 설정 값은 받아들이지 않는다. 자동백업(v2)·내보내기(v3) 파일의 KDF 횟수가 100,000~10,000,000회를 벗어나면 손상된 파일로 본다(구현됨). 그 밖의 항목은 미구현 | `kdf.test.ts`, `exportEncryption.test.ts`, [data-structure.md](data-structure.md) 7장 |
 | S-15 | 비밀이나 난수가 필요한 값(생성 비밀번호, 키, salt, IV)은 모두 보안 난수(`crypto.getRandomValues`, Android는 Keystore·`SecureRandom`)로 만든다. `Math.random`은 쓰지 않고, 범위를 줄일 때는 나머지 편향이 없게 뽑는다 | `npm run lint`(`src`에서 `Math.random` 금지), `passwordGenerator.test.ts` |
 | S-16 | 잠금 해제 화면의 PIN 실패 대기(5장): 5번 연속 실패 후 30초, 이후 두 배씩, 최대 15분. 성공하면 초기화 | `pinAttemptLimiter.test.ts`, `Auth.test.tsx` |
-| S-17 | 외부에 열린 컴포넌트는 다른 앱이 넣은 extra로 동작을 바꾸지 않는다(`MainActivity`는 extra를 읽지 않는다). 테스트용 브리지 메서드(`getAccounts`, `updateAccount`, `deleteAccount`, `toggleFavorite`, `syncAccountsForTest`)는 디버그 빌드에서만 동작한다. 릴리스 WebView는 CSP(`script-src 'self'`, 외부 연결 없음)를 건다 | 코드 리뷰, `vite.config.ts` |
+| S-17 | 외부에 열린 컴포넌트는 다른 앱이 넣은 extra로 동작을 바꾸지 않는다(`MainActivity`는 extra를 읽지 않는다). 테스트용 브리지 메서드(`getAccounts`, `updateAccount`, `deleteAccount`, `toggleFavorite`, `syncAccountsForTest`)는 디버그 빌드에서만 동작한다. 웹의 `window.__KIYO_DEBUG__`(스토어 상태, 시드·저장 헬퍼, Dexie 인스턴스)는 `import.meta.env.DEV`에서만 만들고 프로덕션 번들에 들어가지 않는다. 릴리스 WebView는 CSP(`script-src 'self'`, 외부 연결 없음)를 건다 | 코드 리뷰, `vite.config.ts` |
 
 ### 키 자료가 브리지를 넘는 경우
 React와 Android는 각자 키를 관리하지만 아래 두 경우는 Capacitor 브리지를 거친다.

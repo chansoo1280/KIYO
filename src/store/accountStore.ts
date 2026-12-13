@@ -238,7 +238,12 @@ if (import.meta.env.DEV) {
       const state = useAccountStore.getState();
       return {
         accountsCount: state.accounts.length,
+        accounts: state.accounts,
       };
     },
+    __seedAccounts: (accounts: Account[]) => {
+      useAccountStore.getState().init(accounts);
+    },
+    __requestSave: () => requestSave(),
   };
 }

@@ -1,10 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
 import { webcrypto } from 'node:crypto';
-import { clearIndexedDB } from './fixtures/indexeddb.fixture';
-import { TEST_PIN } from './fixtures/test-data';
-import { createVault } from './utils/vault-creation';
-import { ACCOUNT_LIST_URL } from './utils/account-helpers';
-import { AccountListPage } from './pages/HomePage';
+import { clearIndexedDB } from '../../fixtures/indexeddb.fixture';
+import { TEST_PIN } from '../../fixtures/test-data';
+import { createVault } from '../../utils/vault-creation';
+import { ACCOUNT_LIST_URL } from '../../utils/account-helpers';
+import { AccountListPage } from '../../pages/HomePage';
 
 const BACKUP_PASSWORD = 'e2e-backup-pw';
 const ITERATIONS = 600_000;

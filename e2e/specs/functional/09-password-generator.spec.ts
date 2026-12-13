@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
-import { clearIndexedDB } from './fixtures/indexeddb.fixture';
-import { TEST_PIN } from './fixtures/test-data';
-import { HomePage, AccountListPage } from './pages/HomePage';
+import { clearIndexedDB } from '../../fixtures/indexeddb.fixture';
+import { TEST_PIN } from '../../fixtures/test-data';
+import { HomePage, AccountListPage } from '../../pages/HomePage';
 
 test.describe('비밀번호 생성기 (Password Generator)', () => {
   let homePage: HomePage;

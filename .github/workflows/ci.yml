@@ -55,7 +55,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run web e2e (Playwright)
-        run: npm run test:e2e
+        run: npm run test:e2e -- --project=chromium --project=seed-verification
 
       - name: Upload Playwright report
         if: failure()

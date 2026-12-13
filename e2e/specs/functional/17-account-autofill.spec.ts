@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test';
-import { clearIndexedDB } from './fixtures/indexeddb.fixture';
-import { createVault } from './utils/vault-creation';
-import { createAccount, ACCOUNT_DETAIL_URL } from './utils/account-helpers';
-import { AccountListPage } from './pages/HomePage';
-import { TemplateListPage, TemplateEditPage } from './pages/TemplatePages';
+import { clearIndexedDB } from '../../fixtures/indexeddb.fixture';
+import { createVault } from '../../utils/vault-creation';
+import { createAccount, ACCOUNT_DETAIL_URL } from '../../utils/account-helpers';
+import { AccountListPage } from '../../pages/HomePage';
+import { TemplateListPage, TemplateEditPage } from '../../pages/TemplatePages';
 
 test.describe('계정별 자동완성 사용 여부 (FR-12)', () => {
   test.beforeEach(async ({ page }) => {

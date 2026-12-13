@@ -1,13 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
-import { clearIndexedDB } from './fixtures/indexeddb.fixture';
-import { createVault } from './utils/vault-creation';
+import { clearIndexedDB } from '../../fixtures/indexeddb.fixture';
+import { createVault } from '../../utils/vault-creation';
 import {
   createAccount,
   fillDynamicField,
   fillFixedField,
   ACCOUNT_DETAIL_URL,
   ACCOUNT_LIST_URL,
-} from './utils/account-helpers';
+} from '../../utils/account-helpers';
 
 const accountCards = (page: Page) => page.locator('article[role="button"]');
 

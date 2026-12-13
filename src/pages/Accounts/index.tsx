@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from "react";
-import { Search, ArrowUp, ArrowDown, ArrowUpDown, Star, Plus, Check, KeyRound, AtSign, RotateCw } from "lucide-react";
+import { Search, ArrowUp, ArrowDown, ArrowUpDown, Plus, RotateCw } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import type { Account } from "@/models/account";
 import { useAccountStore } from "@/store/accountStore";
@@ -17,13 +17,10 @@ import { TagChip } from "@/components/TagChip";
 import { useSettingsStore } from "@/store/settingsStore";
 import { AutoBackupNotice } from "@/components/AutoBackupNotice";
 import { useAutoBackupStatusStore } from "@/store/autoBackupStatusStore";
-import { AccountAvatar } from "@/components/AccountAvatar";
-
-const EMAIL_FIELD_LABELS = ["email", "이메일", "아이디/이메일"];
-
-function findEmailField<T extends { label: string }>(fields: T[]): T | undefined {
-  return fields.find((field) => EMAIL_FIELD_LABELS.includes(field.label.toLowerCase()));
-}
+import { AccountRow } from "./components/AccountRow";
+import { VirtualizedAccountList, VIRTUALIZATION_THRESHOLD } from "./components/VirtualizedAccountList";
+import { findEmailField } from "./findEmailField";
+import { useVirtualizedListFlag } from "@/hooks/useVirtualizedListFlag";
 
 const AccountList = () => {
   const navigate = useNavigate();
@@ -46,6 +43,7 @@ const AccountList = () => {
   const [addButtonVisible, setAddButtonVisible] = useState(true);
   const [scrolled, setScrolled] = useState(false);
   const addButtonRef = useRef<HTMLButtonElement | null>(null);
+  const virtualizationEnabled = useVirtualizedListFlag();
 
   useFileAuthGuard();
 
@@ -145,15 +143,6 @@ const AccountList = () => {
     if (await copy(value)) setCopiedTarget(target);
   };
   const isCopied = (target: string) => copied && copiedTarget === target;
-  const copyLabel = (target: string, Icon: typeof KeyRound) =>
-    isCopied(target) ? (
-      <>
-        <Check size={14} strokeWidth={2} />
-        복사됨
-      </>
-    ) : (
-      <Icon size={16} strokeWidth={2} />
-    );
 
   if (!initialized) {
     return (
@@ -288,87 +277,24 @@ const AccountList = () => {
 
       {filteredAccounts.length > 0 ? (
         <div className="grid gap-3">
-          {filteredAccounts.map((account) => (
-            <article
-              key={account.id}
-              role="button"
-              tabIndex={0}
-              onClick={() => handleAccountClick(account)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  handleAccountClick(account);
-                }
-              }}
-              className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] px-4 py-3 shadow-sm transition hover:shadow-md"
-            >
-              <div className="flex min-w-0 items-center gap-3">
-                <AccountAvatar account={account}>
-                  {account.favorite && (
-                    <Star
-                      role="img"
-                      aria-label="즐겨찾기"
-                      size={14}
-                      fill="currentColor"
-                      className="absolute -top-1.5 -left-1.5 text-[var(--color-warning)]"
-                    />
-                  )}
-                </AccountAvatar>
-                <div className="min-w-0 flex-1 text-left">
-                  <p className="truncate text-sm font-semibold text-[var(--color-text-h)]" data-testid="account-title">
-                    {account.title}
-                  </p>
-                  <p className="truncate text-sm text-[var(--color-text)]">
-                    {account.fields.find(
-                      (field) => {
-                        const label = field.label.toLowerCase();
-                        return label === "email" ||
-                          label === "이메일" ||
-                          label === "아이디/이메일";
-                      },
-                    )?.value ?? "No email"}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex shrink-0 items-center gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  const passwordField = account.fields.find(
-                    (field) => field.type === "password",
-                  );
-                  if (passwordField) {
-                    void copyField(`${account.id}:password`, passwordField.value);
-                  }
-                }}
-                className="!rounded-full !bg-[var(--color-accent-bg)] !px-3 !py-2 !text-[11px] !uppercase !tracking-chip !text-[var(--color-accent)] hover:!bg-[var(--color-accent-bg)]/80"
-                label={copyLabel(`${account.id}:password`, KeyRound)}
-                aria-label="비밀번호 복사"
-                data-copied={isCopied(`${account.id}:password`) ? "true" : undefined}
+          {virtualizationEnabled && filteredAccounts.length > VIRTUALIZATION_THRESHOLD ? (
+            <VirtualizedAccountList
+              accounts={filteredAccounts}
+              onOpen={handleAccountClick}
+              onCopy={(target, value) => void copyField(target, value)}
+              isCopied={isCopied}
+            />
+          ) : (
+            filteredAccounts.map((account) => (
+              <AccountRow
+                key={account.id}
+                account={account}
+                onOpen={handleAccountClick}
+                onCopy={(target, value) => void copyField(target, value)}
+                isCopied={isCopied}
               />
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  const emailField = findEmailField(account.fields);
-                  if (emailField) {
-                    void copyField(`${account.id}:email`, emailField.value);
-                  }
-                }}
-                className="!rounded-full !bg-[var(--color-accent-bg)] !px-3 !py-2 !text-[11px] !uppercase !tracking-chip !text-[var(--color-accent)] hover:!bg-[var(--color-accent-bg)]/80"
-                label={copyLabel(`${account.id}:email`, AtSign)}
-                aria-label="이메일 복사"
-                data-copied={isCopied(`${account.id}:email`) ? "true" : undefined}
-              />
-              </div>
-            </article>
-          ))}
+            ))
+          )}
           <button
             ref={addButtonRef}
             type="button"

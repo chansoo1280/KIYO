@@ -1,9 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
-import { clearIndexedDB } from './fixtures/indexeddb.fixture';
-import { TEST_PIN } from './fixtures/test-data';
-import { createVault } from './utils/vault-creation';
-import { createAccount, ACCOUNT_LIST_URL, HOME_URL } from './utils/account-helpers';
-import { moveToOtherFile, openSettingsSection } from './utils/settings-helpers';
+import { clearIndexedDB } from '../../fixtures/indexeddb.fixture';
+import { TEST_PIN } from '../../fixtures/test-data';
+import { createVault } from '../../utils/vault-creation';
+import { createAccount, ACCOUNT_LIST_URL, HOME_URL } from '../../utils/account-helpers';
+import { moveToOtherFile, openSettingsSection } from '../../utils/settings-helpers';
 
 async function dbFileNames(page: Page): Promise<string[]> {
   return page.evaluate(async () => {

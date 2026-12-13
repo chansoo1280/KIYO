@@ -1,11 +1,11 @@
 import { test, expect, type Page, type Download } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { clearIndexedDB } from './fixtures/indexeddb.fixture';
-import { TEST_PIN } from './fixtures/test-data';
-import { HomePage, AccountListPage } from './pages/HomePage';
-import { createAccount, ACCOUNT_LIST_URL, type NewAccount } from './utils/account-helpers';
-import { createVault } from './utils/vault-creation';
-import { moveToOtherFile } from './utils/settings-helpers';
+import { clearIndexedDB } from '../../fixtures/indexeddb.fixture';
+import { TEST_PIN } from '../../fixtures/test-data';
+import { HomePage, AccountListPage } from '../../pages/HomePage';
+import { createAccount, ACCOUNT_LIST_URL, type NewAccount } from '../../utils/account-helpers';
+import { createVault } from '../../utils/vault-creation';
+import { moveToOtherFile } from '../../utils/settings-helpers';
 
 const EXPORT_PASSWORD = 'export-pass-12';
 
