@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from "react";
-import { Search, ArrowUp, ArrowDown, ArrowUpDown, Plus, RotateCw } from "lucide-react";
+import { Search, ArrowUp, ArrowDown, ArrowUpDown, Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import type { Account } from "@/models/account";
 import { useAccountStore } from "@/store/accountStore";
@@ -26,8 +26,6 @@ const AccountList = () => {
   const navigate = useNavigate();
   const accounts = useAccountStore((state) => state.accounts);
   const syncStatus = useAccountStore((state) => state.syncStatus);
-  const syncError = useAccountStore((state) => state.syncError);
-  const retrySave = useAccountStore((state) => state.retrySave);
   const autoBackupStatus = useAutoBackupStatusStore((state) => state.status);
   const initialized = useSessionStore((state) => state.initialized);
   const activeFileName = useSessionStore((state) => state.activeFileName);
@@ -224,12 +222,6 @@ const AccountList = () => {
       {autoBackupEnabled && syncStatus === "syncing" && (
         <div className="flex items-center gap-2 text-xs text-[var(--color-text-muted)] mb-2">
           <Spinner size="sm" /> 자동 백업 중…
-        </div>
-      )}
-      {autoBackupEnabled && syncStatus === "failed" && (
-        <div className="flex items-center gap-2 text-xs text-[var(--color-error)] mb-2">
-          자동 백업 실패: {syncError}
-          <Button size="sm" variant="ghost" label={<RotateCw className="h-5 w-5" />} aria-label="다시 시도" onClick={() => void retrySave()} />
         </div>
       )}
 

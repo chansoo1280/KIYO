@@ -1,0 +1,84 @@
+import { useState } from "react";
+import { useLocation } from "react-router-dom";
+import { saveStoresToFile } from "@/persistence/vaultPersistence";
+import { useSessionStore } from "@/store/sessionStore";
+import { useUnsavedChangesStore } from "@/store/unsavedChangesStore";
+
+export const LOST_ON_LOCK_MESSAGE = "저장하지 못한 변경이 있어 사라졌어요.";
+
+const bannerButton =
+  "inline-flex shrink-0 items-center justify-center rounded-md px-2 py-1 text-white transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white";
+
+export function SaveFailureBanner() {
+  const { pathname } = useLocation();
+  const initialized = useSessionStore((s) => s.initialized);
+  const locked = useSessionStore((s) => Boolean(s.salt) && !s.cryptoKey);
+  const saveFailed = useUnsavedChangesStore((s) => s.saveFailed);
+  const saveError = useUnsavedChangesStore((s) => s.saveError);
+  const failureCount = useUnsavedChangesStore((s) => s.failureCount);
+  const lostOnLock = useUnsavedChangesStore((s) => s.lostOnLock);
+  const clearLostNotice = useUnsavedChangesStore((s) => s.clearLostNotice);
+  const [dismissed, setDismissed] = useState<{ count: number; pathname: string } | null>(null);
+  const [retrying, setRetrying] = useState(false);
+
+  if (!initialized || locked) return null;
+
+  if (lostOnLock) {
+    return (
+      <div
+        role="status"
+        data-testid="save-lost-notice"
+        className="flex items-center justify-between gap-3 bg-[var(--color-warning)] px-4 py-3 text-sm font-medium text-white shadow-md"
+      >
+        <span className="flex-1">{LOST_ON_LOCK_MESSAGE}</span>
+        <button type="button" onClick={clearLostNotice} className={bannerButton}>
+          확인
+        </button>
+      </div>
+    );
+  }
+
+  const isDismissed =
+    dismissed !== null && dismissed.count === failureCount && dismissed.pathname === pathname;
+  if (!saveFailed || isDismissed) return null;
+
+  const handleRetry = async () => {
+    setRetrying(true);
+    try {
+      await saveStoresToFile();
+    } catch {
+    } finally {
+      setRetrying(false);
+    }
+  };
+
+  return (
+    <div
+      role="alert"
+      data-testid="save-failure-banner"
+      className="flex items-center justify-between gap-2 bg-[var(--color-error)] px-4 py-3 text-sm font-medium text-white shadow-md"
+    >
+      <span className="flex-1">
+        저장하지 못했어요. {saveError ?? ""} 바뀐 내용은 앱을 닫거나 잠그기 전에 다시 저장해야 남아요.
+      </span>
+      <button
+        type="button"
+        onClick={() => void handleRetry()}
+        disabled={retrying}
+        className={`${bannerButton} border border-white/60 font-semibold`}
+      >
+        {retrying ? "저장 중…" : "다시 저장"}
+      </button>
+      <button
+        type="button"
+        onClick={() => setDismissed({ count: failureCount, pathname })}
+        aria-label="저장 실패 배너 닫기"
+        className={`${bannerButton} h-7 w-7`}
+      >
+        ×
+      </button>
+    </div>
+  );
+}
+
+export default SaveFailureBanner;

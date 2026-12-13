@@ -6,6 +6,7 @@ import { FileSection } from "./FileSection";
 vi.mock("@/persistence/vaultPersistence", () => ({
   closeDataFile: vi.fn().mockResolvedValue(undefined),
   renameVault: vi.fn().mockResolvedValue(undefined),
+  saveStoresToFile: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock("@/store/sessionStore", () => ({
@@ -21,7 +22,8 @@ vi.mock("./VaultRenameDialog", () => ({
   ),
 }));
 
-import { closeDataFile } from "@/persistence/vaultPersistence";
+import { closeDataFile, saveStoresToFile } from "@/persistence/vaultPersistence";
+import { useUnsavedChangesStore } from "@/store/unsavedChangesStore";
 
 const renderSection = () =>
   render(
@@ -36,6 +38,49 @@ const renderSection = () =>
 describe("FileSection", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    useUnsavedChangesStore.getState().reset();
+  });
+
+  describe("저장되지 않은 변경이 있을 때", () => {
+    beforeEach(() => {
+      useUnsavedChangesStore.getState().markSaveFailed("저장 공간이 부족합니다.");
+    });
+
+    it("이동 전에 '다시 저장 / 버리고 계속'을 묻고, 취소하면 아무것도 하지 않는다", () => {
+      renderSection();
+
+      fireEvent.click(screen.getByRole("button", { name: "이동" }));
+      const dialog = screen.getByRole("dialog");
+      expect(within(dialog).getByText("저장되지 않은 변경이 사라져요")).toBeVisible();
+      expect(within(dialog).getByRole("button", { name: "다시 저장" })).toBeVisible();
+
+      fireEvent.click(within(dialog).getByRole("button", { name: "취소" }));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(closeDataFile).not.toHaveBeenCalled();
+    });
+
+    it("'버리고 계속'은 이동 확인으로 넘어간다", () => {
+      renderSection();
+
+      fireEvent.click(screen.getByRole("button", { name: "이동" }));
+      fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "버리고 계속" }));
+
+      expect(within(screen.getByRole("dialog")).getByText("다른 파일로 이동")).toBeVisible();
+      expect(saveStoresToFile).not.toHaveBeenCalled();
+    });
+
+    it("'다시 저장'에 성공하면 이동 확인으로 넘어가고, 실패하면 사유를 보이고 머문다", async () => {
+      vi.mocked(saveStoresToFile).mockRejectedValueOnce(new Error("저장 공간이 부족합니다."));
+      renderSection();
+
+      fireEvent.click(screen.getByRole("button", { name: "이동" }));
+      fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "다시 저장" }));
+      expect(await within(screen.getByRole("dialog")).findByRole("alert")).toHaveTextContent("저장 공간이 부족합니다.");
+
+      fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "다시 저장" }));
+      expect(await screen.findByText("다른 파일로 이동")).toBeVisible();
+      expect(saveStoresToFile).toHaveBeenCalledTimes(2);
+    });
   });
 
   it("파일 이름 변경은 아이콘 버튼이고 접근성 이름이 '파일 이름 변경'이다", () => {

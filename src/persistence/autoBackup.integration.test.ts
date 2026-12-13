@@ -186,6 +186,17 @@ describe("자동백업 흐름", () => {
     expect(useAutoBackupStatusStore.getState().status).toBe("ok");
   });
 
+  it("백업 폴더 공간이 부족하면 켜 둔 채 공간 부족 상태를 따로 남긴다", async () => {
+    await createDataFile("v.json", "1111");
+    await enableAutoBackupFor("v.json", "1111");
+    writeBackupToUri.mockResolvedValue({ success: false, errorCode: "NO_SPACE", errorMessage: "ENOSPC" });
+
+    await saveStoresToFile();
+
+    expect(useSettingsStore.getState().autoBackupEnabled).toBe(true);
+    expect(useAutoBackupStatusStore.getState().status).toBe("noSpace");
+  });
+
   it("켜져 있는데 비밀번호가 사라졌으면 쓰지 않고 다시 설정하라고 표시한다 (이슈 8)", async () => {
     await createDataFile("v.json", "1111");
     useSettingsStore.setState({ autoBackupEnabled: true, autoBackupUri: URI });

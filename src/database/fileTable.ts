@@ -6,6 +6,7 @@ import type { EncryptedKiyoVaultData } from "@/crypto/encryption";
 import {
   FileStorageError,
   FileStorageErrorCode,
+  isQuotaExceededError,
 } from "./fileStorage.error";
 import { devLog } from "@/utils/devLog";
 
@@ -78,17 +79,24 @@ export const fileTable = {
     const now = Date.now();
 
     const isEncrypted = isEncryptedKiyoVaultData(fileData);
-    const existing = await db.files.get(fileName);
-    const fileDataRecord: FileRecord = {
-      id: fileName,
-      fileName,
-      fileData: JSON.stringify(fileData),
-      encrypted: isEncrypted,
-      salt: isEncrypted && "salt" in fileData ? fileData.salt : undefined,
-      createdAt: existing?.createdAt ?? now,
-      updatedAt: now,
-    };
-    await db.files.put(fileDataRecord);
+    try {
+      const existing = await db.files.get(fileName);
+      const fileDataRecord: FileRecord = {
+        id: fileName,
+        fileName,
+        fileData: JSON.stringify(fileData),
+        encrypted: isEncrypted,
+        salt: isEncrypted && "salt" in fileData ? fileData.salt : undefined,
+        createdAt: existing?.createdAt ?? now,
+        updatedAt: now,
+      };
+      await db.files.put(fileDataRecord);
+    } catch (error) {
+      if (isQuotaExceededError(error)) {
+        throw FileStorageError.storageQuotaExceeded(error instanceof Error ? error : undefined);
+      }
+      throw error;
+    }
   },
 
     async getAllFileNames(): Promise<string[]> {

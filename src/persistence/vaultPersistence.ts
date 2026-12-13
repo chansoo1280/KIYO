@@ -60,6 +60,8 @@ import {
   isValidExportPassword,
 } from "@/crypto/exportEncryption";
 import { useAutoBackupStatusStore } from "@/store/autoBackupStatusStore";
+import { useUnsavedChangesStore } from "@/store/unsavedChangesStore";
+import { mapError } from "@/utils/mapError";
 import { devLog } from "@/utils/devLog";
 
 export function buildSnapshotFromStores(fileName: string): KiyoVaultData {
@@ -94,8 +96,10 @@ export async function saveVault(
     }
   } catch (error) {
     recordError(error, "vault-save");
+    useUnsavedChangesStore.getState().markSaveFailed(mapError(error));
     throw error;
   }
+  useUnsavedChangesStore.getState().markSaved();
 
   // 참고: docs/specs/auto-backup.md 4.3
   if (
@@ -142,6 +146,10 @@ async function writeAutoBackup(
     recordError({ errorCode: result.errorCode ?? "WRITE_FAILED" }, "auto-backup");
     if (result.errorCode === "PERMISSION_REVOKED") {
       await disableAutoBackup("permissionRevoked");
+      return;
+    }
+    if (result.errorCode === "NO_SPACE") {
+      status.setStatus("noSpace", result.errorMessage ?? null);
       return;
     }
     status.setStatus("failed", result.errorMessage ?? result.errorCode ?? null);
@@ -196,7 +204,18 @@ export async function loadVault(
   return fileData as KiyoVaultData;
 }
 
+// 참고: docs/specs/vault-persistence.md FR-6
 export async function lockVault(reason?: LockReason): Promise<void> {
+  const unsaved = useUnsavedChangesStore.getState();
+  if (unsaved.saveFailed) {
+    try {
+      await saveStoresToFile();
+    } catch {
+    }
+    if (useUnsavedChangesStore.getState().saveFailed) {
+      useUnsavedChangesStore.getState().markLostOnLock();
+    }
+  }
   await useSessionStore.getState().clearCryptoKey(reason);
   useSessionStore.setState({ initialized: false });
   useAccountStore.setState({ accounts: [] });
@@ -246,6 +265,7 @@ export async function saveStoresToFile(): Promise<void> {
 }
 
 export const closeDataFile = async (): Promise<void> => {
+  useUnsavedChangesStore.getState().reset();
   await useSessionStore.getState().clearSession();
   clearBackupKeyCache();
   resetBackupRotation();

@@ -22,6 +22,7 @@ const OssLicensesPage = lazy(() => import("@/pages/Settings/OssLicensesPage"));
 const ErrorLogPage = lazy(() => import("@/pages/ErrorLogPage"));
 import { AutoLockIndicator } from "@/components/AutoLockIndicator";
 import { SyncErrorBanner } from "@/components/SyncErrorBanner";
+import { SaveFailureBanner } from "@/components/SaveFailureBanner";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { useAutoLock } from "./hooks/useAutoLock";
 import AndroidBackButtonHandler from "./hooks/useAndroidBackButton";
@@ -79,7 +80,10 @@ function App() {
       </Suspense>
       </AppErrorBoundary>
       <AutoLockIndicator remainingSeconds={remainingSeconds} />
-      <SyncErrorBanner />
+      <div className="fixed inset-x-0 top-0 z-50 flex flex-col">
+        <SaveFailureBanner />
+        <SyncErrorBanner />
+      </div>
     </BrowserRouter>
   );
 }
