@@ -196,7 +196,7 @@ const TemplateEdit = () => {
 
           <ErrorMessage items={errors} testId="template-edit-error" />
 
-          <section className="space-y-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-5">
+          <section className="space-y-4 rounded-2xl text-left border border-[var(--color-border)] bg-[var(--color-bg)] p-5">
             <h2 className="text-2xl font-bold text-[var(--color-text-h)]">기본 정보</h2>
 
             <div className="space-y-4">
@@ -256,7 +256,7 @@ const TemplateEdit = () => {
             </div>
           </section>
 
-          <section className="space-y-4">
+          <section className="space-y-4 text-left">
             <div className="flex items-center justify-between">
               <h2 className="text-2xl font-bold text-[var(--color-text-h)]">필드 정의</h2>
               <Button

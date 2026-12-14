@@ -81,7 +81,7 @@ export const Input = forwardRef<HTMLInputElement | HTMLSelectElement | HTMLTextA
     return (
       <div>
         {label && (
-          <label htmlFor={inputId} className="block text-sm font-medium text-[var(--color-text)] mb-1">
+          <label htmlFor={inputId} className="block text-left text-sm font-medium text-[var(--color-text)] mb-1">
             {label}
           </label>
         )}
