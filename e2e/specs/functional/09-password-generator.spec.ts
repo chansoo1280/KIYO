@@ -111,7 +111,7 @@ test.describe('비밀번호 생성기 (Password Generator)', () => {
       '영대문자 (A-Z)',
       '영소문자 (a-z)', 
       '숫자 (0-9)',
-      '특수문자 (!@#$%^&*)'
+      '특수문자'
     ];
 
     for (const label of charSetLabels) {
@@ -135,6 +135,48 @@ test.describe('비밀번호 생성기 (Password Generator)', () => {
 
     await expect(page.locator('text=생성된 비밀번호').first()).toBeVisible({ timeout: 5000 });
     await expect(page.getByRole('button', { name: '적용' })).toBeEnabled();
+
+    await page.getByRole('button', { name: '취소', exact: true }).click();
+  });
+
+  test('사용할 특수문자 편집 → 다시 열어도 유지 → 기본값 복원', async ({ page }) => {
+    await homePage.createFile('test-pwd-gen-symbols', true, TEST_PIN);
+    await page.waitForLoadState('networkidle');
+
+    await accountListPage.addAccount();
+    await page.getByRole('button', { name: '로그인' }).click();
+    await page.waitForURL('**/accounts/new**', { timeout: 10000 });
+    await page.waitForLoadState('networkidle');
+    await page.waitForSelector('input[placeholder="항목 이름"]', { timeout: 15000 });
+
+    const generateButton = page.getByRole('button', { name: '생성' }).first();
+    await generateButton.click();
+    const dialog = page.getByRole('dialog').filter({ hasText: '비밀번호 생성기' });
+    await expect(dialog).toBeVisible({ timeout: 5000 });
+
+    const symbolsInput = page.getByLabel('사용할 특수문자');
+    await expect(symbolsInput).toHaveValue('!@#$%^&*-_');
+    const passwordInput = page.locator('input[readOnly][type="text"]');
+    await expect(passwordInput).toHaveValue(/^[A-Za-z0-9!@#$%^&*\-_]{16}$/);
+
+    await symbolsInput.fill('');
+    await expect(page.locator('text=사용할 특수문자를 한 개 이상 입력해주세요.')).toBeVisible();
+    await expect(page.getByRole('button', { name: '적용' })).toBeDisabled();
+
+    await symbolsInput.fill('a1 !');
+    await expect(symbolsInput).toHaveValue('!');
+    await expect(passwordInput).toHaveValue(/^(?=.*!)[A-Za-z0-9!]{16}$/);
+
+    await page.getByRole('button', { name: '취소', exact: true }).click();
+    await expect(dialog).not.toBeVisible({ timeout: 5000 });
+
+    await generateButton.click();
+    await expect(dialog).toBeVisible({ timeout: 5000 });
+    await expect(symbolsInput).toHaveValue('!');
+
+    await page.getByRole('button', { name: '기본값' }).click();
+    await expect(symbolsInput).toHaveValue('!@#$%^&*-_');
+    expect(await page.evaluate(() => localStorage.getItem('kiyo_password_symbols'))).toBeNull();
 
     await page.getByRole('button', { name: '취소', exact: true }).click();
   });
