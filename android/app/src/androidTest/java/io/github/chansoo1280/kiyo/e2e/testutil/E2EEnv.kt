@@ -109,6 +109,12 @@ object E2EEnv {
             device.wait(Until.hasObject(By.pkg(APP_PACKAGE).depth(0)), 15000)
             Thread.sleep(3000)
 
+            val onboarding = helper.evaluateJavascript("localStorage.getItem('kiyo_onboarding')")
+            if (onboarding != "done") {
+                helper.runJavascript("localStorage.setItem('kiyo_onboarding','done'); location.replace('/'); 'ok'")
+                Thread.sleep(3000)
+            }
+
             return bind(env)
         }
     }

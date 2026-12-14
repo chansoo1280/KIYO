@@ -11,6 +11,7 @@ const renderAt = (path: string) =>
       <Routes>
         <Route path="/auth" element={<div>AUTH</div>} />
         <Route path="/home" element={<div>HOME</div>} />
+        <Route path="/error-log" element={<div>ERRORLOG</div>} />
         <Route path="/accounts" element={<div>ACCOUNTS</div>} />
         <Route path="/accounts/:id" element={<div>DETAIL</div>} />
       </Routes>
@@ -53,6 +54,16 @@ describe("LockRedirectHandler", () => {
     });
 
     expect(screen.getByText("HOME")).toBeInTheDocument();
+  });
+
+  it("오류 기록 화면은 잠겨도 그대로 둔다", async () => {
+    renderAt("/error-log");
+
+    await act(async () => {
+      await useSessionStore.getState().clearCryptoKey();
+    });
+
+    expect(screen.getByText("ERRORLOG")).toBeInTheDocument();
   });
 
   it("키가 원래 없던 상태의 변경에는 반응하지 않는다", async () => {

@@ -1,6 +1,8 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { ErrorScreen } from "@/components/ErrorScreen";
+import { recordError } from "@/errorLog";
+import { devLog } from "@/utils/devLog";
 
 interface BoundaryProps {
   children: ReactNode;
@@ -20,7 +22,8 @@ class ErrorBoundaryInner extends Component<BoundaryProps, BoundaryState> {
   }
 
   componentDidCatch(error: unknown, info: ErrorInfo): void {
-    console.error(
+    recordError(error, "render");
+    devLog.error(
       "Unhandled render error:",
       error instanceof Error ? error.message : String(error),
       info.componentStack,

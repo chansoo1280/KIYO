@@ -8,14 +8,19 @@ import {
   isFileStorageError,
 } from "@/database/fileStorage.error";
 import { mapError } from "@/utils/mapError";
+import { recordError } from "@/errorLog";
 import { deleteVault, setupVaultSession } from "@/persistence/vaultPersistence";
 import FileOpenDialog from "@/components/dialogs/FileOpenDialog";
 import { ConfirmDialog } from "@/components/dialogs/ConfirmDialog";
 import Button from "@/components/Button";
 import { DeleteButton } from "@/components/DeleteButton";
 import { PageShell } from "@/components/PageShell";
+import { ErrorLogLink } from "@/components/ErrorLogLink";
 import { Lock, LockOpen, FilePlus, FolderOpen } from "lucide-react";
 import { activatePlaintextVault } from "@/persistence/vaultPersistence";
+import { devLog } from "@/utils/devLog";
+import { useOnboardingStore } from "@/onboarding/onboardingStore";
+import { AUTH_FROM_VAULT_LIST } from "@/navigation/authEntry";
 
 const Home = () => {
   const navigate = useNavigate();
@@ -38,13 +43,14 @@ const Home = () => {
   }, []);
 
   const handleSelectFile = async (fileName: string) => {
+    useOnboardingStore.getState().endGuide();
     const info = await fileTable.getFileInfo(fileName);
     if (!info.activeFileName) {
       throw new Error(`File not found: ${fileName}`);
     }
     await setupVaultSession({ fileName });
     if (info.encrypted) {
-      navigate("/auth", { replace: true });
+      navigate("/auth", { replace: true, state: { from: AUTH_FROM_VAULT_LIST } });
     } else {
       await activatePlaintextVault(fileName);
       navigate("/accounts", { replace: true });
@@ -66,16 +72,17 @@ const Home = () => {
     } catch (error) {
       const isFileErr = isFileStorageError(error);
       if (isFileErr) {
-        console.error(
+        devLog.error(
           `[Home] 파일 삭제 실패 (${error.code}): ${pendingDeleteFileName}`,
           error.originalError,
         );
       } else {
-        console.error(
+        devLog.error(
           `[Home] 파일 삭제 실패 (알 수 없는 오류): ${pendingDeleteFileName}`,
           error instanceof Error ? error : new Error(String(error)),
         );
       }
+      recordError(error, "vault-delete");
       setDeleteError(mapError(error));
     } finally {
       setIsDeleting(false);
@@ -103,6 +110,7 @@ const Home = () => {
         throw new Error("지원하지 않는 파일 형식입니다.");
       }
 
+      useOnboardingStore.getState().endGuide();
       navigate("/accounts", {
         replace: true,
       });
@@ -165,6 +173,7 @@ const Home = () => {
               variant="primary"
               label={<><FilePlus className="h-4 w-4" aria-hidden="true" />파일 생성</>}
               data-testid="create-vault-link"
+              data-guide="create-vault"
               onClick={() => navigate("/create-vault")}
               className="rounded-full px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--color-accent)]/80"
             />
@@ -229,6 +238,7 @@ const Home = () => {
             </ul>
           </section>
         )}
+      <ErrorLogLink />
       <FileOpenDialog
         open={showOpenDialog}
         onClose={() => setShowOpenDialog(false)}

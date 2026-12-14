@@ -4,6 +4,7 @@ import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { useNavigate, useLocation } from 'react-router-dom';
 import type { PluginListenerHandle } from '@capacitor/core';
+import { runBackButtonOverride } from '@/navigation/backButtonOverride';
 
 const DOUBLE_BACK_EXIT_PATHS = ['/', '/accounts'];
 const DOUBLE_BACK_INTERVAL = 2000;
@@ -85,6 +86,7 @@ function AndroidBackButtonHandler(): React.ReactElement {
     if (Capacitor.getPlatform() !== 'android') return;
 
     const handler = () => {
+      if (runBackButtonOverride()) return;
       const now = Date.now();
       const isExitPath = DOUBLE_BACK_EXIT_PATHS.includes(pathnameRef.current);
 

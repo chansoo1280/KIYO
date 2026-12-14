@@ -75,11 +75,12 @@ const TemplatePicker = ({ open, onClose }: TemplatePickerProps) => {
             <button
               key={template.id}
               type="button"
+              data-guide={template.id === DEFAULT_TEMPLATE.id ? "template-list" : undefined}
               onClick={() => handleSelect(template)}
               className="rounded-2xl border border-[var(--color-border)] p-4 text-left transition hover:border-[var(--color-accent)] hover:bg-[var(--color-accent-bg)]"
             >
               <div className="flex items-center gap-3">
-                <span className="text-3xl">{template.icon}</span>
+                <span className="flex w-10 shrink-0 items-center justify-center text-3xl" aria-hidden="true">{template.icon}</span>
                 <div className="flex-1">
                   <p className="font-semibold text-[var(--color-text-h)]">
                     {template.name}

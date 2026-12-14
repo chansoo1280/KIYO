@@ -24,6 +24,9 @@ import java.io.FileOutputStream
 class WebViewTestHelper(private val tag: String = "WebViewTestHelper") {
 
     companion object {
+        private val BOTTOM_TAB_LABELS = setOf("List", "Settings", "Templates")
+        private val SETTINGS_DETAIL_PATH = Regex("^/settings/.+")
+
         fun clickAriaLabelStatic(device: UiDevice, label: String, description: String = "element"): Boolean {
             val selector = By.descContains(label)
             return if (device.hasObject(selector)) {
@@ -47,10 +50,20 @@ class WebViewTestHelper(private val tag: String = "WebViewTestHelper") {
     }
 
     fun clickByAriaLabel(label: String, description: String = "element"): Boolean {
+        if (label in BOTTOM_TAB_LABELS) leaveSettingsDetail()
         return trySelectorChain(
             { clickByXPath("//*[@aria-label='$label']", description) },
             { clickByXPath("//*[@aria-label*='$label']", description) }
         )
+    }
+
+    fun leaveSettingsDetail() {
+        repeat(3) {
+            val path = evaluateJavascript("location.pathname") ?: return
+            if (!SETTINGS_DETAIL_PATH.matches(path)) return
+            if (!clickByXPath("//button[@aria-label='뒤로 가기']", "settings detail back button")) return
+            Thread.sleep(500)
+        }
     }
 
     fun clickByInputType(inputType: String, description: String = "input"): Boolean {
@@ -285,6 +298,8 @@ class WebViewTestHelper(private val tag: String = "WebViewTestHelper") {
             val summary = buildString {
                 appendLine("packages: " + Regex("package=\"([^\"]+)\"").findAll(internalFile.readText())
                     .map { it.groupValues[1] }.toSet().joinToString(", "))
+                appendLine("res: " + Regex("resource-id=\"([^\"]+)\"").findAll(internalFile.readText())
+                    .map { it.groupValues[1] }.toSet().take(40).joinToString(", "))
                 Regex("class=\"android[.]widget[.](TextView|EditText|Button)\"[^>]*text=\"([^\"]+)\"")
                     .findAll(internalFile.readText()).forEach { m ->
                         val t = m.groupValues[2]
@@ -294,6 +309,7 @@ class WebViewTestHelper(private val tag: String = "WebViewTestHelper") {
             val summaryFile = File(context.cacheDir, "${fileName.removeSuffix(".xml")}_summary.txt")
             summaryFile.writeText(summary)
             Log.e(tag, "VIEW_SUMMARY: ${summaryFile.name} (text nodes only)")
+            summary.lineSequence().filter { it.isNotBlank() }.take(60).forEach { Log.e(tag, "VIEW_SUMMARY| $it") }
         } catch (e: Exception) {
             Log.w(tag, "Summary generation failed: ${e.message}")
         }
@@ -396,6 +412,28 @@ class WebViewTestHelper(private val tag: String = "WebViewTestHelper") {
         } catch (e: Exception) {
             Log.w(tag, "getTextByXPath failed for $xpath: ${e.message}")
             return null
+        }
+    }
+
+    fun runJavascript(script: String, timeoutMs: Long = 5000): Boolean =
+        evaluateJavascript(script, timeoutMs) != null
+
+    fun evaluateJavascript(script: String, timeoutMs: Long = 5000): String? {
+        val webView = getWebView(InstrumentationRegistry.getInstrumentation().targetContext) ?: return null
+        val latch = java.util.concurrent.CountDownLatch(1)
+        var raw: String? = null
+        webView.post {
+            webView.evaluateJavascript(script) { value ->
+                raw = value
+                latch.countDown()
+            }
+        }
+        if (!latch.await(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)) return null
+        val value = raw ?: return ""
+        return try {
+            org.json.JSONObject("{\"v\":$value}").optString("v", "")
+        } catch (e: Exception) {
+            value
         }
     }
 

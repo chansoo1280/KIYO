@@ -16,7 +16,13 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
+      testMatch: /specs\/functional\/.*\.spec\.ts/,
       use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'seed-verification',
+      testMatch: /specs\/virtualization\/seed-verification\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], storageState: undefined },
     },
   ],
   webServer: {

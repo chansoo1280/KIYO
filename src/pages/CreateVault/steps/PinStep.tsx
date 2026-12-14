@@ -28,7 +28,7 @@ export const PinStep = ({
   const isPinValid = pin.length >= MIN_PIN_LENGTH;
 
   return (
-    <section className="rounded-4xl border border-[var(--color-border)] bg-[var(--color-bg)] p-7 shadow-sm">
+    <section data-guide="vault-pin" className="rounded-4xl border border-[var(--color-border)] bg-[var(--color-bg)] p-7 shadow-sm">
       <p className="text-xs font-semibold uppercase tracking-eyebrow text-[var(--color-accent)]">
         Step 2
       </p>

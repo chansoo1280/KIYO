@@ -4,15 +4,19 @@ import { ArrowRightLeft, Pencil } from "lucide-react";
 import Button from "@/components/Button";
 import { SettingsSection } from "@/components/SettingsSection";
 import { SettingsRow } from "@/components/SettingsRow";
-import { ConfirmDialog } from "@/components/dialogs/ConfirmDialog";
+import { MoveFileConfirmDialog } from "@/components/dialogs/MoveFileConfirmDialog";
+import { UnsavedChangesDialog } from "@/components/dialogs/UnsavedChangesDialog";
 import { VaultRenameDialog } from "./VaultRenameDialog";
 import { closeDataFile, renameVault } from "@/persistence/vaultPersistence";
 import { useSessionStore } from "@/store/sessionStore";
+import { useUnsavedChangesStore } from "@/store/unsavedChangesStore";
 import { mapError } from "@/utils/mapError";
+import { recordError } from "@/errorLog";
 
 export function FileSection() {
   const [showRenameDialog, setShowRenameDialog] = useState(false);
   const [showMoveConfirm, setShowMoveConfirm] = useState(false);
+  const [showUnsavedConfirm, setShowUnsavedConfirm] = useState(false);
   const [isMoving, setIsMoving] = useState(false);
   const [moveError, setMoveError] = useState<string | null>(null);
   const [fileMessage, setFileMessage] = useState("");
@@ -33,6 +37,10 @@ export function FileSection() {
   const handleMoveClick = () => {
     setFileMessage("");
     setMoveError(null);
+    if (useUnsavedChangesStore.getState().saveFailed) {
+      setShowUnsavedConfirm(true);
+      return;
+    }
     setShowMoveConfirm(true);
   };
 
@@ -43,6 +51,7 @@ export function FileSection() {
       await closeDataFile();
       navigate("/", { state: { selectFile: true }, replace: true });
     } catch (err) {
+      recordError(err, "vault-close");
       setMoveError(mapError(err));
     } finally {
       setIsMoving(false);
@@ -72,15 +81,19 @@ export function FileSection() {
         <p className="text-sm font-medium text-[var(--color-accent)]">{fileMessage}</p>
       )}
 
-      <ConfirmDialog
+      <UnsavedChangesDialog
+        open={showUnsavedConfirm}
+        onClose={() => setShowUnsavedConfirm(false)}
+        onContinue={() => {
+          setShowUnsavedConfirm(false);
+          setShowMoveConfirm(true);
+        }}
+      />
+
+      <MoveFileConfirmDialog
         open={showMoveConfirm}
-        title="다른 파일로 이동"
-        message="현재 파일이 잠기고 닫힙니다. 이 기기의 자동완성 계정과 생체인증 설정이 해제되어, 다시 열 때 생체인증을 새로 등록해야 합니다."
         onClose={() => setShowMoveConfirm(false)}
         onConfirm={handleMoveConfirm}
-        confirmLabel="이동"
-        cancelLabel="취소"
-        variant="primary"
         isLoading={isMoving}
         error={moveError}
       />

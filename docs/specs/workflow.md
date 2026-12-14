@@ -65,6 +65,7 @@
 | 웹 E2E (`npm run test:e2e`, Playwright) | CI(PR 자동) | 필수 |
 | Android 단위 테스트 + release 빌드 | CI `android` 잡(PR 자동) | 필수 |
 | Android 에뮬레이터 E2E | `android-e2e` 워크플로. `master` 대상 PR(릴리스)에서만 자동 실행(문서만 바뀐 경우 제외). 새 커밋을 올리면 이전 실행은 취소되고 다시 돈다. `dev` 대상 PR과 push에서는 돌지 않는다 | 릴리스 PR에서 필수 (15~20분). `dev` 대상 PR은 필요할 때 PR 브랜치에서 수동 실행(`workflow_dispatch`) |
+| **버그 수정 시 회귀 테스트 포함** (`testing.md` §20: "고치기 전에 실패하고 고친 뒤 통과하는 테스트 하나 이상") | PR 설명/코드 리뷰에서 확인 | **버그 수정 PR만 필수** |
 
 - Android 코드를 바꿨으면 `npx cap sync android`를 실행한다.
 
@@ -106,13 +107,44 @@
    - 결과는 `docs/reviews/YYYY-MM-DD-browser-automation-usability-review.md`로 남긴다.
    - 지적마다 코드로 확인하고 결함 / 의도된 동작 / 웹 전용으로 나눈다(스킬의 "코드로 확인", "문제 분류" 단계). 확인 결과는 보고서 끝에 "코드 확인 결과" 절로 덧붙인다.
    - 중요도 "높음" 결함은 릴리스 전에 `dev` 대상 PR로 고친다. 이번에 고치지 않기로 한 결함은 릴리스 PR 설명에 이유와 함께 적는다.
-   - 같은 때 `docs/specs/testing.md`의 "릴리스 전: 테스트 감사"도 한다.
-2. `dev` 대상 PR로 `package.json`의 `version`을 릴리스 버전으로 바꾼다(예: `0.2.0-dev.3` → `0.2.0`). 1단계 검토 문서와 테스트 감사 문서도 이 PR에 넣는다.
+   - 같은 때 `docs/specs/testing.md`의 **"릴리스 전: 테스트 감사"**도 한다:
+     - **변이 테스트**: `npm run test:mutation`(Stryker) 실행 → `reports/mutation/` HTML 확인
+     - **커버리지**: `npx vitest run --coverage`로 `src/crypto/`, `src/persistence/`, `src/store/` 미테스트 분기 확인
+     - **Android 테스트**: `testing.md` 2번 기준(깨뜨려 보기)로 훑기
+     - **결과 문서화**: `docs/reviews/YYYY-MM-DD-<감사 이름>.md`(예: `2026-12-04-mutation-audit.md`)로 저장
+     - 가짜·약한 테스트는 `dev` 대상 PR로 고치거나 GitHub 이슈로 남김
+2. `dev` 대상 PR로 `package.json`의 `version`을 릴리스 버전으로 바꾼다(예: `0.2.0-dev.3` → `0.2.0`). 1단계 검토 문서(**브라우저 자동화 사용성 검토 + 테스트 감사 문서**)도 이 PR에 넣는다.
 3. `dev` → `master` PR을 올리고, PR에서 자동으로 도는 CI와 `android-e2e`가 모두 통과했는지 확인한다.
 4. **실사용 검토(Android)**: 릴리스 PR 브랜치로 앱을 빌드해(`npm run android:build`) 실제 기기에 설치하고, 볼트 열기·잠금, 자동완성, 생체인증, 백업 같은 주요 흐름을 직접 써 본다. 문제가 있으면 `dev`에서 고친 뒤 3단계부터 다시 한다.
 5. 이상이 없으면 merge commit으로 병합한다.
-6. 병합 커밋에 `v<버전>` 태그를 단다(예: `v0.2.0`).
+6. 병합 커밋에 `v<버전>` 태그를 달고, `master`에서 서명된 AAB를 빌드한다(아래 "서명된 릴리스 빌드").
 7. `dev` 대상 PR로 버전을 다음 개발 버전으로 올린다(예: `0.3.0-dev.1`, 아래 "버전").
+
+### 서명된 릴리스 빌드 (Play 업로드)
+
+1. 업로드 키를 만든다(최초 1회, 키와 비밀번호는 안전한 곳에 따로 백업).
+   ```bash
+   keytool -genkeypair -v -keystore android/kiyo-upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
+   ```
+2. `android/keystore.properties.example`을 `android/keystore.properties`로 복사해 값을 채운다. CI에서는 환경변수 `KIYO_KEYSTORE_FILE`, `KIYO_KEYSTORE_PASSWORD`, `KIYO_KEY_ALIAS`, `KIYO_KEY_PASSWORD`를 쓴다.
+3. 빌드한다.
+   ```bash
+   npm run android:release       # AAB → android/app/build/outputs/bundle/release/
+   npm run android:release:apk   # 서명된 APK (실기기 테스트용)
+   ```
+
+- `versionName`은 `package.json`의 `version`을 쓴다. `versionCode`는 Play 업로드마다 1씩 올려야 하며 `KIYO_VERSION_CODE` 환경변수로 지정한다(기본 1).
+- 웹 빌드는 소스맵을 만들되 번들(APK/AAB)에는 넣지 않고 `release-sourcemaps/<버전>/`으로 옮긴다(git 제외). 오류 기록의 "파일:줄:칸"을 원래 코드 위치로 바꾸는 데 쓰므로, 업로드한 버전의 이 폴더를 압축해 업로드 키와 별도로 보관한다.
+- 릴리스 빌드는 R8 난독화가 켜져 있다. `master` 대상 PR의 Android E2E는 이 설정으로 빌드한 앱으로 돈다(아래 "난독화 빌드 e2e"). 그래도 서명된 AAB/APK를 실기기에서 한 번 열어 자동완성, 생체인증, 파일 가져오기를 확인한다(Play 서명, 실제 기기의 생체 센서와 자동완성 화면은 에뮬레이터로 대신할 수 없다).
+
+### 난독화 빌드 e2e
+
+- Gradle 속성 `e2eMinified=true`(`-Pe2eMinified=true` 또는 환경변수 `ORG_GRADLE_PROJECT_e2eMinified=true`)를 주면 `debug` 빌드가 릴리스와 같은 R8 설정(`minifyEnabled`, `shrinkResources`, `proguard-rules.pro`)과 `debuggable false`로 만들어진다. 로그 제거 규칙(`proguard-release-logs.pro`)은 빼는데, 계측 테스트 일부가 `Log.d/i` 줄로 앱 동작을 확인하기 때문이다. `proguard-e2e.pro`는 계측 테스트가 쓰는 디버그 훅과, 테스트 APK가 앱에서 빌려 쓰는 라이브러리(AndroidX, Kotlin, 코루틴, Guava)를 남긴다. 그래서 이 e2e는 앱 자체 코드, Capacitor, SQLCipher의 R8 처리를 확인하고, 그 라이브러리들의 축소는 확인하지 못한다. 테스트 APK는 `proguard-e2e-test.pro`로 줄이지 않는다.
+- `android-e2e` 워크플로는 `master` 대상 PR에서 늘 이 빌드로 돈다. 수동 실행은 `build` 입력으로 `minified`(기본)와 `debug`를 고른다.
+- 로그 확인([security.md](security.md) S-7): 난독화 e2e에서는 `scripts/ci/check-release-logs.sh`가 logcat에 `Capacitor/Console`(웹 콘솔) 줄이 없는지 본다. 앱의 `Log.v/d/i` 제거는 CI `android` 잡이 서명 없는 릴리스 APK에서 `scripts/ci/check-release-dex-logs.sh`로 확인한다(그 호출에만 쓰이던 문자열이 dex에 없고, `Log.w` 문자열은 있는지).
+- 플러그인이나 리플렉션으로 부르는 클래스를 추가했는데 이 e2e가 실패하면 `proguard-rules.pro`에 keep 규칙을 더한다. `proguard-e2e.pro`에 넣으면 릴리스에는 적용되지 않는다.
+- Play Console에서는 Play App Signing을 쓰고 위 키를 업로드 키로 등록한다.
+- Windows에서 `npm run android:release`가 `gradlew.bat`을 찾지 못하면 웹 빌드와 `npx cap sync android` 뒤 `android` 폴더에서 Gradle(`gradlew.bat bundleRelease`)을 직접 실행한다.
 
 ## 긴급 수정
 

@@ -135,5 +135,8 @@ if (import.meta.env.DEV) {
         initialized: state.initialized,
       };
     },
+    __setSession: (session: Partial<SessionState>) => {
+      useSessionStore.setState((state) => ({ ...state, ...session }));
+    },
   };
 }

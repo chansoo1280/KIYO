@@ -43,3 +43,14 @@ describe("SecuritySection 자동잠금", () => {
     expect(screen.getByText("자동잠금: 10분로 설정되었습니다.")).toBeTruthy();
   });
 });
+
+describe("SecuritySection 안내 메시지 위치", () => {
+  it("안내 메시지는 생체인증 로그인 항목 아래에 나온다", () => {
+    useSessionStore.setState({ cryptoKey: {} as CryptoKey });
+    render(<SecuritySection />);
+    fireEvent.change(screen.getByLabelText("자동잠금 시간 선택"), { target: { value: "10m" } });
+    const message = screen.getByText("자동잠금: 10분로 설정되었습니다.");
+    const biometricSwitch = screen.getByRole("switch", { name: /생체인증 로그인/ });
+    expect(biometricSwitch.compareDocumentPosition(message) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});

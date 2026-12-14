@@ -72,9 +72,9 @@ const TemplateList = () => {
                 className="group rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-4 transition hover:border-[var(--color-accent)]/50"
               >
                 <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-4">
-                    <span className="text-3xl">{template.icon}</span>
-                    <div>
+                  <div className="flex min-w-0 flex-1 items-center gap-4">
+                    <span className="flex w-10 shrink-0 items-center justify-center text-3xl" aria-hidden="true">{template.icon}</span>
+                    <div className="min-w-0 flex-1 text-left">
                       <h3 className="font-semibold text-[var(--color-text-h)]">
                         {template.name}
                       </h3>

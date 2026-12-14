@@ -6,7 +6,9 @@ import type { EncryptedKiyoVaultData } from "@/crypto/encryption";
 import {
   FileStorageError,
   FileStorageErrorCode,
+  isQuotaExceededError,
 } from "./fileStorage.error";
+import { devLog } from "@/utils/devLog";
 
 export type { FileRecord };
 
@@ -31,7 +33,7 @@ export const fileTable = {
         updatedAt: now,
       });
     if (updatedCount === 0) {
-      console.warn(
+      devLog.warn(
         `updateFileRecord: No existing file record found for "${fileName}", skipping update (salt-only mode)`,
       );
     }
@@ -77,17 +79,24 @@ export const fileTable = {
     const now = Date.now();
 
     const isEncrypted = isEncryptedKiyoVaultData(fileData);
-    const existing = await db.files.get(fileName);
-    const fileDataRecord: FileRecord = {
-      id: fileName,
-      fileName,
-      fileData: JSON.stringify(fileData),
-      encrypted: isEncrypted,
-      salt: isEncrypted && "salt" in fileData ? fileData.salt : undefined,
-      createdAt: existing?.createdAt ?? now,
-      updatedAt: now,
-    };
-    await db.files.put(fileDataRecord);
+    try {
+      const existing = await db.files.get(fileName);
+      const fileDataRecord: FileRecord = {
+        id: fileName,
+        fileName,
+        fileData: JSON.stringify(fileData),
+        encrypted: isEncrypted,
+        salt: isEncrypted && "salt" in fileData ? fileData.salt : undefined,
+        createdAt: existing?.createdAt ?? now,
+        updatedAt: now,
+      };
+      await db.files.put(fileDataRecord);
+    } catch (error) {
+      if (isQuotaExceededError(error)) {
+        throw FileStorageError.storageQuotaExceeded(error instanceof Error ? error : undefined);
+      }
+      throw error;
+    }
   },
 
     async getAllFileNames(): Promise<string[]> {
@@ -154,7 +163,7 @@ export const fileTable = {
     } catch (dbError) {
       const original =
         dbError instanceof Error ? dbError : new Error(String(dbError));
-      console.error(
+      devLog.error(
         `[deleteFileRecord] IndexedDB read failed for "${fileName}":`,
         original.message,
       );
@@ -166,7 +175,7 @@ export const fileTable = {
     }
 
     if (!existing) {
-      console.warn(
+      devLog.warn(
         `[deleteFileRecord] No existing file record found for "${fileName}", skipping delete`,
       );
       throw FileStorageError.fileNotFound(fileName, undefined);
@@ -178,7 +187,7 @@ export const fileTable = {
     } catch (dbError) {
       const original =
         dbError instanceof Error ? dbError : new Error(String(dbError));
-      console.error(
+      devLog.error(
         `[deleteFileRecord] IndexedDB delete failed for "${fileName}":`,
         original.message,
       );
@@ -186,7 +195,7 @@ export const fileTable = {
     }
 
     if (deletedCount === 0) {
-      console.warn(
+      devLog.warn(
         `[deleteFileRecord] Delete affected 0 rows for "${fileName}"`,
       );
       throw FileStorageError.fileDeleteError(
@@ -195,6 +204,6 @@ export const fileTable = {
       );
     }
 
-    console.log(`[deleteFileRecord] Deleted file "${fileName}" (rows=${deletedCount})`);
+    devLog.log(`[deleteFileRecord] Deleted file "${fileName}" (rows=${deletedCount})`);
   },
 };

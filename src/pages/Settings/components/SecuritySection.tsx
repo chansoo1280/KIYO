@@ -14,6 +14,7 @@ import { PinChangeDialog } from "./PinChangeDialog";
 import { KiyoSecureKey } from "@/plugins/kiyosecurekey";
 import { exportKey } from "@/crypto/encryption";
 import { toBase64 } from "@/crypto/crypto.utils";
+import { devLog } from "@/utils/devLog";
 
 const AUTO_LOCK_NEEDS_PIN = "자동잠금은 PIN을 설정한 파일에서만 쓸 수 있어요. 위의 PIN 버튼으로 PIN을 먼저 설정하세요.";
 
@@ -74,7 +75,7 @@ export function SecuritySection() {
       const result = await KiyoSecureKey.isBiometryAvailable();
       return result;
     } catch (err) {
-      console.warn("Biometry availability check failed:", err instanceof Error ? err.message : String(err), err);
+      devLog.warn("Biometry availability check failed:", err instanceof Error ? err.message : String(err), err);
       return { available: false, type: "none" as const };
     }
   }, []);
@@ -84,7 +85,7 @@ export function SecuritySection() {
       const result = await KiyoSecureKey.hasKey();
       return result.exists;
     } catch (err) {
-      console.warn("Biometric key check failed:", err instanceof Error ? err.message : String(err), err);
+      devLog.warn("Biometric key check failed:", err instanceof Error ? err.message : String(err), err);
       return false;
     }
   }, []);
@@ -122,7 +123,7 @@ export function SecuritySection() {
         setBiometricKeyExists(false);
         setSecurityMessage("생체인증이 비활성화되었습니다. 저장된 키가 삭제되었습니다.");
       } catch (err) {
-        console.error("Failed to delete biometric key:", err instanceof Error ? err.message : String(err), err);
+        devLog.error("Failed to delete biometric key:", err instanceof Error ? err.message : String(err), err);
         setSecurityMessage("생체인증 비활성화에 실패했습니다.");
       }
     }
@@ -150,7 +151,7 @@ export function SecuritySection() {
       await setBiometricKeyExists(true);
       setSecurityMessage("생체인증이 활성화되었습니다.");
     } catch (err) {
-      console.error("Biometric setup failed:", err instanceof Error ? err.message : String(err), err);
+      devLog.error("Biometric setup failed:", err instanceof Error ? err.message : String(err), err);
       setSecurityMessage("생체인증 설정에 실패했습니다.");
     } finally {
       setShowBiometricSetupDialog(false);
@@ -204,13 +205,7 @@ export function SecuritySection() {
           </Input>
         </div>
       </SettingsRow>
-      {securityMessage && (
-        <p className="text-sm font-medium text-[var(--color-accent)]">
-          {securityMessage}
-        </p>
-      )}
-
-      <div className="space-y-3 mt-4">
+      <div className="space-y-3">
         <SettingsRow
           label={
             <>
@@ -231,6 +226,11 @@ export function SecuritySection() {
           />
         </SettingsRow>
       </div>
+      {securityMessage && (
+        <p className="text-sm font-medium text-[var(--color-accent)]">
+          {securityMessage}
+        </p>
+      )}
 
       <PinChangeDialog
         open={showPinChangeDialog}

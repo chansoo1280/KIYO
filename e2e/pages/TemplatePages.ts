@@ -1,4 +1,5 @@
 import { type Page, type Locator, expect } from '@playwright/test';
+import { leaveSettingsDetail } from '../utils/settings-helpers';
 
 export class TemplateListPage {
   readonly page: Page;
@@ -17,6 +18,7 @@ export class TemplateListPage {
     if (this.page.url().includes('/templates')) {
       return;
     }
+    await leaveSettingsDetail(this.page);
     const templatesTab = this.page.locator('button[aria-label="Templates"]').first();
     await templatesTab.waitFor({ state: 'visible', timeout: 10000 });
     await templatesTab.click();

@@ -31,3 +31,9 @@ export class KiyoDatabase extends Dexie {
 export const db = new KiyoDatabase();
 
 export const getDatabase = () => db;
+if (import.meta.env.DEV) {
+  (window as unknown as Record<string, unknown>).__KIYO_DEBUG__ = {
+    ...((window as unknown as Record<string, unknown>).__KIYO_DEBUG__ ?? {}),
+    __db: db,
+  };
+}

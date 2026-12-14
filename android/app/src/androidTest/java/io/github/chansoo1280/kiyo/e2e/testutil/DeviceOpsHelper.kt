@@ -9,7 +9,7 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import org.junit.Assert.assertTrue
-import java.io.FileInputStream
+import android.os.ParcelFileDescriptor
 
 object DeviceOpsHelper {
 
@@ -21,9 +21,7 @@ object DeviceOpsHelper {
         val uiAutomation = instrumentation.uiAutomation
         var output = ""
         for (attempt in 1..3) {
-            val stream = uiAutomation.executeShellCommand("locksettings set-pin $pin")
-            output = FileInputStream(stream.fileDescriptor).bufferedReader().readText()
-            stream.close()
+            output = readShellOutput(uiAutomation.executeShellCommand("locksettings set-pin $pin"))
             if (output.contains("Pin set", ignoreCase = true)) {
                 Log.i(TAG, "Device PIN set (attempt $attempt): ${output.trim()}")
                 break
@@ -44,8 +42,7 @@ object DeviceOpsHelper {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val uiAutomation = instrumentation.uiAutomation
         for (attempt in 1..3) {
-            val output = uiAutomation.executeShellCommand("locksettings clear --old $pin")
-                .let { pf -> FileInputStream(pf.fileDescriptor).bufferedReader().readText() }
+            val output = readShellOutput(uiAutomation.executeShellCommand("locksettings clear --old $pin"))
             val keyguardManager = context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
             if (!keyguardManager.isDeviceSecure) {
                 Log.i(TAG, "Device PIN cleared (attempt $attempt)")
@@ -100,7 +97,19 @@ object DeviceOpsHelper {
     fun shell(command: String): String =
         InstrumentationRegistry.getInstrumentation().uiAutomation
             .executeShellCommand(command)
-            .let { pf -> FileInputStream(pf.fileDescriptor).bufferedReader().use { it.readText() } }
+            .let(::readShellOutput)
+
+    /**
+     * 공유 저장소(Documents, Download)에서 이름이 [namePattern](find -name 글롭)에 맞는 파일을 지운다.
+     * 실행마다 새 이름의 볼트를 만드는 테스트가 이전 실행의 파일을 정리할 때 쓴다.
+     * CI는 실행마다 새 에뮬레이터라 쌓이지 않지만, 로컬 에뮬레이터에는 계속 남는다.
+     */
+    fun deleteSharedFiles(namePattern: String) {
+        // executeShellCommand는 셸을 거치지 않으므로 글롭이 그대로 find에 전달된다(따옴표 불필요).
+        val out = shell("find /storage/emulated/0/Documents /storage/emulated/0/Download -maxdepth 1 -type f -name $namePattern -print -delete")
+        val n = out.lines().count { it.trim().startsWith("/") }
+        Log.i("DeviceOpsHelper", "deleteSharedFiles($namePattern): removed $n file(s)")
+    }
 
     fun findSharedFile(fileName: String): String? =
         shell("find /storage/emulated/0 -type f -name $fileName")
@@ -112,6 +121,9 @@ object DeviceOpsHelper {
     fun readLogcat(lines: Int = 500): String {
         return InstrumentationRegistry.getInstrumentation().uiAutomation
             .executeShellCommand("logcat -d -t $lines")
-            .let { pf -> FileInputStream(pf.fileDescriptor).bufferedReader().readText() }
+            .let(::readShellOutput)
     }
+
+    private fun readShellOutput(pf: ParcelFileDescriptor): String =
+        ParcelFileDescriptor.AutoCloseInputStream(pf).bufferedReader().use { it.readText() }
 }

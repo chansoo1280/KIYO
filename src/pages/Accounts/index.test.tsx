@@ -14,7 +14,6 @@ const mockAccountStoreState = {
   getAccountById: vi.fn(),
   clearAccounts: vi.fn(),
   syncToAutofill: vi.fn(),
-  retrySave: vi.fn(),
   getAutofillAccounts: vi.fn(),
   syncStatus: "idle" as "idle" | "syncing" | "synced" | "failed",
   syncError: null as string | null,
@@ -78,7 +77,6 @@ describe("AccountList (PR 1: useSessionStore.initialized 통합)", () => {
     mockAccountStoreState.syncStatus = "idle";
     mockAccountStoreState.syncError = null;
     mockAutoBackupStatusState.status = "ok";
-    mockAccountStoreState.retrySave.mockClear();
     mockAccountStoreState.syncToAutofill.mockClear();
   });
 
@@ -172,29 +170,14 @@ describe("AccountList (PR 1: useSessionStore.initialized 통합)", () => {
     expect(screen.getByText("자동 백업됨")).toBeInTheDocument();
   });
 
-  it("⑨ autoBackupEnabled=true + syncStatus='failed' → '자동 백업 실패' + '다시 시도' 버튼 표시", () => {
+  it("⑨ 볼트 저장 실패는 계정 목록에서 '자동 백업 실패'로 보이지 않는다(전역 저장 실패 배너가 알린다)", () => {
     mockSessionState.initialized = true;
     mockAccountStoreState.accounts = [];
     mockAccountStoreState.syncStatus = "failed";
-    mockAccountStoreState.syncError = "저장에 실패했습니다.";
     mockSettingsState.autoBackupEnabled = true;
     renderList();
-    expect(screen.getByText("자동 백업 실패: 저장에 실패했습니다.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /다시 시도/ })).toBeInTheDocument();
-  });
-
-  it("⑨-1 '다시 시도'는 자동완성 동기화가 아니라 저장을 다시 한다", async () => {
-    mockSessionState.initialized = true;
-    mockAccountStoreState.accounts = [];
-    mockAccountStoreState.syncStatus = "failed";
-    mockAccountStoreState.syncError = "저장에 실패했습니다.";
-    mockSettingsState.autoBackupEnabled = true;
-    renderList();
-
-    await userEvent.setup().click(screen.getByRole("button", { name: /다시 시도/ }));
-
-    expect(mockAccountStoreState.retrySave).toHaveBeenCalledTimes(1);
-    expect(mockAccountStoreState.syncToAutofill).not.toHaveBeenCalled();
+    expect(screen.queryByText(/자동 백업 실패/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /다시 시도/ })).not.toBeInTheDocument();
   });
 
   it("⑧-1 저장은 됐지만 자동 백업이 성공하지 않았으면 '자동 백업됨'을 보이지 않는다", () => {

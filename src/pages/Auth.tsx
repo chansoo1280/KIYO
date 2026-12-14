@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { App } from "@capacitor/app";
 import { Fingerprint } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useSessionStore } from "@/store/sessionStore";
 import {
   unlockVault,
@@ -11,14 +12,18 @@ import { fileTable } from "@/database/fileTable";
 import { KiyoSecureKey } from "@/plugins/kiyosecurekey";
 import { MIN_PIN_LENGTH } from "@/crypto/pinStrength";
 import { mapError } from "@/utils/mapError";
+import { recordError } from "@/errorLog";
 import Button from "@/components/Button";
 import { BackButton } from "@/components/BackButton";
 import { Input } from "@/components/inputs";
 import { PageHeader } from "@/components/PageHeader";
 import { PageShell } from "@/components/PageShell";
+import { ErrorLogLink } from "@/components/ErrorLogLink";
 import type { EncryptedKiyoVaultData } from "@/crypto/encryption";
 import { decryptData } from "@/crypto/encryption";
 import { consumePendingRoute } from "@/navigation/pendingRoute";
+import { isAuthFromVaultList } from "@/navigation/authEntry";
+import { MoveFileConfirmDialog } from "@/components/dialogs/MoveFileConfirmDialog";
 import {
   FileStorageErrorCode,
   isFileStorageError,
@@ -28,11 +33,15 @@ import {
   recordPinFailure,
   resetPinAttempts,
 } from "@/security/pinAttemptLimiter";
+import { devLog } from "@/utils/devLog";
 
 const isWrongPinError = (err: unknown) =>
   isFileStorageError(err) &&
   (err.code === FileStorageErrorCode.PIN_MISMATCH ||
     err.code === FileStorageErrorCode.INVALID_PIN);
+
+const BIOMETRIC_SYSTEM_CANCELED = 5;
+const BIOMETRIC_USER_CANCELED = [10, 13];
 
 const formatRemaining = (ms: number) => {
   const totalSeconds = Math.ceil(ms / 1000);
@@ -44,6 +53,11 @@ const formatRemaining = (ms: number) => {
 
 const Auth = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const fromVaultList = isAuthFromVaultList(location.state);
+  const [showMoveConfirm, setShowMoveConfirm] = useState(false);
+  const [isMoving, setIsMoving] = useState(false);
+  const [moveError, setMoveError] = useState<string | null>(null);
   const { activeFileName: fileName, lockReason } = useSessionStore((state) => state);
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
@@ -52,6 +66,8 @@ const Auth = () => {
   const [showBiometricButton, setShowBiometricButton] = useState(false);
   const [lockRemainingMs, setLockRemainingMs] = useState(() => getPinLockRemainingMs());
   const isPinLocked = lockRemainingMs > 0;
+  const busyRef = useRef(false);
+  const autoPromptArmedRef = useRef(true);
 
   useEffect(() => {
     if (!isPinLocked) return;
@@ -85,7 +101,7 @@ const Auth = () => {
             }
           }
         } catch (err) {
-          console.warn("Biometric check failed:", err);
+          devLog.warn("Biometric check failed:", err);
         }
       }
     };
@@ -114,6 +130,7 @@ const Auth = () => {
       return;
     }
 
+    busyRef.current = true;
     setIsVerifying(true);
     setError("");
 
@@ -123,29 +140,32 @@ const Auth = () => {
       if (!decrypted) {
         setError("PIN 번호가 올바르지 않습니다.");
         setLockRemainingMs(recordPinFailure());
-        setIsVerifying(false);
         return;
       }
 
       resetPinAttempts();
       navigate(consumePendingRoute("/accounts"), { replace: true });
     } catch (err) {
-      console.error("PIN verification failed:", err instanceof Error ? err.message : String(err), err);
+      devLog.error("PIN verification failed:", err instanceof Error ? err.message : String(err), err);
+      recordError(err, "vault-unlock");
       setError(mapError(err));
       if (isWrongPinError(err)) {
         setLockRemainingMs(recordPinFailure());
       }
     } finally {
+      busyRef.current = false;
       setIsVerifying(false);
     }
   };
 
-  const handleBiometricLogin = async () => {
+  const handleBiometricLogin = useCallback(async () => {
+    if (busyRef.current) return;
     if (!fileName) {
       setError("파일 정보가 없습니다.");
       return;
     }
 
+    busyRef.current = true;
     setIsVerifying(true);
     setError("");
 
@@ -178,21 +198,72 @@ const Auth = () => {
       setLockRemainingMs(0);
       navigate(consumePendingRoute("/accounts"), { replace: true });
     } catch (err) {
-      console.error("Biometric login failed:", err instanceof Error ? err.message : String(err), err);
-      const anyErr = err as { message?: string; data?: { keyCorrupted?: boolean } };
-      if (anyErr?.data?.keyCorrupted) {
+      devLog.error("Biometric login failed:", err instanceof Error ? err.message : String(err), err);
+      const anyErr = err as { message?: string; data?: { keyCorrupted?: boolean; errorCode?: number } };
+      if (anyErr?.data?.errorCode === BIOMETRIC_SYSTEM_CANCELED) {
+        autoPromptArmedRef.current = true;
+      } else if (anyErr?.data?.keyCorrupted) {
+        recordError(err, "biometric");
         setError("저장된 생체인증 키가 손상되었습니다. PIN으로 로그인한 뒤 설정에서 생체인증을 다시 등록해 주세요.");
       } else {
+        if (!BIOMETRIC_USER_CANCELED.includes(anyErr?.data?.errorCode ?? -1)) {
+          recordError(err, "biometric");
+        }
         setError("생체인증에 실패했습니다. PIN으로 로그인해 주세요.");
       }
     } finally {
+      busyRef.current = false;
       setIsVerifying(false);
     }
-  };
+  }, [fileName, navigate]);
 
-  const handleBackToHome = async () => {
+  useEffect(() => {
+    if (!showBiometricButton) return;
+    let disposed = false;
+    const tryAutoPrompt = () => {
+      if (disposed || !autoPromptArmedRef.current || busyRef.current) return;
+      autoPromptArmedRef.current = false;
+      void handleBiometricLogin();
+    };
+    App.getState()
+      .then(({ isActive }) => {
+        if (isActive) tryAutoPrompt();
+      })
+      .catch(tryAutoPrompt);
+    const listener = App.addListener("appStateChange", ({ isActive }) => {
+      if (isActive) tryAutoPrompt();
+    });
+    return () => {
+      disposed = true;
+      void listener.then((handle) => handle.remove());
+    };
+  }, [showBiometricButton, handleBiometricLogin]);
+
+  const closeAndGoHome = async () => {
     await closeDataFile();
     navigate("/", { state: { selectFile: true } });
+  };
+
+  const handleBackToHome = () => {
+    if (fromVaultList) {
+      void closeAndGoHome();
+      return;
+    }
+    setMoveError(null);
+    setShowMoveConfirm(true);
+  };
+
+  const handleMoveConfirm = async () => {
+    setIsMoving(true);
+    setMoveError(null);
+    try {
+      await closeAndGoHome();
+    } catch (err) {
+      recordError(err, "vault-close");
+      setMoveError(mapError(err));
+    } finally {
+      setIsMoving(false);
+    }
   };
 
   return (
@@ -300,6 +371,15 @@ const Auth = () => {
             />
           </div>
         </section>
+        <ErrorLogLink />
+
+      <MoveFileConfirmDialog
+        open={showMoveConfirm}
+        onClose={() => setShowMoveConfirm(false)}
+        onConfirm={handleMoveConfirm}
+        isLoading={isMoving}
+        error={moveError}
+      />
     </PageShell>
   );
 };

@@ -270,3 +270,14 @@ export function getErrorMessage(error: unknown): string {
   }
   return String(error);
 }
+const QUOTA_ERROR_NAMES = new Set(["QuotaExceededError", "NS_ERROR_DOM_QUOTA_REACHED"]);
+
+export function isQuotaExceededError(error: unknown): boolean {
+  let current: unknown = error;
+  for (let depth = 0; depth < 3 && current && typeof current === "object"; depth++) {
+    const name = (current as { name?: unknown }).name;
+    if (typeof name === "string" && QUOTA_ERROR_NAMES.has(name)) return true;
+    current = (current as { inner?: unknown }).inner;
+  }
+  return false;
+}

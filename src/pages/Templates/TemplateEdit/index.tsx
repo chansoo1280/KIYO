@@ -11,12 +11,14 @@ import { useTemplateStore } from "@/store/templateStore";
 import type { Template, TemplateField } from "@/models/template";
 import { isAutofillEnabled, toStoredAutofillEnabled } from "@/models/account";
 import { mapError } from "@/utils/mapError";
+import { recordError } from "@/errorLog";
 import { Switch } from "@/components/Switch";
 import { Input } from "@/components/inputs";
 import IconPicker from "./components/IconPicker";
 import { TemplateFieldEditor } from "./components/TemplateFieldEditor";
 import { ConfirmDialog } from "@/components/dialogs/ConfirmDialog";
 import ErrorMessage from "@/components/feedback/ErrorMessage";
+import { devLog } from "@/utils/devLog";
 
 const TemplateEdit = () => {
   const navigate = useNavigate();
@@ -90,7 +92,8 @@ const TemplateEdit = () => {
       }
       navigate("/templates");
     } catch (error) {
-      console.error("템플릿 저장 실패:", error instanceof Error ? error.message : String(error), error);
+      devLog.error("템플릿 저장 실패:", error instanceof Error ? error.message : String(error), error);
+      recordError(error, "template-save");
       setErrors([mapError(error)]);
     }
   };
@@ -161,6 +164,7 @@ const TemplateEdit = () => {
       setShowDeleteConfirm(false);
       navigate("/templates");
     } catch (err) {
+      recordError(err, "template-delete");
       setDeleteError(mapError(err));
     }
   };
@@ -172,7 +176,7 @@ const TemplateEdit = () => {
 
   return (
     <>
-      <PageShell maxWidth="lg" withBottomTabs>
+      <PageShell maxWidth="lg">
         <PageHeader
           title={isEdit ? "템플릿 수정" : "새 템플릿"}
           leftActions={
@@ -192,7 +196,7 @@ const TemplateEdit = () => {
 
           <ErrorMessage items={errors} testId="template-edit-error" />
 
-          <section className="space-y-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-5">
+          <section className="space-y-4 rounded-2xl text-left border border-[var(--color-border)] bg-[var(--color-bg)] p-5">
             <h2 className="text-2xl font-bold text-[var(--color-text-h)]">기본 정보</h2>
 
             <div className="space-y-4">
@@ -252,7 +256,7 @@ const TemplateEdit = () => {
             </div>
           </section>
 
-          <section className="space-y-4">
+          <section className="space-y-4 text-left">
             <div className="flex items-center justify-between">
               <h2 className="text-2xl font-bold text-[var(--color-text-h)]">필드 정의</h2>
               <Button

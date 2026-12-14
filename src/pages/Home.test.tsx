@@ -1,9 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, waitFor, screen } from "@testing-library/react";
+import { render, waitFor, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import Home from "@/pages/Home";
 import { fileTable } from "@/database/fileTable";
 import { useSessionStore } from "@/store/sessionStore";
+import {
+  ONBOARDING_STORAGE_KEY,
+  useOnboardingStore,
+} from "@/onboarding/onboardingStore";
 
 vi.mock("@/database/fileTable", () => ({
   fileTable: {
@@ -19,8 +23,51 @@ vi.mock("@/store/sessionStore", () => ({
   },
 }));
 
+const hoisted = vi.hoisted(() => ({
+  mockOpenImportedDataFile: vi.fn(),
+}));
+
+vi.mock("@/persistence/vaultPersistence", async () => {
+  const actual = await vi.importActual<typeof import("@/persistence/vaultPersistence")>(
+    "@/persistence/vaultPersistence",
+  );
+  return {
+    ...actual,
+    openImportedDataFile: hoisted.mockOpenImportedDataFile,
+  };
+});
+
+vi.mock("@/persistence/vaultEnvelope", async () => {
+  const actual = await vi.importActual<typeof import("@/persistence/vaultEnvelope")>(
+    "@/persistence/vaultEnvelope",
+  );
+  return {
+    ...actual,
+    isKiyoFile: () => true,
+  };
+});
+
 vi.mock("@/components/dialogs/FileOpenDialog", () => ({
-  default: () => null,
+  default: ({
+    open,
+    onConfirm,
+  }: {
+    open: boolean;
+    onConfirm: (args: { file: File; pin: string }) => Promise<void>;
+  }) =>
+    open ? (
+      <button
+        type="button"
+        onClick={() => {
+          void onConfirm({
+            file: new File(["{}"], "vault.json", { type: "application/json" }),
+            pin: "",
+          });
+        }}
+      >
+        열기 실행
+      </button>
+    ) : null,
 }));
 vi.mock("@/components/dialogs/ConfirmDialog", () => ({
   ConfirmDialog: () => null,
@@ -33,6 +80,13 @@ const renderWithRouter = (ui: React.ReactElement, initialPath = "/") =>
   render(<MemoryRouter initialEntries={[initialPath]}>{ui}</MemoryRouter>);
 
 beforeEach(() => {
+  localStorage.clear();
+  useOnboardingStore.setState({
+    status: "intro",
+    editStep: "fields",
+    doneNoticeVisible: false,
+  });
+  hoisted.mockOpenImportedDataFile.mockReset();
   mockFileTable.getAllFiles.mockReset();
   mockFileTable.getAllFiles.mockResolvedValue([]);
   mockUseSessionStore.getState.mockReset();
@@ -112,5 +166,18 @@ describe("Home (Plan-D PR 1)", () => {
       expect(screen.getByLabelText("잠금 해제됨")).toBeInTheDocument();
     });
     expect(screen.queryByLabelText("잠금")).not.toBeInTheDocument();
+  });
+
+  it("⑥ 파일 열기 성공 뒤 저장값이 done이다", async () => {
+    useOnboardingStore.getState().finishIntro();
+    expect(localStorage.getItem(ONBOARDING_STORAGE_KEY)).toBe("guide");
+    hoisted.mockOpenImportedDataFile.mockResolvedValue({});
+    renderWithRouter(<Home />);
+    fireEvent.click(screen.getByRole("button", { name: /파일 선택/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "열기 실행" }));
+    await waitFor(() => {
+      expect(localStorage.getItem(ONBOARDING_STORAGE_KEY)).toBe("done");
+    });
+    expect(useOnboardingStore.getState().status).toBe("done");
   });
 });

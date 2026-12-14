@@ -8,10 +8,11 @@ import type {
   CountResult,
   ClearAccountsResult,
 } from "@/plugins/kiyoautofill";
+import { devLog } from "@/utils/devLog";
 
 export class KiyoAutofillWeb extends WebPlugin implements KiyoAutofillPlugin {
   async isAutofillEnabled(): Promise<AutofillStatus> {
-    console.warn("KiyoAutofill: isAutofillEnabled not available on web");
+    devLog.warn("KiyoAutofill: isAutofillEnabled not available on web");
     return {
       enabled: false,
       hasService: false,
@@ -24,11 +25,11 @@ export class KiyoAutofillWeb extends WebPlugin implements KiyoAutofillPlugin {
   }
 
   async requestAutofillEnable(): Promise<void> {
-    console.warn("KiyoAutofill: requestAutofillEnable not available on web");
+    devLog.warn("KiyoAutofill: requestAutofillEnable not available on web");
   }
 
   async openAppForAuth(): Promise<void> {
-    console.warn("KiyoAutofill: openAppForAuth not available on web");
+    devLog.warn("KiyoAutofill: openAppForAuth not available on web");
   }
 
   async ping(): Promise<PingResponse> {
@@ -40,7 +41,7 @@ export class KiyoAutofillWeb extends WebPlugin implements KiyoAutofillPlugin {
   }
 
   async getAutofillServiceInfo(): Promise<AutofillServiceInfo> {
-    console.warn("KiyoAutofill: getAutofillServiceInfo not available on web");
+    devLog.warn("KiyoAutofill: getAutofillServiceInfo not available on web");
     return {
       servicePackageName: null,
       isOurService: false,
@@ -54,7 +55,7 @@ export class KiyoAutofillWeb extends WebPlugin implements KiyoAutofillPlugin {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars -- 웹 폴백은 네이티브와 같은 시그니처만 맞춘다
     { accountsJson: _accountsJson }: { accountsJson: string },
   ): Promise<SyncAccountsResult> {
-    console.warn("KiyoAutofill: syncAccountsFromReact not available on web");
+    devLog.warn("KiyoAutofill: syncAccountsFromReact not available on web");
     return {
       syncedCount: 0,
       errorCount: 0,
@@ -63,12 +64,12 @@ export class KiyoAutofillWeb extends WebPlugin implements KiyoAutofillPlugin {
   }
 
   async getAccountCount(): Promise<CountResult> {
-    console.warn("KiyoAutofill: getAccountCount not available on web");
+    devLog.warn("KiyoAutofill: getAccountCount not available on web");
     return { count: 0 };
   }
 
   async clearAllAccounts(): Promise<ClearAccountsResult> {
-    console.warn("KiyoAutofill: clearAllAccounts not available on web");
+    devLog.warn("KiyoAutofill: clearAllAccounts not available on web");
     return { deletedCount: 0, success: false };
   }
 }

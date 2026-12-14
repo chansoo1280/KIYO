@@ -1,8 +1,10 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { act, render, screen } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import userEvent from "@testing-library/user-event";
 import AppInfo from "./AppInfo";
 import { APP_VERSION } from "@/constants/appVersion";
+import { clearErrorLog, recordError } from "@/errorLog";
 
 vi.mock("@/hooks/useFileAuthGuard", () => ({
   useFileAuthGuard: () => undefined,
@@ -13,6 +15,10 @@ vi.mock("@/components/BottomTabs", () => ({
 }));
 
 describe("AppInfo 페이지", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
   it("버전과 개인정보처리방침 보기 버튼을 보여 준다", () => {
     render(
       <MemoryRouter initialEntries={["/settings/about"]}>
@@ -36,5 +42,53 @@ describe("AppInfo 페이지", () => {
       "href",
       "mailto:chansoo1280@gmail.com",
     );
+  });
+
+  it("오픈소스 라이선스 보기 버튼으로 라이선스 화면에 간다", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/settings/about"]}>
+        <Routes>
+          <Route path="/settings/about" element={<AppInfo />} />
+          <Route path="/settings/about/licenses" element={<p>licenses-page</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "오픈소스 라이선스 보기" }));
+    expect(screen.getByText("licenses-page")).toBeInTheDocument();
+  });
+
+  it("GitHub 링크 옆에 외부 링크 아이콘을 붙인다", () => {
+    render(
+      <MemoryRouter initialEntries={["/settings/about"]}>
+        <AppInfo />
+      </MemoryRouter>,
+    );
+
+    const github = screen.getByRole("link", { name: "chansoo1280" });
+    expect(github.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("오류 기록이 없으면 오류 기록 행을 숨기고, 생기면 맨 아래에 보여 준다", () => {
+    render(
+      <MemoryRouter initialEntries={["/settings/about"]}>
+        <AppInfo />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByRole("button", { name: "오류 기록 보기" })).not.toBeInTheDocument();
+
+    act(() => {
+      recordError(new Error("x"), "global");
+    });
+    const errorLogButton = screen.getByRole("button", { name: "오류 기록 보기" });
+    const buttons = screen.getAllByRole("button");
+    expect(buttons[buttons.length - 1]).toBe(errorLogButton);
+
+    act(() => {
+      clearErrorLog();
+    });
+    expect(screen.queryByRole("button", { name: "오류 기록 보기" })).not.toBeInTheDocument();
   });
 });

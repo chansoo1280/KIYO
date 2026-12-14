@@ -139,7 +139,14 @@ if [ "$GROUP" = "b" ] || [ "$GROUP" = "all" ]; then
   run "auto-backup-pin-hint" android/run-autosave-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.backup.AutoBackupPinHintE2ETest
   run "clipboard" android/run-autosave-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.clipboard.ClipboardE2ETest
   run "navigation" android/run-autosave-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.navigation.NavigationE2ETest
+  run "error-log" android/run-autosave-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.errorlog.ErrorLogReportE2ETest
+  run "onboarding" android/run-autosave-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.onboarding.OnboardingIntroE2ETest
   run_cmd "flag-secure" ./scripts/ci/check-flag-secure.sh
+fi
+
+# 난독화 빌드(debuggable false)에서는 웹 콘솔이 logcat으로 나가지 않아야 한다(security.md S-7).
+if [ "${ORG_GRADLE_PROJECT_e2eMinified:-false}" = "true" ]; then
+  run_cmd "release-logs" ./scripts/ci/check-release-logs.sh "$OUT/logcat.txt"
 fi
 
 $ADB exec-out run-as io.github.chansoo1280.kiyo tar -cf - -C cache . > "$OUT/app-cache.tar" 2>/dev/null || true
@@ -158,9 +165,14 @@ if [ "$status" -ne 0 ]; then
   echo "----- logcat (e2e tags, last 400)"
   grep -E "AUTOFILL_E2E|BIOMETRIC_E2E|AUTOSAVE_E2E|E2E|TestRunner|KiyoFilePlugin|Capacitor/Console" "$OUT/logcat.txt" \
     | grep -v -E "Click failed|SyntaxError|Atom evaluation|Msg: \[object Object\]|Msg: undefined|Msg: \{\}" | tail -n 800 || true
+  echo "----- logcat (crash causes)"
+  grep -E -A25 "FATAL EXCEPTION" "$OUT/logcat.txt" | grep -E "FATAL|Exception|Error|Caused by|at io\.github|at androidx\.test" | head -n 120 || true
   echo "----- logcat (process death: app kills, native/WebView renderer crashes)"
-  grep -E "FATAL EXCEPTION|Process: com\.kiyo|ANR in|Force stopping com\.kiyo|Killing [0-9]+:com\.kiyo|Process com\.kiyo.* has died|cr_AwBrowserTerminator|Renderer process|render process|F libc|F DEBUG|lowmemorykiller|AutosaveE2E|E2EEnv|Instrumentation" "$OUT/logcat.txt" \
+  grep -E "FATAL EXCEPTION|Process: io\.github\.chansoo1280\.kiyo|ANR in|Force stopping io\.github\.chansoo1280\.kiyo|Killing [0-9]+:io\.github\.chansoo1280\.kiyo|Process io\.github\.chansoo1280\.kiyo.* has died|cr_AwBrowserTerminator|Renderer process|render process|F libc|F DEBUG|lowmemorykiller|AutosaveE2E|E2EEnv|Instrumentation" "$OUT/logcat.txt" \
     | head -n 300 || true
+  echo "----- logcat (activity/WebView lifecycle, last 300)"
+  grep -E "ActivityTaskManager|ActivityManager|chansoo1280\.kiyo|cr_|chromium|WebViewFactory|Capacitor" "$OUT/logcat.txt" \
+    | grep -v -E "Capacitor/Console|E2E" | tail -n 300 || true
   echo "----- logcat (app autofill/keystore tags, last 600)"
   grep -E "KiyoAutofillService|FillResponseBuilder|DatasetFactory|DatabaseKeyManager|KeystoreManager|AutofillRepository|AutofillAuthActivity|SecureKeyManager|AutofillManager| DEBUG +:|SettingsPage|NativeAuth" "$OUT/logcat.txt" \
     | grep -v -E "Master key loaded|notifyViewEnteredForFillDialog|Click failed|SyntaxError|Atom evaluation" | tail -n 600 || true

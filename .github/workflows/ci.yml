@@ -55,7 +55,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run web e2e (Playwright)
-        run: npm run test:e2e
+        run: npm run test:e2e -- --project=chromium --project=seed-verification
 
       - name: Upload Playwright report
         if: failure()
@@ -99,3 +99,6 @@ jobs:
       - name: Android unit tests and release build
         working-directory: android
         run: ./gradlew testDebugUnitTest assembleRelease --console=plain
+
+      - name: Check debug logs are stripped from release
+        run: ./scripts/ci/check-release-dex-logs.sh

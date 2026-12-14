@@ -8,6 +8,7 @@ import { CopyValueButton } from "@/components/CopyValueButton";
 import { ConfirmDialog } from "@/components/dialogs/ConfirmDialog";
 import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
 import { mapError } from "@/utils/mapError";
+import { recordError } from "@/errorLog";
 import { BackButton } from "@/components/BackButton";
 import { DeleteButton } from "@/components/DeleteButton";
 import Button from "@/components/Button";
@@ -96,6 +97,7 @@ const AccountDetail = () => {
       setShowDeleteConfirm(false);
       navigate("/accounts");
     } catch (err) {
+      recordError(err, "account-delete");
       setDeleteError(mapError(err));
     }
   };

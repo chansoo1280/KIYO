@@ -45,7 +45,7 @@ TemplateField는 다음 필드를 가져야 한다.
 | `id` | string | N | 필드 고유 식별자 (선택) |
 | `label` | string | Y | 필드 라벨 (예: "아이디/이메일") |
 | `type` | FieldType | Y | 필드 타입 ([data-structure.md](data-structure.md) 필드 타입) |
-| `defaultValue` | string | N | 기본값 |
+| `defaultValue` | string | N | 기본값. 선택 타입이면 편집 화면에서 선택 옵션 중 하나를 고르거나 비워 두고, 옵션에서 빠지면 비운다 |
 | `options` | string[] | N | 선택 타입(select 등)의 옵션 목록 |
 | `order` | number | N | 필드 내 표시 순서 |
 

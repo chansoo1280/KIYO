@@ -1,0 +1,68 @@
+[
+  {
+    "name": "Capacitor Android",
+    "artifacts": ["com.capacitorjs:core", "project:capacitor-android", "project:capacitor-app", "project:capacitor-filesystem", "project:capacitor-cordova-android-plugins"],
+    "license": "MIT",
+    "textFile": "node_modules/@capacitor/android/LICENSE"
+  },
+  {
+    "name": "Ionic Filesystem Android",
+    "artifacts": ["io.ionic.libs:ionfilesystem-android"],
+    "license": "MIT",
+    "textFile": "scripts/licenses/texts/ionfilesystem-android.txt"
+  },
+  {
+    "name": "Apache Cordova Android",
+    "artifacts": ["org.apache.cordova:framework"],
+    "license": "Apache-2.0",
+    "notice": "Apache Cordova\nCopyright 2015-2020 The Apache Software Foundation\n\nThis product includes software developed at\nThe Apache Software Foundation (http://www.apache.org/).",
+    "textFile": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "AndroidX (AppCompat, Core, Activity, Fragment, CoordinatorLayout, WebKit, SplashScreen, Autofill, Biometric, LocalBroadcastManager, DataStore, SQLite 및 그 의존성)",
+    "artifacts": ["androidx.*"],
+    "license": "Apache-2.0",
+    "notice": "Copyright The Android Open Source Project",
+    "textFile": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "Guava ListenableFuture, JSpecify",
+    "artifacts": ["com.google.guava:*", "org.jspecify:*"],
+    "license": "Apache-2.0",
+    "notice": "Copyright The Guava Authors\nCopyright The JSpecify Authors",
+    "textFile": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "Kotlin Standard Library, JetBrains Annotations",
+    "artifacts": ["org.jetbrains.kotlin:*", "org.jetbrains:annotations"],
+    "license": "Apache-2.0",
+    "notice": "Copyright 2010-2024 JetBrains s.r.o. and Kotlin Programming Language contributors",
+    "textFile": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "kotlinx.coroutines",
+    "artifacts": ["org.jetbrains.kotlinx:kotlinx-coroutines-android", "org.jetbrains.kotlinx:kotlinx-coroutines-core"],
+    "license": "Apache-2.0",
+    "notice": "Copyright 2000-2024 JetBrains s.r.o. and Kotlin Programming Language contributors",
+    "textFile": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "SQLCipher for Android",
+    "artifacts": ["net.zetetic:sqlcipher-android"],
+    "license": "BSD-3-Clause",
+    "textFile": "scripts/licenses/texts/sqlcipher-android.txt"
+  },
+  {
+    "name": "SQLite (SQLCipher에 포함)",
+    "artifacts": [],
+    "license": "Public Domain",
+    "textFile": "scripts/licenses/texts/sqlite.txt"
+  },
+  {
+    "name": "OpenSSL (SQLCipher에 포함)",
+    "artifacts": [],
+    "license": "Apache-2.0",
+    "notice": "Copyright The OpenSSL Project Authors",
+    "textFile": "scripts/licenses/texts/Apache-2.0.txt"
+  }
+]
