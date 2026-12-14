@@ -8,8 +8,10 @@ import { findEmailField } from "../findEmailField";
 const COPY_BUTTON_CLASS =
   "!rounded-full !bg-[var(--color-accent-bg)] !px-3 !py-2 !text-[11px] !uppercase !tracking-chip !text-[var(--color-accent)] hover:!bg-[var(--color-accent-bg)]/80";
 
-export interface AccountRowProps
-  extends Omit<HTMLAttributes<HTMLElement>, "onClick" | "onCopy"> {
+export interface AccountRowProps extends Omit<
+  HTMLAttributes<HTMLElement>,
+  "onClick" | "onCopy"
+> {
   account: Account;
   onOpen: (account: Account) => void;
   onCopy: (target: string, value: string) => void;
@@ -38,7 +40,11 @@ export const AccountRow = memo(function AccountRow({
   className = "",
   ...rest
 }: AccountRowProps) {
-  const emailField = findEmailField(account.fields);
+  const email = findEmailField(account.fields)?.value ?? "";
+  const password =
+    account.fields.find((field) => field.type === "password")?.value ?? "";
+  const hasEmail = email.trim() !== "";
+  const hasPassword = password.trim() !== "";
   const passwordTarget = `${account.id}:password`;
   const emailTarget = `${account.id}:email`;
 
@@ -48,7 +54,10 @@ export const AccountRow = memo(function AccountRow({
       tabIndex={0}
       onClick={() => onOpen(account)}
       onKeyDown={(event) => {
-        if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
+        if (
+          event.target === event.currentTarget &&
+          (event.key === "Enter" || event.key === " ")
+        ) {
           event.preventDefault();
           onOpen(account);
           return;
@@ -71,43 +80,55 @@ export const AccountRow = memo(function AccountRow({
           )}
         </AccountAvatar>
         <div className="min-w-0 flex-1 text-left">
-          <p className="truncate text-sm font-semibold text-[var(--color-text-h)]" data-testid="account-title">
+          <p
+            className="truncate text-sm font-semibold text-[var(--color-text-h)]"
+            data-testid="account-title"
+          >
             {account.title}
           </p>
           <p className="truncate text-sm text-[var(--color-text)]">
-            {emailField?.value ?? "No email"}
+            {hasEmail ? email : "No email"}
           </p>
         </div>
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
-        <Button
-          type="button"
-          size="sm"
-          variant="secondary"
-          onClick={(event) => {
-            event.stopPropagation();
-            const passwordField = account.fields.find((field) => field.type === "password");
-            if (passwordField) onCopy(passwordTarget, passwordField.value);
-          }}
-          className={COPY_BUTTON_CLASS}
-          label={copyLabel(isCopied(passwordTarget), <KeyRound size={16} strokeWidth={2} />)}
-          aria-label="비밀번호 복사"
-          data-copied={isCopied(passwordTarget) ? "true" : undefined}
-        />
-        <Button
-          type="button"
-          size="sm"
-          variant="secondary"
-          onClick={(event) => {
-            event.stopPropagation();
-            if (emailField) onCopy(emailTarget, emailField.value);
-          }}
-          className={COPY_BUTTON_CLASS}
-          label={copyLabel(isCopied(emailTarget), <AtSign size={16} strokeWidth={2} />)}
-          aria-label="이메일 복사"
-          data-copied={isCopied(emailTarget) ? "true" : undefined}
-        />
+        {hasPassword && (
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onClick={(event) => {
+              event.stopPropagation();
+              onCopy(passwordTarget, password);
+            }}
+            className={COPY_BUTTON_CLASS}
+            label={copyLabel(
+              isCopied(passwordTarget),
+              <KeyRound size={16} strokeWidth={2} />,
+            )}
+            aria-label="비밀번호 복사"
+            data-copied={isCopied(passwordTarget) ? "true" : undefined}
+          />
+        )}
+        {hasEmail && (
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onClick={(event) => {
+              event.stopPropagation();
+              onCopy(emailTarget, email);
+            }}
+            className={COPY_BUTTON_CLASS}
+            label={copyLabel(
+              isCopied(emailTarget),
+              <AtSign size={16} strokeWidth={2} />,
+            )}
+            aria-label="이메일 복사"
+            data-copied={isCopied(emailTarget) ? "true" : undefined}
+          />
+        )}
       </div>
     </article>
   );

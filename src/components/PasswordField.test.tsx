@@ -14,6 +14,11 @@ describe("PasswordField (Plan-G4)", () => {
     expect(screen.getByRole("button", { name: "비밀번호 복사" })).toBeInTheDocument();
   });
 
+  it("① mode='view' 값이 비어 있으면 복사 버튼을 숨긴다", () => {
+    render(<PasswordField mode="view" value="" />);
+    expect(screen.queryByRole("button", { name: "비밀번호 복사" })).toBeNull();
+  });
+
   it("② mode='edit' 렌더 (input + Eye + onGenerate 있으면 생성 버튼)", () => {
     render(
       <PasswordField
