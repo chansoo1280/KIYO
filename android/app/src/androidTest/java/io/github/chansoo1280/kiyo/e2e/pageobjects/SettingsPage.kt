@@ -472,104 +472,95 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
         return this
     }
 
-    private fun driveSafPicker(device: UiDevice): Boolean {
-        var pickerReady = false
-        for (i in 0 until 30) {
-            if (device.hasObject(By.text("USE THIS FOLDER")) ||
-                device.hasObject(By.text("Use this folder")) ||
-                device.hasObject(By.text("이 폴더 사용")) ||
-                device.hasObject(By.desc("Show roots")) ||
-                device.hasObject(By.desc("루트 보기"))
-            ) {
-                pickerReady = true
-                log("SAF picker detected (attempt $i)")
-                break
-            }
-            Thread.sleep(500)
+    private val docsUiPkg = java.util.regex.Pattern.compile(".*documentsui.*")
+    private val useFolderText = java.util.regex.Pattern.compile("(?i)use this folder|이 폴더 사용|이 폴더선택")
+    private val allowText = java.util.regex.Pattern.compile("(?i)allow|허용")
+
+    private fun findUseFolderButton(device: UiDevice): androidx.test.uiautomator.UiObject2? =
+        device.findObject(By.pkg(docsUiPkg).text(useFolderText))
+
+    // SAF 폴더 선택 화면을 Documents 폴더로 옮긴다. 저장소 최상위(루트)나 Download처럼
+    // 안드로이드 11+가 막는 폴더에서는 "Use this folder"가 꺼져 있어 눌러도 아무 일이 없다.
+    // CI(API 34)는 처음부터 Documents에서 열리지만, 최신 이미지(예: Android 17)는 다른 폴더에서 열린다.
+    private fun navigateToDocuments(device: UiDevice) {
+        // 서랍(루트 목록)이 닫혀 있을 때 화면의 "Documents"는 폴더 칸이다.
+        fun clickDocumentsTile(): Boolean {
+            val obj = device.findObject(By.pkg(docsUiPkg).text("Documents")) ?: return false
+            obj.click()
+            log("Tapped 'Documents' folder")
+            return true
         }
-        if (!pickerReady) {
+        if (device.wait(Until.hasObject(By.pkg(docsUiPkg).text("Documents")), 2000) == true && clickDocumentsTile()) {
+            Thread.sleep(1500)
+            return
+        }
+        for (d in listOf("Show roots", "루트 보기", "Open navigation drawer", "내비게이션 서랍 열기", "Roots")) {
+            val obj = device.findObject(By.pkg(docsUiPkg).desc(d)) ?: continue
+            obj.click()
+            log("Side menu opened via desc='$d'")
+            break
+        }
+        Thread.sleep(1200)
+        val rootNames = listOf(android.os.Build.MODEL, "Internal storage", "내부 저장소")
+        for (t in rootNames) {
+            val obj = device.findObject(By.pkg(docsUiPkg).text(t)) ?: continue
+            obj.click()
+            log("Tapped storage root '$t'")
+            break
+        }
+        // 서랍이 닫히고 폴더 목록이 그려질 때까지 기다린 뒤 Documents 폴더로 들어간다.
+        device.wait(Until.gone(By.pkg(docsUiPkg).res("com.google.android.documentsui", "roots_list")), 3000)
+        if (device.wait(Until.hasObject(By.pkg(docsUiPkg).text("Documents")), 5000) == true) {
+            Thread.sleep(800)
+            clickDocumentsTile()
+        }
+        Thread.sleep(1500)
+    }
+
+    private fun driveSafPicker(device: UiDevice): Boolean {
+        if (device.wait(Until.hasObject(By.pkg(docsUiPkg).text(useFolderText)), 15000) != true) {
             log("SAF picker did not appear within timeout")
             return false
         }
+        log("SAF picker detected")
+        Thread.sleep(1000)
 
-        var hamburgerOk = false
-        val descCandidates = listOf("Show roots", "루트 보기", "Open navigation drawer", "내비게이션 서랍 열기", "Roots")
-        for (d in descCandidates) {
-            val obj = device.findObject(By.desc(d))
-            if (obj != null) {
-                obj.click()
-                hamburgerOk = true
-                log("Side menu opened via desc='$d'")
-                break
+        for (attempt in 0 until 3) {
+            val btn = findUseFolderButton(device)
+            if (btn != null && runCatching { btn.isEnabled }.getOrDefault(false)) {
+                btn.click()
+                log("Tapped 'Use this folder', attempt $attempt")
+                return confirmFolderAccessAndWaitPickerClosed(device)
             }
+            log("'Use this folder' missing or disabled (attempt $attempt) — moving to Documents")
+            navigateToDocuments(device)
         }
-        if (!hamburgerOk) {
-            log("Side menu not found by desc, trying coordinate (60, 200)")
-            device.click(60, 200)
-        }
-        Thread.sleep(1500)
-        val deviceModels = listOf(
-            "sdk_gphone16k_x86_64"
-        )
-        for (t in deviceModels) {
-            val obj = device.findObject(By.text(t))
-            if (obj != null) {
-                obj.click()
-                log("Tapped '$t' (primary storage / Documents root)")
-                break
-            }
-        }
-        Thread.sleep(1500)
-
-        val primaryCandidates = listOf(
-            "Documents", "내 문서", "Documents storage", "Primary storage", "주 저장소", "Internal storage"
-        )
-        for (t in primaryCandidates) {
-            val obj = device.findObject(By.text(t))
-            if (obj != null) {
-                obj.click()
-                log("Tapped '$t' (primary storage / Documents root)")
-                break
-            }
-        }
-        Thread.sleep(1500)
-
-        for (i in 0 until 60) {
-            for (t in listOf("USE THIS FOLDER", "Use this folder", "이 폴더 사용", "이 폴더선택", "USE")) {
-                val obj = device.findObject(By.text(t))
-                if (obj != null) {
-                    obj.click()
-                    log("Tapped '$t' (Use this folder) by text")
-                    return confirmFolderAccessAndWaitPickerClosed(device)
-                }
-            }
-            Thread.sleep(500)
-        }
-        log("'Use this folder' button not found within timeout")
+        log("'Use this folder' never became enabled")
         return false
     }
 
     private fun confirmFolderAccessAndWaitPickerClosed(device: UiDevice): Boolean {
-        val allowSelectors = listOf(
-            By.text("ALLOW"), By.text("Allow"), By.text("허용"), By.res("android", "button1"),
-        )
+        // "폴더 접근 허용" 확인 창. 폴더 선택 화면의 "Use this folder" 버튼도 android:id/button1이라
+        // 버튼 id만으로 찾으면 그 버튼을 다시 누르게 되므로, 글자로 허용 버튼을 찾는다.
         val deadline = System.currentTimeMillis() + 8000
         var allowed = false
         while (!allowed && System.currentTimeMillis() < deadline) {
-            for (sel in allowSelectors) {
-                val btn = device.findObject(sel)
-                if (btn != null) {
-                    btn.click()
-                    log("Tapped folder access ALLOW button")
-                    allowed = true
-                    break
-                }
+            if (!device.hasObject(By.pkg(docsUiPkg))) break
+            val btn = device.findObject(By.text(allowText).clickable(true))
+                ?: device.findObjects(By.res("android", "button1"))
+                    .firstOrNull { b -> runCatching { b.text }.getOrNull()?.let { !useFolderText.matcher(it).find() } == true }
+            if (btn != null) {
+                val label = runCatching { btn.text }.getOrNull()
+                btn.click()
+                log("Tapped folder access confirm button '$label'")
+                allowed = true
+            } else {
+                Thread.sleep(300)
             }
-            if (!allowed) Thread.sleep(300)
         }
         if (!allowed) log("Folder access ALLOW button not found (dialog may not be shown on this version)")
 
-        val closed = device.wait(Until.gone(By.pkg(java.util.regex.Pattern.compile(".*documentsui.*"))), 10000) == true
+        val closed = device.wait(Until.gone(By.pkg(docsUiPkg)), 10000) == true
         log("SAF picker closed after confirm: $closed")
         return closed
     }

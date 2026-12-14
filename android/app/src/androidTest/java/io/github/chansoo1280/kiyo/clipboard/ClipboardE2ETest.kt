@@ -115,6 +115,14 @@ class ClipboardE2ETest {
         }
         Thread.sleep(800)
         val clip = readClip() ?: throw AssertionError("Clipboard is empty right after copying")
+        // 에뮬레이터의 "클립보드 공유"가 켜져 있으면 복사한 값이 PC 클립보드를 거쳐 라벨 "host clipboard"로
+        // 다시 들어와 KIYO 라벨과 민감 표시가 사라진다(실기기에서는 생기지 않음).
+        if (clip.label == "host clipboard") {
+            throw AssertionError(
+                "Emulator clipboard sharing is on (label 'host clipboard'). Turn it off: " +
+                    "Extended controls > Settings > General > Enable clipboard sharing",
+            )
+        }
         assertEquals("Copied value is not the account password", account.password, clip.text)
         assertTrue("Clip label is not KIYO's (${clip.label})", clip.label?.startsWith("kiyo:") == true)
         assertTrue("Copied password is not marked sensitive", clip.sensitive)

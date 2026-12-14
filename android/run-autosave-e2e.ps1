@@ -113,6 +113,9 @@ if (-not $SkipBuild) {
 
 try {
     & $adb -s emulator-5554 shell am force-stop $AppPackage 2>$null | Out-Null
+    # CI(scripts/ci/android-e2e.sh)처럼 KIYO를 기본 자동완성 서비스로 미리 지정한다.
+    # 볼트 준비 단계가 자동완성 켜짐 상태를 확인하는데, 시스템 선택 화면은 버전마다 달라 UI로 고르기 어렵다.
+    & $adb -s emulator-5554 shell settings put secure autofill_service "$AppPackage/$AppPackage.autofill.service.KiyoAutofillService" 2>$null | Out-Null
 
     if ($VaultName -eq "") {
         $VaultName = "e2e-vault-autosave"
