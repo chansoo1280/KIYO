@@ -11,9 +11,11 @@ import io.github.chansoo1280.kiyo.e2e.testutil.E2EEnv
 import io.github.chansoo1280.kiyo.e2e.testutil.NativeAuthPromptHandler
 import io.github.chansoo1280.kiyo.e2e.testutil.TestDataFactory
 import io.github.chansoo1280.kiyo.e2e.testutil.WebViewTestHelper
+import io.github.chansoo1280.kiyo.e2e.testutil.DeviceOpsHelper
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.BeforeClass
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TestWatcher
@@ -24,6 +26,14 @@ import org.junit.runner.RunWith
 class AutoBackupPinHintE2ETest {
 
     companion object {
+        // 테스트마다 새 이름의 볼트(e2e-<prefix>-<숫자>)를 만들어 첫 백업부터 검사한다.
+        // 이전 실행이 남긴 볼트·백업 파일은 클래스 시작 때 지운다(실패한 실행의 파일은 다음 실행 전까지 남아 확인 가능).
+        @JvmStatic
+        @BeforeClass
+        fun cleanUpPreviousRuns() {
+            DeviceOpsHelper.deleteSharedFiles("e2e-pinhint-*")
+        }
+
         private const val TAG = "AutoBackupPinHintE2E"
         private const val PLAIN_STATUS = "자동 백업: 암호화된 볼트에서만 가능"
         private const val HINT = "//*[@data-testid='auto-backup-pin-hint']"

@@ -119,7 +119,11 @@ class KiyoFilePlugin : Plugin() {
         }
 
         try {
-            openDocumentTreeLauncher.launch(null)
+            // 폴더 선택 화면을 Documents에서 연다. 시작 위치를 정하지 않으면 안드로이드 버전·직전 사용에 따라
+            // 저장소 최상위처럼 고를 수 없는 폴더("이 폴더는 사용할 수 없음")에서 열리기도 한다.
+            openDocumentTreeLauncher.launch(
+                DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Documents"),
+            )
         } catch (e: Exception) {
             pendingPickFolderCall = null
             Log.e(TAG, "Error starting pick folder activity", e)

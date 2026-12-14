@@ -24,6 +24,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.BeforeClass
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TestWatcher
@@ -34,6 +35,15 @@ import org.junit.runner.RunWith
 class BackupRestoreE2ETest {
 
     companion object {
+        // 테스트마다 새 이름의 볼트(e2e-<prefix>-<숫자>)를 만들어 첫 백업부터 검사한다.
+        // 이전 실행이 남긴 볼트·백업 파일은 클래스 시작 때 지운다(실패한 실행의 파일은 다음 실행 전까지 남아 확인 가능).
+        @JvmStatic
+        @BeforeClass
+        fun cleanUpPreviousRuns() {
+            DeviceOpsHelper.deleteSharedFiles("e2e-bk?-*")
+            DeviceOpsHelper.deleteSharedFiles("e2e-manual-*")
+        }
+
         private const val TAG = "BackupRestoreE2E"
         private const val PASSWORD_1 = "Kiyo-Backup-2026!"
         private const val PASSWORD_2 = "Kiyo-Changed-2027#"

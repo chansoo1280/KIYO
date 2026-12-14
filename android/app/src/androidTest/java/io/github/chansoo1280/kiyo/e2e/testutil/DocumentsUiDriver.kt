@@ -18,6 +18,8 @@ class DocumentsUiDriver(private val device: UiDevice) {
         private val ROOTS_DESC = listOf("Show roots", "루트 보기", "Open navigation drawer", "내비게이션 서랍 열기", "Roots")
         private val SAVE_TEXTS = listOf("SAVE", "Save", "저장")
         private val SEARCH_DESC = listOf("Search", "검색")
+        private val USE_FOLDER: Pattern = Pattern.compile("(?i)use this folder|이 폴더 사용|이 폴더선택")
+        private val ALLOW: Pattern = Pattern.compile("(?i)allow|허용")
     }
 
     private fun inPicker(sel: BySelector): BySelector = sel.pkg(PKG)
@@ -107,6 +109,83 @@ class DocumentsUiDriver(private val device: UiDevice) {
         return findFileItem(fileName)
     }
 
+    private fun storageRootNames(): List<String> = listOfNotNull(
+        DeviceOpsHelper.shell("settings get global device_name").trim().takeIf { it.isNotBlank() && it != "null" },
+        Build.MODEL,
+        "Internal storage",
+        "내부 저장소",
+    ).distinct()
+
+    private fun useFolderButton(): UiObject2? = device.findObject(inPicker(By.text(USE_FOLDER)))
+
+    // 저장소 최상위 → folder로 옮긴다. 폴더 선택 화면이 어느 위치(최근 항목, 저장소 최상위, Download 등)에서
+    // 열리든 같은 경로로 찾아가도록, 지금 화면에 folder 칸이 없으면 서랍에서 내부 저장소부터 고른다.
+    private fun goToFolder(folder: String) {
+        val tile = inPicker(By.text(folder))
+        if (device.findObject(tile) == null) {
+            if (openRoots()) {
+                logScreen("roots")
+                val root = storageRootNames().firstOrNull { clickText(it, 1500) }
+                Log.i(TAG, "storage root tapped=$root")
+            }
+            // 서랍이 닫히고 폴더 목록이 다시 그려질 때까지 기다린다(닫히는 서랍 안의 같은 이름을 누르지 않도록).
+            Thread.sleep(800)
+        }
+        val obj = device.wait(Until.findObject(tile), 5000)
+        if (obj != null) {
+            obj.click()
+            Log.i(TAG, "tapped folder '$folder'")
+        } else {
+            Log.i(TAG, "folder '$folder' not found")
+        }
+        Thread.sleep(1500)
+    }
+
+    /**
+     * 폴더 선택(OPEN_DOCUMENT_TREE) 화면에서 [folder]를 골라 "Use this folder"와 허용까지 누른다.
+     * 시작 위치에 기대지 않는다: 버튼이 켜져 있으면 바로 누르고, 꺼져 있으면(고를 수 없는 폴더) [folder]로 옮긴다.
+     * 백업 파일은 테스트가 저장소 전체에서 이름으로 찾으므로(DeviceOpsHelper.findSharedFile) 고른 폴더가 어디든 된다.
+     */
+    fun pickFolder(folder: String = "Documents"): Boolean {
+        if (device.wait(Until.hasObject(inPicker(By.text(USE_FOLDER))), 15000) != true) {
+            Log.i(TAG, "folder picker did not appear")
+            return false
+        }
+        Thread.sleep(1000)
+        logScreen("folder-initial")
+        for (attempt in 0 until 3) {
+            val btn = useFolderButton()
+            if (btn != null && runCatching { btn.isEnabled }.getOrDefault(false)) {
+                btn.click()
+                Log.i(TAG, "tapped 'Use this folder' (attempt $attempt)")
+                return confirmFolderAccess()
+            }
+            Log.i(TAG, "'Use this folder' missing or disabled (attempt $attempt) — moving to '$folder'")
+            goToFolder(folder)
+        }
+        logScreen("folder-failed")
+        return false
+    }
+
+    // "폴더 접근 허용" 확인 창. 폴더 선택 버튼도 android:id/button1이라 id만으로 찾으면 그 버튼을 다시 누르게 된다.
+    private fun confirmFolderAccess(): Boolean {
+        val deadline = System.currentTimeMillis() + 8000
+        while (System.currentTimeMillis() < deadline && isOpen()) {
+            val btn = device.findObject(By.text(ALLOW).clickable(true))
+                ?: device.findObjects(By.res("android", "button1")).firstOrNull { b ->
+                    runCatching { b.text }.getOrNull()?.let { !USE_FOLDER.matcher(it).find() } == true
+                }
+            if (btn != null) {
+                val label = runCatching { btn.text }.getOrNull()
+                btn.click()
+                Log.i(TAG, "tapped folder access confirm '$label'")
+                break
+            }
+            Thread.sleep(300)
+        }
+        return waitForClosed()
+    }
+
     fun saveDocument(): Boolean {
         if (!waitForOpen()) return false
         logScreen("create-document")
@@ -147,12 +226,7 @@ class DocumentsUiDriver(private val device: UiDevice) {
             ?.dropLast(1)
             ?.filter { it.isNotBlank() }
             .orEmpty()
-        val rootNames = listOfNotNull(
-            DeviceOpsHelper.shell("settings get global device_name").trim().takeIf { it.isNotBlank() && it != "null" },
-            Build.MODEL,
-            "Internal storage",
-            "내부 저장소",
-        ).distinct()
+        val rootNames = storageRootNames()
         if (openRoots()) {
             logScreen("roots")
             val root = rootNames.firstOrNull { clickText(it, 1500) }
