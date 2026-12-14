@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { App } from "@capacitor/app";
 import { Fingerprint } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useSessionStore } from "@/store/sessionStore";
 import {
   unlockVault,
@@ -22,6 +22,8 @@ import { ErrorLogLink } from "@/components/ErrorLogLink";
 import type { EncryptedKiyoVaultData } from "@/crypto/encryption";
 import { decryptData } from "@/crypto/encryption";
 import { consumePendingRoute } from "@/navigation/pendingRoute";
+import { isAuthFromVaultList } from "@/navigation/authEntry";
+import { MoveFileConfirmDialog } from "@/components/dialogs/MoveFileConfirmDialog";
 import {
   FileStorageErrorCode,
   isFileStorageError,
@@ -51,6 +53,11 @@ const formatRemaining = (ms: number) => {
 
 const Auth = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const fromVaultList = isAuthFromVaultList(location.state);
+  const [showMoveConfirm, setShowMoveConfirm] = useState(false);
+  const [isMoving, setIsMoving] = useState(false);
+  const [moveError, setMoveError] = useState<string | null>(null);
   const { activeFileName: fileName, lockReason } = useSessionStore((state) => state);
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
@@ -232,9 +239,31 @@ const Auth = () => {
     };
   }, [showBiometricButton, handleBiometricLogin]);
 
-  const handleBackToHome = async () => {
+  const closeAndGoHome = async () => {
     await closeDataFile();
     navigate("/", { state: { selectFile: true } });
+  };
+
+  const handleBackToHome = () => {
+    if (fromVaultList) {
+      void closeAndGoHome();
+      return;
+    }
+    setMoveError(null);
+    setShowMoveConfirm(true);
+  };
+
+  const handleMoveConfirm = async () => {
+    setIsMoving(true);
+    setMoveError(null);
+    try {
+      await closeAndGoHome();
+    } catch (err) {
+      recordError(err, "vault-close");
+      setMoveError(mapError(err));
+    } finally {
+      setIsMoving(false);
+    }
   };
 
   return (
@@ -343,6 +372,14 @@ const Auth = () => {
           </div>
         </section>
         <ErrorLogLink />
+
+      <MoveFileConfirmDialog
+        open={showMoveConfirm}
+        onClose={() => setShowMoveConfirm(false)}
+        onConfirm={handleMoveConfirm}
+        isLoading={isMoving}
+        error={moveError}
+      />
     </PageShell>
   );
 };

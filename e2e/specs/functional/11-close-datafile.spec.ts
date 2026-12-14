@@ -4,7 +4,7 @@ import { clearIndexedDB } from '../../fixtures/indexeddb.fixture';
 import { createVault } from '../../utils/vault-creation';
 import { expectDbFilesContain, expectStoresReset } from '../../utils/db-helpers';
 import { HOME_URL } from '../../utils/account-helpers';
-import { moveToOtherFile, openSettingsSection } from '../../utils/settings-helpers';
+import { confirmMoveToOtherFile, moveToOtherFile, openSettingsSection } from '../../utils/settings-helpers';
 
 test.describe('closeDataFile (multi-vault: 이전 vault 행 보존)', () => {
   test.beforeEach(async ({ page }) => {
@@ -27,6 +27,7 @@ test.describe('closeDataFile (multi-vault: 이전 vault 행 보존)', () => {
       const backButton = page.getByRole('button', { name: '첫 화면으로 돌아가기' });
       await expect(backButton).toBeVisible({ timeout: 5000 });
       await backButton.click();
+      await confirmMoveToOtherFile(page);
 
       await page.waitForURL(HOME_URL, { timeout: 5000 });
       await page.waitForLoadState('networkidle');
@@ -39,6 +40,20 @@ test.describe('closeDataFile (multi-vault: 이전 vault 행 보존)', () => {
       await expect(page.getByText('test-back-to-home.json')).toBeVisible();
 
       await expectStoresReset(page, 'Auth - 첫 화면으로 돌아가기 후');
+    });
+
+    test('볼트 목록에서 골라 들어온 잠금 화면은 확인 없이 돌아간다', async ({ page }) => {
+      await createVault(page, { fileName: 'test-list-entry' });
+      await moveToOtherFile(page);
+      await page.waitForURL(HOME_URL, { timeout: 5000 });
+
+      await page.getByText('test-list-entry.json').click();
+      await page.waitForURL('**/auth', { timeout: 10000 });
+      await page.getByRole('button', { name: '첫 화면으로 돌아가기' }).click();
+
+      await page.waitForURL(HOME_URL, { timeout: 5000 });
+      await expect(page.getByRole('dialog').filter({ hasText: '다른 파일로 이동' })).toHaveCount(0);
+      await expect(page.getByTestId('file-list-item')).toHaveCount(1);
     });
   });
 
@@ -102,6 +117,7 @@ test.describe('closeDataFile (multi-vault: 이전 vault 행 보존)', () => {
       await page.waitForURL('**/auth', { timeout: 10000 });
 
       await page.getByRole('button', { name: '첫 화면으로 돌아가기' }).click();
+      await confirmMoveToOtherFile(page);
       await page.waitForURL(HOME_URL, { timeout: 5000 });
       await expect(page.getByText('파일을 선택하세요')).toBeVisible({ timeout: 5000 });
 
@@ -147,6 +163,7 @@ test.describe('closeDataFile (multi-vault: 이전 vault 행 보존)', () => {
       await page.waitForURL('**/auth', { timeout: 10000 });
 
       await page.getByRole('button', { name: '첫 화면으로 돌아가기' }).click();
+      await confirmMoveToOtherFile(page);
       await page.waitForURL(HOME_URL, { timeout: 5000 });
 
       await expect(page.getByText('vault-one.json')).toBeVisible({ timeout: 5000 });
@@ -164,6 +181,7 @@ test.describe('closeDataFile (multi-vault: 이전 vault 행 보존)', () => {
       await page.waitForURL('**/auth', { timeout: 10000 });
 
       await page.getByRole('button', { name: '첫 화면으로 돌아가기' }).click();
+      await confirmMoveToOtherFile(page);
       await page.waitForURL(HOME_URL, { timeout: 5000 });
       await expect(page.getByTestId('file-list-item')).toHaveCount(2);
       await expect(page.getByText('vault-one.json', { exact: true })).toBeVisible();

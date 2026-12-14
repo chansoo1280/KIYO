@@ -35,10 +35,14 @@ export async function openSettingsSection(page: Page, name: SettingsSectionName)
   await page.waitForLoadState('networkidle');
 }
 
-export async function moveToOtherFile(page: Page): Promise<void> {
-  await openSettingsSection(page, '파일 관리');
-  await page.getByRole('button', { name: '이동', exact: true }).click();
+export async function confirmMoveToOtherFile(page: Page): Promise<void> {
   const dialog = page.getByRole('dialog').filter({ hasText: '다른 파일로 이동' });
   await expect(dialog).toBeVisible({ timeout: 5000 });
   await dialog.getByRole('button', { name: '이동', exact: true }).click();
+}
+
+export async function moveToOtherFile(page: Page): Promise<void> {
+  await openSettingsSection(page, '파일 관리');
+  await page.getByRole('button', { name: '이동', exact: true }).click();
+  await confirmMoveToOtherFile(page);
 }

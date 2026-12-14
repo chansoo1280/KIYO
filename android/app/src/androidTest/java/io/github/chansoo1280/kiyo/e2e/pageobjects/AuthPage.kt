@@ -12,6 +12,7 @@ class AuthPage(helper: WebViewTestHelper) : BasePage(helper) {
         const val FILE_SELECT_MARKER = "파일을 선택하세요"
         const val CREATE_FILE_MARKER = "파일 생성"
         private const val AUTO_PROMPT_TIMEOUT_MS = 8000L
+        private const val MOVE_CONFIRM_BUTTON = "//div[@role='dialog']//button[normalize-space(.)='이동']"
 
         fun isCurrentVia(helper: WebViewTestHelper, timeoutMs: Long = 500): Boolean =
             runCatching { helper.waitForText(MARKER_TEXT, timeoutMs) }.getOrDefault(false)
@@ -80,6 +81,9 @@ class AuthPage(helper: WebViewTestHelper) : BasePage(helper) {
             helper.log("Auth back button not found")
             false
         } else {
+            if (helper.waitForElement(MOVE_CONFIRM_BUTTON, 3000)) {
+                helper.clickByXPath(MOVE_CONFIRM_BUTTON, "move confirm button")
+            }
             val loaded = helper.waitForText(FILE_SELECT_MARKER, 10000) ||
                 helper.waitForText(CREATE_FILE_MARKER, 10000)
             if (loaded) {
