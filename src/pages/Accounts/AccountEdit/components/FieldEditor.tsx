@@ -105,22 +105,28 @@ export function FieldEditor({
           />
         );
 
-      case "select":
+      case "select": {
+        const options = field.options || [];
+        const hasOrphanValue = field.value !== "" && !options.includes(field.value);
         return (
-          <Input
-            as="select"
-            value={field.value}
-            onChange={(e) => onUpdate(field.id, { value: e.target.value })}
-            className="mt-2"
-            data-field-value="true"
-          >
-            {(field.options || []).map((opt, idx) => (
-              <option key={idx} value={opt}>
-                {opt}
-              </option>
-            ))}
-          </Input>
+          <div className="mt-2">
+            <Input
+              as="select"
+              value={field.value}
+              onChange={(e) => onUpdate(field.id, { value: e.target.value })}
+              data-field-value="true"
+            >
+              <option value="">선택 안 함</option>
+              {hasOrphanValue && <option value={field.value}>{field.value}</option>}
+              {options.map((opt, idx) => (
+                <option key={idx} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </Input>
+          </div>
         );
+      }
 
       case "totp":
         return (
@@ -163,7 +169,7 @@ export function FieldEditor({
             as="select"
             value={field.type}
             onChange={(e) => handleTypeChange(e.target.value as FieldType)}
-            width="100px"
+            width="128px"
           >
             {getSelectableFieldTypeOptions(field.type).map((t) => (
               <option key={t.value} value={t.value}>

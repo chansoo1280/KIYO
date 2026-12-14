@@ -60,7 +60,7 @@ AccountField는 다음 필드를 가져야 한다.
 | `type` | FieldType | Y | 필드 타입 (text/email/password 등) |
 | `value` | string | Y | 필드 값 |
 | `order` | number | Y | 필드 표시 순서 |
-| `options` | string[] | N | 선택 타입 옵션 목록 |
+| `options` | string[] | N | 선택 타입 옵션 목록. 편집 화면의 값 선택에는 맨 위에 "선택 안 함"(빈 값)이 있고, 옵션에 없는 기존 값도 그대로 보인다 |
 
 ### FR-2: 계정 생성 (Create)
 **Given** 사용자가 계정 생성 정보를 입력한다  

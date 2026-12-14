@@ -24,6 +24,9 @@ import java.io.FileOutputStream
 class WebViewTestHelper(private val tag: String = "WebViewTestHelper") {
 
     companion object {
+        private val BOTTOM_TAB_LABELS = setOf("List", "Settings", "Templates")
+        private val SETTINGS_DETAIL_PATH = Regex("^/settings/.+")
+
         fun clickAriaLabelStatic(device: UiDevice, label: String, description: String = "element"): Boolean {
             val selector = By.descContains(label)
             return if (device.hasObject(selector)) {
@@ -47,10 +50,20 @@ class WebViewTestHelper(private val tag: String = "WebViewTestHelper") {
     }
 
     fun clickByAriaLabel(label: String, description: String = "element"): Boolean {
+        if (label in BOTTOM_TAB_LABELS) leaveSettingsDetail()
         return trySelectorChain(
             { clickByXPath("//*[@aria-label='$label']", description) },
             { clickByXPath("//*[@aria-label*='$label']", description) }
         )
+    }
+
+    fun leaveSettingsDetail() {
+        repeat(3) {
+            val path = evaluateJavascript("location.pathname") ?: return
+            if (!SETTINGS_DETAIL_PATH.matches(path)) return
+            if (!clickByXPath("//button[@aria-label='뒤로 가기']", "settings detail back button")) return
+            Thread.sleep(500)
+        }
     }
 
     fun clickByInputType(inputType: String, description: String = "input"): Boolean {

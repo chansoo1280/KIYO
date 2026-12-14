@@ -29,7 +29,7 @@
 
 첫 실행 소개를 끝낸 사용자는 볼트 선택부터 첫 계정 저장까지 실제 화면 위에 강조와 말풍선을 띄우는 시작 안내를 본다([010-onboarding](010-onboarding/spec.md)).
 
-- 하단 탭: Templates / List / Settings.
+- 하단 탭: Templates / List / Settings. `/accounts`, `/templates`, `/settings`에서만 보인다(상세·편집 화면에는 없다).
 - 볼트가 잠겨 있으면 계정 화면에 들어갈 수 없고 인증 화면으로 보낸다(`useFileAuthGuard`, `useLockRedirect`). 잠긴 상태에서는 계정 정보를 화면에 표시하지 않는다.
 - Android 뒤로 가기와 딥링크(`useAndroidBackButton`, `useAppDeepLink`)는 같은 경로 규칙을 따른다.
 

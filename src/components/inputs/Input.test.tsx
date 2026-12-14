@@ -77,6 +77,31 @@ describe("Input (Plan-F1)", () => {
     expect(el.tagName).toBe("SELECT");
   });
 
+  it('⑨-1 as="select" → 네이티브 화살표를 숨기고 장식용 화살표 아이콘을 겹친다', () => {
+    render(
+      <Input as="select" aria-label="옵션">
+        <option value="a">A</option>
+      </Input>,
+    );
+    const el = screen.getByLabelText("옵션");
+    expect(el.className).toContain("appearance-none");
+    expect(el.className).toContain("pr-9");
+    const icon = el.parentElement?.querySelector("svg");
+    expect(icon).toHaveAttribute("aria-hidden", "true");
+    expect(icon?.getAttribute("class")).toContain("pointer-events-none");
+  });
+
+  it('⑨-2 width를 주면 인라인 스타일로 가로 크기를 고정한다', () => {
+    render(
+      <Input as="select" aria-label="옵션" width="128px">
+        <option value="a">A</option>
+      </Input>,
+    );
+    expect(screen.getByLabelText("옵션").parentElement).toHaveStyle({ width: "128px" });
+    render(<Input aria-label="입력" width="80px" />);
+    expect(screen.getByLabelText("입력")).toHaveStyle({ width: "80px" });
+  });
+
   it('⑩ as="textarea" → <textarea> 렌더', () => {
     render(<Input as="textarea" aria-label="메모" />);
     const el = screen.getByLabelText("메모");

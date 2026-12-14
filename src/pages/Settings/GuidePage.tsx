@@ -1,6 +1,5 @@
 import { useNavigate } from "react-router-dom";
 import { BackButton } from "@/components/BackButton";
-import BottomTabs from "@/components/BottomTabs";
 import { PageHeader } from "@/components/PageHeader";
 import { PageShell } from "@/components/PageShell";
 import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
@@ -9,7 +8,7 @@ export function GuidePage() {
   const navigate = useNavigate();
   useFileAuthGuard();
   return (
-    <PageShell maxWidth="lg" withBottomTabs>
+    <PageShell maxWidth="lg">
       <PageHeader
         title="사용자 가이드"
         leftActions={<BackButton onClick={() => navigate("/settings")} />}
@@ -29,7 +28,6 @@ export function GuidePage() {
           </div>
         </div>
       </section>
-      <BottomTabs />
     </PageShell>
   );
 }

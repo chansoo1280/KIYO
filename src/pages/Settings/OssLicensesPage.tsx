@@ -3,7 +3,6 @@ import ossLicenses from "virtual:oss-licenses";
 import { BackButton } from "@/components/BackButton";
 import { PageShell } from "@/components/PageShell";
 import { PageHeader } from "@/components/PageHeader";
-import BottomTabs from "@/components/BottomTabs";
 import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
 import type { OssLicenseData, OssLicenseEntry } from "@/models/ossLicense";
 
@@ -23,7 +22,7 @@ export function OssLicensesPage({ data = ossLicenses }: OssLicensesPageProps) {
   useFileAuthGuard();
 
   return (
-    <PageShell maxWidth="lg" withBottomTabs>
+    <PageShell maxWidth="lg">
       <PageHeader
         title="오픈소스 라이선스"
         leftActions={<BackButton onClick={() => navigate("/settings/about")} />}
@@ -65,8 +64,6 @@ export function OssLicensesPage({ data = ossLicenses }: OssLicensesPageProps) {
           </section>
         );
       })}
-
-      <BottomTabs />
     </PageShell>
   );
 }

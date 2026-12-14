@@ -205,13 +205,7 @@ export function SecuritySection() {
           </Input>
         </div>
       </SettingsRow>
-      {securityMessage && (
-        <p className="text-sm font-medium text-[var(--color-accent)]">
-          {securityMessage}
-        </p>
-      )}
-
-      <div className="space-y-3 mt-4">
+      <div className="space-y-3">
         <SettingsRow
           label={
             <>
@@ -232,6 +226,11 @@ export function SecuritySection() {
           />
         </SettingsRow>
       </div>
+      {securityMessage && (
+        <p className="text-sm font-medium text-[var(--color-accent)]">
+          {securityMessage}
+        </p>
+      )}
 
       <PinChangeDialog
         open={showPinChangeDialog}

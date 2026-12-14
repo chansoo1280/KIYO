@@ -3,7 +3,6 @@ import { BackButton } from "@/components/BackButton";
 import { PageShell } from "@/components/PageShell";
 import { PageHeader } from "@/components/PageHeader";
 import { FileSection } from "@/pages/Settings/components/FileSection";
-import BottomTabs from "@/components/BottomTabs";
 import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
 
 export function FilePage() {
@@ -11,13 +10,12 @@ export function FilePage() {
   useFileAuthGuard();
 
   return (
-    <PageShell maxWidth="lg" withBottomTabs>
+    <PageShell maxWidth="lg">
       <PageHeader
         title="파일 관리"
         leftActions={<BackButton onClick={() => navigate("/settings")} />}
       />
       <FileSection />
-      <BottomTabs />
     </PageShell>
   );
 }

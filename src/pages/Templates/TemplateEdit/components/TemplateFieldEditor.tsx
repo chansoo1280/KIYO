@@ -38,7 +38,8 @@ export const TemplateFieldEditor = ({
   const handleOptionsChange = (text: string) => {
     setOptionsText(text);
     const options = text.split("\n").map((s) => s.trim()).filter(Boolean);
-    onChange(index, { options });
+    const keepDefault = !field.defaultValue || options.includes(field.defaultValue);
+    onChange(index, keepDefault ? { options } : { options, defaultValue: "" });
   };
 
   const isDuplicateLabel = allLabels.filter((l) => l === field.label).length > 1;
@@ -105,7 +106,24 @@ export const TemplateFieldEditor = ({
           <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
             기본값
           </label>
-          {field.type === "date" ? (
+          {field.type === "select" ? (
+            <Input
+              as="select"
+              value={field.defaultValue || ""}
+              onChange={(e) => onChange(index, { defaultValue: e.target.value })}
+              aria-label="기본값 선택"
+            >
+              <option value="">기본값 없음</option>
+              {field.defaultValue && !(field.options || []).includes(field.defaultValue) && (
+                <option value={field.defaultValue}>{field.defaultValue}</option>
+              )}
+              {(field.options || []).map((opt, optIndex) => (
+                <option key={optIndex} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </Input>
+          ) : field.type === "date" ? (
             <Input
               type="date"
               value={field.defaultValue || ""}
@@ -139,7 +157,7 @@ export const TemplateFieldEditor = ({
                 type="button"
                 onClick={() => {
                   setShowOptions(false);
-                  onChange(index, { options: [] });
+                  onChange(index, { options: [], defaultValue: "" });
                 }}
                 className="text-xs text-[var(--color-accent)] hover:underline"
               >

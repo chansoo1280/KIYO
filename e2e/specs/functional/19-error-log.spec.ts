@@ -10,10 +10,11 @@ test.describe('오류 기록', () => {
     await page.evaluate(() => localStorage.clear());
   });
 
-  test('볼트 목록에서 열고, 기록이 없으면 빈 상태를 보인다', async ({ page }) => {
+  test('기록이 없으면 볼트 목록에 링크가 없고, 직접 열면 빈 상태를 보인다', async ({ page }) => {
     await page.goto('/home');
-    await page.getByRole('link', { name: '오류 기록' }).click();
-    await page.waitForURL('**/error-log');
+    await expect(page.getByRole('button', { name: '파일 생성' })).toBeVisible();
+    await expect(page.getByRole('link', { name: '오류 기록' })).toHaveCount(0);
+    await page.goto('/error-log');
     await expect(page.getByText('기록된 오류가 없어요.')).toBeVisible();
     await expect(page.getByRole('button', { name: '메일로 보내기' })).toBeDisabled();
   });
@@ -35,5 +36,9 @@ test.describe('오류 기록', () => {
     await page.getByRole('button', { name: '기록 지우기' }).click();
     await page.getByRole('button', { name: '지우기', exact: true }).click();
     await expect(page.getByText('기록된 오류가 없어요.')).toBeVisible();
+
+    await page.getByRole('button', { name: '뒤로 가기' }).first().click();
+    await page.waitForURL(/\/(home)?$/);
+    await expect(page.getByRole('link', { name: '오류 기록' })).toHaveCount(0);
   });
 });
