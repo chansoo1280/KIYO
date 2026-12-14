@@ -70,11 +70,12 @@ const TemplatePicker = ({ open, onClose }: TemplatePickerProps) => {
           </button>
         </div>
 
-        <div data-guide="template-list" className="mt-5 grid gap-3 max-h-[50vh] overflow-y-auto">
+        <div className="mt-5 grid gap-3 max-h-[50vh] overflow-y-auto">
           {displayTemplates.map((template) => (
             <button
               key={template.id}
               type="button"
+              data-guide={template.id === DEFAULT_TEMPLATE.id ? "template-list" : undefined}
               onClick={() => handleSelect(template)}
               className="rounded-2xl border border-[var(--color-border)] p-4 text-left transition hover:border-[var(--color-accent)] hover:bg-[var(--color-accent-bg)]"
             >

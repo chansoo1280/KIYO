@@ -40,6 +40,24 @@ describe("IntroPage", () => {
     expect(screen.getByTestId("intro-progress")).toHaveTextContent("1 / 3");
   });
 
+  it("첫 장에는 이전 버튼이 없고, 2장에서 이전을 누르면 1장으로 돌아간다", () => {
+    renderIntro();
+    expect(screen.queryByRole("button", { name: "이전" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "다음" }));
+    expect(screen.getByTestId("intro-progress")).toHaveTextContent("2 / 3");
+    fireEvent.click(screen.getByRole("button", { name: "이전" }));
+    expect(screen.getByRole("heading", { name: "KIYO를 소개합니다" })).toBeInTheDocument();
+    expect(screen.getByTestId("intro-progress")).toHaveTextContent("1 / 3");
+  });
+
+  it("설명은 문장 단위 문단으로 나뉘어 보인다", () => {
+    renderIntro();
+    expect(screen.getByText("KIYO는 클라우드나 외부 서버에 의존하지 않습니다.").tagName).toBe("P");
+    expect(
+      screen.getByText("또한 완전한 오픈소스로 공개되어 누구나 소스 코드를 확인하고 검증할 수 있습니다.").tagName,
+    ).toBe("P");
+  });
+
   it("다음 두 번 → 마지막 장, 다음 없음, 시작하기 있음", () => {
     renderIntro();
     fireEvent.click(screen.getByRole("button", { name: "다음" }));

@@ -229,7 +229,7 @@ export function GuideOverlay() {
           height: rect.height + 16,
           boxShadow: isTemplateStep
             ? undefined
-            : "0 0 0 9999px rgba(0,0,0,0.55)",
+            : "0 0 0 9999px rgba(0,0,0,0.2)",
           outline: "3px solid var(--color-accent)",
         }}
       />

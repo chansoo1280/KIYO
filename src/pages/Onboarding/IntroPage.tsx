@@ -111,9 +111,11 @@ export function IntroPage() {
           <p className="text-lg font-medium text-[var(--color-accent)]">
             {slide.summary}
           </p>
-          <p className="max-w-md text-base leading-7 text-[var(--color-text)]">
-            {slide.body}
-          </p>
+          <div className="max-w-md space-y-3 text-base leading-7 text-[var(--color-text)]">
+            {slide.body.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -137,23 +139,36 @@ export function IntroPage() {
         <p data-testid="intro-progress" className="text-sm text-[var(--color-text-muted)]">
           {`${index + 1} / ${INTRO_SLIDES.length}`}
         </p>
-        {isLast ? (
-          <Button
-            type="button"
-            variant="primary"
-            onClick={finish}
-            label="시작하기"
-            className="!rounded-full !px-6 !py-3"
-          />
-        ) : (
-          <Button
-            type="button"
-            variant="primary"
-            onClick={goNext}
-            label="다음"
-            className="!rounded-full !px-6 !py-3"
-          />
-        )}
+        <div className="flex w-full max-w-md items-center justify-between gap-3">
+          {index > 0 ? (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={goPrev}
+              label="이전"
+              className="!rounded-full !px-6 !py-3"
+            />
+          ) : (
+            <span aria-hidden="true" />
+          )}
+          {isLast ? (
+            <Button
+              type="button"
+              variant="primary"
+              onClick={finish}
+              label="시작하기"
+              className="!rounded-full !px-6 !py-3"
+            />
+          ) : (
+            <Button
+              type="button"
+              variant="primary"
+              onClick={goNext}
+              label="다음"
+              className="!rounded-full !px-6 !py-3"
+            />
+          )}
+        </div>
       </div>
     </PageShell>
   );
