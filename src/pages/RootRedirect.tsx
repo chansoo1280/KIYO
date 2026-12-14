@@ -8,6 +8,7 @@ import type { ActiveFileInfo } from "@/database/fileTable";
 import { loadVaultToStores } from "@/persistence/vaultPersistence";
 import type { KiyoVaultData } from "@/models/vault";
 import { consumePendingRoute } from "@/navigation/pendingRoute";
+import { useOnboardingStore } from "@/onboarding/onboardingStore";
 
 type Status =
   | { kind: "checking" }
@@ -26,10 +27,39 @@ export function RootRedirect() {
   useEffect(() => {
     let cancelled = false;
     if (!activeFileName) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- 활성 파일이 없으면 마운트 직후 바로 홈으로 보낸다
-      setInfo(null);
-      setStatus({ kind: "redirecting", target: "/home" });
-      return;
+      const onboarding = useOnboardingStore.getState();
+      if (onboarding.status === "done") {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- 활성 파일이 없으면 마운트 직후 바로 홈으로 보낸다
+        setInfo(null);
+        setStatus({ kind: "redirecting", target: "/home" });
+        return;
+      }
+      let cancelledNoFile = false;
+      (async () => {
+        try {
+          const files = await fileTable.getAllFiles();
+          if (cancelledNoFile) return;
+          if (files.length > 0) {
+            onboarding.endGuide();
+            setStatus({ kind: "redirecting", target: "/home" });
+            return;
+          }
+          if (onboarding.status === "intro") {
+            setStatus({ kind: "redirecting", target: "/onboarding" });
+            return;
+          }
+          setStatus({ kind: "redirecting", target: "/home" });
+        } catch {
+          if (cancelledNoFile) return;
+          setStatus({ kind: "redirecting", target: "/home" });
+        }
+      })();
+      return () => {
+        cancelledNoFile = true;
+      };
+    }
+    if (useOnboardingStore.getState().status !== "done") {
+      useOnboardingStore.getState().endGuide();
     }
     (async () => {
       try {

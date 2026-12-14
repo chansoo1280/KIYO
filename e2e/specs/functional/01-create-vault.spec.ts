@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from '../../fixtures/onboarding.fixture';
 import { clearIndexedDB } from '../../fixtures/indexeddb.fixture';
 import { TEST_PIN } from '../../fixtures/test-data';
 import { HOME_URL } from '../../utils/account-helpers';

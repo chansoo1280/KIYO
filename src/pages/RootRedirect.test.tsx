@@ -7,10 +7,12 @@ import type { ActiveFileInfo } from "@/database/fileTable";
 import type { EncryptedKiyoVaultData } from "@/models/vault";
 import type { KiyoVaultData } from "@/models/vault";
 import { useSessionStore } from "@/store/sessionStore";
+import { ONBOARDING_STORAGE_KEY, useOnboardingStore } from "@/onboarding/onboardingStore";
 
 vi.mock("@/database/fileTable", () => ({
   fileTable: {
     getFileInfo: vi.fn(),
+    getAllFiles: vi.fn(),
   },
 }));
 
@@ -82,6 +84,11 @@ beforeEach(() => {
   mockLoadVaultToStores.mockReset();
   mockActivatePlaintextVault.mockReset();
   mockFileTable.getFileInfo.mockReset();
+  mockFileTable.getAllFiles.mockReset();
+  mockFileTable.getAllFiles.mockResolvedValue([]);
+  localStorage.clear();
+  localStorage.setItem(ONBOARDING_STORAGE_KEY, "done");
+  useOnboardingStore.setState({ status: "done", doneNoticeVisible: false, editStep: "fields" });
   mockLoadVaultToStores.mockResolvedValue(undefined);
   mockActivatePlaintextVault.mockResolvedValue(undefined);
   setSessionState(null, null);
@@ -238,5 +245,85 @@ describe("RootRedirect (PR 1: loadVaultToStores 진입점)", () => {
       { timeout: 10_000 },
     );
     expect(screen.getByText("preload timeout")).toBeInTheDocument();
+  });
+});
+
+describe("RootRedirect 온보딩 분기", () => {
+  beforeEach(() => {
+    mockNavigate.mockClear();
+    mockFileTable.getAllFiles.mockReset();
+    mockLoadVaultToStores.mockResolvedValue(undefined);
+    setSessionState(null, null);
+  });
+
+  it("done이면 getAllFiles 없이 /home", async () => {
+    localStorage.setItem(ONBOARDING_STORAGE_KEY, "done");
+    useOnboardingStore.setState({ status: "done" });
+    mockFileTable.getAllFiles.mockResolvedValue([]);
+    render(<RootRedirect />);
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith("/home", { replace: true });
+    });
+    expect(mockFileTable.getAllFiles).not.toHaveBeenCalled();
+    expect(localStorage.getItem(ONBOARDING_STORAGE_KEY)).toBe("done");
+  });
+
+  it("intro이고 볼트가 있으면 endGuide 후 /home, 저장값 done", async () => {
+    localStorage.clear();
+    useOnboardingStore.setState({ status: "intro" });
+    mockFileTable.getAllFiles.mockResolvedValue([
+      { id: "a.json", fileName: "a.json" },
+    ] as never);
+    render(<RootRedirect />);
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith("/home", { replace: true });
+    });
+    expect(localStorage.getItem(ONBOARDING_STORAGE_KEY)).toBe("done");
+    expect(useOnboardingStore.getState().status).toBe("done");
+  });
+
+  it("intro이고 볼트 없으면 /onboarding, 저장값 없음", async () => {
+    localStorage.clear();
+    useOnboardingStore.setState({ status: "intro" });
+    mockFileTable.getAllFiles.mockResolvedValue([]);
+    render(<RootRedirect />);
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith("/onboarding", { replace: true });
+    });
+    expect(localStorage.getItem(ONBOARDING_STORAGE_KEY)).toBeNull();
+  });
+
+  it("guide이고 볼트 없으면 /home, 저장값 guide 유지", async () => {
+    localStorage.setItem(ONBOARDING_STORAGE_KEY, "guide");
+    useOnboardingStore.setState({ status: "guide" });
+    mockFileTable.getAllFiles.mockResolvedValue([]);
+    render(<RootRedirect />);
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith("/home", { replace: true });
+    });
+    expect(localStorage.getItem(ONBOARDING_STORAGE_KEY)).toBe("guide");
+  });
+
+  it("getAllFiles 실패하면 /home", async () => {
+    localStorage.clear();
+    useOnboardingStore.setState({ status: "intro" });
+    mockFileTable.getAllFiles.mockRejectedValue(new Error("db fail"));
+    render(<RootRedirect />);
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith("/home", { replace: true });
+    });
+    expect(localStorage.getItem(ONBOARDING_STORAGE_KEY)).toBeNull();
+  });
+
+  it("활성 볼트가 있으면 intro여도 endGuide 후 기존 흐름(/auth)", async () => {
+    localStorage.clear();
+    useOnboardingStore.setState({ status: "intro" });
+    setSessionState("vault.json", null);
+    mockFileTable.getFileInfo.mockResolvedValue(createEncryptedInfo("vault.json"));
+    render(<RootRedirect />);
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith("/auth", { replace: true });
+    });
+    expect(localStorage.getItem(ONBOARDING_STORAGE_KEY)).toBe("done");
   });
 });

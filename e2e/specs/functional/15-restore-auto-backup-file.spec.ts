@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from '../../fixtures/onboarding.fixture';
 import { webcrypto } from 'node:crypto';
 import { clearIndexedDB } from '../../fixtures/indexeddb.fixture';
 import { TEST_PIN } from '../../fixtures/test-data';

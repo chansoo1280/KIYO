@@ -16,6 +16,7 @@
 | --- | --- | --- |
 | `/` | RootRedirect | 마지막 볼트 상태를 보고 `/home`, `/auth`, `/accounts`로 보낸다. 불러오기는 3초 타임아웃 + 1회 재시도([0006](../decisions/0006-root-preload-timeout-retry.md)) |
 | `/home` | 볼트 목록 | 볼트별 암호화 여부 아이콘([vault-management.md](vault-management.md)), 파일 생성, 파일 선택(가져오기), 삭제(확인 대화상자) |
+| `/onboarding` | 앱 소개 | 처음 실행해 볼트가 없을 때만 볼트 선택 전에 보인다. 세 장을 넘기거나 건너뛰면 시작 안내로 이어진다. 설정 > 사용자 가이드에서 다시 볼 수 있다([010-onboarding](010-onboarding/spec.md)) |
 | `/create-vault` | 볼트 만들기 | 단계형: 이름 → PIN. "이전"으로 이름 단계로 돌아가면 입력한 PIN을 지운다 |
 | `/auth` | 잠금 해제 | PIN 입력, 생체인증 버튼(등록된 경우), 자동 잠금으로 왔으면 "보안을 위해 자동으로 잠겼습니다" 안내 |
 | `/accounts` | 계정 목록 | 검색, 빈 상태("계정이 없습니다." + "계정 추가"), 비밀번호·이메일 복사, 자동백업 경고(`AutoBackupNotice`), 자동 백업 상태 |
@@ -24,7 +25,9 @@
 | `/templates`, `/templates/new`, `/templates/:id/edit` | 템플릿 | 목록, 편집 |
 | `/error-log` | 오류 기록 | 잠금 전에도 열린다(`useLockRedirect` 예외). 기록 보기, 메일 앱으로 보내기(받는 사람·제목·본문 채움, 메일 앱이 없으면 공유 시트), 기록 지우기([009-error-log](009-error-log/spec.md)) |
 | `/autofill-test` | 자동완성 테스트 로그인 | 개발 빌드에만 있다. 자동완성 동작을 손으로 확인하는 로그인 폼 |
-| `/settings` | 설정 목록 | 잠금·인증, 파일 관리, 백업/복원, 화면 표시, 비밀번호 자동완성(웹 등 Android 밖에서는 "Android에서만 사용 가능" 안내), 앱 정보 행. 각 행은 섹션 상세 페이지로 이동. 행 이름과 섹션별 항목은 [ui.md](ui.md) FR-14. 상세 경로: /settings/security, /settings/file, /settings/data, /settings/display, /settings/autofill, /settings/about |
+| `/settings` | 설정 목록 | 잠금·인증, 파일 관리, 백업/복원, 화면 표시, 비밀번호 자동완성(웹 등 Android 밖에서는 "Android에서만 사용 가능" 안내), 사용자 가이드, 앱 정보 행. 각 행은 섹션 상세 페이지로 이동. 행 이름과 섹션별 항목은 [ui.md](ui.md) FR-14. 상세 경로: /settings/security, /settings/file, /settings/data, /settings/display, /settings/autofill, /settings/guide, /settings/about |
+
+첫 실행 소개를 끝낸 사용자는 볼트 선택부터 첫 계정 저장까지 실제 화면 위에 강조와 말풍선을 띄우는 시작 안내를 본다([010-onboarding](010-onboarding/spec.md)).
 
 - 하단 탭: Templates / List / Settings.
 - 볼트가 잠겨 있으면 계정 화면에 들어갈 수 없고 인증 화면으로 보낸다(`useFileAuthGuard`, `useLockRedirect`). 잠긴 상태에서는 계정 정보를 화면에 표시하지 않는다.
@@ -56,4 +59,4 @@
 
 ## 5. 범위 밖
 
-- 온보딩/튜토리얼, 클라우드 동기화 UI
+- 클라우드 동기화 UI

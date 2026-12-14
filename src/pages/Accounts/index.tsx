@@ -318,6 +318,7 @@ const AccountList = () => {
               <Button
                 type="button"
                 variant="primary"
+                data-guide="add-account"
                 onClick={() => setShowTemplatePicker(true)}
                 label="계정 추가"
               />

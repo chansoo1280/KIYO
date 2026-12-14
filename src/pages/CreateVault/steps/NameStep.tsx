@@ -29,7 +29,7 @@ export const NameStep = ({
   };
 
   return (
-    <section className="rounded-4xl border border-[var(--color-border)] bg-[var(--color-bg)] p-7 shadow-sm">
+    <section data-guide="vault-name" className="rounded-4xl border border-[var(--color-border)] bg-[var(--color-bg)] p-7 shadow-sm">
       <p className="text-xs font-semibold uppercase tracking-eyebrow text-[var(--color-accent)]">
         Step 1
       </p>

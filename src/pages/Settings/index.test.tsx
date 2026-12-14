@@ -14,6 +14,7 @@ const ROWS: Array<[string, string]> = [
   ["백업/복원", "/settings/data"],
   ["화면 표시", "/settings/display"],
   ["비밀번호 자동완성", "/settings/autofill"],
+  ["사용자 가이드", "/settings/guide"],
   ["앱 정보", "/settings/about"],
 ];
 
@@ -33,7 +34,7 @@ describe("Settings 목록 페이지", () => {
     vi.spyOn(Capacitor, "getPlatform").mockReturnValue("android");
   });
 
-  it("6개 설정 행만 링크로 표시된다", () => {
+  it("7개 설정 행만 링크로 표시된다", () => {
     renderSettings();
 
     const nav = screen.getByRole("navigation", { name: "설정 목록" });
