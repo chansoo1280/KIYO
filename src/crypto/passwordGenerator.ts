@@ -1,8 +1,10 @@
+export const DEFAULT_SYMBOLS = "!@#$%^&*-_";
+
 export const CHAR_SETS = {
   uppercase: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
   lowercase: "abcdefghijklmnopqrstuvwxyz",
   numbers: "0123456789",
-  symbols: "!@#$%^&*()_+-=[]{}|;:,.<>?",
+  symbols: DEFAULT_SYMBOLS,
 } as const;
 
 export type CharSetKey = keyof typeof CHAR_SETS;
@@ -22,10 +24,23 @@ export function randomInt(max: number): number {
   }
 }
 
-export function generatePassword(length: number, charSets: CharSetOptions): string {
+export function normalizeSymbols(input: string): string {
+  const seen = new Set<string>();
+  for (const char of input) {
+    if (/^[!-~]$/.test(char) && !/^[A-Za-z0-9]$/.test(char)) seen.add(char);
+  }
+  return [...seen].join("");
+}
+
+export function generatePassword(
+  length: number,
+  charSets: CharSetOptions,
+  symbols: string = DEFAULT_SYMBOLS,
+): string {
   const sets = (Object.keys(CHAR_SETS) as CharSetKey[])
     .filter((key) => charSets[key])
-    .map((key) => CHAR_SETS[key]);
+    .map((key) => (key === "symbols" ? normalizeSymbols(symbols) : CHAR_SETS[key]));
+  if (sets.some((set) => set.length === 0)) return "";
   if (sets.length === 0 || length <= 0) return "";
 
   const pool = sets.join("");
@@ -43,4 +58,28 @@ export function generatePassword(length: number, charSets: CharSetOptions): stri
   }
 
   return chars.join("");
+}
+
+export const PASSWORD_SYMBOLS_STORAGE_KEY = "kiyo_password_symbols";
+
+export function readSavedSymbols(): string {
+  try {
+    const saved = normalizeSymbols(localStorage.getItem(PASSWORD_SYMBOLS_STORAGE_KEY) ?? "");
+    return saved || DEFAULT_SYMBOLS;
+  } catch {
+    return DEFAULT_SYMBOLS;
+  }
+}
+
+export function saveSymbols(symbols: string): void {
+  const normalized = normalizeSymbols(symbols);
+  try {
+    if (normalized === DEFAULT_SYMBOLS) {
+      localStorage.removeItem(PASSWORD_SYMBOLS_STORAGE_KEY);
+    } else if (normalized) {
+      localStorage.setItem(PASSWORD_SYMBOLS_STORAGE_KEY, normalized);
+    }
+  } catch {
+    return;
+  }
 }

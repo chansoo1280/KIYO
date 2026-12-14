@@ -1,7 +1,14 @@
 import { useState, useCallback, useEffect } from "react";
 import { FormDialog } from "@/components/dialogs/FormDialog";
 import { useClipboard } from "@/hooks/useClipboard";
-import { generatePassword as generateSecurePassword, type CharSetOptions } from "@/crypto/passwordGenerator";
+import {
+  DEFAULT_SYMBOLS,
+  generatePassword as generateSecurePassword,
+  normalizeSymbols,
+  readSavedSymbols,
+  saveSymbols,
+  type CharSetOptions,
+} from "@/crypto/passwordGenerator";
 
 interface PasswordGeneratorProps {
   open: boolean;
@@ -21,6 +28,7 @@ export const PasswordGenerator = ({
     numbers: true,
     symbols: true,
   });
+  const [symbols, setSymbols] = useState(readSavedSymbols);
   const [generatedPassword, setGeneratedPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const { copy, copied, remainingTime } = useClipboard();
@@ -33,10 +41,15 @@ export const PasswordGenerator = ({
       setGeneratedPassword("");
       return;
     }
+    if (charSets.symbols && symbols.length === 0) {
+      setErrorMessage("사용할 특수문자를 한 개 이상 입력해주세요.");
+      setGeneratedPassword("");
+      return;
+    }
 
-    const password = generateSecurePassword(length, charSets);
+    const password = generateSecurePassword(length, charSets, symbols);
     setGeneratedPassword(password);
-  }, [length, charSets]);
+  }, [length, charSets, symbols]);
 
   const handleCharSetChange = (key: keyof CharSetOptions) => {
     setCharSets((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -50,8 +63,15 @@ export const PasswordGenerator = ({
     }
   };
 
+  const handleSymbolsChange = (value: string) => {
+    const normalized = normalizeSymbols(value);
+    setSymbols(normalized);
+    saveSymbols(normalized);
+  };
+
   const handleClose = () => {
     setGeneratedPassword("");
+    setSymbols(readSavedSymbols());
     setErrorMessage("");
     onClose();
   };
@@ -67,7 +87,7 @@ export const PasswordGenerator = ({
     { key: "uppercase", label: "영대문자 (A-Z)" },
     { key: "lowercase", label: "영소문자 (a-z)" },
     { key: "numbers", label: "숫자 (0-9)" },
-    { key: "symbols", label: "특수문자 (!@#$%^&*)" },
+    { key: "symbols", label: "특수문자" },
   ];
 
   return (
@@ -120,6 +140,38 @@ export const PasswordGenerator = ({
             ))}
           </div>
         </div>
+
+        {charSets.symbols && (
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <label htmlFor="password-generator-symbols" className="text-sm font-medium text-[var(--color-text)]">
+                사용할 특수문자
+              </label>
+              <button
+                type="button"
+                onClick={() => handleSymbolsChange(DEFAULT_SYMBOLS)}
+                disabled={symbols === DEFAULT_SYMBOLS}
+                className="rounded-lg px-2 py-1 text-xs font-semibold text-[var(--color-accent)] hover:bg-[var(--color-border)] disabled:opacity-40"
+              >
+                기본값
+              </button>
+            </div>
+            <input
+              id="password-generator-symbols"
+              type="text"
+              value={symbols}
+              onChange={(e) => handleSymbolsChange(e.target.value)}
+              autoComplete="off"
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
+              className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-2 text-sm font-mono text-[var(--color-text-h)] outline-none focus:border-[var(--color-accent)]"
+            />
+            <p className="mt-1 text-xs text-[var(--color-text)]">
+              사이트가 받지 않는 문자는 지워 주세요. 영문, 숫자, 공백은 넣을 수 없어요.
+            </p>
+          </div>
+        )}
 
         <button
           type="button"

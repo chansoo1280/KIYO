@@ -1,5 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CHAR_SETS, generatePassword, randomInt, type CharSetOptions } from "@/crypto/passwordGenerator";
+import {
+  CHAR_SETS,
+  DEFAULT_SYMBOLS,
+  PASSWORD_SYMBOLS_STORAGE_KEY,
+  generatePassword,
+  normalizeSymbols,
+  randomInt,
+  readSavedSymbols,
+  saveSymbols,
+  type CharSetOptions,
+} from "@/crypto/passwordGenerator";
 
 const ALL: CharSetOptions = { uppercase: true, lowercase: true, numbers: true, symbols: true };
 
@@ -77,5 +87,59 @@ describe("generatePassword", () => {
 
   it("아무 종류도 켜지 않으면 빈 문자열", () => {
     expect(generatePassword(16, { uppercase: false, lowercase: false, numbers: false, symbols: false })).toBe("");
+  });
+});
+
+describe("특수문자 목록", () => {
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  it("기본 특수문자는 사이트가 널리 받는 10개다", () => {
+    expect(DEFAULT_SYMBOLS).toBe("!@#$%^&*-_");
+    expect(CHAR_SETS.symbols).toBe(DEFAULT_SYMBOLS);
+  });
+
+  it("영문, 숫자, 공백, ASCII 밖 문자와 중복을 뺀다", () => {
+    expect(normalizeSymbols("a!B 2@!한＃\t#~")).toBe("!@#~");
+    expect(normalizeSymbols("")).toBe("");
+  });
+
+  it("넘긴 특수문자만 쓰고, 적어도 한 글자는 넣는다", () => {
+    const options: CharSetOptions = { uppercase: false, lowercase: true, numbers: false, symbols: true };
+    for (let i = 0; i < 100; i++) {
+      const password = generatePassword(10, options, "!-");
+      expect(password).toMatch(/^[a-z!-]{10}$/);
+      expect(password).toMatch(/[!-]/);
+    }
+  });
+
+  it("기본 특수문자 밖의 문자는 기본값으로는 나오지 않는다", () => {
+    for (let i = 0; i < 100; i++) {
+      expect(generatePassword(32, ALL)).toMatch(/^[A-Za-z0-9!@#$%^&*\-_]{32}$/);
+    }
+  });
+
+  it("특수문자를 켰는데 쓸 문자가 없으면 빈 문자열", () => {
+    expect(generatePassword(16, ALL, "abc 123")).toBe("");
+  });
+
+  it("고친 목록을 저장하고 다시 읽는다", () => {
+    expect(readSavedSymbols()).toBe(DEFAULT_SYMBOLS);
+
+    saveSymbols("!#");
+    expect(localStorage.getItem(PASSWORD_SYMBOLS_STORAGE_KEY)).toBe("!#");
+    expect(readSavedSymbols()).toBe("!#");
+
+    saveSymbols("");
+    expect(readSavedSymbols()).toBe("!#");
+
+    saveSymbols(DEFAULT_SYMBOLS);
+    expect(localStorage.getItem(PASSWORD_SYMBOLS_STORAGE_KEY)).toBeNull();
+  });
+
+  it("저장된 값이 쓸 수 없으면 기본값으로 읽는다", () => {
+    localStorage.setItem(PASSWORD_SYMBOLS_STORAGE_KEY, "abc");
+    expect(readSavedSymbols()).toBe(DEFAULT_SYMBOLS);
   });
 });
