@@ -79,6 +79,27 @@ if (-not $deviceLine) {
 }
 Write-Log "Device found: $deviceLine"
 
+# 기기 환경을 출력한다. CI는 API 34 google_apis(Play 없음) 헤드리스 에뮬레이터에서 돈다.
+# 다른 이미지에서는 문서 선택 화면 등 시스템 UI가 달라 결과가 다를 수 있다.
+$sdk = (& $adb -s emulator-5554 shell getprop ro.build.version.sdk).Trim()
+$release = (& $adb -s emulator-5554 shell getprop ro.build.version.release).Trim()
+$model = (& $adb -s emulator-5554 shell getprop ro.product.model).Trim()
+$fingerprint = (& $adb -s emulator-5554 shell getprop ro.build.fingerprint).Trim()
+$docsUi = ((& $adb -s emulator-5554 shell "dumpsys package com.google.android.documentsui; dumpsys package com.android.documentsui") |
+    Select-String -Pattern "versionName=" | Select-Object -First 1)
+Write-Log "Device: API $sdk (Android $release), model=$model"
+Write-Log "Image: $fingerprint"
+if ($docsUi) { Write-Log "DocumentsUI: $($docsUi.ToString().Trim())" }
+if ($sdk -ne "34") {
+    Write-Host "WARNING: CI runs on API 34; this device is API $sdk. System UI (file picker etc.) may differ." -ForegroundColor Yellow
+}
+if ($onWindows) {
+    $clip = Get-ItemProperty -Path "HKCU:\Software\Android Open Source Project\Emulator\set" -Name clipboardSharing -ErrorAction SilentlyContinue
+    if ($clip -and "$($clip.clipboardSharing)" -eq "true") {
+        Write-Host "WARNING: emulator clipboard sharing is on; clipboard e2e will be skipped. Turn it off in Extended controls > Settings > General." -ForegroundColor Yellow
+    }
+}
+
 $ScenarioClass = "io.github.chansoo1280.kiyo.autosave.AutosaveE2ETest"
 $targets = @()
 if ($TestClass -ne "") { $targets += $TestClass }
