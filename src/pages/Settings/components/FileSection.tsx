@@ -4,7 +4,7 @@ import { ArrowRightLeft, Pencil } from "lucide-react";
 import Button from "@/components/Button";
 import { SettingsSection } from "@/components/SettingsSection";
 import { SettingsRow } from "@/components/SettingsRow";
-import { ConfirmDialog } from "@/components/dialogs/ConfirmDialog";
+import { MoveFileConfirmDialog } from "@/components/dialogs/MoveFileConfirmDialog";
 import { UnsavedChangesDialog } from "@/components/dialogs/UnsavedChangesDialog";
 import { VaultRenameDialog } from "./VaultRenameDialog";
 import { closeDataFile, renameVault } from "@/persistence/vaultPersistence";
@@ -90,15 +90,10 @@ export function FileSection() {
         }}
       />
 
-      <ConfirmDialog
+      <MoveFileConfirmDialog
         open={showMoveConfirm}
-        title="다른 파일로 이동"
-        message="현재 파일이 잠기고 닫힙니다. 이 기기의 자동완성 계정과 생체인증 설정이 해제되어, 다시 열 때 생체인증을 새로 등록해야 합니다."
         onClose={() => setShowMoveConfirm(false)}
         onConfirm={handleMoveConfirm}
-        confirmLabel="이동"
-        cancelLabel="취소"
-        variant="primary"
         isLoading={isMoving}
         error={moveError}
       />

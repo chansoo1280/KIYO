@@ -60,8 +60,11 @@ describe("GUIDE_STEP_TEXT", () => {
     expect(GUIDE_STEP_TEXT["vault-pin"]).toContain("되찾을 수 없");
     expect(GUIDE_STEP_TEXT["add-account"]).toContain("계정 추가");
     expect(GUIDE_STEP_TEXT["template-list"]).toContain("어떤 정보를 넣을지");
+    expect(GUIDE_STEP_TEXT["template-list"]).toContain("직접 입력");
     expect(GUIDE_STEP_TEXT["account-fields"]).toContain("제목과 내용");
+    expect(GUIDE_STEP_TEXT["account-fields"]).toContain("비워 둔 채");
     expect(GUIDE_STEP_TEXT["account-save"]).toContain("저장");
+    expect(GUIDE_STEP_TEXT.done).toContain("첫 계정이 저장됐어요");
     expect(GUIDE_STEP_TEXT.done).toContain("준비가 끝났어요");
   });
 });

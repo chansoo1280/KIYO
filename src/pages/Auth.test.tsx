@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { useSessionStore } from "@/store/sessionStore";
 
 vi.mock("@/database/fileTable", () => ({
@@ -37,9 +37,10 @@ const setAppActive = (isActive: boolean) => {
 };
 
 const unlockVaultMock = vi.fn();
+const closeDataFileMock = vi.hoisted(() => vi.fn());
 vi.mock("@/persistence/vaultPersistence", () => ({
   unlockVault: (...args: unknown[]) => unlockVaultMock(...args),
-  closeDataFile: vi.fn(),
+  closeDataFile: closeDataFileMock,
   loadVaultToStores: vi.fn(),
 }));
 
@@ -208,5 +209,52 @@ describe("Auth 생체인증 자동 요청", () => {
     act(() => setAppActive(true));
     await new Promise((r) => setTimeout(r, 20));
     expect(secureKeyMock.unlockKeyWithBiometric).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("Auth 헤더 뒤로 가기", () => {
+  beforeEach(() => {
+    closeDataFileMock.mockReset().mockResolvedValue(undefined);
+    useSessionStore.setState({ activeFileName: "vault.json", cryptoKey: null, lockReason: null });
+  });
+
+  const renderFrom = (state?: unknown) =>
+    render(
+      <MemoryRouter initialEntries={[{ pathname: "/auth", state }]}>
+        <Routes>
+          <Route path="/auth" element={<Auth />} />
+          <Route path="/" element={<p>home-page</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+  it("볼트 목록에서 골라 들어왔으면 확인 없이 닫고 돌아간다", async () => {
+    renderFrom({ from: "vault-list" });
+    fireEvent.click(screen.getByRole("button", { name: "첫 화면으로 돌아가기" }));
+    expect(await screen.findByText("home-page")).toBeInTheDocument();
+    expect(closeDataFileMock).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("앱 시작이나 잠금으로 들어왔으면 확인을 거치고, 취소하면 그대로 남는다", async () => {
+    renderFrom();
+    fireEvent.click(screen.getByRole("button", { name: "첫 화면으로 돌아가기" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("다른 파일로 이동");
+    expect(closeDataFileMock).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "취소" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(closeDataFileMock).not.toHaveBeenCalled();
+    expect(screen.queryByText("home-page")).not.toBeInTheDocument();
+  });
+
+  it("확인하면 닫고 첫 화면으로 간다", async () => {
+    renderFrom();
+    fireEvent.click(screen.getByRole("button", { name: "첫 화면으로 돌아가기" }));
+    await screen.findByRole("dialog");
+    fireEvent.click(screen.getByRole("button", { name: "이동" }));
+    expect(await screen.findByText("home-page")).toBeInTheDocument();
+    expect(closeDataFileMock).toHaveBeenCalledTimes(1);
   });
 });

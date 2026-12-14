@@ -17,9 +17,15 @@ test.describe('온보딩 소개와 시작 안내', () => {
       page.getByRole('heading', { name: 'KIYO를 소개합니다' }),
     ).toBeVisible();
     await expect(page.getByTestId('intro-progress')).toHaveText('1 / 3');
+    await expect(page.getByRole('button', { name: '이전' })).toHaveCount(0);
 
     await page.getByRole('button', { name: '다음' }).click();
     await expect(page.getByRole('heading', { name: '파일 관리' })).toBeVisible();
+    await expect(page.getByTestId('intro-progress')).toHaveText('2 / 3');
+
+    await page.getByRole('button', { name: '이전' }).click();
+    await expect(page.getByTestId('intro-progress')).toHaveText('1 / 3');
+    await page.getByRole('button', { name: '다음' }).click();
     await expect(page.getByTestId('intro-progress')).toHaveText('2 / 3');
 
     await page.getByRole('button', { name: '다음' }).click();
@@ -68,17 +74,17 @@ test.describe('온보딩 소개와 시작 안내', () => {
 
     await page.getByRole('button', { name: /직접 입력/ }).click();
     await expect(page).toHaveURL(/\/accounts\/new$/);
-    await expect(page.getByTestId('guide-bubble')).toContainText('제목과 내용을 입력');
+    await expect(page.getByTestId('guide-bubble')).toContainText('제목과 내용을 적어요');
 
-    await page.locator('#account-title').fill('첫 계정');
     await page
       .getByTestId('guide-bubble')
       .getByRole('button', { name: '다음' })
       .click();
-    await expect(page.getByTestId('guide-bubble')).toContainText("'저장'을 눌러요");
+    await expect(page.getByTestId('guide-bubble')).toContainText("'저장'을 눌러");
 
     await page.getByRole('button', { name: '저장' }).click();
-    await expect(page.getByText('첫 계정').first()).toBeVisible();
+    await expect(page).toHaveURL(/\/accounts\/\d+$/);
+    await expect(page.getByTestId('guide-bubble')).toContainText('첫 계정이 저장됐어요');
     await expect(page.getByTestId('guide-bubble')).toContainText('준비가 끝났어요');
 
     await page

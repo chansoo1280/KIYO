@@ -153,4 +153,12 @@ describe("TemplatePicker - Component Tests", () => {
     expect(screen.getByText("💳")).toBeInTheDocument();
     expect(screen.getByText("✏️")).toBeInTheDocument();
   });
+
+  it("시작 안내는 '직접 입력' 항목 하나만 강조 대상으로 표시한다", () => {
+    mockUseTemplateStore.mockReturnValue({ templates: mockTemplates } as unknown as ReturnType<typeof useTemplateStore>);
+    renderWithRouter(<TemplatePicker open={true} onClose={vi.fn()} />);
+    const marked = document.querySelectorAll('[data-guide="template-list"]');
+    expect(marked).toHaveLength(1);
+    expect(marked[0]).toHaveTextContent("직접 입력");
+  });
 });

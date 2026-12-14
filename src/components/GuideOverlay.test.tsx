@@ -81,6 +81,7 @@ describe("GuideOverlay", () => {
       "먼저 정보를 담을 파일을 만들어요",
     );
     expect(screen.getByTestId("guide-highlight")).toBeInTheDocument();
+    expect(screen.getByTestId("guide-highlight").style.boxShadow).toContain("0.2");
   });
 
   it("안내 그만 보기 → 말풍선 사라지고 저장값 done", async () => {
@@ -140,12 +141,12 @@ describe("GuideOverlay", () => {
   it("/accounts/new에서 다음 → account-save 문구로 바뀐다", async () => {
     renderOverlay("/accounts/new");
     expect(await screen.findByTestId("guide-bubble")).toHaveTextContent(
-      "제목과 내용을 입력해요",
+      "제목과 내용을 적어요",
     );
     fireEvent.click(screen.getByRole("button", { name: "다음" }));
     await waitFor(() => {
       expect(screen.getByTestId("guide-bubble")).toHaveTextContent(
-        "다 입력했으면 위의 '저장'을 눌러요",
+        "위의 '저장'을 눌러 첫 계정을 저장해요",
       );
     });
   });
