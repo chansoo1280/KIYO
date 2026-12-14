@@ -20,6 +20,9 @@ const AutofillPage = lazy(() => import("@/pages/Settings/AutofillPage"));
 const AppInfo = lazy(() => import("@/pages/Settings/AppInfo"));
 const OssLicensesPage = lazy(() => import("@/pages/Settings/OssLicensesPage"));
 const ErrorLogPage = lazy(() => import("@/pages/ErrorLogPage"));
+const IntroPage = lazy(() => import("@/pages/Onboarding/IntroPage"));
+const GuidePage = lazy(() => import("@/pages/Settings/GuidePage"));
+import { GuideOverlay } from "@/components/GuideOverlay";
 import { AutoLockIndicator } from "@/components/AutoLockIndicator";
 import { SyncErrorBanner } from "@/components/SyncErrorBanner";
 import { SaveFailureBanner } from "@/components/SaveFailureBanner";
@@ -47,6 +50,7 @@ function App() {
         <Route path="/" element={<RootRedirect />} />
 
         <Route path="/home" element={<Home />} />
+        <Route path="/onboarding" element={<IntroPage />} />
 
         <Route path="/create-vault" element={<CreateVaultPage />} />
         <Route path="/auth" element={<Auth />} />
@@ -60,6 +64,7 @@ function App() {
 <Route path="/settings/data" element={<DataPage />} />
 <Route path="/settings/display" element={<DisplayPage />} />
 <Route path="/settings/autofill" element={<AutofillPage />} />
+<Route path="/settings/guide" element={<GuidePage />} />
 <Route path="/settings/about" element={<AppInfo />} />
 <Route path="/settings/about/licenses" element={<OssLicensesPage />} />
         <Route path="/error-log" element={<ErrorLogPage />} />
@@ -80,6 +85,7 @@ function App() {
       </Suspense>
       </AppErrorBoundary>
       <AutoLockIndicator remainingSeconds={remainingSeconds} />
+      <GuideOverlay />
       <div className="fixed inset-x-0 top-0 z-50 flex flex-col">
         <SaveFailureBanner />
         <SyncErrorBanner />

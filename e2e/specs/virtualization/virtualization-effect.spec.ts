@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from '../../fixtures/onboarding.fixture';
 
 const ACCOUNT_COUNT = 1000;
 

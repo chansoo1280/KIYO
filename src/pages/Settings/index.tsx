@@ -49,6 +49,7 @@ const Settings = () => {
         <SettingsRowLink label="백업/복원" href="/settings/data" />
         <SettingsRowLink label="화면 표시" href="/settings/display" />
         <SettingsRowLink label="비밀번호 자동완성" href="/settings/autofill" hint={autofillHint} />
+        <SettingsRowLink label="사용자 가이드" href="/settings/guide" />
         <SettingsRowLink label="앱 정보" href="/settings/about" />
       </nav>
 

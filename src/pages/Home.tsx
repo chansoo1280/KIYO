@@ -19,6 +19,7 @@ import { ErrorLogLink } from "@/components/ErrorLogLink";
 import { Lock, LockOpen, FilePlus, FolderOpen } from "lucide-react";
 import { activatePlaintextVault } from "@/persistence/vaultPersistence";
 import { devLog } from "@/utils/devLog";
+import { useOnboardingStore } from "@/onboarding/onboardingStore";
 
 const Home = () => {
   const navigate = useNavigate();
@@ -41,6 +42,7 @@ const Home = () => {
   }, []);
 
   const handleSelectFile = async (fileName: string) => {
+    useOnboardingStore.getState().endGuide();
     const info = await fileTable.getFileInfo(fileName);
     if (!info.activeFileName) {
       throw new Error(`File not found: ${fileName}`);
@@ -107,6 +109,7 @@ const Home = () => {
         throw new Error("지원하지 않는 파일 형식입니다.");
       }
 
+      useOnboardingStore.getState().endGuide();
       navigate("/accounts", {
         replace: true,
       });
@@ -169,6 +172,7 @@ const Home = () => {
               variant="primary"
               label={<><FilePlus className="h-4 w-4" aria-hidden="true" />파일 생성</>}
               data-testid="create-vault-link"
+              data-guide="create-vault"
               onClick={() => navigate("/create-vault")}
               className="rounded-full px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--color-accent)]/80"
             />

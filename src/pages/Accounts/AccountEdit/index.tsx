@@ -261,16 +261,18 @@ const AccountEdit = () => {
           />
         }
         actions={
-          <SaveButton
-            onClick={handleSave}
-            loading={isSaving}
-          />
+          <span data-guide="account-save">
+            <SaveButton
+              onClick={handleSave}
+              loading={isSaving}
+            />
+          </span>
         }
       />
 
       <ErrorMessage items={saveError} testId="account-edit-error" />
 
-      <article className="mt-6 rounded-3xl border border-[var(--color-border)] bg-[var(--color-bg)] p-6 shadow-sm">
+      <article data-guide="account-fields" className="mt-6 rounded-3xl border border-[var(--color-border)] bg-[var(--color-bg)] p-6 shadow-sm">
         <AccountTitleSection
           title={title}
           onTitleChange={setTitle}

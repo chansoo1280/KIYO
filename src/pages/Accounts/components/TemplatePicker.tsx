@@ -70,7 +70,7 @@ const TemplatePicker = ({ open, onClose }: TemplatePickerProps) => {
           </button>
         </div>
 
-        <div className="mt-5 grid gap-3 max-h-[50vh] overflow-y-auto">
+        <div data-guide="template-list" className="mt-5 grid gap-3 max-h-[50vh] overflow-y-auto">
           {displayTemplates.map((template) => (
             <button
               key={template.id}

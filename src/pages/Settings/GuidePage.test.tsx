@@ -1,0 +1,65 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { GuidePage } from "@/pages/Settings/GuidePage";
+import Settings from "@/pages/Settings";
+
+vi.mock("@/hooks/useFileAuthGuard", () => ({
+  useFileAuthGuard: () => undefined,
+}));
+
+vi.mock("@/components/BottomTabs", () => ({
+  default: () => null,
+}));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe("GuidePage", () => {
+  it("앱 소개 보기 버튼이 소개 경로로 이동한다", () => {
+    render(
+      <MemoryRouter initialEntries={["/settings/guide"]}>
+        <Routes>
+          <Route path="/settings/guide" element={<GuidePage />} />
+          <Route path="/onboarding" element={<p data-testid="intro-route">intro</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "앱 소개 보기" }));
+    expect(screen.getByTestId("intro-route")).toBeInTheDocument();
+  });
+
+  it("제목은 사용자 가이드다", () => {
+    render(
+      <MemoryRouter initialEntries={["/settings/guide"]}>
+        <Routes>
+          <Route path="/settings/guide" element={<GuidePage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("heading", { level: 1, name: "사용자 가이드" })).toBeInTheDocument();
+  });
+});
+
+describe("Settings 목록의 사용자 가이드 행", () => {
+  it("앱 정보 바로 앞에 사용자 가이드 링크가 있다", () => {
+    render(
+      <MemoryRouter initialEntries={["/settings"]}>
+        <Routes>
+          <Route path="/settings" element={<Settings />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const nav = screen.getByRole("navigation", { name: "설정 목록" });
+    const labels = Array.from(nav.querySelectorAll("a")).map((link) => link.textContent);
+    const guideIndex = labels.indexOf("사용자 가이드");
+    const aboutIndex = labels.indexOf("앱 정보");
+    expect(guideIndex).toBeGreaterThanOrEqual(0);
+    expect(aboutIndex).toBe(guideIndex + 1);
+    expect(screen.getByRole("link", { name: "사용자 가이드" })).toHaveAttribute(
+      "href",
+      "/settings/guide",
+    );
+  });
+});
