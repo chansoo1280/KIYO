@@ -1,6 +1,9 @@
 import { Link } from "react-router-dom";
+import { useHasErrorLog } from "@/hooks/useHasErrorLog";
 
 export function ErrorLogLink() {
+  const hasErrorLog = useHasErrorLog();
+  if (!hasErrorLog) return null;
   return (
     <div className="mt-8 flex justify-center">
       <Link

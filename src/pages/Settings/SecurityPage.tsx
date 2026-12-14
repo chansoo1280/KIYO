@@ -3,7 +3,6 @@ import { BackButton } from "@/components/BackButton";
 import { PageShell } from "@/components/PageShell";
 import { PageHeader } from "@/components/PageHeader";
 import { SecuritySection } from "@/pages/Settings/components/SecuritySection";
-import BottomTabs from "@/components/BottomTabs";
 import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
 
 export function SecurityPage() {
@@ -11,13 +10,12 @@ export function SecurityPage() {
   useFileAuthGuard();
 
   return (
-    <PageShell maxWidth="lg" withBottomTabs>
+    <PageShell maxWidth="lg">
       <PageHeader
         title="잠금·인증"
         leftActions={<BackButton onClick={() => navigate("/settings")} />}
       />
       <SecuritySection />
-      <BottomTabs />
     </PageShell>
   );
 }

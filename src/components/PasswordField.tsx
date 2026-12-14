@@ -27,7 +27,7 @@ export function PasswordField({
   if (mode === "view") {
     return (
       <div className="flex items-center justify-between gap-3">
-        <span className="font-semibold text-[var(--color-text-h)] flex-1">
+        <span className={`font-semibold text-[var(--color-text-h)] flex-1${isVisible ? " font-mono slashed-zero break-all" : ""}`}>
           {isVisible ? value : "••••••••"}
         </span>
         <div className="flex items-center gap-2">
@@ -69,7 +69,7 @@ export function PasswordField({
         type={isVisible ? "text" : "password"}
         value={value}
         onChange={(e) => onChange?.(e.target.value)}
-        className="w-full rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-2 pr-12 text-sm text-[var(--color-text-h)] outline-none focus:border-[var(--color-accent)]"
+        className="w-full rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-2 pr-12 font-mono slashed-zero text-sm text-[var(--color-text-h)] outline-none focus:border-[var(--color-accent)]"
         data-field-value="true"
       />
       <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">

@@ -176,7 +176,7 @@ const TemplateEdit = () => {
 
   return (
     <>
-      <PageShell maxWidth="lg" withBottomTabs>
+      <PageShell maxWidth="lg">
         <PageHeader
           title={isEdit ? "템플릿 수정" : "새 템플릿"}
           leftActions={

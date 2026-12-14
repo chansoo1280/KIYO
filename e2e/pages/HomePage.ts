@@ -1,6 +1,6 @@
 import { type Page, type Locator, expect } from '@playwright/test';
 import { createVault } from '../utils/vault-creation';
-import { openSettingsSection, type SettingsSectionName } from '../utils/settings-helpers';
+import { leaveSettingsDetail, openSettingsSection, type SettingsSectionName } from '../utils/settings-helpers';
 
 export class HomePage {
   readonly page: Page;
@@ -54,6 +54,7 @@ export class AccountListPage {
     if (this.page.url().includes('/accounts')) {
       return;
     }
+    await leaveSettingsDetail(this.page);
     const listTab = this.page.locator('button[aria-label="List"], button:has-text("📋")').first();
     if (await listTab.count() > 0 && await listTab.isVisible()) {
       await listTab.click();
@@ -119,6 +120,7 @@ export class AccountListPage {
   }
 
   async clickSettings(): Promise<void> {
+    await leaveSettingsDetail(this.page);
     const settingsTab = this.page.locator('button[aria-label="Settings"]').first();
     await settingsTab.waitFor({ state: 'visible', timeout: 10000 });
     await settingsTab.click();

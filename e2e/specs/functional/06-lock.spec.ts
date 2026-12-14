@@ -3,6 +3,7 @@ import { test } from '../../fixtures/onboarding.fixture';
 import { clearIndexedDB } from '../../fixtures/indexeddb.fixture';
 import { TEST_PIN } from '../../fixtures/test-data';
 import { HomePage, AccountListPage } from '../../pages/HomePage';
+import { leaveSettingsDetail } from '../../utils/settings-helpers';
 import { ACCOUNT_LIST_URL } from '../../utils/account-helpers';
 
 async function setAutoLock(page: Page, accountListPage: AccountListPage, value: 'none' | '1m') {
@@ -14,6 +15,7 @@ async function setAutoLock(page: Page, accountListPage: AccountListPage, value: 
     page.getByText(value === 'none' ? '자동잠금이 비활성화되었습니다.' : '자동잠금: 1분로 설정되었습니다.'),
   ).toBeVisible({ timeout: 5000 });
 
+  await leaveSettingsDetail(page);
   await page.locator('button[aria-label="List"]').first().click();
   await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 5000 });
 }

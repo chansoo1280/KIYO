@@ -1,5 +1,6 @@
 import type { InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 import { forwardRef, createElement } from "react";
+import { ChevronDown } from "lucide-react";
 
 export type InputSize = "sm" | "md" | "lg";
 export type InputVariant = "default" | "readonly" | "error" | "disabled";
@@ -38,7 +39,9 @@ type InputProps =
 
 export const Input = forwardRef<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement, InputProps>(
   ({ as = "input", size = "md", variant = "default", width, label, errorId, helperText, className = "", ...rest }, ref) => {
-    const cn = `${baseStyles} ${sizeStyles[size]} ${variantStyles[variant]} ${width ? `w-[${width}]` : "w-full"} ${className}`;
+    const isSelect = as === "select";
+    const cn = `${baseStyles} ${sizeStyles[size]} ${variantStyles[variant]} w-full${isSelect ? " appearance-none pr-9" : ""} ${className}`;
+    const widthStyle = width ? { width } : undefined;
 
     const ariaProps: Record<string, unknown> = {};
     if (variant === "error") {
@@ -48,14 +51,29 @@ export const Input = forwardRef<HTMLInputElement | HTMLSelectElement | HTMLTextA
     if (variant === "readonly") ariaProps["aria-readonly"] = true;
     if (variant === "disabled") ariaProps["aria-disabled"] = true;
 
-    const inputEl = createElement(as, {
+    const control = createElement(as, {
       ref: ref as React.Ref<HTMLInputElement>,
       className: cn,
+      style: isSelect ? undefined : widthStyle,
       disabled: variant === "disabled" || (rest as { disabled?: boolean }).disabled,
       readOnly: variant === "readonly" || (rest as { readOnly?: boolean }).readOnly,
       ...ariaProps,
       ...rest,
     });
+
+    const inputEl = isSelect ? (
+      <div className={`relative${width ? " shrink-0" : ""}`} style={widthStyle}>
+        {control}
+        <ChevronDown
+          aria-hidden="true"
+          className={`pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)]${
+            variant === "disabled" || (rest as { disabled?: boolean }).disabled ? " opacity-50" : ""
+          }`}
+        />
+      </div>
+    ) : (
+      control
+    );
 
     if (!label && !helperText) return inputEl;
 

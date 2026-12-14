@@ -52,3 +52,31 @@ describe("FieldEditor - 종류 선택", () => {
     expect(screen.getByDisplayValue("123456")).toBeInTheDocument();
   });
 });
+
+describe("FieldEditor - 선택 필드 값", () => {
+  const valueSelect = () => document.querySelector('select[data-field-value="true"]') as HTMLSelectElement;
+
+  it("값이 비어 있으면 '선택 안 함'이 보여 화면과 저장 값이 같다", () => {
+    render(
+      <FieldEditor
+        field={{ ...baseField, type: "select", value: "", options: ["A", "B"] }}
+        onUpdate={vi.fn()}
+        onRemove={vi.fn()}
+      />,
+    );
+    const select = valueSelect();
+    expect(select.value).toBe("");
+    expect(select.selectedOptions[0]?.textContent).toBe("선택 안 함");
+  });
+
+  it("옵션에 없는 값도 그대로 보여 준다", () => {
+    render(
+      <FieldEditor
+        field={{ ...baseField, type: "select", value: "옛값", options: ["A", "B"] }}
+        onUpdate={vi.fn()}
+        onRemove={vi.fn()}
+      />,
+    );
+    expect(valueSelect().value).toBe("옛값");
+  });
+});

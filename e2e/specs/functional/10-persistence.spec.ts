@@ -3,6 +3,7 @@ import { test } from '../../fixtures/onboarding.fixture';
 import { clearIndexedDB } from '../../fixtures/indexeddb.fixture';
 import { TEST_PIN } from '../../fixtures/test-data';
 import { HomePage, AccountListPage } from '../../pages/HomePage';
+import { leaveSettingsDetail } from '../../utils/settings-helpers';
 import { createAccount } from '../../utils/account-helpers';
 
 test.describe('데이터 지속성 (Persistence after Reload)', () => {
@@ -43,6 +44,7 @@ test.describe('데이터 지속성 (Persistence after Reload)', () => {
     await fontSizeSelect.selectOption('large');
     await expect(page.locator('text=글자크기: 크게로 변경되었습니다.')).toBeVisible({ timeout: 5000 });
 
+    await leaveSettingsDetail(page);
     const listTab = page.locator('button[aria-label="List"], button:has-text("📋")').first();
     await listTab.click();
     await page.waitForURL('**/accounts', { timeout: 5000 });
