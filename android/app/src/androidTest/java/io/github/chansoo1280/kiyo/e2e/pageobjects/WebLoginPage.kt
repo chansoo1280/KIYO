@@ -29,6 +29,7 @@ class WebLoginPage(private val device: UiDevice) {
         private const val UNRELATED_PLACEHOLDER = "검색어"
         private const val EDIT_TEXT = "android.widget.EditText"
         private const val SUGGESTION_TIMEOUT_MS = 8_000L
+        private const val MAX_SCROLLS = 3
         private const val TAG = "WebLoginPage"
     }
 
@@ -121,7 +122,12 @@ class WebLoginPage(private val device: UiDevice) {
     fun isPasswordEmpty(): Boolean = passwordField().text.isNullOrEmpty()
 
     fun readState(): String {
-        val state = device.wait(Until.findObject(By.pkg(PACKAGE).textStartsWith(STATE_PREFIX)), 5_000)
+        val selector = By.pkg(PACKAGE).textStartsWith(STATE_PREFIX)
+        repeat(MAX_SCROLLS) {
+            device.wait(Until.findObject(selector), 2_000)?.let { return it.text.orEmpty() }
+            scrollPageDown()
+        }
+        val state = device.wait(Until.findObject(selector), 2_000)
             ?: throw AssertionError("State line not found on $variant screen")
         return state.text.orEmpty()
     }
@@ -138,7 +144,20 @@ class WebLoginPage(private val device: UiDevice) {
 
     private fun unrelatedField(): UiObject2 {
         check(variant != Variant.APP) { "The app screen has no unrelated field" }
-        return field(UNRELATED_HTML_ID, 2)
+        device.findObject(By.pkg(PACKAGE).clazz(EDIT_TEXT).res(UNRELATED_HTML_ID))?.let { return it }
+        val fields = device.findObjects(By.pkg(PACKAGE).clazz(EDIT_TEXT)).sortedBy { it.visibleBounds.top }
+        if (fields.size > 2) return fields[2]
+        repeat(MAX_SCROLLS) { scrollPageDown() }
+        device.findObject(By.pkg(PACKAGE).clazz(EDIT_TEXT).res(UNRELATED_HTML_ID))?.let { return it }
+        return device.findObjects(By.pkg(PACKAGE).clazz(EDIT_TEXT)).maxByOrNull { it.visibleBounds.top }
+            ?: throw AssertionError("Unrelated field ($UNRELATED_HTML_ID) not found on $variant screen after scrolling")
+    }
+
+    private fun scrollPageDown() {
+        val x = device.displayWidth / 2
+        val height = device.displayHeight
+        device.swipe(x, height * 45 / 100, x, height * 15 / 100, 20)
+        device.waitForIdle()
     }
 
     private fun field(htmlId: String, order: Int): UiObject2 {
