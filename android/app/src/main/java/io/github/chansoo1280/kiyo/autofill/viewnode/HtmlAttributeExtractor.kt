@@ -86,6 +86,11 @@ object HtmlAttributeExtractor {
         return null
     }
 
+    fun getRawAttribute(node: AssistStructure.ViewNode, name: String): String? {
+        val attributes = node.htmlInfo?.attributes ?: return null
+        return attributes.firstOrNull { it.first.equals(name, true) }?.second
+    }
+
     fun getChromeTypeHints(node: AssistStructure.ViewNode): List<String> {
         val htmlInfo = node.htmlInfo ?: return emptyList()
         val attributes = htmlInfo.attributes ?: return emptyList()

@@ -24,6 +24,10 @@ object FieldScoringRules {
         "FrameLayout", "LinearLayout", "RelativeLayout", "ConstraintLayout"
     )
 
+    val nonTextWidgetClassNames = listOf(
+        "Button", "ProgressBar", "CheckBox", "Switch", "Spinner", "SeekBar", "RatingBar", "Chip"
+    )
+
     val usernameKeywords = listOf("email", "username", "login", "id", "account", "user")
     val passwordKeywords = listOf("password", "passwd", "pwd", "pw")
     val usernameLocalizedKeywords = listOf("아이디", "이메일")
@@ -75,6 +79,11 @@ object FieldScoringRules {
             }
         }
 
+        if (nonTextWidgetClassNames.any { className.contains(it, true) } &&
+            editTextClassNames.none { className.contains(it, true) }) {
+            return false
+        }
+
         if (className.contains("WebView", true) && hasAutofillHints) {
             val hasUsernameOrPasswordHint = autofillHints.any { hint ->
                 hint.contains("username", true) || hint.contains("password", true) ||
@@ -118,6 +127,25 @@ object FieldScoringRules {
 
         return isActualInput || (hasAutofillHints && hasInputAttributes)
     }
+
+    private val NON_WORD = Regex("[^A-Za-z0-9]+")
+    private val CAMEL_BOUNDARY = Regex("(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
+
+    fun keywordWords(text: String?): List<String> {
+        if (text.isNullOrEmpty()) return emptyList()
+        return text.split(NON_WORD)
+            .flatMap { it.split(CAMEL_BOUNDARY) }
+            .map { it.lowercase() }
+            .filter { it.isNotEmpty() }
+    }
+
+    fun containsUsernameKeyword(text: String?): Boolean =
+        keywordWords(text).any { word ->
+            usernameKeywords.any { keyword -> if (keyword == "id") word == keyword else word.contains(keyword) }
+        }
+
+    fun isMultiLineText(inputTypeInt: Int): Boolean =
+        isTextClass(inputTypeInt) && (inputTypeInt and (0x00020000 or 0x00040000)) != 0
 
     fun isEditTextClass(node: AssistStructure.ViewNode): Boolean {
         val className = node.className?.toString() ?: ""
