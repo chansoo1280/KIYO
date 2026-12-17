@@ -4,19 +4,19 @@
 
 ## Summary
 
-네이버 로그인에서 아이디 칸을 먼저 누르면 KIYO 추천이 뜨지 않는다(비밀번호 칸은 뜬다). 크롬·WebView가 자동완성 서비스에 넘기는 정보를 Chromium 소스로 확인해 보니, KIYO가 웹 화면에서 찾는 `autocomplete`·`aria-label`은 `htmlInfo`로 오지 않고 화면 라벨은 `label`로 오는데 읽지 않는다([research.md](research.md) R1). 다만 사용자가 본 네이버 구조로는 지금 코드도 아이디 칸을 뽑을 가능성이 높고, 증상과 가장 잘 맞는 건 네이버 앱이 앱 자체 입력칸에 한국어 안내 문구만 쓰는 경우다(추정).
+네이버 로그인에서 아이디 칸을 먼저 누르면 KIYO 추천이 뜨지 않는다(비밀번호 칸은 뜬다). 크롬·WebView가 자동완성 서비스에 넘기는 정보를 Chromium 소스로 확인해 보니, KIYO가 웹 화면에서 찾는 `autocomplete`·`aria-label`은 `htmlInfo`로 오지 않고 화면 라벨은 `label`로 오는데 읽지 않는다([research.md](research.md) R1). **네이버 앱 원인은 확인됐다**(2026-12-17 사용자 에뮬레이터 기록, research R9). 네이버 앱 로그인은 앱 자체 화면이고, 아이디 칸에 힌트·안내 문구·리소스 ID·입력 종류가 모두 없어 0점이다. 비밀번호 칸만 응답에 들어가 아이디 칸에는 추천이 안 뜬다. 단서는 "비밀번호 칸 바로 앞의 글 입력칸"이라는 위치뿐이다.
 
 그래서 순서를 이렇게 잡는다.
 
-1. 테스트 앱에 네이버형 웹 로그인 화면 두 벌을 띄우고, 아이디 칸만 누르는 엄격한 E2E를 먼저 만든다(재현 시도).
-2. 디버그 진단 기록을 넓혀 네이버 앱에서 원인을 가린다.
-3. 판단 규칙을 보완한다: `label`·크롬 판단 읽기, 한국어 안내 문구, 체크박스 같은 칸 제외.
-4. 단위 테스트로 두 화면 구조와 앱 자체 화면 가정을 모두 확인한다.
+1. 테스트 앱에 네이버 앱과 같은 모양의 앱 화면 한 벌과 네이버형 웹 화면 두 벌을 띄우고, 아이디 칸만 누르는 엄격한 E2E를 먼저 만든다. 앱 화면 테스트는 고치기 전에 실패해야 한다(재현).
+2. 판단 규칙을 보완한다: 비밀번호 칸 바로 앞 글 입력칸 규칙(네이버 앱), `label`·크롬 판단 읽기와 한국어 안내 문구(웹), 체크박스 같은 칸 제외.
+3. 단위 테스트로 세 화면 구조를 확인한다.
+4. 디버그 진단 기록에 웹 속성과 요청 요약을 더한다(브라우저 확인용).
 
 ## Technical Context
 
 - Kotlin(Android 네이티브, `android/app`), 테스트 앱 `android/autofill-test-host`(패키지 `com.kiyo.autofilltest`). React 쪽 변경 없음.
-- 새 의존성 없음. 테스트 화면은 `WebView.loadDataWithBaseURL`로 앱 안 HTML을 띄운다(research R3).
+- KIYO 앱에는 새 의존성 없음. 테스트 앱에만 Jetpack Compose를 더한다(앱 화면 재현용, research R3). 웹 테스트 화면은 `WebView.loadDataWithBaseURL`로 앱 안 HTML을 띄운다.
 - 저장 형식, 키, 인증 흐름, 계정 매칭(AFR-4) 변경 없음.
 - 테스트: JVM 단위(JUnit, Robolectric, mockk, 기존 `FieldScorerTest` 방식), Android E2E(UI Automator, 실행 `run-autofill-e2e.ps1`, CI `scripts/ci/android-e2e.sh` 잡 a).
 - 대상: Android 14 이상에서 확인(결정 0004 배경). 최소 SDK는 지금 그대로.
@@ -59,16 +59,18 @@ android/app/src/main/java/io/github/chansoo1280/kiyo/autofill/
   viewnode/ViewNodeTraversal.kt        htmlInfo 기록 추가
   detection/FieldScoringRules.kt       한국어 키워드, 제외 type, 점수 상수 재사용
   detection/FieldScorer.kt             새 신호 반영(제외 type은 아이디·비밀번호 둘 다)
+  detection/FieldDetector.kt           비밀번호 칸 바로 앞 글 입력칸 규칙
   service/KiyoAutofillService.kt       요청 요약 기록 한 줄(디버그)
 android/app/src/test/java/io/github/chansoo1280/kiyo/autofill/
   detection/FieldScorerTest.kt         크롬 모양 칸 테스트 추가
-  detection/NaverLikeFormDetectionTest.kt  두 화면 구조 전체로 FieldDetector 확인(새 파일)
+  detection/NaverLikeFormDetectionTest.kt  세 화면 구조 전체로 FieldDetector 확인(새 파일)
   viewnode/HtmlAttributeExtractorTest.kt
 android/app/src/androidTest/java/io/github/chansoo1280/kiyo/
   autofill/UsernameFieldAutofillE2ETest.kt   (새 파일)
   e2e/pageobjects/WebLoginPage.kt            (새 파일)
 android/autofill-test-host/src/main/
   java/com/kiyo/autofilltest/WebLoginActivity.kt   (새 파일)
+  java/com/kiyo/autofilltest/ComposeLoginActivity.kt   (새 파일, 네이버 앱 모양)
   assets/login-desktop.html, assets/login-mobile.html   (새 파일)
   AndroidManifest.xml                        액티비티 등록
 android/run-autofill-e2e.ps1, scripts/ci/android-e2e.sh   새 테스트 클래스 추가
@@ -85,6 +87,7 @@ docs/specs/autofill.md, docs/specs/testing.md
   - 크롬 판단이 `USERNAME`·`EMAIL_ADDRESS`면 +100.
   - `hint` 키워드에 "아이디", "이메일"을 더한다(기존 +30 항목).
 - `FieldScoringRules.isValidInputField` 앞에서, `htmlInfo` `type`이 제외 목록이면 아이디·비밀번호 모두 후보가 아니다.
+- `FieldDetector`: 아이디 후보가 없고 비밀번호 후보가 있으면, 비밀번호 칸과 같은 부모의 자식 중 바로 앞에 있는 보이는 글 입력칸(EditText 계열, 비밀번호 입력 종류 아님, autofillId 있음)을 아이디로 쓴다. 이유는 `before-password`로 남긴다. 비밀번호 칸이 없으면 쓰지 않는다(research R10의 채팅칸 문제를 키우지 않음).
 - 기존 점수, 기준 점수, 동점 처리, Google 화면 규칙은 그대로.
 
 ### 2. 진단 기록 (research R6, data-model §3)
@@ -93,7 +96,9 @@ docs/specs/autofill.md, docs/specs/testing.md
 - `onFillRequest`가 끝나는 모든 갈래에서 요청 요약 한 줄을 남긴다. 응답을 고치지 않고 기록만 더한다.
 - 모두 `BuildConfig.DEBUG` 안에서.
 
-### 3. 테스트 앱 웹 화면 (research R3·R4, data-model §2)
+### 3. 테스트 앱 화면 (research R3·R4, data-model §2)
+
+- `ComposeLoginActivity`: Compose로 아이디 칸(표시 없음), 비밀번호 칸(비밀번호 종류)을 한 묶음에 둔다. 만든 뒤 진단 기록이 네이버 앱 기록(research R9)과 같은 모양인지 먼저 본다. 다르면 직접 칸을 넘기는 가짜 화면으로 바꾼다.
 
 - `WebLoginActivity`: 인텐트 값 `variant`(`desktop`/`mobile`)로 HTML을 고른다. 자바스크립트 켬(상태 줄용), 파일·콘텐츠 접근 끔.
 - 기존 `AutofillTestHostActivity`는 건드리지 않는다.
@@ -102,19 +107,17 @@ docs/specs/autofill.md, docs/specs/testing.md
 
 - `WebLoginPage`: `launch(variant)`, `tapIdField()`, `waitForSuggestionUnderIdField(username)`, `selectSuggestion(username)`, `readIdValue()`, `isPasswordFilled(length)`, `readState()`.
   - 칸은 접근성 라벨·리소스 이름으로 찾는다. WebView 안 칸은 UI Automator가 `EditText`로 본다.
-- `UsernameFieldAutofillE2ETest`: 두 테스트 모두 같은 흐름. 계정 하나를 테스트 앱 패키지로 준비하고, 인증 상태는 기존 `noAuthFill`과 같게 맞춘 뒤, 아이디 칸만 눌러 추천을 고르고 값과 상태 줄(`hidden=same checkbox=same submit=none`)을 확인한다.
+- `UsernameFieldAutofillE2ETest`: 테스트 3개(`appScreenIdFieldFirst`, `desktopLikeIdFieldFirst`, `mobileLikeIdFieldFirst`), 모두 같은 흐름. 앱 화면은 값과 상태 줄 대신 두 칸 값만 확인한다. 계정 하나를 테스트 앱 패키지로 준비하고, 인증 상태는 기존 `noAuthFill`과 같게 맞춘 뒤, 아이디 칸만 눌러 추천을 고르고 값과 상태 줄(`hidden=same checkbox=same submit=none`)을 확인한다.
 - 인증이 필요한 경우(FR-004, 잠금 해제 항목)는 기존 `authResync` 흐름을 재사용한 세 번째 테스트로 둘지 tasks에서 정한다. 최소로는 단위 테스트(`createAuthResponse`에 아이디 칸이 들어가는지)로 확인한다.
 
-### 5. 원인 확인과 갈래
+### 5. 재현 순서
 
 E2E를 판단 규칙 변경 **전에** 한 번 돌린다.
 
-| 결과 | 다음 |
-| --- | --- |
-| 새 E2E가 실패 | 재현됨. §1 변경 뒤 통과를 확인한다(헌법 §6 재현 테스트) |
-| 새 E2E가 바로 통과 | 웹 구조만으로는 재현 안 됨. 사용자에게 quickstart §4 기록을 받아 원인을 가린다. 앱 자체 화면이면 테스트 앱에 같은 모양 앱 화면(힌트 없음, 한국어 안내 문구)을 더하고 그 E2E로 재현한다. 요청 자체가 안 오면 research R7로 따로 다룬다 |
+- 앱 화면 테스트: 실패해야 한다(네이버 앱과 같은 원인). §1 변경 뒤 통과를 확인한다(헌법 §6 재현 테스트).
+- 웹 화면 테스트: 브라우저 쪽은 기기로 아직 못 봤다. 실패하면 재현이고, 바로 통과하면 웹 구조로는 문제가 없다는 기록으로 남기고 회귀 방지 테스트로 둔다.
 
-§1의 규칙 보완(`label`, 크롬 판단, 제외 type)은 결과와 상관없이 넣는다. R1에서 확인한 빈틈이고 단위 테스트로 확인된다. 한국어 안내 문구 규칙도 단위 테스트로 넣는다.
+§1의 웹 규칙 보완(`label`, 크롬 판단, 제외 type, 한국어 안내 문구)은 결과와 상관없이 넣는다. R1에서 확인한 빈틈이고 단위 테스트로 확인된다.
 
 ### 6. 문서 (FR-010)
 
@@ -123,11 +126,13 @@ E2E를 판단 규칙 변경 **전에** 한 번 돌린다.
 
 ## 남은 확인
 
-- 네이버 앱 로그인 화면이 웹인지 앱 자체 화면인지: 디버그 빌드 기록(quickstart §4)이 필요하다. 사용자 기기에서만 할 수 있다. 계획 진행을 막지는 않는다.
+- 네이버 앱 로그인 화면: 확인됨, 앱 자체 화면(research R9).
+- 브라우저의 네이버 로그인: 기기 기록은 아직 없다. 웹 테스트 화면과 SC-005 수동 확인으로 본다.
+- 제미나이 채팅칸에 추천이 뜨는 문제(research R10): 012 밖, 별도 명세(013)로 제안.
 - 크롬의 자동완성 서비스 설정 이름과 버전: 수동 확인(SC-005) 때 다시 본다.
 
 ## 결정 기록
 
 - `contracts/` 없음: 외부 인터페이스 변경 없음.
-- 응답 흐름(null 응답)은 이번에 안 바꿈: research R7.
+- 응답 흐름(null 응답)은 이번에 안 바꿈: research R7. 네이버 앱 기록에서 요청은 매번 왔다(R9).
 - 기존 E2E의 비밀번호 칸 대체 동작은 이번에 안 바꿈: research R5.
