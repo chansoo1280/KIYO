@@ -16,7 +16,8 @@
       - io.github.chansoo1280.kiyo.autofill.AutofillE2ETest         : noAuthFill / authResync / downgradeReset
       - io.github.chansoo1280.kiyo.autofill.UsernameFieldAutofillE2ETest :
           appScreenIdFieldFirst / desktopLikeIdFieldFirst / mobileLikeIdFieldFirst /
-          passwordFieldFirstWeb / phoneShapedUsername / dismissSuggestionWithoutPicking
+          passwordFieldFirstWeb / phoneShapedUsername / dismissSuggestionWithoutPicking /
+          chatScreenShowsNoSuggestion
     Full run invokes both classes (one am-instrument call each),
     because am instrument runs one class per invocation.
 

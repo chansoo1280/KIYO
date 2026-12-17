@@ -81,6 +81,17 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 **When** 계정 추천 목록을 만든다  
 **Then** 아이디 칸을 먼저 눌러도 아이디 칸 아래 추천이 떠야 한다 (E2E `UsernameFieldAutofillE2ETest`, 단위 `NaverLikeFormDetectionTest`·`FieldScorerTest`·`FillResponseBuilderAuthTest`)
 
+**Given** 로그인이 아닌 화면의 입력칸(채팅, 검색)을 누른다 (제미나이 앱 채팅창)  
+**When** 아이디·비밀번호 칸을 찾는다  
+**Then** 다음 규칙으로 후보에서 뺀다(스펙 [013](013-non-login-field-suggestion/spec.md)):
+- 칸 이름 키워드는 앱 패키지 이름을 빼고 칸 자신의 리소스 이름에서만 찾는다
+- 리소스 이름, 안내 문구, `aria-label`, HTML `name`·`id`의 아이디 키워드는 낱말 단위로 찾는다. 밑줄·하이픈·점·대소문자 바뀜이 경계이고, "id"는 낱말 전체일 때만 인정한다(`android`, `guide`는 아님)
+- 버튼, 진행 표시줄, 체크박스, 스위치, 스피너 같은 위젯은 입력칸이 아니다
+- 여러 줄 글 입력칸은 `autofillHints`나 `autocomplete`로 아이디·이메일을 명시하지 않으면 아이디 후보가 아니다
+- 비밀번호 칸이 없는 화면에서는 칸 자신에 아이디 표시(힌트, autocomplete, 이메일 입력 종류, 이름·안내 문구·라벨의 아이디 낱말, 크롬 판단값, 구글 로그인 규칙)가 있어야 아이디 칸으로 본다. 글 입력 종류나 웹 `type=text`만으로는 아니다
+- 비밀번호 칸이 있는 화면의 판단과 `before-password` 규칙은 그대로다
+(E2E `UsernameFieldAutofillE2ETest.chatScreenShowsNoSuggestion`, 단위 `GeminiChatScreenDetectionTest`·`FieldScoringRulesTest`)
+
 **Given** `htmlAutocomplete=one-time-code` (OTP 필드)  
 **When** 사용자명 점수 계산이 수행된다  
 **Then** OTP 음성 신호(`SCORE_OTP_NEGATIVE`)가 적용되어 사용자명 후보에서 제외되어야 한다
@@ -216,6 +227,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 - [ ] **AC-11**: Keystore/생체인증 에러 로그에 키 자료/PIN/ciphertext 미노출 (코드 리뷰 + 테스트)
 - [ ] **AC-12**: `npm run check` (typecheck + test) 통과, Android 변경 시 `npx cap sync android` 실행
 - [ ] **AC-13**: 헌법 §8 위반 체크리스트 전 항목 통과 (Autofill 측 적용)
+- [ ] **AC-14**: 로그인이 아닌 입력칸(채팅)에는 추천이 뜨지 않음 (JVM 단위 테스트 `GeminiChatScreenDetectionTest`, E2E `chatScreenShowsNoSuggestion` 5번 반복)
 
 ---
 
