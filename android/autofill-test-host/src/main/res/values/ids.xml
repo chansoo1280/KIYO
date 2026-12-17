@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="guide_prompt_input" type="id" />
+    <item name="guide_attach_button" type="id" />
+    <item name="side_send_button" type="id" />
+    <item name="guide_progress" type="id" />
+</resources>

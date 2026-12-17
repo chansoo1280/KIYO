@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
+import io.github.chansoo1280.kiyo.e2e.pageobjects.ChatScreenPage
 import io.github.chansoo1280.kiyo.e2e.pageobjects.WebLoginPage
 import io.github.chansoo1280.kiyo.e2e.pageobjects.WebLoginPage.Variant
 import io.github.chansoo1280.kiyo.e2e.testutil.E2EEnv
@@ -15,6 +16,7 @@ import io.github.chansoo1280.kiyo.e2e.testutil.TestDataFactory
 import io.github.chansoo1280.kiyo.e2e.testutil.TestSecurityInitializer
 import io.github.chansoo1280.kiyo.e2e.testutil.WebViewTestHelper
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -41,6 +43,7 @@ class UsernameFieldAutofillE2ETest {
     private companion object {
         const val TAG = "USERNAME_FIELD_E2E"
         const val PHONE_SHAPED_USERNAME = "010-0000-0000"
+        const val CHAT_SCREEN_RUNS = 5
     }
 
     private lateinit var device: UiDevice
@@ -172,5 +175,19 @@ class UsernameFieldAutofillE2ETest {
         assertEquals("ID field should stay empty", "", page.readIdValue())
         assertTrue("Password field should stay empty", page.isPasswordEmpty())
         assertWebPageUntouched(page, Variant.DESKTOP)
+    }
+
+    @Test
+    fun chatScreenShowsNoSuggestion() {
+        val env = prepareAccount()
+        repeat(CHAT_SCREEN_RUNS) { run ->
+            val page = ChatScreenPage(device).launch()
+            page.tapChatInput()
+            assertFalse(
+                "No suggestion should appear on the chat input (run ${run + 1}/$CHAT_SCREEN_RUNS)",
+                page.suggestionAppears(env.account.username),
+            )
+        }
+        fillFromIdFieldOnly(Variant.APP, env.account)
     }
 }
