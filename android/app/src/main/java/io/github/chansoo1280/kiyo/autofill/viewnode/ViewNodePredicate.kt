@@ -29,6 +29,11 @@ object ViewNodePredicate {
         return containerClasses.any { className.contains(it, true) }
     }
 
+    val EXCLUDED_HTML_INPUT_TYPES = setOf("checkbox", "radio", "hidden", "submit", "button", "reset", "file", "image")
+
+    fun isExcludedHtmlInputType(node: AssistStructure.ViewNode): Boolean =
+        getHtmlInputType(node) in EXCLUDED_HTML_INPUT_TYPES
+
     fun isLeafNode(node: AssistStructure.ViewNode): Boolean {
         return node.childCount == 0
     }
