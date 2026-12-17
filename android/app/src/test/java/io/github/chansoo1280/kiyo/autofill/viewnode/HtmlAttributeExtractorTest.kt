@@ -68,4 +68,42 @@ class HtmlAttributeExtractorTest {
 
         assertEquals("이메일 또는 전화번호", result)
     }
+
+    @Test
+    fun `getLabel returns Chrome inferred label`() = runTest {
+        val htmlInfo = mockk<ViewStructure.HtmlInfo>()
+        every { htmlInfo.attributes } returns listOf(Pair("name", "id"), Pair("label", "아이디 또는 전화번호"))
+        every { mockNode.htmlInfo } returns htmlInfo
+
+        assertEquals("아이디 또는 전화번호", HtmlAttributeExtractor.getLabel(mockNode))
+    }
+
+    @Test
+    fun `getLabel returns null without label attribute`() = runTest {
+        val htmlInfo = mockk<ViewStructure.HtmlInfo>()
+        every { htmlInfo.attributes } returns listOf(Pair("aria-label", "아이디"))
+        every { mockNode.htmlInfo } returns htmlInfo
+
+        assertNull(HtmlAttributeExtractor.getLabel(mockNode))
+    }
+
+    @Test
+    fun `getChromeTypeHints reads computed and ua hints`() = runTest {
+        val htmlInfo = mockk<ViewStructure.HtmlInfo>()
+        every { htmlInfo.attributes } returns listOf(
+            Pair("computed-autofill-hints", "USERNAME"),
+            Pair("ua-autofill-hints", "email_address,USERNAME"),
+            Pair("crowdsourcing-autofill-hints", "PASSWORD"),
+        )
+        every { mockNode.htmlInfo } returns htmlInfo
+
+        assertEquals(listOf("USERNAME", "EMAIL_ADDRESS"), HtmlAttributeExtractor.getChromeTypeHints(mockNode))
+    }
+
+    @Test
+    fun `getChromeTypeHints returns empty without htmlInfo`() = runTest {
+        every { mockNode.htmlInfo } returns null
+
+        assertEquals(emptyList<String>(), HtmlAttributeExtractor.getChromeTypeHints(mockNode))
+    }
 }

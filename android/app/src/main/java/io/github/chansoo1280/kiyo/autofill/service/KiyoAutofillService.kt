@@ -102,14 +102,11 @@ class KiyoAutofillService : AutofillService() {
                     Log.d(TAG, "No focused node (pre-emptive request?) - continuing with field detection")
                 }
 
-                val usernameCandidate = FieldDetector.findBestFieldCandidate(
-                    rootViewNode,
-                    FieldScorer::calculateUsernameScore
-                )
                 val passwordCandidate = FieldDetector.findBestFieldCandidate(
                     rootViewNode,
                     FieldScorer::calculatePasswordScore
                 )
+                val usernameCandidate = FieldDetector.findUsernameCandidate(rootViewNode, passwordCandidate)
 
                 usernameId = usernameCandidate?.autofillId
                 passwordId = passwordCandidate?.autofillId

@@ -65,6 +65,11 @@ object FieldDetector {
         return bestCandidate[0]
     }
     
+    fun findUsernameCandidate(
+        rootNode: AssistStructure.ViewNode,
+        passwordCandidate: FieldCandidate?
+    ): FieldCandidate? = findBestFieldCandidate(rootNode, FieldScorer::calculateUsernameScore)
+
     fun hasLoginForm(rootNode: AssistStructure.ViewNode): Boolean {
         val usernameCandidate = findBestFieldCandidate(rootNode, FieldScorer::calculateUsernameScore)
         val passwordCandidate = findBestFieldCandidate(rootNode, FieldScorer::calculatePasswordScore)
