@@ -107,7 +107,7 @@ docs/specs/autofill.md, docs/specs/testing.md
 
 - `WebLoginPage`: `launch(variant)`, `tapIdField()`, `waitForSuggestionUnderIdField(username)`, `selectSuggestion(username)`, `readIdValue()`, `isPasswordFilled(length)`, `readState()`.
   - 칸은 접근성 라벨·리소스 이름으로 찾는다. WebView 안 칸은 UI Automator가 `EditText`로 본다.
-- `UsernameFieldAutofillE2ETest`: 테스트 3개(`appScreenIdFieldFirst`, `desktopLikeIdFieldFirst`, `mobileLikeIdFieldFirst`), 모두 같은 흐름. 앱 화면은 값과 상태 줄 대신 두 칸 값만 확인한다. 계정 하나를 테스트 앱 패키지로 준비하고, 인증 상태는 기존 `noAuthFill`과 같게 맞춘 뒤, 아이디 칸만 눌러 추천을 고르고 값과 상태 줄(`hidden=same checkbox=same submit=none`)을 확인한다.
+- `UsernameFieldAutofillE2ETest`: 테스트 3개(`appScreenIdFieldFirst`, `desktopLikeIdFieldFirst`, `mobileLikeIdFieldFirst`), 모두 같은 흐름. 여기에 관찰 문서 항목 세 개를 더한다(사용자 요청, 2026-12-17): `passwordFieldFirstWeb`(NAVER-02), `phoneShapedUsername`(NAVER-10), `dismissSuggestionWithoutPicking`(NAVER-12). 앱 화면은 값과 상태 줄 대신 두 칸 값만 확인한다. 계정 하나를 테스트 앱 패키지로 준비하고, 인증 상태는 기존 `noAuthFill`과 같게 맞춘 뒤, 아이디 칸만 눌러 추천을 고르고 값과 상태 줄(`hidden=same checkbox=same submit=none`)을 확인한다.
 - 인증이 필요한 경우(FR-004, 잠금 해제 항목)는 기존 `authResync` 흐름을 재사용한 세 번째 테스트로 둘지 tasks에서 정한다. 최소로는 단위 테스트(`createAuthResponse`에 아이디 칸이 들어가는지)로 확인한다.
 
 ### 5. 재현 순서
