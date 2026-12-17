@@ -53,6 +53,7 @@
 | 6 | 버튼 4개 | 지우기, 비밀번호 보기, 로그인(`type="submit"`), 다른 방법 로그인 | 안 눌림 |
 | 7 | iframe 2개 | `srcdoc` 빈 내용, 하나는 숨김 | 안 건드림 |
 | 8 | 상태 줄 `#state` | 아래 2.3 | 테스트가 읽음 |
+| 9 | 폼 밖 검색 input | `id`=`searchQuery`, `name`=`query`, `aria-label`·`placeholder` "검색어" | 안 뽑힘, 비어 있음 |
 
 ### 2.2 모바일형 (`assets/login-mobile.html`, 관찰 문서 §8.3)
 
@@ -107,4 +108,4 @@ htmlTag=input html{name=id, type=text, id=id, label=아이디 또는 전화번�
 fillRequest focused=<autofillId|none> username=<autofillId|none>(<score>, <reasons>) password=<autofillId|none>(<score>, <reasons>) caller=<package|webDomain> response=<accounts:N|unlock|none:<이유>>
 ```
 
-`none` 이유: `no-fields`, `no-index-match`, `no-accounts`, `error`. 계정 아이디·비밀번호·키 자료는 넣지 않는다.
+`none` 이유: `no-fields`, `no-caller`, `no-index-match`, `no-accounts`, `error`. 계정 아이디·비밀번호·키 자료는 넣지 않는다.

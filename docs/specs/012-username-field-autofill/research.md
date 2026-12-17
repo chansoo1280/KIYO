@@ -68,6 +68,8 @@
 
 - 다른 안: 처음부터 직접 넘기는 가짜 화면. 의존성은 없지만 값 넣기·그리기를 직접 짜야 하고, 실제 Compose 동작과 어긋날 수 있다.
 
+**확인 결과(T004)**: 아직 안 함. 클라우드 작업 환경에 안드로이드 SDK가 없어 빌드·실행을 못 했다. 사용자 기기에서 확인 뒤 적는다.
+
 ## R4. 테스트 화면 내용
 
 **Decision**: 사용자 관찰 문서 §2(데스크톱형)와 §8.3(모바일형)의 칸 종류·속성 이름·순서를 따르고, 값과 모양은 새로 만든다. 자세한 칸 목록은 [data-model.md](data-model.md).
@@ -87,6 +89,8 @@
 - 기존 `AutofillLoginPage.clickUsernameField`의 비밀번호 칸 대체 동작은 이번에 바꾸지 않는다. 기존 테스트의 의미가 바뀌기 때문이다(FR-005, SC-004). 대신 대체 동작을 탈 때 경고 기록을 남기는 것은 tasks에서 검토한다.
 - 반복 실행(SC-001): `run-autofill-e2e.ps1`에 반복 횟수 인자를 더하거나, 같은 명령을 5번 돌린 결과를 기록한다. tasks에서 정한다.
 - SC-003(기능을 끄면 실패): 아이디 후보를 일부러 null로 만든 로컬 빌드로 한 번 돌려 실패를 확인하고, 결과만 PR에 적는다. 그 변경은 커밋하지 않는다.
+
+**구현 결과**: 테스트는 6개(`appScreenIdFieldFirst`, `desktopLikeIdFieldFirst`, `mobileLikeIdFieldFirst`, `passwordFieldFirstWeb`, `phoneShapedUsername`, `dismissSuggestionWithoutPicking`). 고치기 전 커밋(50aaa1a)과 고친 뒤 커밋에서 돌린 결과(T017, T023)는 아직 없다. 웹 두 화면은 고치기 전에도 점수가 넘을 것으로 보여 회귀 방지 테스트가 될 가능성이 크다.
 
 **Alternatives considered**: 기존 `AutofillE2ETest`에 테스트를 더하기(네이티브 화면용 페이지 객체와 섞여 복잡해짐), 비밀번호 대체 동작 삭제(기존 테스트가 흔들릴 수 있음, 따로 다룰 일).
 

@@ -68,7 +68,18 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 - `autofillHints` (username, password 등)
 - `htmlAutocomplete` (username, current-password, new-password, email 등)
 - `htmlInputType` (email, password, text 등)
+- 크롬·WebView가 넘기는 `label`과 판단값(`computed-autofill-hints`, `ua-autofill-hints`의 USERNAME·EMAIL_ADDRESS)
+- 한국어 힌트·라벨 키워드("아이디", "이메일")
 - 클래스명/ID 기반 폴백 (낮은 가중치)
+- `htmlInputType`이 checkbox·radio·hidden·submit·button·reset·file·image인 칸은 후보에서 뺀다
+
+**Given** 아이디 칸에 표준 표시(힌트, autocomplete, 이름, 라벨)가 하나도 없다 (네이버 앱 로그인 화면)  
+**When** 비밀번호 칸은 찾았지만 사용자명 점수를 넘는 칸이 없다  
+**Then** 비밀번호 칸과 같은 부모 아래, 비밀번호 칸 바로 앞의 보이는 일반 입력 칸을 사용자명 칸으로 쓴다(이유 `before-password`). 비밀번호 칸이 없는 화면(채팅, 검색)은 바뀌지 않는다. 저장(`onSaveRequest`) 경로에는 이 규칙을 쓰지 않는다
+
+**Given** 아이디 칸과 비밀번호 칸을 모두 찾았다  
+**When** 계정 추천 목록을 만든다  
+**Then** 아이디 칸을 먼저 눌러도 아이디 칸 아래 추천이 떠야 한다 (E2E `UsernameFieldAutofillE2ETest`, 단위 `NaverLikeFormDetectionTest`·`FieldScorerTest`·`FillResponseBuilderAuthTest`)
 
 **Given** `htmlAutocomplete=one-time-code` (OTP 필드)  
 **When** 사용자명 점수 계산이 수행된다  
@@ -132,6 +143,10 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 **Given** Autofill 처리 중 에러가 발생한다  
 **When** `Log.e`, `Log.d` 등의 로그 출력이 사용된다  
 **Then** 키 자료, PIN, 계정 비밀번호, ciphertext 등 민감 정보는 로그에 출력되지 않아야 한다 (에러 메시지/코드만 출력)
+
+**Given** 디버그 빌드다  
+**When** 자동완성 요청을 처리한다  
+**Then** 칸 구조 기록에는 정해진 웹 속성(name, type, id, label, 판단값, visibility)만, 요청 요약에는 칸 id·점수·이유·호출자·응답 종류만 남기고 입력값은 남기지 않는다
 
 ### AFR-11: 계정 저장 (onSaveRequest)
 
