@@ -23,10 +23,7 @@ object FillResponseBuilder {
             passwordId: AutofillId? = null,
         ): FillResponse {
 
-            val autofillIds = listOfNotNull(
-                usernameId,
-                passwordId
-            )
+            val autofillIds = authenticationIds(usernameId, passwordId)
 
             require(autofillIds.isNotEmpty()) { "createAuthResponse requires at least one AutofillId" }
 
@@ -69,6 +66,9 @@ object FillResponseBuilder {
                 )
                 .build()
         }
+
+    internal fun authenticationIds(usernameId: AutofillId?, passwordId: AutofillId?): List<AutofillId> =
+        listOfNotNull(usernameId, passwordId)
 
     fun createFillResponse(
         context: Context,

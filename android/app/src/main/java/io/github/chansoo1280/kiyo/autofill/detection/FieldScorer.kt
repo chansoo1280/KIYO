@@ -90,25 +90,27 @@ object FieldScorer {
 
         val hasUsernameKeyword = FieldScoringRules.usernameKeywords.any { keyword ->
             hintLower.contains(keyword) || resourceIdLower.contains(keyword)
-        }
+        } || FieldScoringRules.usernameLocalizedKeywords.any { hintLower.contains(it) }
         if (hasUsernameKeyword) {
             score += FieldScoringRules.SCORE_HINT_RESOURCE_USERNAME
             reasons.add("hint/resourceId contains username keywords")
         }
 
         val ariaLabel = HtmlAttributeExtractor.getAriaLabel(node)?.lowercase() ?: ""
-        if (ariaLabel.isNotEmpty()) {
-            val hasUsernameLabel = FieldScoringRules.usernameKeywords.any { keyword ->
-                ariaLabel.contains(keyword) ||
-                ariaLabel.contains("아이디") ||
-                ariaLabel.contains("이메일") ||
-                ariaLabel.contains("ログイン") ||
-                ariaLabel.contains("ユーザ")
-            }
-            if (hasUsernameLabel) {
-                score += FieldScoringRules.SCORE_HTML_NAME_ID_USERNAME
-                reasons.add("aria-label=username keywords")
-            }
+        val hasUsernameAriaLabel = ariaLabel.isNotEmpty() &&
+            (FieldScoringRules.usernameKeywords.any { ariaLabel.contains(it) } || hasLocalizedUsernameLabel(ariaLabel))
+        val label = HtmlAttributeExtractor.getLabel(node)?.lowercase() ?: ""
+        val hasUsernameLabel = label.isNotEmpty() && htmlInputType != "password" &&
+            (USERNAME_LABEL_WORD.containsMatchIn(label) || hasLocalizedUsernameLabel(label))
+        if (hasUsernameAriaLabel || hasUsernameLabel) {
+            score += FieldScoringRules.SCORE_HTML_NAME_ID_USERNAME
+            reasons.add(if (hasUsernameAriaLabel) "aria-label=username keywords" else "label=username keywords")
+        }
+
+        val chromeTypeHints = HtmlAttributeExtractor.getChromeTypeHints(node)
+        if (chromeTypeHints.any { it == "USERNAME" || it == "EMAIL_ADDRESS" }) {
+            score += FieldScoringRules.SCORE_AUTOFILL_HINTS_USER_EMAIL
+            reasons.add("chromeTypeHints=${chromeTypeHints.joinToString("|")}")
         }
 
         if (ViewNodePredicate.isGoogleFieldCandidate(node)) {
@@ -270,6 +272,11 @@ object FieldScorer {
             reason = reasons.joinToString("; ")
         )
     }
+
+    private val USERNAME_LABEL_WORD = Regex("(^|[^a-z])(email|username|login|id|account|user)")
+
+    private fun hasLocalizedUsernameLabel(label: String): Boolean =
+        label.contains("아이디") || label.contains("이메일") || label.contains("ログイン") || label.contains("ユーザ")
 
     private fun logCandidate(
         type: String,

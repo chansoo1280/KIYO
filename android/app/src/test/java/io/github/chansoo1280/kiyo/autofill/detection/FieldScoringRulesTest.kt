@@ -26,6 +26,7 @@ class FieldScoringRulesTest {
     @Before
     fun setup() {
         mockNode = mockk()
+        every { mockNode.htmlInfo } returns null
     }
 
     @Test

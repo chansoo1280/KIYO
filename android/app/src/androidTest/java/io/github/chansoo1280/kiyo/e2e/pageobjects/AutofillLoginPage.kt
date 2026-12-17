@@ -54,6 +54,7 @@ class AutofillLoginPage(private val device: UiDevice) {
             val dropdownVisibleAfterClick = isDropdownVisible(username)
             if (!dropdownVisibleAfterClick) {
                 Log.e(TAG, "Autofill dropdown still not visible after clicking username field")
+                Log.w(TAG, "FALLBACK: tapping the password field because no suggestion appeared under the username field")
                 val passwordField = getPasswordField()
                 passwordField.click()
             }

@@ -56,11 +56,30 @@ object ViewNodeTraversal {
         val webDomain = node.webDomain?.toString() ?: "null"
         val autofillId = node.autofillId?.toString() ?: "null"
 
-        Log.d(TAG, "${indent}ViewNode: className=$className, autofillHints=[$autofillHints], hint=$hint, inputType=$inputType, idEntry=$idEntry, idPackage=$idPackage, hasText=$hasText, webDomain=$webDomain, autofillId=$autofillId")
+        Log.d(TAG, "${indent}ViewNode: className=$className, autofillHints=[$autofillHints], hint=$hint, inputType=$inputType, idEntry=$idEntry, idPackage=$idPackage, hasText=$hasText, webDomain=$webDomain, autofillId=$autofillId, ${htmlSummary(node)}")
 
         for (i in 0 until node.childCount) {
             dumpViewNodeTree(node.getChildAt(i), depth + 1)
         }
+    }
+
+    private val HTML_LOG_KEYS = listOf(
+        "name" to "name",
+        "type" to "type",
+        "id" to "id",
+        "label" to "label",
+        "ua-autofill-hints" to "ua",
+        "computed-autofill-hints" to "computed",
+        "visibility" to "visibility",
+    )
+
+    fun htmlSummary(node: AssistStructure.ViewNode): String {
+        val htmlInfo = node.htmlInfo ?: return "html=none"
+        val attributes = htmlInfo.attributes.orEmpty()
+        val fields = HTML_LOG_KEYS.mapNotNull { (key, shortName) ->
+            attributes.firstOrNull { it.first.equals(key, ignoreCase = true) }?.let { "$shortName=${it.second}" }
+        }
+        return "htmlTag=${htmlInfo.tag} html{${fields.joinToString(", ")}}"
     }
 
     fun logFieldDetectionDebugInfo(rootNode: AssistStructure.ViewNode, logNode: (AssistStructure.ViewNode, Int) -> Unit) {

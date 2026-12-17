@@ -307,4 +307,116 @@ class FieldScorerTest {
 
         assertNull("Score should be below threshold (no password signals)", candidate)
     }
+
+    private fun mockChromeInput(vararg attrs: kotlin.Pair<String, String>) {
+        every { mockNode.className } returns null
+        every { mockNode.inputType } returns 0
+        every { mockNode.childCount } returns 0
+        every { mockNode.autofillHints } returns null
+        every { mockNode.autofillId } returns mockAutofillId
+        every { mockNode.hint } returns null
+        every { mockNode.idEntry } returns null
+        every { mockNode.idPackage } returns null
+        every { mockNode.webDomain } returns null
+        val htmlInfo = mockk<ViewStructure.HtmlInfo>()
+        every { htmlInfo.attributes } returns attrs.map { Pair(it.first, it.second) }
+        every { mockNode.htmlInfo } returns htmlInfo
+    }
+
+    private fun mockEditTextWithHint(hint: String) {
+        every { mockNode.className } returns "android.widget.EditText"
+        every { mockNode.inputType } returns 1
+        every { mockNode.childCount } returns 0
+        every { mockNode.autofillHints } returns null
+        every { mockNode.autofillId } returns mockAutofillId
+        every { mockNode.hint } returns hint
+        every { mockNode.idEntry } returns null
+        every { mockNode.idPackage } returns null
+        every { mockNode.webDomain } returns null
+        every { mockNode.htmlInfo } returns null
+    }
+
+    @Test
+    fun `label with id keyword adds label score`() = runTest {
+        mockChromeInput("type" to "text", "label" to "아이디 또는 전화번호")
+
+        val result = FieldScorer.calculateUsernameScore(mockNode)
+
+        assertNotNull(result)
+        assertEquals(
+            FieldScoringRules.SCORE_HTML_INPUT_TYPE_TEXT + FieldScoringRules.SCORE_HTML_NAME_ID_USERNAME,
+            result!!.score,
+        )
+    }
+
+    @Test
+    fun `label and aria-label with id keyword add label score once`() = runTest {
+        mockChromeInput("type" to "text", "label" to "아이디", "aria-label" to "아이디")
+
+        val result = FieldScorer.calculateUsernameScore(mockNode)
+
+        assertEquals(
+            FieldScoringRules.SCORE_HTML_INPUT_TYPE_TEXT + FieldScoringRules.SCORE_HTML_NAME_ID_USERNAME,
+            result?.score,
+        )
+    }
+
+    @Test
+    fun `Chrome computed USERNAME hint adds username signal`() = runTest {
+        mockChromeInput("type" to "text", "computed-autofill-hints" to "USERNAME")
+
+        val result = FieldScorer.calculateUsernameScore(mockNode)
+
+        assertEquals(
+            FieldScoringRules.SCORE_HTML_INPUT_TYPE_TEXT + FieldScoringRules.SCORE_AUTOFILL_HINTS_USER_EMAIL,
+            result?.score,
+        )
+    }
+
+    @Test
+    fun `Chrome ua EMAIL_ADDRESS hint adds username signal`() = runTest {
+        mockChromeInput("type" to "text", "ua-autofill-hints" to "EMAIL_ADDRESS")
+
+        val result = FieldScorer.calculateUsernameScore(mockNode)
+
+        assertEquals(
+            FieldScoringRules.SCORE_HTML_INPUT_TYPE_TEXT + FieldScoringRules.SCORE_AUTOFILL_HINTS_USER_EMAIL,
+            result?.score,
+        )
+    }
+
+    @Test
+    fun `Korean hint 아이디 makes an EditText a username candidate`() = runTest {
+        mockEditTextWithHint("아이디를 입력하세요")
+
+        val result = FieldScorer.calculateUsernameScore(mockNode)
+
+        assertEquals(
+            FieldScoringRules.SCORE_INPUT_TYPE_TEXT_CLASS +
+                FieldScoringRules.SCORE_HINT_RESOURCE_USERNAME +
+                FieldScoringRules.SCORE_EDITTEXT_FALLBACK,
+            result?.score,
+        )
+    }
+
+    @Test
+    fun `Korean hint 이메일 makes an EditText a username candidate`() = runTest {
+        mockEditTextWithHint("이메일")
+
+        val result = FieldScorer.calculateUsernameScore(mockNode)
+
+        assertNotNull(result)
+        assertTrue(result!!.reason.contains("hint/resourceId contains username keywords"))
+    }
+
+    @Test
+    fun `excluded html types are neither username nor password candidates`() = runTest {
+        val excludedTypes = listOf("checkbox", "radio", "hidden", "submit", "button", "reset", "file", "image")
+        for (type in excludedTypes) {
+            mockChromeInput("type" to type, "name" to "login_pw", "id" to "userPassword", "label" to "아이디")
+
+            assertNull("username for type=$type", FieldScorer.calculateUsernameScore(mockNode))
+            assertNull("password for type=$type", FieldScorer.calculatePasswordScore(mockNode))
+        }
+    }
 }
