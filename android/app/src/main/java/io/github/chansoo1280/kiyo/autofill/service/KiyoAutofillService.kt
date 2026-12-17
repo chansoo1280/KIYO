@@ -23,6 +23,7 @@ import android.view.autofill.AutofillValue
 import io.github.chansoo1280.kiyo.BuildConfig
 import io.github.chansoo1280.kiyo.autofill.credential.CredentialExtractor
 import io.github.chansoo1280.kiyo.autofill.detection.FieldDetector
+import io.github.chansoo1280.kiyo.autofill.detection.FieldCandidate
 import io.github.chansoo1280.kiyo.autofill.detection.FieldScorer
 import io.github.chansoo1280.kiyo.autofill.repository.AutofillRepository
 import io.github.chansoo1280.kiyo.autofill.response.FillResponseBuilder
@@ -66,6 +67,10 @@ class KiyoAutofillService : AutofillService() {
         CoroutineScope(Dispatchers.IO).launch {
             var usernameId: AutofillId? = null
             var passwordId: AutofillId? = null
+            var focusedId: AutofillId? = null
+            var usernameCandidate: FieldCandidate? = null
+            var passwordCandidate: FieldCandidate? = null
+            var callerLabel = "none"
             var indexRepo: AutofillRepository? = null
             var mainRepo: AutofillRepository? = null
 
@@ -73,6 +78,7 @@ class KiyoAutofillService : AutofillService() {
                 val fillContexts = request.fillContexts
                 if (fillContexts == null || fillContexts.isEmpty()) {
                     Log.w(TAG, "No fill contexts available")
+                    logFillRequest(focusedId, usernameCandidate, passwordCandidate, callerLabel, "none:no-fields")
                     handler.post { callback.onSuccess(null) }
                     return@launch
                 }
@@ -80,6 +86,7 @@ class KiyoAutofillService : AutofillService() {
                 val structure = fillContexts.last().structure
                 if (structure == null) {
                     Log.w(TAG, "No assist structure available")
+                    logFillRequest(focusedId, usernameCandidate, passwordCandidate, callerLabel, "none:no-fields")
                     handler.post { callback.onSuccess(null) }
                     return@launch
                 }
@@ -89,24 +96,27 @@ class KiyoAutofillService : AutofillService() {
                 val caller = AutofillCaller.fromStructure(structure)
                 if (caller == null) {
                     Log.w(TAG, "No trusted caller package, skipping autofill")
+                    logFillRequest(focusedId, usernameCandidate, passwordCandidate, callerLabel, "none:no-caller")
                     handler.post { callback.onSuccess(null) }
                     return@launch
                 }
                 val packageNames = listOf(caller.packageName)
+                callerLabel = caller.webDomain ?: caller.packageName
 
                 if (BuildConfig.DEBUG) {
                     ViewNodeTraversal.dumpViewNodeTree(rootViewNode, 0)
                 }
                 // 결정: docs/decisions/0004-android-platform-workarounds.md
-                if (FieldDetector.findFocusedNode(rootViewNode) == null) {
+                focusedId = FieldDetector.findFocusedNode(rootViewNode)?.autofillId
+                if (focusedId == null) {
                     Log.d(TAG, "No focused node (pre-emptive request?) - continuing with field detection")
                 }
 
-                val passwordCandidate = FieldDetector.findBestFieldCandidate(
+                passwordCandidate = FieldDetector.findBestFieldCandidate(
                     rootViewNode,
                     FieldScorer::calculatePasswordScore
                 )
-                val usernameCandidate = FieldDetector.findUsernameCandidate(rootViewNode, passwordCandidate)
+                usernameCandidate = FieldDetector.findUsernameCandidate(rootViewNode, passwordCandidate)
 
                 usernameId = usernameCandidate?.autofillId
                 passwordId = passwordCandidate?.autofillId
@@ -115,6 +125,7 @@ class KiyoAutofillService : AutofillService() {
 
                 if (usernameId == null && passwordId == null) {
                     Log.d(TAG, "No username or password fields detected")
+                    logFillRequest(focusedId, usernameCandidate, passwordCandidate, callerLabel, "none:no-fields")
                     handler.post { callback.onSuccess(null) }
                     return@launch
                 }
@@ -129,6 +140,7 @@ class KiyoAutofillService : AutofillService() {
 
                 if (matchingIds.isEmpty()) {
                     Log.d(TAG, "No index match - returning empty response without auth")
+                    logFillRequest(focusedId, usernameCandidate, passwordCandidate, callerLabel, "none:no-index-match")
                     handler.post { callback.onSuccess(null) }
                     return@launch
                 }
@@ -140,6 +152,7 @@ class KiyoAutofillService : AutofillService() {
                     Log.d(TAG, "AuthResponse with usernameId=${usernameId != null}, passwordId=${passwordId != null}")
                     if (usernameId == null && passwordId == null) {
                         Log.d(TAG, "No fields for auth response")
+                        logFillRequest(focusedId, usernameCandidate, passwordCandidate, callerLabel, "none:no-fields")
                         handler.post { callback.onSuccess(null) }
                     } else {
                         val response = FillResponseBuilder.createAuthResponse(
@@ -147,6 +160,7 @@ class KiyoAutofillService : AutofillService() {
                             usernameId,
                             passwordId
                         )
+                        logFillRequest(focusedId, usernameCandidate, passwordCandidate, callerLabel, "unlock")
                         handler.post { callback.onSuccess(response) }
                     }
                     return@launch
@@ -157,6 +171,7 @@ class KiyoAutofillService : AutofillService() {
                 Log.d(TAG, "Found ${accounts.size} matching accounts for domain: '$domain', packages: $packageNames")
 
                 if (accounts.isEmpty()) {
+                    logFillRequest(focusedId, usernameCandidate, passwordCandidate, callerLabel, "none:no-accounts")
                     handler.post { callback.onSuccess(null) }
                     return@launch
                 }
@@ -167,11 +182,13 @@ class KiyoAutofillService : AutofillService() {
                     usernameId,
                     passwordId
                 )
+                logFillRequest(focusedId, usernameCandidate, passwordCandidate, callerLabel, "accounts:${accounts.size}")
                 handler.post { callback.onSuccess(response) }
 
             } catch (e: android.security.keystore.UserNotAuthenticatedException) {
                 Log.d(TAG, "User authentication required for DB_KEY access (fallback)")
                 if (usernameId == null && passwordId == null) {
+                    logFillRequest(focusedId, usernameCandidate, passwordCandidate, callerLabel, "none:no-fields")
                     handler.post { callback.onSuccess(null) }
                 } else {
                     val response = FillResponseBuilder.createAuthResponse(
@@ -179,10 +196,12 @@ class KiyoAutofillService : AutofillService() {
                         usernameId,
                         passwordId
                     )
+                    logFillRequest(focusedId, usernameCandidate, passwordCandidate, callerLabel, "unlock")
                     handler.post { callback.onSuccess(response) }
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Error in onFillRequest", e)
+                logFillRequest(focusedId, usernameCandidate, passwordCandidate, callerLabel, "none:error")
                 handler.post { callback.onSuccess(null) }
             } finally {
                 try {
@@ -197,6 +216,17 @@ class KiyoAutofillService : AutofillService() {
                 }
             }
         }
+    }
+
+    private fun logFillRequest(
+        focusedId: AutofillId?,
+        username: FieldCandidate?,
+        password: FieldCandidate?,
+        caller: String,
+        response: String
+    ) {
+        if (!BuildConfig.DEBUG) return
+        Log.d(TAG, FillRequestSummary.format(focusedId, username, password, caller, response))
     }
 
     override fun onSaveRequest(
