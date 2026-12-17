@@ -77,6 +77,8 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 **When** 비밀번호 칸은 찾았지만 사용자명 점수를 넘는 칸이 없다  
 **Then** 비밀번호 칸과 같은 부모 아래, 비밀번호 칸 바로 앞의 보이는 일반 입력 칸을 사용자명 칸으로 쓴다(이유 `before-password`). 비밀번호 칸이 없는 화면(채팅, 검색)은 바뀌지 않는다. 저장(`onSaveRequest`) 경로에는 이 규칙을 쓰지 않는다
 
+네이버 앱 아이디 칸은 이 규칙으로 찾아 추천은 뜨지만, 앱이 아이디 값을 받지 않아 비밀번호만 채워진다. 앱 쪽 동작이라 KIYO에서 고칠 수 없다([012 research R9](012-username-field-autofill/research.md)).
+
 **Given** 아이디 칸과 비밀번호 칸을 모두 찾았다  
 **When** 계정 추천 목록을 만든다  
 **Then** 아이디 칸을 먼저 눌러도 아이디 칸 아래 추천이 떠야 한다 (E2E `UsernameFieldAutofillE2ETest`, 단위 `NaverLikeFormDetectionTest`·`FieldScorerTest`·`FillResponseBuilderAuthTest`)
