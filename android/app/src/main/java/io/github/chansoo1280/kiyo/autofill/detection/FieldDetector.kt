@@ -73,9 +73,13 @@ object FieldDetector {
         rootNode: AssistStructure.ViewNode,
         passwordCandidate: FieldCandidate?
     ): FieldCandidate? {
-        val scored = findBestFieldCandidate(rootNode, FieldScorer::calculateUsernameScore)
-        if (scored != null || passwordCandidate == null) return scored
-        return findFieldBeforePassword(rootNode, passwordCandidate.autofillId)
+        if (passwordCandidate == null) {
+            return findBestFieldCandidate(rootNode) { node ->
+                FieldScorer.calculateUsernameScore(node)?.takeIf { it.hasUsernameSignal }
+            }
+        }
+        return findBestFieldCandidate(rootNode, FieldScorer::calculateUsernameScore)
+            ?: findFieldBeforePassword(rootNode, passwordCandidate.autofillId)
     }
 
     fun findFieldBeforePassword(

@@ -13,5 +13,6 @@ data class FieldCandidate(
     val htmlAutocomplete: String?,
     val htmlName: String?,
     val webDomain: String,
-    val reason: String
+    val reason: String,
+    val hasUsernameSignal: Boolean = false
 )
