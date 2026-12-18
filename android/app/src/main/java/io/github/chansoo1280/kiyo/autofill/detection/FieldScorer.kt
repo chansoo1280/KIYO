@@ -23,16 +23,21 @@ object FieldScorer {
         if (!FieldScoringRules.isValidInputField(node)) return null
 
         var score = 0
+        var hasSignal = false
+        var hasExplicitUsername = false
         val reasons = mutableListOf<String>()
 
         node.autofillHints?.let { hints ->
             if (hints.contains("username") || hints.contains("email") ||
                 hints.contains("userName") || hints.contains("emailAddress")) {
                 score += FieldScoringRules.SCORE_AUTOFILL_HINTS_USERNAME
+                hasSignal = true
+                hasExplicitUsername = true
                 reasons.add("autofillHints=username/email")
             } else if (hints.any { it.contains("user", true) || it.contains("email", true) ||
                 it.contains("login", true) || it.contains("id", true) }) {
                 score += FieldScoringRules.SCORE_AUTOFILL_HINTS_USER_EMAIL
+                hasSignal = true
                 reasons.add("autofillHints contains user/email/login/id")
             }
         }
@@ -45,6 +50,8 @@ object FieldScorer {
             } else if (htmlAutocomplete.contains("username") || htmlAutocomplete.contains("email") ||
                 htmlAutocomplete.contains("user") || htmlAutocomplete.contains("login")) {
                 score += FieldScoringRules.SCORE_HTML_AUTOCOMPLETE_USERNAME
+                hasSignal = true
+                hasExplicitUsername = true
                 reasons.add("htmlAutocomplete=username/email/user/login")
             }
         }
@@ -53,6 +60,7 @@ object FieldScorer {
         if (htmlInputType != null) {
             if (htmlInputType == "email") {
                 score += FieldScoringRules.SCORE_HTML_INPUT_TYPE_EMAIL
+                hasSignal = true
                 reasons.add("htmlInputType=email")
             } else if (htmlInputType == "text") {
                 score += FieldScoringRules.SCORE_HTML_INPUT_TYPE_TEXT
@@ -61,8 +69,11 @@ object FieldScorer {
         }
 
         val inputTypeInt = node.inputType ?: 0
+        if (FieldScoringRules.isMultiLineText(inputTypeInt) && !hasExplicitUsername) return null
+
         if (FieldScoringRules.isEmailVariation(inputTypeInt)) {
             score += FieldScoringRules.SCORE_INPUT_TYPE_EMAIL
+            hasSignal = true
             reasons.add("inputType=EMAIL_ADDRESS")
         }
 
@@ -73,48 +84,50 @@ object FieldScorer {
 
         val htmlName = HtmlAttributeExtractor.getHtmlName(node)
         val htmlId = HtmlAttributeExtractor.getHtmlId(node)
-        if (htmlName != null || htmlId != null) {
-            val nameOrId = (htmlName ?: "") + " " + (htmlId ?: "")
-            if (nameOrId.contains("email") || nameOrId.contains("user") ||
-                nameOrId.contains("login") || nameOrId.contains("id") || nameOrId.contains("account")) {
-                score += FieldScoringRules.SCORE_HTML_NAME_ID_USERNAME
-                reasons.add("htmlName/Id contains username keywords")
-            }
+        if (FieldScoringRules.containsUsernameKeyword(HtmlAttributeExtractor.getRawAttribute(node, "name")) ||
+            FieldScoringRules.containsUsernameKeyword(HtmlAttributeExtractor.getRawAttribute(node, "id"))) {
+            score += FieldScoringRules.SCORE_HTML_NAME_ID_USERNAME
+            hasSignal = true
+            reasons.add("htmlName/Id contains username keywords")
         }
 
         val hintLower = hint.lowercase()
-        val idEntry = node.idEntry?.toString() ?: "null"
-        val idPackage = node.idPackage?.toString() ?: "null"
-        val resourceId = if (idPackage != "null" && idEntry != "null") "$idPackage:$idEntry" else "null"
-        val resourceIdLower = resourceId.lowercase()
+        val idEntry = node.idEntry?.toString()
 
-        val hasUsernameKeyword = FieldScoringRules.usernameKeywords.any { keyword ->
-            hintLower.contains(keyword) || resourceIdLower.contains(keyword)
-        }
+        val hasUsernameKeyword = FieldScoringRules.containsUsernameKeyword(node.hint?.toString()) ||
+            FieldScoringRules.containsUsernameKeyword(idEntry) ||
+            FieldScoringRules.usernameLocalizedKeywords.any { hintLower.contains(it) }
         if (hasUsernameKeyword) {
             score += FieldScoringRules.SCORE_HINT_RESOURCE_USERNAME
+            hasSignal = true
             reasons.add("hint/resourceId contains username keywords")
         }
 
-        val ariaLabel = HtmlAttributeExtractor.getAriaLabel(node)?.lowercase() ?: ""
-        if (ariaLabel.isNotEmpty()) {
-            val hasUsernameLabel = FieldScoringRules.usernameKeywords.any { keyword ->
-                ariaLabel.contains(keyword) ||
-                ariaLabel.contains("아이디") ||
-                ariaLabel.contains("이메일") ||
-                ariaLabel.contains("ログイン") ||
-                ariaLabel.contains("ユーザ")
-            }
-            if (hasUsernameLabel) {
-                score += FieldScoringRules.SCORE_HTML_NAME_ID_USERNAME
-                reasons.add("aria-label=username keywords")
-            }
+        val rawAriaLabel = HtmlAttributeExtractor.getAriaLabel(node)
+        val ariaLabel = rawAriaLabel?.lowercase() ?: ""
+        val hasUsernameAriaLabel = ariaLabel.isNotEmpty() &&
+            (FieldScoringRules.containsUsernameKeyword(rawAriaLabel) || hasLocalizedUsernameLabel(ariaLabel))
+        val label = HtmlAttributeExtractor.getLabel(node)?.lowercase() ?: ""
+        val hasUsernameLabel = label.isNotEmpty() && htmlInputType != "password" &&
+            (USERNAME_LABEL_WORD.containsMatchIn(label) || hasLocalizedUsernameLabel(label))
+        if (hasUsernameAriaLabel || hasUsernameLabel) {
+            score += FieldScoringRules.SCORE_HTML_NAME_ID_USERNAME
+            hasSignal = true
+            reasons.add(if (hasUsernameAriaLabel) "aria-label=username keywords" else "label=username keywords")
+        }
+
+        val chromeTypeHints = HtmlAttributeExtractor.getChromeTypeHints(node)
+        if (chromeTypeHints.any { it == "USERNAME" || it == "EMAIL_ADDRESS" }) {
+            score += FieldScoringRules.SCORE_AUTOFILL_HINTS_USER_EMAIL
+            hasSignal = true
+            reasons.add("chromeTypeHints=${chromeTypeHints.joinToString("|")}")
         }
 
         if (ViewNodePredicate.isGoogleFieldCandidate(node)) {
             val hasPasswordOnScreen = ViewNodeExtractor.hasPasswordFieldOnScreen(node)
             if (!hasPasswordOnScreen) {
                 score += FieldScoringRules.SCORE_GOOGLE_USERNAME_SCREEN
+                hasSignal = true
                 reasons.add("Google login page (username screen)")
             }
         }
@@ -143,7 +156,8 @@ object FieldScorer {
             htmlAutocomplete = htmlAutocomplete,
             htmlName = htmlName,
             webDomain = webDomain,
-            reason = reasons.joinToString("; ")
+            reason = reasons.joinToString("; "),
+            hasUsernameSignal = hasSignal
         )
     }
 
@@ -213,10 +227,7 @@ object FieldScorer {
         }
 
         val hintLower = hint.lowercase()
-        val idEntry = node.idEntry?.toString() ?: "null"
-        val idPackage = node.idPackage?.toString() ?: "null"
-        val resourceId = if (idPackage != "null" && idEntry != "null") "$idPackage:$idEntry" else "null"
-        val resourceIdLower = resourceId.lowercase()
+        val resourceIdLower = node.idEntry?.toString()?.lowercase() ?: ""
 
         val hasPasswordKeyword = FieldScoringRules.passwordKeywords.any { keyword ->
             hintLower.contains(keyword) || resourceIdLower.contains(keyword)
@@ -270,6 +281,11 @@ object FieldScorer {
             reason = reasons.joinToString("; ")
         )
     }
+
+    private val USERNAME_LABEL_WORD = Regex("(^|[^a-z])(email|username|login|id|account|user)")
+
+    private fun hasLocalizedUsernameLabel(label: String): Boolean =
+        label.contains("아이디") || label.contains("이메일") || label.contains("ログイン") || label.contains("ユーザ")
 
     private fun logCandidate(
         type: String,

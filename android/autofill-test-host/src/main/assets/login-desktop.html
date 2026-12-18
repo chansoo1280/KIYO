@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>테스트 로그인 (데스크톱형)</title>
+  <style>
+    body { font-family: sans-serif; margin: 0; padding: 24px; background: #fff; color: #222; }
+    .form_list { list-style: none; padding: 0; margin: 0; }
+    .form_list li { margin-bottom: 12px; }
+    label { display: block; font-size: 14px; color: #555; margin-bottom: 4px; }
+    .input_text { width: 100%; box-sizing: border-box; font-size: 18px; padding: 12px; border: 1px solid #999; }
+    .btn { display: block; width: 100%; margin-top: 8px; padding: 12px; font-size: 16px; }
+    .is_hidden { display: none; }
+    .options { margin: 12px 0; font-size: 14px; }
+    .search { margin-top: 24px; }
+    iframe { width: 100%; height: 40px; border: 0; }
+    #state { margin-top: 16px; font-family: monospace; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main class="inner">
+    <div id="content" class="content">
+      <div class="content_wrap">
+        <form id="loginForm" name="loginForm" class="form" method="post" action="#" autocomplete="off">
+      <input type="hidden" name="dynamicKey" id="dynamicKey" value="test-form-1">
+      <input type="hidden" name="sessionKey" id="sessionKey" value="test-form-2">
+      <input type="hidden" name="show_pk" id="show_pk" value="test-form-3">
+      <input type="hidden" name="wtoken" id="wtoken" value="test-form-4">
+      <input type="hidden" name="svctype" id="svctype" value="test-form-5">
+      <input type="hidden" name="bvsd" id="bvsd" value="test-form-6">
+      <input type="hidden" name="locale" id="locale" value="test-form-7">
+      <input type="hidden" name="url" id="url" value="test-form-8">
+      <input type="hidden" name="eccpw" id="eccpw" value="test-form-9">
+      <input type="hidden" name="template_url" id="template_url" value="test-form-10">
+      <input type="hidden" name="enctp" id="enctp" value="test-form-11">
+      <input type="hidden" name="next_step" id="next_step" value="test-form-12">
+      <input type="hidden" name="template_type" id="template_type" value="test-form-13">
+      <input type="hidden" name="smart_LEVEL" id="smart_LEVEL" value="test-form-14">
+          <ul class="form_list">
+            <li class="form_id">
+              <div class="form_data">
+                <div class="input_wrap">
+                  <label for="id">아이디 또는 전화번호</label>
+                  <input id="id" name="id" type="text" aria-label="아이디 또는 전화번호" class="input_text" maxlength="41" data-input-filter="ascii" data-area="login.id_input" placeholder="">
+                </div>
+              </div>
+            </li>
+            <li class="form_pw">
+              <div class="form_data">
+                <div class="input_wrap">
+                  <label for="pw">비밀번호</label>
+                  <input id="pw" name="pw" type="password" aria-label="비밀번호" class="input_text" maxlength="16" data-input-filter="ascii" data-area="login.pw_input" placeholder="">
+                </div>
+              </div>
+            </li>
+          </ul>
+          <div class="options">
+            <input type="checkbox" id="loginStay" name="nvlong" value="off"><label for="loginStay" style="display:inline">로그인 상태 유지</label>
+            <input type="checkbox" id="switchIP" name="ipcheck" role="switch" value="on" checked><label for="switchIP" style="display:inline">IP 보안</label>
+          </div>
+          <button type="button" id="btn_delete" class="btn is_hidden" tabindex="-1">입력 지우기</button>
+          <button type="button" id="btn_hide" class="btn is_hidden" tabindex="-1">비밀번호 보기</button>
+          <button type="submit" id="loginBtn" class="btn">로그인</button>
+          <button type="button" id="otherLoginBtn" class="btn">다른 방법으로 로그인</button>
+        </form>
+        <div class="search">
+          <label for="searchQuery">검색어</label>
+          <input id="searchQuery" name="query" type="text" class="input_text" aria-label="검색어" placeholder="검색어">
+        </div>
+        <iframe title="banner" srcdoc=""></iframe>
+        <iframe class="is_hidden" srcdoc=""></iframe>
+      </div>
+    </div>
+    <div id="state"></div>
+  </main>
+  <script>
+    (function () {
+      var form = document.getElementById('loginForm');
+      var hiddenInputs = Array.prototype.slice.call(document.querySelectorAll('input[type="hidden"]'));
+      var checkboxes = Array.prototype.slice.call(document.querySelectorAll('input[type="checkbox"]'));
+      var hiddenStart = hiddenInputs.map(function (el) { return el.value; });
+      var checkboxStart = checkboxes.map(function (el) { return el.checked; });
+      var submitted = false;
+
+      function render() {
+        var hiddenSame = hiddenInputs.every(function (el, i) { return el.value === hiddenStart[i]; });
+        var checkboxSame = checkboxes.every(function (el, i) { return el.checked === checkboxStart[i]; });
+        document.getElementById('state').textContent =
+          'hidden=' + (hiddenSame ? 'same' : 'changed') +
+          ' checkbox=' + (checkboxSame ? 'same' : 'changed') +
+          ' submit=' + (submitted ? 'tried' : 'none');
+      }
+
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        submitted = true;
+        render();
+      });
+      document.addEventListener('input', render, true);
+      document.addEventListener('change', render, true);
+      setInterval(render, 500);
+      render();
+    })();
+  </script>
+</body>
+</html>

@@ -26,6 +26,7 @@ class FieldScoringRulesTest {
     @Before
     fun setup() {
         mockNode = mockk()
+        every { mockNode.htmlInfo } returns null
     }
 
     @Test
@@ -332,5 +333,19 @@ class FieldScoringRulesTest {
 
         val result = io.github.chansoo1280.kiyo.autofill.detection.FieldScorer.calculatePasswordScore(mockNode)
         assertNull("Score should be below threshold", result)
+    }
+
+    @Test
+    fun `username keywords are matched as whole words`() {
+        for (name in listOf("id", "user_id", "loginId", "et_id", "userid", "email_input", "USER-ID", "IDField")) {
+            assertTrue("should match $name", FieldScoringRules.containsUsernameKeyword(name))
+        }
+    }
+
+    @Test
+    fun `id inside another word is not a username keyword`() {
+        for (name in listOf("com.google.android.googlequicksearchbox", "guide", "hidden_view", "video_player", "assistant_robin_input_collapsed_text_half_sheet")) {
+            assertFalse("should not match $name", FieldScoringRules.containsUsernameKeyword(name))
+        }
     }
 }

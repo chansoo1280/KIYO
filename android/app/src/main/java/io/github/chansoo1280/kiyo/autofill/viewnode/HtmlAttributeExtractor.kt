@@ -74,4 +74,33 @@ object HtmlAttributeExtractor {
         }
         return null
     }
+
+    fun getLabel(node: AssistStructure.ViewNode): String? {
+        val htmlInfo = node.htmlInfo ?: return null
+        val attributes = htmlInfo.attributes ?: return null
+        for (attr in attributes) {
+            if (attr.first.lowercase() == "label") {
+                return attr.second
+            }
+        }
+        return null
+    }
+
+    fun getRawAttribute(node: AssistStructure.ViewNode, name: String): String? {
+        val attributes = node.htmlInfo?.attributes ?: return null
+        return attributes.firstOrNull { it.first.equals(name, true) }?.second
+    }
+
+    fun getChromeTypeHints(node: AssistStructure.ViewNode): List<String> {
+        val htmlInfo = node.htmlInfo ?: return emptyList()
+        val attributes = htmlInfo.attributes ?: return emptyList()
+        return attributes
+            .filter { it.first.lowercase() in CHROME_TYPE_HINT_KEYS }
+            .flatMap { attr -> attr.second.orEmpty().split(',', ' ') }
+            .map { it.trim().uppercase() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+    }
+
+    private val CHROME_TYPE_HINT_KEYS = setOf("computed-autofill-hints", "ua-autofill-hints")
 }

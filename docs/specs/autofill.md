@@ -68,7 +68,31 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 - `autofillHints` (username, password 등)
 - `htmlAutocomplete` (username, current-password, new-password, email 등)
 - `htmlInputType` (email, password, text 등)
+- 크롬·WebView가 넘기는 `label`과 판단값(`computed-autofill-hints`, `ua-autofill-hints`의 USERNAME·EMAIL_ADDRESS)
+- 한국어 힌트·라벨 키워드("아이디", "이메일")
 - 클래스명/ID 기반 폴백 (낮은 가중치)
+- `htmlInputType`이 checkbox·radio·hidden·submit·button·reset·file·image인 칸은 후보에서 뺀다
+
+**Given** 아이디 칸에 표준 표시(힌트, autocomplete, 이름, 라벨)가 하나도 없다 (네이버 앱 로그인 화면)  
+**When** 비밀번호 칸은 찾았지만 사용자명 점수를 넘는 칸이 없다  
+**Then** 비밀번호 칸과 같은 부모 아래, 비밀번호 칸 바로 앞의 보이는 일반 입력 칸을 사용자명 칸으로 쓴다(이유 `before-password`). 비밀번호 칸이 없는 화면(채팅, 검색)은 바뀌지 않는다. 저장(`onSaveRequest`) 경로에는 이 규칙을 쓰지 않는다
+
+네이버 앱 아이디 칸은 이 규칙으로 찾아 추천은 뜨지만, 앱이 아이디 값을 받지 않아 비밀번호만 채워진다. 네이버 웹 로그인에서는 두 칸 모두 채워진다. 앱 쪽 동작이라 KIYO에서 고칠 수 없다([012 research R9](012-username-field-autofill/research.md)).
+
+**Given** 아이디 칸과 비밀번호 칸을 모두 찾았다  
+**When** 계정 추천 목록을 만든다  
+**Then** 아이디 칸을 먼저 눌러도 아이디 칸 아래 추천이 떠야 한다 (E2E `UsernameFieldAutofillE2ETest`, 단위 `NaverLikeFormDetectionTest`·`FieldScorerTest`·`FillResponseBuilderAuthTest`)
+
+**Given** 로그인이 아닌 화면의 입력칸(채팅, 검색)을 누른다 (제미나이 앱 채팅창)  
+**When** 아이디·비밀번호 칸을 찾는다  
+**Then** 다음 규칙으로 후보에서 뺀다(스펙 [013](013-non-login-field-suggestion/spec.md)):
+- 칸 이름 키워드는 앱 패키지 이름을 빼고 칸 자신의 리소스 이름에서만 찾는다
+- 리소스 이름, 안내 문구, `aria-label`, HTML `name`·`id`의 아이디 키워드는 낱말 단위로 찾는다. 밑줄·하이픈·점·대소문자 바뀜이 경계이고, "id"는 낱말 전체일 때만 인정한다(`android`, `guide`는 아님)
+- 버튼, 진행 표시줄, 체크박스, 스위치, 스피너 같은 위젯은 입력칸이 아니다
+- 여러 줄 글 입력칸은 `autofillHints`나 `autocomplete`로 아이디·이메일을 명시하지 않으면 아이디 후보가 아니다
+- 비밀번호 칸이 없는 화면에서는 칸 자신에 아이디 표시(힌트, autocomplete, 이메일 입력 종류, 이름·안내 문구·라벨의 아이디 낱말, 크롬 판단값, 구글 로그인 규칙)가 있어야 아이디 칸으로 본다. 글 입력 종류나 웹 `type=text`만으로는 아니다
+- 비밀번호 칸이 있는 화면의 판단과 `before-password` 규칙은 그대로다
+(E2E `UsernameFieldAutofillE2ETest.chatScreenShowsNoSuggestion`, 단위 `GeminiChatScreenDetectionTest`·`FieldScoringRulesTest`)
 
 **Given** `htmlAutocomplete=one-time-code` (OTP 필드)  
 **When** 사용자명 점수 계산이 수행된다  
@@ -132,6 +156,10 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 **Given** Autofill 처리 중 에러가 발생한다  
 **When** `Log.e`, `Log.d` 등의 로그 출력이 사용된다  
 **Then** 키 자료, PIN, 계정 비밀번호, ciphertext 등 민감 정보는 로그에 출력되지 않아야 한다 (에러 메시지/코드만 출력)
+
+**Given** 디버그 빌드다  
+**When** 자동완성 요청을 처리한다  
+**Then** 칸 구조 기록에는 정해진 웹 속성(name, type, id, label, 판단값, visibility)만, 요청 요약에는 칸 id·점수·이유·호출자·응답 종류만 남기고 입력값은 남기지 않는다
 
 ### AFR-11: 계정 저장 (onSaveRequest)
 
@@ -201,6 +229,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 - [ ] **AC-11**: Keystore/생체인증 에러 로그에 키 자료/PIN/ciphertext 미노출 (코드 리뷰 + 테스트)
 - [ ] **AC-12**: `npm run check` (typecheck + test) 통과, Android 변경 시 `npx cap sync android` 실행
 - [ ] **AC-13**: 헌법 §8 위반 체크리스트 전 항목 통과 (Autofill 측 적용)
+- [ ] **AC-14**: 로그인이 아닌 입력칸(채팅)에는 추천이 뜨지 않음 (JVM 단위 테스트 `GeminiChatScreenDetectionTest`, E2E `chatScreenShowsNoSuggestion` 5번 반복)
 
 ---
 

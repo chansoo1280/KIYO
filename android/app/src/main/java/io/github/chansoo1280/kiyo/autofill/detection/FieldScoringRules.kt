@@ -24,8 +24,13 @@ object FieldScoringRules {
         "FrameLayout", "LinearLayout", "RelativeLayout", "ConstraintLayout"
     )
 
+    val nonTextWidgetClassNames = listOf(
+        "Button", "ProgressBar", "CheckBox", "Switch", "Spinner", "SeekBar", "RatingBar", "Chip"
+    )
+
     val usernameKeywords = listOf("email", "username", "login", "id", "account", "user")
     val passwordKeywords = listOf("password", "passwd", "pwd", "pw")
+    val usernameLocalizedKeywords = listOf("아이디", "이메일")
 
     const val SCORE_AUTOFILL_HINTS_USERNAME = 200
     const val SCORE_AUTOFILL_HINTS_USER_EMAIL = 100
@@ -55,6 +60,8 @@ object FieldScoringRules {
     const val MIN_CANDIDATE_SCORE = 20
 
     fun isValidInputField(node: AssistStructure.ViewNode): Boolean {
+        if (ViewNodePredicate.isExcludedHtmlInputType(node)) return false
+
         val className = node.className?.toString() ?: ""
         val inputTypeInt = node.inputType ?: 0
         val hasInputType = inputTypeInt != 0
@@ -70,6 +77,11 @@ object FieldScoringRules {
             if (!isEditTextClass && !isWebView) {
                 return false
             }
+        }
+
+        if (nonTextWidgetClassNames.any { className.contains(it, true) } &&
+            editTextClassNames.none { className.contains(it, true) }) {
+            return false
         }
 
         if (className.contains("WebView", true) && hasAutofillHints) {
@@ -116,6 +128,25 @@ object FieldScoringRules {
         return isActualInput || (hasAutofillHints && hasInputAttributes)
     }
 
+    private val NON_WORD = Regex("[^A-Za-z0-9]+")
+    private val CAMEL_BOUNDARY = Regex("(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
+
+    fun keywordWords(text: String?): List<String> {
+        if (text.isNullOrEmpty()) return emptyList()
+        return text.split(NON_WORD)
+            .flatMap { it.split(CAMEL_BOUNDARY) }
+            .map { it.lowercase() }
+            .filter { it.isNotEmpty() }
+    }
+
+    fun containsUsernameKeyword(text: String?): Boolean =
+        keywordWords(text).any { word ->
+            usernameKeywords.any { keyword -> if (keyword == "id") word == keyword else word.contains(keyword) }
+        }
+
+    fun isMultiLineText(inputTypeInt: Int): Boolean =
+        isTextClass(inputTypeInt) && (inputTypeInt and (0x00020000 or 0x00040000)) != 0
+
     fun isEditTextClass(node: AssistStructure.ViewNode): Boolean {
         val className = node.className?.toString() ?: ""
         return editTextClassNames.any { className.contains(it, true) }
@@ -127,6 +158,13 @@ object FieldScoringRules {
 
     fun isVisiblePasswordVariation(inputTypeInt: Int): Boolean {
         return (inputTypeInt and 0x000000FF) == 0x00000090
+    }
+
+    fun isAnyPasswordInputType(inputTypeInt: Int): Boolean {
+        val inputClass = inputTypeInt and 0x0000000F
+        val variation = inputTypeInt and 0x00000FF0
+        return (inputClass == 0x00000001 && variation in setOf(0x00000080, 0x00000090, 0x000000E0)) ||
+            (inputClass == 0x00000002 && variation == 0x00000010)
     }
 
     fun isEmailVariation(inputTypeInt: Int): Boolean {
