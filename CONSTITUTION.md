@@ -142,8 +142,8 @@ type: `feat` | `fix` | `docs` | `chore` | `refactor` | `test` | `style` | `perf`
 ### 작업 흐름
 브랜치, PR, 병합 방식, 릴리스, 버전 규칙은 필수 스펙 문서 `docs/specs/workflow.md`(§10)를 따른다. 헌법은 아래 원칙만 정한다.
 - 새 기능, 사용자에게 보이는 동작 변경, 보안·저장 형식(§5, `docs/specs/data-structure.md`)을 바꾸는 변경은 spec-kit 절차(specify → clarify → plan → tasks → analyze → implement → converge)를 따른다. 적용 기준과 단계는 `docs/specs/workflow.md`에 둔다.
-- 모든 변경은 `dev` 대상 PR로 들어가며, `dev`와 `master`에 직접 push 하지 않는다.
-- 커밋 전에 `npm run lint`, `npm run typecheck`, `npm run test`를 통과한다.
+- 코드가 바뀌는 변경은 `dev` 대상 PR로 들어간다. 문서만 바꾸는 변경은 PR 없이 `dev`에 바로 커밋한다. `master`에는 직접 push 하지 않는다.
+- 코드가 바뀌면 커밋 전에 `npm run lint`, `npm run typecheck`, `npm run test`를 통과한다.
 
 ---
 
@@ -208,4 +208,4 @@ type: `feat` | `fix` | `docs` | `chore` | `refactor` | `test` | `style` | `perf`
 
 ---
 
-*버전: 1.4.1 | 작성: KIYO 프로젝트 | 적용 범위: 전체 레포지토리 (src/, android/, e2e/)*
+*버전: 1.4.2 | 작성: KIYO 프로젝트 | 적용 범위: 전체 레포지토리 (src/, android/, e2e/)*

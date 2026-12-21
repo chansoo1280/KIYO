@@ -1,0 +1,1 @@
+export const BOTTOM_TABS_OCCLUSION_PX = 96;

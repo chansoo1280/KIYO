@@ -21,6 +21,9 @@ import { AccountRow } from "./components/AccountRow";
 import { VirtualizedAccountList, VIRTUALIZATION_THRESHOLD } from "./components/VirtualizedAccountList";
 import { findEmailField } from "./findEmailField";
 import { useVirtualizedListFlag } from "@/hooks/useVirtualizedListFlag";
+import { BOTTOM_TABS_OCCLUSION_PX } from "@/constants/layout";
+
+const FULLY_VISIBLE_RATIO = 0.99;
 
 const AccountList = () => {
   const navigate = useNavigate();
@@ -128,9 +131,17 @@ const AccountList = () => {
       setAddButtonVisible(true);
       return;
     }
-    const observer = new IntersectionObserver(([entry]) => {
-      setAddButtonVisible(entry.isIntersecting);
-    });
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setAddButtonVisible(
+          entry.isIntersecting && entry.intersectionRatio >= FULLY_VISIBLE_RATIO,
+        );
+      },
+      {
+        rootMargin: `0px 0px -${BOTTOM_TABS_OCCLUSION_PX}px 0px`,
+        threshold: [0, FULLY_VISIBLE_RATIO],
+      },
+    );
     observer.observe(target);
     return () => observer.disconnect();
   }, [showBigAddButton]);
