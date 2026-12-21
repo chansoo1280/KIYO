@@ -4,10 +4,10 @@ import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const STORAGE_STATE = path.join(__dirname, 'e2e/.auth/virtualization-auth.json');
+const STORAGE_STATE = path.join(__dirname, '.auth/virtualization-auth.json');
 
 export default defineConfig({
-  testDir: './e2e',
+  testDir: '.',
   testMatch: /specs\/virtualization\/(?!seed-verification).*\.spec\.ts/,
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
@@ -41,6 +41,7 @@ export default defineConfig({
   ],
   webServer: {
     command: 'cross-env VITE_E2E=true npm run dev',
+    cwd: path.join(__dirname, '..'),
     url: 'http://localhost:5173',
     reuseExistingServer: true,
     timeout: 120000,
