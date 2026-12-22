@@ -16,7 +16,7 @@ $ARGUMENTS
 
 The point of this skill is to spend as few Codex tokens as possible. Hermes (profile `spec-kit`, OpenRouter model `nvidia/nemotron-3-ultra-550b-a55b:free`) writes the code. You only start it, read its short report, and review the final diff once. Do not write feature code yourself, and do not open `hermes.log`, `prompt.txt` or the full check logs unless a short excerpt is not enough to describe a problem.
 
-The runner is `.Codex/skills/hermes-implement/scripts/run.mjs`. It runs Hermes one-shot with its whole output going to `<git-dir>/hermes-runs/<timestamp>/`, then itself runs `npm run lint`, `npm run typecheck` and `npm test`, scans added lines for comments CONSTITUTION.md §3 forbids, and prints only: Hermes's summary block, PASS/FAIL per check with a short failure excerpt, suspicious comment lines, and the changed file list. Exit code 0 means everything passed.
+The runner is `.agents/skills/hermes-implement/scripts/run.mjs`. It runs Hermes one-shot with its whole output going to `<git-dir>/hermes-runs/<timestamp>/`, then itself runs `npm run lint`, `npm run typecheck` and `npm test`, scans added lines for comments CONSTITUTION.md §3 forbids, and prints only: Hermes's summary block, PASS/FAIL per check with a short failure excerpt, suspicious comment lines, and the changed file list. Exit code 0 means everything passed.
 
 ## Steps
 
@@ -24,13 +24,13 @@ The runner is `.Codex/skills/hermes-implement/scripts/run.mjs`. It runs Hermes o
 
 2. **Run Hermes.** From the repo root, in the background (it can take tens of minutes), and wait for the completion notice instead of polling:
    ```
-   node .Codex/skills/hermes-implement/scripts/run.mjs <argument>
+   node .agents/skills/hermes-implement/scripts/run.mjs <argument>
    ```
    Read only the command's stdout.
 
 3. **Fix loop, at most 3 rounds.** If the exit code is non-zero, or Hermes reported `status: partial|blocked`, write the problems to `<run dir>/issues.md` as short bullets (`file:line: what is wrong and what is expected`), taken from the excerpts the runner printed. Then run, again in the background:
    ```
-   node .Codex/skills/hermes-implement/scripts/run.mjs <argument> --fix <run dir>/issues.md
+   node .agents/skills/hermes-implement/scripts/run.mjs <argument> --fix <run dir>/issues.md
    ```
    When a run passes, go to step 4.
 
@@ -38,7 +38,7 @@ The runner is `.Codex/skills/hermes-implement/scripts/run.mjs`. It runs Hermes o
 
 5. **Cap reached.** If problems remain after 3 fix rounds: fix them yourself only if they are small and local; otherwise stop, leave the branch uncommitted, and tell the user what is left and why.
 
-6. **Ship.** When the runner passes and your review is clean, run `node .Codex/skills/hermes-implement/scripts/run.mjs --verify-only` one last time, commit (Korean conventional message, e.g. `feat(<scope>): …`), push, and open a PR into `dev` with `gh pr create --base dev`, describing the feature, the spec path, and that the code was implemented by Hermes and reviewed by Codex. Then enable auto-merge with a merge commit (`gh pr merge --auto --merge`); if GitHub refuses because checks already passed, merge it with `gh pr merge --merge`. PRs into `master` stay manual.
+6. **Ship.** When the runner passes and your review is clean, run `node .agents/skills/hermes-implement/scripts/run.mjs --verify-only` one last time, commit (Korean conventional message, e.g. `feat(<scope>): …`), push, and open a PR into `dev` with `gh pr create --base dev`, describing the feature, the spec path, and that the code was implemented by Hermes and reviewed by Codex. Then enable auto-merge with a merge commit (`gh pr merge --auto --merge`); if GitHub refuses because checks already passed, merge it with `gh pr merge --merge`. PRs into `master` stay manual.
 
 7. **Report** in Korean: PR link, number of Hermes rounds, Hermes token usage from the runner's `hermes:` lines, and anything you fixed yourself.
 
