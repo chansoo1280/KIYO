@@ -37,6 +37,11 @@ class SaveRequestE2ETest {
             Log.e(TAG, ">>> TEST FAILED: $testName - ${e.message}")
             runCatching { helper.dumpViewHierarchy("FAILURE_$testName") }
             runCatching { helper.captureScreen("FAILURE_$testName") }
+            runCatching { device.executeShellCommand("am force-stop ${WebLoginPage.PACKAGE}") }
+        }
+
+        override fun finished(description: Description) {
+            runCatching { saveDialog.declineIfShown() }
         }
     }
 
@@ -214,7 +219,7 @@ class SaveRequestE2ETest {
         val env = openVault(vault, encrypted = false)
         val username = uniqueName("web")
 
-        WebLoginPage(device).launch(variant).logIn(username, "webpass1")
+        WebLoginPage(device).launch(variant).logIn(username, "webpass1", env.account.username)
         assertTrue("Save dialog should appear on $variant", saveDialog.appears())
         saveDialog.accept()
 
