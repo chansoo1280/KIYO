@@ -187,6 +187,10 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 
 설정 > 비밀번호 자동완성에서 동기화에서 빠지는 계정의 목록을 열고, 계정마다 사유를 보여 준다. 요구사항은 [015-unsynced-accounts](015-unsynced-accounts/spec.md)에 있다.
 
+### AFR-14: 자동 동기화 (미구현)
+
+계정을 바꾸거나 볼트를 열면 자동완성을 열린 볼트의 계정으로 자동으로 맞춘다. 구현 전까지는 AFR-7의 수동 동기화가 현재 동작이다. 요구사항은 [016-autofill-auto-sync](016-autofill-auto-sync/spec.md)에 있다.
+
 ---
 
 ## Non-Functional Requirements (비기능적 요구사항)
@@ -245,7 +249,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 
 | 항목 | 현황 |
 |------|------|
-| **React → Android 동기화 트리거 시점**: **결정 완료: 수동 트리거만** (자동 동기화 주기나 이벤트 기반 동기화 미사용) |
+| **React → Android 동기화 트리거 시점**: **결정 변경(2026-12-22): 자동 동기화 추가** ([016](016-autofill-auto-sync/spec.md), 미구현). 지금 구현은 수동 트리거만 |
 | **웹/앱 통합 매칭 우선순위**: **결정 완료: 현재 구현대로** (도메인 정확 매치 100점, 패키지명 정확 매치 80점 등 점수 기반 통합 매칭 — `DomainMatcher.findBestMatch`) |
 | **다중 볼트 계정 동시 동기화**: **결정 완료: 현재 활성 볼트만 동기화** (여러 볼트의 병합/분리 미지원, 현재 활성 볼트 계정만 Android SQLCipher DB에 동기화) |
 
