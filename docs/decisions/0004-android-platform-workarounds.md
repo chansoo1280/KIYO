@@ -12,7 +12,7 @@ Android 14+는 화면이 뜨자마자(포커스 전) fill dialog용 요청을 �
 Android 12+(API 31+)는 PendingIntent에 `FLAG_IMMUTABLE`/`FLAG_MUTABLE` 지정을 요구한다. Autofill 프레임워크가 인증 Intent에 extras를 붙여야 하므로 `FLAG_MUTABLE`을 쓴다.
 
 ## 4. SaveInfo 비활성
-fill 응답에 `SaveInfo`를 넣지 않는다. E2E 테스트 중 시스템 저장 대화상자가 뜨는 것을 막으려고 꺼 두었다. 저장 요청 기능은 앞으로 할 작업이며(사용자, 2026-12-22), 켜기 전에 할 일은 [autofill.md](../specs/autofill.md) AFR-11에 있다.
+fill 응답에 `SaveInfo`를 넣지 않는다. E2E 테스트 중 시스템 저장 대화상자가 뜨는 것을 막으려고 꺼 두었다. 저장 요청 기능은 앞으로 할 작업이며(사용자, 2026-12-22), 요구사항은 [017](../specs/017-autofill-save-request/spec.md)에 있다.
 
 ## 5. 클립보드
 - Android 13+: `ClipDescription.EXTRA_IS_SENSITIVE`로 붙여넣기 미리보기에서 값을 가린다. API 33 미만에서도 같은 키 문자열을 넣는다(일부 기기·키보드가 인식).

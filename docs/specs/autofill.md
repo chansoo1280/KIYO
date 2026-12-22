@@ -165,11 +165,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 
 다른 앱이나 웹에서 로그인할 때 "저장할까요?"를 묻고 계정을 저장하는 기능이다. 저장을 처리하는 코드는 있지만, Android에 저장 창을 요청하는 값(`SaveInfo`)을 넣지 않아 실행되지 않는다([0004](../decisions/0004-android-platform-workarounds.md) 4절). 앞으로 할 작업이다(사용자, 2026-12-22).
 
-켜기 전에 할 일:
-
-- [ ] 저장한 계정이 열린 볼트에도 들어가게 한다. 지금 코드는 자동완성 DB에만 넣어서 다음 동기화 때 지워진다. 볼트가 잠겨 있을 때의 동작도 정한다.
-- [ ] 새 기능이므로 spec-kit 절차로 스펙을 만든다([workflow.md](workflow.md)).
-- [ ] 저장 요청 E2E를 추가한다. 다른 E2E가 저장 창에 막히지 않게 한다.
+요구사항은 [017-autofill-save-request](017-autofill-save-request/spec.md)에 있다. 지금 코드는 자동완성 DB에만 저장해 다음 동기화 때 지워지므로 그대로 켜지 않는다.
 
 아래는 지금 있는 처리 코드의 동작이다.
 
