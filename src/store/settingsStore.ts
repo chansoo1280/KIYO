@@ -9,6 +9,7 @@ export interface SettingsState {
   fontSize: FontSize;
   autoLockTimeout: AutoLockTimeout;
   autofillEnabledFiles: string[];
+  askToSaveLogins: boolean;
   autoBackupEnabled: boolean;
   autoBackupUri: string | null;
   autoBackupNotice: "permissionRevoked" | null;
@@ -17,6 +18,7 @@ export interface SettingsState {
   setFontSize: (fontSize: FontSize) => Promise<void>;
   setAutoLockTimeout: (timeout: AutoLockTimeout) => Promise<void>;
   setAutofillEnabled: (fileName: string, enabled: boolean) => void;
+  setAskToSaveLogins: (ask: boolean) => void;
   renameAutofillFile: (oldName: string, newName: string) => void;
   setAutoBackupEnabled: (enabled: boolean) => Promise<void>;
   setAutoBackupUri: (uri: string | null) => Promise<void>;
@@ -69,6 +71,7 @@ export const useSettingsStore = create<SettingsState>()(
         fontSize: "medium" as FontSize,
         autoLockTimeout: "30m" as AutoLockTimeout,
         autofillEnabledFiles: [],
+        askToSaveLogins: true,
         autoBackupEnabled: false,
         autoBackupUri: null,
         autoBackupNotice: null,
@@ -102,6 +105,10 @@ export const useSettingsStore = create<SettingsState>()(
         setAutofillEnabled: (fileName, enabled) => {
           const others = get().autofillEnabledFiles.filter((name) => name !== fileName);
           set({ autofillEnabledFiles: enabled ? [...others, fileName] : others });
+        },
+
+        setAskToSaveLogins: (ask) => {
+          set({ askToSaveLogins: ask });
         },
 
         renameAutofillFile: (oldName, newName) => {
@@ -152,6 +159,7 @@ export const useSettingsStore = create<SettingsState>()(
           fontSize: state.fontSize,
           autoLockTimeout: state.autoLockTimeout,
           autofillEnabledFiles: state.autofillEnabledFiles,
+          askToSaveLogins: state.askToSaveLogins,
           autoBackupEnabled: state.autoBackupEnabled,
           autoBackupUri: state.autoBackupUri,
           autoBackupNotice: state.autoBackupNotice,

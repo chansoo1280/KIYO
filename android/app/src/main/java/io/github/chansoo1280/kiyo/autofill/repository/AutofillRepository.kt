@@ -113,19 +113,6 @@ class AutofillRepository internal constructor(
         }.get()
     }
 
-    fun upsertAccount(account: AutofillAccount): Long {
-        return executor.submit<Long> {
-            val existing = domainMatcher.findByUsernameAndPackage(dbHelper!!.getReadableDatabase(), account.username, account.packageNames.firstOrNull(), account.domain)
-            if (existing != null) {
-                val updated = account.copy(id = existing.id, updatedAt = System.currentTimeMillis())
-                updateAccount(updated)
-                existing.id
-            } else {
-                insertAccount(account)
-            }
-        }.get()
-    }
-
     fun updateAccount(account: AutofillAccount): Int {
         return executor.submit<Int> {
             val db = dbHelper!!.getWritableDatabase()

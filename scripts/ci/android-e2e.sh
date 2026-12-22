@@ -174,7 +174,7 @@ if [ "$status" -ne 0 ]; then
   grep -E "ActivityTaskManager|ActivityManager|chansoo1280\.kiyo|cr_|chromium|WebViewFactory|Capacitor" "$OUT/logcat.txt" \
     | grep -v -E "Capacitor/Console|E2E" | tail -n 300 || true
   echo "----- logcat (app autofill/keystore tags, last 600)"
-  grep -E "KiyoAutofillService|FillResponseBuilder|DatasetFactory|DatabaseKeyManager|KeystoreManager|AutofillRepository|AutofillAuthActivity|SecureKeyManager|AutofillManager| DEBUG +:|SettingsPage|NativeAuth" "$OUT/logcat.txt" \
+  grep -E "SAVE_REQUEST_E2E|KiyoAutofillService|FillResponseBuilder|DatasetFactory|DatabaseKeyManager|KeystoreManager|AutofillRepository|AutofillAuthActivity|SecureKeyManager|AutofillManager| DEBUG +:|SettingsPage|NativeAuth" "$OUT/logcat.txt" \
     | grep -v -E "Master key loaded|notifyViewEnteredForFillDialog|Click failed|SyntaxError|Atom evaluation" | tail -n 600 || true
   echo "::endgroup::"
 fi

@@ -22,7 +22,9 @@ object CredentialExtractor {
 
         fun traverse(node: AssistStructure.ViewNode) {
             val autofillId = node.autofillId
-            val text = node.text?.toString() ?: ""
+            val text = node.autofillValue?.takeIf { it.isText }?.textValue?.toString()
+                ?: node.text?.toString()
+                ?: ""
 
             if (text.isNotEmpty()) {
                 if (autofillId != null && autofillId == usernameId && username == null) {

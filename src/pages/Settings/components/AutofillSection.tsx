@@ -44,6 +44,8 @@ export const AutofillSection: React.FC = () => {
   const autofillEnabled = useSettingsStore((state) =>
     isAutofillEnabledForFile(state, activeFileName),
   );
+  const askToSaveLogins = useSettingsStore((state) => state.askToSaveLogins);
+  const setAskToSaveLogins = useSettingsStore((state) => state.setAskToSaveLogins);
   const setAutofillEnabled = useSettingsStore((state) => state.setAutofillEnabled);
 
   const checkStatus = useCallback(async () => {
@@ -211,6 +213,24 @@ export const AutofillSection: React.FC = () => {
       )}
       {autofillEnabled && (
         <>
+          {status?.saveSupported && (
+            <SettingsRow
+              label={
+                <div className="flex flex-col gap-1 text-left">
+                  <span className="font-medium">로그인할 때 저장 물어보기</span>
+                  <span className="text-xs text-[var(--color-text-muted)]">
+                    다른 앱이나 웹에서 로그인하면 계정을 KIYO에 저장할지 물어봐요.
+                  </span>
+                </div>
+              }
+            >
+              <Switch
+                checked={askToSaveLogins}
+                onChange={() => setAskToSaveLogins(!askToSaveLogins)}
+                label="로그인할 때 저장 물어보기"
+              />
+            </SettingsRow>
+          )}
           <SettingsRow
             label={
               <div className="flex flex-col gap-1 text-left">

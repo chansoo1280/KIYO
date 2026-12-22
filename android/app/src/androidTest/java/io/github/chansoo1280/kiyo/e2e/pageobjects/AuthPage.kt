@@ -50,7 +50,17 @@ class AuthPage(helper: WebViewTestHelper) : BasePage(helper) {
             log("Already unlocked — skip PIN entry")
             return
         }
+        submitPin(pin)
+        if (!helper.waitForElement(AccountsPage.MARKER_XPATH, 15000)) {
+            val errHint = runCatching { helper.getTextByXPath("//*[contains(@class,'error') or contains(text(),'일치하지')]") }.getOrNull()
+            throw AssertionError(
+                "Accounts list did not appear after PIN unlock${if (errHint.isNullOrBlank()) "" else " — screen hint: $errHint"}"
+            )
+        }
+        log("Vault unlocked with PIN")
+    }
 
+    fun submitPin(pin: String) {
         val typed = helper.typeByXPath("//input[@id='pin']", pin, "auth pin input") ||
             helper.typeByInputType("password", pin, "auth pin input fallback")
         if (!typed) throw AssertionError("Could not type PIN on auth screen")
@@ -64,13 +74,6 @@ class AuthPage(helper: WebViewTestHelper) : BasePage(helper) {
         if (!helper.clickByText("확인", "auth confirm button")) {
             throw AssertionError("Could not tap auth confirm button")
         }
-        if (!helper.waitForElement(AccountsPage.MARKER_XPATH, 15000)) {
-            val errHint = runCatching { helper.getTextByXPath("//*[contains(@class,'error') or contains(text(),'일치하지')]") }.getOrNull()
-            throw AssertionError(
-                "Accounts list did not appear after PIN unlock${if (errHint.isNullOrBlank()) "" else " — screen hint: $errHint"}"
-            )
-        }
-        log("Vault unlocked with PIN")
     }
 
     fun escapeToFileSelection(): Boolean = try {

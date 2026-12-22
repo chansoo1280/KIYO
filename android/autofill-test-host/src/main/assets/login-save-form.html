@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>테스트 로그인 (form 태그)</title>
+  <style>
+    body { font-family: sans-serif; margin: 0; padding: 24px; background: #fff; color: #222; }
+    input, button { display: block; width: 100%; box-sizing: border-box; font-size: 18px; padding: 12px; margin: 8px 0 16px; }
+  </style>
+</head>
+<body>
+  <form method="get" action="/logged-in">
+    <label for="id">아이디</label>
+    <input id="id" name="id" type="text" autocomplete="username">
+    <label for="pw">비밀번호</label>
+    <input id="pw" name="pw" type="password" autocomplete="current-password">
+    <button type="submit" id="loginBtn">로그인하기</button>
+  </form>
+</body>
+</html>

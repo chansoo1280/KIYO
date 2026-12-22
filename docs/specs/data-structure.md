@@ -64,10 +64,12 @@ interface KiyoVaultData {
 | 키 | 항목 |
 | --- | --- |
 | `kiyo-session` | `activeFileName`, `salt`, `lastSyncTime`, `lastSyncedAutofillCount`, `autofillSource`(자동완성에 들어 있는 계정의 볼트 이름, 모르면 빈 문자열, 없으면 `null`), `autofillPending`(`null`/`waiting`/`failed`) |
-| `kiyo-settings` | `theme`, `fontSize`, `autoLockTimeout`, `autofillEnabledFiles`(자동완성을 켠 볼트 이름 배열), `autoBackupEnabled`, `autoBackupUri`, `autoBackupNotice` |
+| `kiyo-settings` | `theme`, `fontSize`, `autoLockTimeout`, `autofillEnabledFiles`(자동완성을 켠 볼트 이름 배열), `askToSaveLogins`(로그인할 때 저장 물어보기), `autoBackupEnabled`, `autoBackupUri`, `autoBackupNotice` |
 | `kiyo_onboarding` | 온보딩 상태 문자열 `"guide"`(소개를 끝냈고 시작 안내 진행 중) 또는 `"done"`(끝남). 키가 없거나 다른 값이면 소개를 아직 보지 않은 상태로 읽는다. 사용자 데이터는 담지 않으며 볼트·백업·내보내기 파일에 들어가지 않는다([010-onboarding](010-onboarding/spec.md)) |
 | `kiyo_password_symbols` | 비밀번호 생성기의 사용할 특수문자 문자열(zustand 아님). 기본값(`!@#$%^&*-_`)이면 키가 없다. 읽을 때 공백을 뺀 ASCII 기호만 남기고, 비면 기본값으로 읽는다. 볼트·백업·내보내기 파일에 들어가지 않는다([011-password-symbols](011-password-symbols/specification.md)) |
 | `kiyo_error_log` | 오류 기록 항목 배열(zustand 아님). 항목: `kind`, `operation`, `route`, `frames`(최대 5개), `appVersion`, `firstAt`, `lastAt`, `count`. 최근 30일, 최대 200건. 읽을 때 형식이 맞지 않는 항목은 버린다([security.md](security.md) S-18) |
+
+Android의 SharedPreferences `kiyo_autofill_save`에는 저장 창을 띄워도 되는지(`allowed`)만 둔다. 앱이 꺼져 있어도 자동완성 서비스가 읽기 위해서다([017](017-autofill-save-request/plan.md)).
 
 비밀이 아닌 값만 둔다. 볼트 키, PIN은 여기에 두지 않는다.
 

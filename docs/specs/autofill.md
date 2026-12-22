@@ -23,7 +23,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 
 | 항목 | 현황 | 소스 |
 |------|------|------|
-| AutofillService | Android `AutofillService` 구현, `onFillRequest` 처리. `onSaveRequest` 코드는 있으나 실행되지 않음(AFR-11) | `KiyoAutofillService.kt` |
+| AutofillService | Android `AutofillService` 구현, `onFillRequest`(추천)와 `onSaveRequest`(저장 요청, AFR-11) 처리 | `KiyoAutofillService.kt` |
 | 필드 탐지 | WebView/View 노드 탐지, autofillHints·htmlAutocomplete 기반 스코어링, OTP 음성 신호, 신규가입 보너스 | `FieldDetector.kt`, `FieldScorer.kt`, `FieldScoringRules.kt`, `HtmlAttributeExtractor.kt`, `ViewNodeExtractor.kt` |
 | 도메인 매칭 | 와일드카드 서브도메인, 패키지명 정확 일치, 대소문자/포트/www 정규화, `findBestMatch` 통합 점수. 웹 도메인은 알려진 브라우저가 요청할 때만 사용 | `DomainMatcher.kt`, `AutofillCaller.kt` |
 | 인증 | `UserNotAuthenticatedException` → BiometricPrompt/PIN 폴백 → 재요청, auth 캐시 (debug 30s / release 30분) | `KiyoAutofillService.kt` (인증 처리 인라인), `FillResponseBuilder.kt` |
@@ -162,29 +162,25 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 **When** 자동완성 요청을 처리한다  
 **Then** 칸 구조 기록에는 정해진 웹 속성(name, type, id, label, 판단값, visibility)만, 요청 요약에는 칸 id·점수·이유·호출자·응답 종류만 남기고 입력값은 남기지 않는다
 
-### AFR-11: 계정 저장 (onSaveRequest) (미구현)
+### AFR-11: 계정 저장 (onSaveRequest)
 
-다른 앱이나 웹에서 로그인할 때 "저장할까요?"를 묻고 계정을 저장하는 기능이다. 저장을 처리하는 코드는 있지만, Android에 저장 창을 요청하는 값(`SaveInfo`)을 넣지 않아 실행되지 않는다([0004](../decisions/0004-android-platform-workarounds.md) 4절). 앞으로 할 작업이다(사용자, 2026-12-22).
+다른 앱이나 웹에서 로그인할 때 "저장할까요?"를 묻는다. 저장을 누르면 KIYO를 열고, 잠금이 풀리면 계정을 볼트에 저장한 뒤 상세 화면을 보인다. 요구사항은 [017-autofill-save-request](017-autofill-save-request/spec.md)에 있다.
 
-요구사항은 [017-autofill-save-request](017-autofill-save-request/spec.md)에 있다. 지금 코드는 자동완성 DB에만 저장해 다음 동기화 때 지워지므로 그대로 켜지 않는다.
+**Given** 마지막으로 연 볼트의 "자동완성 사용"과 "로그인할 때 저장 물어보기"가 켜져 있고 Android 9 이상이다  
+**When** 비밀번호 칸이 있는 화면의 추천 요청에 응답한다  
+**Then** 추천이 있든 없든 응답에 `SaveInfo`를 넣는다. 하나라도 만족하지 않으면 넣지 않는다
 
-아래는 지금 있는 처리 코드의 동작이다.
-
-**Given** 사용자가 앱 또는 웹의 로그인 폼에서 사용자명과 비밀번호를 입력하고 저장한다  
+**Given** 사용자가 저장 창에서 "저장"을 누른다  
 **When** Android 시스템이 `onSaveRequest`를 호출한다  
-**Then** `KiyoAutofillService`가 사용자명/비밀번호 필드를 탐지하고, 자격 증명을 추출하여 SQLCipher DB에 계정을 upsert한 후 `callback.onSuccess()`를 호출해야 한다
+**Then** 아이디와 비밀번호를 앱 메모리에만 최대 5분 두고 KIYO를 연다. 자동완성 DB에는 직접 쓰지 않는다
 
-**Given** `onSaveRequest` 처리 중 `UserNotAuthenticatedException`이 발생한다  
-**When** DB_KEY 접근에 인증이 필요하다  
-**Then** `SaveCallback`은 auth UI를 지원하지 않으므로 `callback.onSuccess()`를 조용히 호출하고 인증 프롬프트를 표시하지 않아야 한다
-
-**Given** 사용자명 또는 비밀번호 중 하나를 추출할 수 없다  
+**Given** 비밀번호를 읽을 수 없다  
 **When** `onSaveRequest`가 실행된다  
-**Then** 계정을 저장하지 않고 조용히 종료해야 한다
+**Then** 저장하지 않고, 저장하지 못했다고 알린다
 
-**Given** 저장 대상 앱의 패키지명이 `io.github.chansoo1280.kiyo` (KIYO 앱 자체)이다  
-**When** `onSaveRequest`가 실행된다  
-**Then** 저장 작업을 스킵하고 종료해야 한다
+**Given** 저장 대상 앱이 KIYO 자체(`io.github.chansoo1280.kiyo`)이다  
+**When** 추천 요청이나 `onSaveRequest`가 실행된다  
+**Then** 저장을 묻거나 저장하지 않는다
 
 ### AFR-12: 크롬 자동완성 설정 안내
 

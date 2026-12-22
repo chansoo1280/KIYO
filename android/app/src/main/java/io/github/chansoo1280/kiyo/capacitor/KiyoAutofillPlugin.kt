@@ -20,11 +20,14 @@ import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 import io.github.chansoo1280.kiyo.autofill.repository.AutofillRepository
+import io.github.chansoo1280.kiyo.autofill.save.PendingSaveHolder
+import io.github.chansoo1280.kiyo.autofill.save.SavePromptSettings
 import io.github.chansoo1280.kiyo.security.DatabaseKeyManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.async
+import org.json.JSONObject
 
 @CapacitorPlugin(name = "KiyoAutofill")
 class KiyoAutofillPlugin : Plugin() {
@@ -140,6 +143,7 @@ class KiyoAutofillPlugin : Plugin() {
             put("servicePackageName", servicePackageName)
             put("isOurService", isOurService)
             put("serviceClassName", serviceClassName)
+            put("saveSupported", SavePromptSettings.isSupported())
         }
     }
 
@@ -430,6 +434,55 @@ class KiyoAutofillPlugin : Plugin() {
                 call.reject("Failed to clear all accounts: ${e.message}")
             }
         }
+    }
+
+    @PluginMethod
+    fun setSavePromptAllowed(call: PluginCall) {
+        val context = getContext() ?: return call.reject("Context is null")
+        SavePromptSettings(context).setAllowed(call.getBoolean("allowed", false) == true)
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun getSaveRequest(call: PluginCall) {
+        val status = PendingSaveHolder.shared.status()
+        call.resolve(JSObject().apply {
+            put("id", status.id ?: JSONObject.NULL)
+            put("expired", status.expired)
+        })
+    }
+
+    @PluginMethod
+    fun takeSaveRequest(call: PluginCall) {
+        val taken = call.getString("id")?.let { PendingSaveHolder.shared.take(it) }
+        call.resolve(JSObject().apply {
+            put("request", taken?.save?.let {
+                JSObject().apply {
+                    put("username", it.username ?: JSONObject.NULL)
+                    put("password", it.password)
+                    put("webDomain", it.webDomain ?: JSONObject.NULL)
+                    put("packageName", it.packageName ?: JSONObject.NULL)
+                    put("appName", it.appName ?: JSONObject.NULL)
+                }
+            } ?: JSONObject.NULL)
+            put("remainingMs", taken?.remainingMs ?: 0L)
+        })
+    }
+
+    @PluginMethod
+    fun discardSaveRequest(call: PluginCall) {
+        PendingSaveHolder.shared.discard()
+        call.resolve()
+    }
+
+    override fun handleOnNewIntent(intent: Intent) {
+        super.handleOnNewIntent(intent)
+        if (PendingSaveHolder.shared.status().id != null) notifyListeners("saveRequest", JSObject())
+    }
+
+    override fun handleOnDestroy() {
+        if (activity?.isFinishing == true) PendingSaveHolder.shared.discard()
+        super.handleOnDestroy()
     }
 
     @PluginMethod

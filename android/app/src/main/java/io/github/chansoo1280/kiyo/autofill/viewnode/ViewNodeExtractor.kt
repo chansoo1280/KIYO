@@ -25,40 +25,6 @@ object ViewNodeExtractor {
         return domain
     }
 
-    fun extractAppNameFromStructure(structure: AssistStructure.ViewNode): String? {
-        var appName: String? = null
-
-        traverse(structure) { node ->
-            if (appName != null) return@traverse true
-            node.idPackage?.let { appName = it.toString() }
-            false
-        }
-
-        return appName
-    }
-
-    fun extractTitleFromStructure(structure: AssistStructure.ViewNode): String? {
-        var title: String? = null
-
-        traverse(structure) { node ->
-            if (title != null) return@traverse true
-            node.htmlInfo?.let { htmlInfo ->
-                val attributes = htmlInfo.attributes
-                if (attributes != null) {
-                    for (attr in attributes) {
-                        if (attr.first.lowercase() == "title") {
-                            title = attr.second
-                            return@traverse true
-                        }
-                    }
-                }
-            }
-            false
-        }
-
-        return title
-    }
-
     fun hasPasswordFieldOnScreen(rootNode: AssistStructure.ViewNode): Boolean {
         var hasPassword = false
 
