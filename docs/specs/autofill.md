@@ -138,7 +138,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 
 **Given** 볼트 계정을 자동완성 계정으로 바꾼다  
 **When** `getAutofillAccounts`가 계정 필드를 읽는다  
-**Then** 사용자명은 `email` 필드(없으면 첫 `text` 필드), 비밀번호는 `password` 필드에서만 가져오고, 둘 중 하나라도 없으면 그 계정은 보내지 않는다. 숨김 텍스트(`secret`) 필드는 쓰지 않는다. `autofillEnabled`가 `false`인 계정은 동기화 대상에서 제외한다(React 측 `selectAutofillSyncAccounts` 필터와 Android `AccountMapper` 방어 모두 적용). 동기화는 여전히 설정 > 비밀번호 자동완성의 "동기화" 버튼으로만 수동 트리거되며, 편집 화면에서 스위치를 바꾸면 "저장한 뒤 설정 > 비밀번호 자동완성에서 '동기화'를 눌러야 합니다" 안내를 보인다(FR-008).
+**Then** 사용자명은 `email`·`text` 필드 중 값이 있는 첫 번째 필드, 비밀번호는 `password` 필드(여러 개면 마지막)에서만 가져오고, 둘 중 하나라도 없으면 그 계정은 보내지 않는다. 숨김 텍스트(`secret`) 필드는 쓰지 않는다. `autofillEnabled`가 `false`인 계정은 동기화 대상에서 제외한다(React 측 `selectAutofillSyncAccounts` 필터와 Android `AccountMapper` 방어 모두 적용). 동기화는 여전히 설정 > 비밀번호 자동완성의 "동기화" 버튼으로만 수동 트리거되며, 편집 화면에서 스위치를 바꾸면 "저장한 뒤 설정 > 비밀번호 자동완성에서 '동기화'를 눌러야 합니다" 안내를 보인다(FR-008).
 
 ### AFR-8: 보안 다운그레이드 / 업그레이드 처리
 
@@ -182,6 +182,10 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 ### AFR-12: 크롬 자동완성 설정 안내 (미구현)
 
 설정 > 비밀번호 자동완성에서 크롬의 "다른 서비스를 사용한 자동 완성" 설정 화면을 바로 열고, 이 설정이 꺼져 있으면 알려 준다. 요구사항은 [014-chrome-autofill-settings](014-chrome-autofill-settings/spec.md)에 있다.
+
+### AFR-13: 동기화되지 않는 계정과 사유 보기 (미구현)
+
+설정 > 비밀번호 자동완성에서 동기화에서 빠지는 계정의 목록을 열고, 계정마다 사유를 보여 준다. 요구사항은 [015-unsynced-accounts](015-unsynced-accounts/spec.md)에 있다.
 
 ---
 
