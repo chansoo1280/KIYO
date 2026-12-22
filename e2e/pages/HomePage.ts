@@ -55,7 +55,7 @@ export class AccountListPage {
       return;
     }
     await leaveSettingsDetail(this.page);
-    const listTab = this.page.locator('button[aria-label="List"], button:has-text("📋")').first();
+    const listTab = this.page.locator('button[aria-label="List"]').first();
     if (await listTab.count() > 0 && await listTab.isVisible()) {
       await listTab.click();
       await Promise.race([
