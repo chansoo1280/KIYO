@@ -1,0 +1,393 @@
+[
+  {
+    "name": "이메일과 비밀번호",
+    "account": {
+      "id": 1,
+      "title": "이메일과 비밀번호",
+      "fields": [
+        {
+          "label": "아이디",
+          "type": "email",
+          "value": "a@b.c"
+        },
+        {
+          "label": "비밀번호",
+          "type": "password",
+          "value": "p1"
+        }
+      ],
+      "websiteUrl": "https://nid.naver.com/login"
+    },
+    "reasons": [],
+    "targets": {
+      "domain": "nid.naver.com",
+      "packageNames": []
+    }
+  },
+  {
+    "name": "텍스트 아이디와 앱",
+    "account": {
+      "id": 2,
+      "title": "텍스트 아이디와 앱",
+      "fields": [
+        {
+          "label": "아이디",
+          "type": "text",
+          "value": "user"
+        },
+        {
+          "label": "비밀번호",
+          "type": "password",
+          "value": "p1"
+        }
+      ],
+      "packageName": "com.a",
+      "packageNames": [
+        "com.a",
+        "com.b"
+      ]
+    },
+    "reasons": [],
+    "targets": {
+      "domain": null,
+      "packageNames": [
+        "com.a",
+        "com.b"
+      ]
+    }
+  },
+  {
+    "name": "도메인이 주소보다 우선",
+    "account": {
+      "id": 3,
+      "title": "도메인이 주소보다 우선",
+      "fields": [
+        {
+          "label": "아이디",
+          "type": "text",
+          "value": "user"
+        },
+        {
+          "label": "비밀번호",
+          "type": "password",
+          "value": "p1"
+        }
+      ],
+      "domain": "naver.com",
+      "websiteUrl": "https://nid.naver.com"
+    },
+    "reasons": [],
+    "targets": {
+      "domain": "naver.com",
+      "packageNames": []
+    }
+  },
+  {
+    "name": "주소에 프로토콜이 없으면 도메인 없음",
+    "account": {
+      "id": 4,
+      "title": "주소에 프로토콜이 없으면 도메인 없음",
+      "fields": [
+        {
+          "label": "아이디",
+          "type": "text",
+          "value": "user"
+        },
+        {
+          "label": "비밀번호",
+          "type": "password",
+          "value": "p1"
+        }
+      ],
+      "websiteUrl": "example.com"
+    },
+    "reasons": [],
+    "targets": {
+      "domain": null,
+      "packageNames": []
+    }
+  },
+  {
+    "name": "패키지 이름 필드",
+    "account": {
+      "id": 5,
+      "title": "패키지 이름 필드",
+      "fields": [
+        {
+          "label": "아이디",
+          "type": "text",
+          "value": "user"
+        },
+        {
+          "label": "비밀번호",
+          "type": "password",
+          "value": "p1"
+        },
+        {
+          "label": "Package",
+          "type": "textarea",
+          "value": "com.c"
+        }
+      ]
+    },
+    "reasons": [],
+    "targets": {
+      "domain": null,
+      "packageNames": [
+        "com.c"
+      ]
+    }
+  },
+  {
+    "name": "빈 이메일 뒤의 텍스트",
+    "account": {
+      "id": 6,
+      "title": "빈 이메일 뒤의 텍스트",
+      "fields": [
+        {
+          "label": "아이디",
+          "type": "email",
+          "value": ""
+        },
+        {
+          "label": "아이디",
+          "type": "text",
+          "value": "user"
+        },
+        {
+          "label": "비밀번호",
+          "type": "password",
+          "value": "p1"
+        }
+      ]
+    },
+    "reasons": [],
+    "targets": {
+      "domain": null,
+      "packageNames": []
+    }
+  },
+  {
+    "name": "공백 값도 값으로 본다",
+    "account": {
+      "id": 7,
+      "title": "공백 값도 값으로 본다",
+      "fields": [
+        {
+          "label": "아이디",
+          "type": "email",
+          "value": " "
+        },
+        {
+          "label": "비밀번호",
+          "type": "password",
+          "value": " "
+        }
+      ]
+    },
+    "reasons": [],
+    "targets": {
+      "domain": null,
+      "packageNames": []
+    }
+  },
+  {
+    "name": "아이디 없음",
+    "account": {
+      "id": 8,
+      "title": "아이디 없음",
+      "fields": [
+        {
+          "label": "아이디",
+          "type": "email",
+          "value": ""
+        },
+        {
+          "label": "비밀번호",
+          "type": "password",
+          "value": "p1"
+        }
+      ]
+    },
+    "reasons": [
+      "missingUsername"
+    ],
+    "targets": {
+      "domain": null,
+      "packageNames": []
+    }
+  },
+  {
+    "name": "비밀번호 필드 없음",
+    "account": {
+      "id": 9,
+      "title": "비밀번호 필드 없음",
+      "fields": [
+        {
+          "label": "아이디",
+          "type": "email",
+          "value": "a@b.c"
+        }
+      ]
+    },
+    "reasons": [
+      "missingPassword"
+    ],
+    "targets": {
+      "domain": null,
+      "packageNames": []
+    }
+  },
+  {
+    "name": "숨김 텍스트는 비밀번호가 아니다",
+    "account": {
+      "id": 10,
+      "title": "숨김 텍스트는 비밀번호가 아니다",
+      "fields": [
+        {
+          "label": "아이디",
+          "type": "email",
+          "value": "a@b.c"
+        },
+        {
+          "label": "비밀번호",
+          "type": "secret",
+          "value": "p1"
+        }
+      ]
+    },
+    "reasons": [
+      "missingPassword"
+    ],
+    "targets": {
+      "domain": null,
+      "packageNames": []
+    }
+  },
+  {
+    "name": "마지막 비밀번호 필드가 비어 있음",
+    "account": {
+      "id": 11,
+      "title": "마지막 비밀번호 필드가 비어 있음",
+      "fields": [
+        {
+          "label": "아이디",
+          "type": "email",
+          "value": "a@b.c"
+        },
+        {
+          "label": "비밀번호",
+          "type": "password",
+          "value": "p1"
+        },
+        {
+          "label": "비밀번호",
+          "type": "password",
+          "value": ""
+        }
+      ]
+    },
+    "reasons": [
+      "missingPassword"
+    ],
+    "targets": {
+      "domain": null,
+      "packageNames": []
+    }
+  },
+  {
+    "name": "마지막 비밀번호 필드에 값이 있음",
+    "account": {
+      "id": 12,
+      "title": "마지막 비밀번호 필드에 값이 있음",
+      "fields": [
+        {
+          "label": "아이디",
+          "type": "email",
+          "value": "a@b.c"
+        },
+        {
+          "label": "비밀번호",
+          "type": "password",
+          "value": ""
+        },
+        {
+          "label": "비밀번호",
+          "type": "password",
+          "value": "p2"
+        }
+      ]
+    },
+    "reasons": [],
+    "targets": {
+      "domain": null,
+      "packageNames": []
+    }
+  },
+  {
+    "name": "둘 다 없음",
+    "account": {
+      "id": 13,
+      "title": "둘 다 없음",
+      "fields": []
+    },
+    "reasons": [
+      "missingUsername",
+      "missingPassword"
+    ],
+    "targets": {
+      "domain": null,
+      "packageNames": []
+    }
+  },
+  {
+    "name": "꺼짐",
+    "account": {
+      "id": 14,
+      "title": "꺼짐",
+      "fields": [
+        {
+          "label": "아이디",
+          "type": "email",
+          "value": "a@b.c"
+        },
+        {
+          "label": "비밀번호",
+          "type": "password",
+          "value": "p1"
+        }
+      ],
+      "autofillEnabled": false
+    },
+    "reasons": [
+      "disabled"
+    ],
+    "targets": {
+      "domain": null,
+      "packageNames": []
+    }
+  },
+  {
+    "name": "꺼짐과 비밀번호 없음",
+    "account": {
+      "id": 15,
+      "title": "꺼짐과 비밀번호 없음",
+      "fields": [
+        {
+          "label": "아이디",
+          "type": "email",
+          "value": "a@b.c"
+        }
+      ],
+      "autofillEnabled": false
+    },
+    "reasons": [
+      "missingPassword",
+      "disabled"
+    ],
+    "targets": {
+      "domain": null,
+      "packageNames": []
+    }
+  }
+]

@@ -412,6 +412,7 @@ class KiyoAutofillPlugin : Plugin() {
             try {
                 val repository = ensureRepositoryInitialized()
                 val count = repository.deleteAllAccounts()
+                repository.rebuildIndexTable(emptyList())
 
                 call.resolve(JSObject().apply {
                     put("deletedCount", count)
@@ -432,6 +433,27 @@ class KiyoAutofillPlugin : Plugin() {
     }
 
     @PluginMethod
+    fun getChromeAutofillStatus(call: PluginCall) {
+        val context = getContext() ?: return call.reject("Context is null")
+        CoroutineScope(Dispatchers.IO).launch {
+            val status = ChromeAutofillSettings(context).readStatus()
+            call.resolve(JSObject().apply { put("status", status) })
+        }
+    }
+
+    @PluginMethod
+    fun openChromeAutofillSettings(call: PluginCall) {
+        val context = getContext() ?: return call.reject("Context is null")
+        try {
+            context.startActivity(ChromeAutofillSettings(context).settingsIntent())
+            call.resolve()
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not open Chrome autofill settings", e)
+            call.reject("Could not open Chrome autofill settings", "CHROME_SETTINGS_UNAVAILABLE")
+        }
+    }
+
+    @PluginMethod
     fun syncAccountsFromReact(call: PluginCall) {
         CoroutineScope(Dispatchers.IO).launch {
             try {
@@ -443,12 +465,20 @@ class KiyoAutofillPlugin : Plugin() {
                     put("syncedCount", result.syncedCount)
                     put("errorCount", result.errorCount)
                     put("success", result.success)
+                    put("failedIds", JSArray(result.failedIds))
                     if (result.securityUpgrade) {
                         put("securityUpgrade", true)
                         put("message", "기기 잠금 화면이 설정되어 자동완성 보안 키를 강화했습니다. 이제 동기화 시 기기 인증을 요구할 수 있습니다.")
                     }
                 })
             } catch (e: android.security.keystore.UserNotAuthenticatedException) {
+                if (call.getBoolean("promptAuth", true) == false) {
+                    call.resolve(JSObject().apply {
+                        put("authRequired", true)
+                        put("success", false)
+                    })
+                    return@launch
+                }
                 Log.d(TAG, "User authentication required for sync - storing pending sync")
                 pendingSyncCall = call
                 pendingSyncAccountsJson = call.getString("accountsJson")
@@ -536,6 +566,7 @@ class KiyoAutofillPlugin : Plugin() {
                         put("syncedCount", syncResult.syncedCount)
                         put("errorCount", syncResult.errorCount)
                         put("success", syncResult.success)
+                        put("failedIds", JSArray(syncResult.failedIds))
                     })
                 },
                 onCancel = {

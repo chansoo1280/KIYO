@@ -36,7 +36,4 @@ export const isAutofillEnabled = (x: { autofillEnabled?: boolean }): boolean =>
 export const toStoredAutofillEnabled = (enabled: boolean): false | undefined =>
   enabled ? undefined : false;
 
-export const selectAutofillSyncAccounts = (accounts: Account[]): Account[] =>
-  accounts.filter(isAutofillEnabled);
-
 export type FontSize = "small" | "medium" | "large";

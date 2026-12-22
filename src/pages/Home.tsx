@@ -18,6 +18,7 @@ import { PageShell } from "@/components/PageShell";
 import { ErrorLogLink } from "@/components/ErrorLogLink";
 import { Lock, LockOpen, FilePlus, FolderOpen } from "lucide-react";
 import { activatePlaintextVault } from "@/persistence/vaultPersistence";
+import { requestAutofillSync } from "@/persistence/autofillSyncPort";
 import { devLog } from "@/utils/devLog";
 import { useOnboardingStore } from "@/onboarding/onboardingStore";
 import { AUTH_FROM_VAULT_LIST } from "@/navigation/authEntry";
@@ -53,6 +54,7 @@ const Home = () => {
       navigate("/auth", { replace: true, state: { from: AUTH_FROM_VAULT_LIST } });
     } else {
       await activatePlaintextVault(fileName);
+      requestAutofillSync("open");
       navigate("/accounts", { replace: true });
     }
   };

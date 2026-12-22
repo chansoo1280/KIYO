@@ -1,12 +1,13 @@
 import { create } from "zustand";
 import { devtools } from "zustand/middleware";
 import type { Account } from "@/models/account";
-import { isAutofillEnabled, selectAutofillSyncAccounts } from "@/models/account";
+import { isAutofillEnabled } from "@/models/account";
+import { selectAutofillSyncAccounts } from "@/models/autofillEligibility";
 import { useSessionStore } from "@/store/sessionStore";
 import { requestSave } from "@/persistence/persistencePort";
+import { requestAutofillSync } from "@/persistence/autofillSyncPort";
 import { Capacitor } from "@capacitor/core";
-import { KiyoAutofill } from "@/plugins/kiyoautofill";
-import { useSettingsStore } from "@/store/settingsStore";
+import { KiyoAutofill, type SyncAccountsResult } from "@/plugins/kiyoautofill";
 import { mapError } from "@/utils/mapError";
 import { recordError } from "@/errorLog";
 import { devLog } from "@/utils/devLog";
@@ -25,7 +26,10 @@ export interface AccountState {
   deleteAccount: (id: number) => Promise<void>;
   getAccountById: (id: number) => Account | undefined;
   clearAccounts: () => Promise<void>;
-  syncToAutofill: () => Promise<void>;
+  syncToAutofill: (options?: {
+    clear?: boolean;
+    promptAuth?: boolean;
+  }) => Promise<SyncAccountsResult | null>;
   getAutofillAccounts(): Promise<{
     username: string;
     password: string;
@@ -61,6 +65,7 @@ export const useAccountStore = create<AccountState>()(
           set((state) => ({ accounts: [newAccount, ...state.accounts] }));
           await requestSave();
           set({ syncStatus: "synced", syncError: null });
+          requestAutofillSync("change");
           return newAccount;
         } catch (error) {
           const message =
@@ -81,6 +86,7 @@ export const useAccountStore = create<AccountState>()(
           }));
           await requestSave();
           set({ syncStatus: "synced", syncError: null });
+          requestAutofillSync("change");
         } catch (error) {
           const message =
             error instanceof Error ? error.message : "알 수 없는 오류가 발생했습니다.";
@@ -97,6 +103,7 @@ export const useAccountStore = create<AccountState>()(
           }));
           await requestSave();
           set({ syncStatus: "synced", syncError: null });
+          requestAutofillSync("change");
         } catch (error) {
           const message =
             error instanceof Error ? error.message : "알 수 없는 오류가 발생했습니다.";
@@ -121,37 +128,19 @@ export const useAccountStore = create<AccountState>()(
 
       getAccountById: (id) => get().accounts.find((a) => a.id === id),
 
-      syncToAutofill: async () => {
-        if (Capacitor.getPlatform() !== "android") {
-          return;
-        }
-
-        const { autofillEnabled } = useSettingsStore.getState();
-        if (!autofillEnabled) {
-          return;
-        }
+      syncToAutofill: async ({ clear = false, promptAuth = true } = {}) => {
+        if (Capacitor.getPlatform() !== "android") return null;
 
         try {
-          const autofillStatus = await KiyoAutofill.isAutofillEnabled();
-          if (!autofillStatus.enabled || !autofillStatus.isOurService) {
-            return;
-          }
-
-          const accounts = selectAutofillSyncAccounts(get().accounts);
-          const accountsJson = JSON.stringify(accounts);
+          const accounts = clear ? [] : selectAutofillSyncAccounts(get().accounts);
           const result = await KiyoAutofill.syncAccountsFromReact({
-            accountsJson,
+            accountsJson: JSON.stringify(accounts),
+            promptAuth,
           });
-
-          if (result.success) {
-            devLog.log(
-              `[Autofill] Synced ${result.syncedCount} accounts, ${result.errorCount} errors`
-            );
-          } else {
-            devLog.warn(
-              `[Autofill] Sync completed with errors: ${result.errorCount} errors`
-            );
-          }
+          devLog.log(
+            `[Autofill] Synced ${result.syncedCount} accounts, ${result.errorCount} errors`
+          );
+          return result;
         } catch (error) {
           recordError(error, "autofill-sync");
           useSessionStore.getState().setSyncError(mapError(error));
@@ -160,6 +149,7 @@ export const useAccountStore = create<AccountState>()(
             error instanceof Error ? error.message : String(error),
             error
           );
+          return null;
         }
       },
 

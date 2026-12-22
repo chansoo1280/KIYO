@@ -6,6 +6,7 @@ import { useAccountStore } from "@/store/accountStore";
 import { useTemplateStore } from "@/store/templateStore";
 import { BLANK_TEMPLATE_FIELDS } from "@/models/template";
 import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
+import { useAutofillAutoSyncActive } from "@/hooks/useAutofillAutoSyncActive";
 import { mapError } from "@/utils/mapError";
 import { recordError } from "@/errorLog";
 import { BackButton } from "@/components/BackButton";
@@ -30,7 +31,9 @@ const AccountEdit = () => {
   const templates = useTemplateStore((state) => state.templates);
 
   const templateIdFromState = location.state?.templateId as string | undefined;
+  const returnToPrevious = location.state?.returnToPrevious === true;
   const isNew = !accountId;
+  const autoSyncActive = useAutofillAutoSyncActive();
 
   useFileAuthGuard();
 
@@ -227,7 +230,11 @@ const AccountEdit = () => {
         await updateAccount(updatedAccount);
       }
 
-      navigate(`/accounts/${savedAccount.id}`);
+      if (returnToPrevious) {
+        navigate(-1);
+      } else {
+        navigate(`/accounts/${savedAccount.id}`);
+      }
     } catch (err) {
       recordError(err, "account-save");
       setSaveError(mapError(err));
@@ -248,6 +255,7 @@ const AccountEdit = () => {
     addAccount,
     updateAccount,
     navigate,
+    returnToPrevious,
   ]);
 
   return (
@@ -289,7 +297,7 @@ const AccountEdit = () => {
           onPackageNameChange={setPackageName}
           autofillEnabled={autofillEnabled}
           onAutofillEnabledChange={setAutofillEnabled}
-          showAutofillSyncHint={autofillEnabled !== initialAutofillEnabled}
+          showAutofillSyncHint={autoSyncActive === false && autofillEnabled !== initialAutofillEnabled}
           iconId={iconId}
           onIconClick={() => setIconPickerOpen(true)}
         />

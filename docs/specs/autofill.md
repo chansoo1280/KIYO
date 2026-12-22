@@ -40,7 +40,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 4. Autofill SQLCipher DB의 DB_KEY는 Keystore 키 `kiyo_master_key_N`(구버전 기기는 `kiyo_master_key`)으로 AES-GCM 래핑되어 보호된다. Keystore 없이 DB_KEY 평문에 접근할 수 없다. 키 이름과 세대 규칙은 [security.md](security.md) 3.1.
 5. 네트워크 전송은 전혀 발생하지 않음 (오프라인 전용).
 6. `syncAutofillToken()`은 deprecated/no-op이며, 순수 Keystore 기반 인증만 사용한다.
-7. Autofill용 계정 데이터는 React 볼트와 Android SQLCipher DB 간에 동기화되며, 동기화는 React → Android 단방향 또는 수동 트리거 기반이다.
+7. Autofill용 계정 데이터는 React 볼트와 Android SQLCipher DB 간에 동기화되며, 동기화는 React → Android 단방향이다. 계정이 바뀌거나 볼트를 열 때 자동으로 하고, 설정의 "동기화"로 직접 할 수도 있다(AFR-14).
 
 ---
 
@@ -137,8 +137,8 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 **Then** pending sync를 저장하고 인증 액티비티를 실행하며, 인증 결과에 따라 재시도 또는 `authRequired=true` 응답을 반환해야 한다
 
 **Given** 볼트 계정을 자동완성 계정으로 바꾼다  
-**When** `getAutofillAccounts`가 계정 필드를 읽는다  
-**Then** 사용자명은 `email`·`text` 필드 중 값이 있는 첫 번째 필드, 비밀번호는 `password` 필드(여러 개면 마지막)에서만 가져오고, 둘 중 하나라도 없으면 그 계정은 보내지 않는다. 숨김 텍스트(`secret`) 필드는 쓰지 않는다. `autofillEnabled`가 `false`인 계정은 동기화 대상에서 제외한다(React 측 `selectAutofillSyncAccounts` 필터와 Android `AccountMapper` 방어 모두 적용). 동기화는 여전히 설정 > 비밀번호 자동완성의 "동기화" 버튼으로만 수동 트리거되며, 편집 화면에서 스위치를 바꾸면 "저장한 뒤 설정 > 비밀번호 자동완성에서 '동기화'를 눌러야 합니다" 안내를 보인다(FR-008).
+**When** `autofillEligibility.ts`와 Android `AccountMapper`가 계정 필드를 읽는다  
+**Then** 사용자명은 `email`·`text` 필드 중 값이 있는 첫 번째 필드, 비밀번호는 `password` 필드(여러 개면 마지막)에서만 가져오고, 둘 중 하나라도 없으면 그 계정은 보내지 않는다. 숨김 텍스트(`secret`) 필드는 쓰지 않는다. `autofillEnabled`가 `false`인 계정은 동기화 대상에서 제외한다(React 측 `selectAutofillSyncAccounts` 필터와 Android `AccountMapper` 방어 모두 적용). 두 쪽의 판단은 `autofill-eligibility.json` 하나로 함께 테스트한다. 동기화 시점은 AFR-14를 따른다.
 
 ### AFR-8: 보안 다운그레이드 / 업그레이드 처리
 
@@ -185,17 +185,17 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 **When** `onSaveRequest`가 실행된다  
 **Then** 저장 작업을 스킵하고 종료해야 한다
 
-### AFR-12: 크롬 자동완성 설정 안내 (미구현)
+### AFR-12: 크롬 자동완성 설정 안내
 
 설정 > 비밀번호 자동완성에서 크롬의 "다른 서비스를 사용한 자동 완성" 설정 화면을 바로 열고, 이 설정이 꺼져 있으면 알려 준다. 요구사항은 [014-chrome-autofill-settings](014-chrome-autofill-settings/spec.md)에 있다.
 
-### AFR-13: 동기화되지 않는 계정과 사유 보기 (미구현)
+### AFR-13: 동기화되지 않는 계정과 사유 보기
 
 설정 > 비밀번호 자동완성에서 동기화에서 빠지는 계정의 목록을 열고, 계정마다 사유를 보여 준다. 요구사항은 [015-unsynced-accounts](015-unsynced-accounts/spec.md)에 있다.
 
-### AFR-14: 자동 동기화 (미구현)
+### AFR-14: 자동 동기화
 
-계정을 바꾸거나 볼트를 열면 자동완성을 열린 볼트의 계정으로 자동으로 맞춘다. "자동완성 사용"은 볼트마다 따로 두고 기본은 꺼짐이다. 구현 전까지는 AFR-7의 수동 동기화가 현재 동작이다. 요구사항은 [016-autofill-auto-sync](016-autofill-auto-sync/spec.md)에 있다.
+계정을 바꾸거나 볼트를 열면 자동완성을 열린 볼트의 계정으로 자동으로 맞춘다. "자동완성 사용"은 볼트마다 따로 두고 기본은 꺼짐이다. 꺼진 볼트를 열면 자동완성 목록을 비운다. 기기 인증이 필요하면 인증 창을 띄우고, 취소하면 반영 대기로 표시한다. 볼트를 잠가도 목록은 그대로 둔다. 요구사항은 [016-autofill-auto-sync](016-autofill-auto-sync/spec.md)에 있다.
 
 ---
 
@@ -255,7 +255,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 
 | 항목 | 현황 |
 |------|------|
-| **React → Android 동기화 트리거 시점**: **결정 변경(2026-12-22): 자동 동기화 추가** ([016](016-autofill-auto-sync/spec.md), 미구현). 지금 구현은 수동 트리거만 |
+| **React → Android 동기화 트리거 시점**: **결정 변경(2026-12-22): 자동 동기화** ([016](016-autofill-auto-sync/spec.md)). 수동 "동기화" 버튼도 그대로 둔다 |
 | **웹/앱 통합 매칭 우선순위**: **결정 완료: 현재 구현대로** (도메인 정확 매치 100점, 패키지명 정확 매치 80점 등 점수 기반 통합 매칭 — `DomainMatcher.findBestMatch`) |
 | **다중 볼트 계정 동시 동기화**: **결정 완료: 현재 활성 볼트만 동기화** (여러 볼트의 병합/분리 미지원, 현재 활성 볼트 계정만 Android SQLCipher DB에 동기화) |
 

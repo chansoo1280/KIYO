@@ -7,6 +7,7 @@ import type {
   SyncAccountsResult,
   CountResult,
   ClearAccountsResult,
+  ChromeAutofillState,
 } from "@/plugins/kiyoautofill";
 import { devLog } from "@/utils/devLog";
 
@@ -71,5 +72,13 @@ export class KiyoAutofillWeb extends WebPlugin implements KiyoAutofillPlugin {
   async clearAllAccounts(): Promise<ClearAccountsResult> {
     devLog.warn("KiyoAutofill: clearAllAccounts not available on web");
     return { deletedCount: 0, success: false };
+  }
+
+  async getChromeAutofillStatus(): Promise<{ status: ChromeAutofillState }> {
+    return { status: "notInstalled" };
+  }
+
+  async openChromeAutofillSettings(): Promise<void> {
+    devLog.warn("KiyoAutofill: openChromeAutofillSettings not available on web");
   }
 }

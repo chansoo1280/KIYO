@@ -27,7 +27,8 @@ import { APP_VERSION } from "@/constants/appVersion";
 import { recordError } from "@/errorLog";
 import { devAccounts } from "@/constants/devAccounts";
 import { BUILTIN_TEMPLATES } from "@/constants/builtinTemplates";
-import { KiyoAutofill } from "@/plugins/kiyoautofill";
+import { clearAutofillOnClose } from "@/persistence/autofillSync";
+import { requestAutofillSync } from "@/persistence/autofillSyncPort";
 import { KiyoSecureKey } from "@/plugins/kiyosecurekey";
 import { KiyoClipboard } from "@/plugins/kiyoclipboard";
 import {
@@ -99,7 +100,9 @@ export async function saveVault(
     useUnsavedChangesStore.getState().markSaveFailed(mapError(error));
     throw error;
   }
+  const recovered = useUnsavedChangesStore.getState().saveFailed;
   useUnsavedChangesStore.getState().markSaved();
+  if (recovered) requestAutofillSync("change");
 
   // 참고: docs/specs/auto-backup.md 4.3
   if (
@@ -276,8 +279,8 @@ export const closeDataFile = async (): Promise<void> => {
   useAccountStore.getState().clearAccounts();
   useTemplateStore.getState().clearTemplates();
   useMetadataStore.getState().clearMetadata();
+  await clearAutofillOnClose();
   if (Capacitor.getPlatform() === "android") {
-    try { await KiyoAutofill.clearAllAccounts(); } catch {}
     try { await KiyoSecureKey.deleteKey(); } catch {}
   }
 };
@@ -306,10 +309,12 @@ export async function unlockVault(
     await setupVaultSession({ fileName, cryptoKey, salt });
     await loadVaultToStores(decrypted);
     ensureBackupKeyAndBackup(fileName, pin);
+    requestAutofillSync("open");
     return decrypted;
   } else {
     await setupVaultSession({ fileName });
     await loadVaultToStores(fileData);
+    requestAutofillSync("open");
     return fileData;
   }
 };
@@ -327,6 +332,7 @@ export const createDataFile = async (
     import.meta.env.DEV && !import.meta.env.VITE_E2E
       ? devAccounts
       : [];
+  useSettingsStore.getState().setAutofillEnabled(resolvedFileName, false);
   const initialMetadata: FileMetadata[] = [
     { id: 1, version: APP_VERSION, createdAt: Date.now() },
   ];
@@ -349,6 +355,7 @@ export const createDataFile = async (
     await fileTable.upsertFileRecord(resolvedFileName, encryptedVaultData);
     await resetBackupKeyForNewVault(resolvedFileName, pin);
     await saveStoresToFile();
+    requestAutofillSync("open");
     return baseData;
   } else {
     await setupVaultSession({ fileName: resolvedFileName });
@@ -361,6 +368,7 @@ export const createDataFile = async (
       metadata: initialMetadata,
     };
     await fileTable.upsertFileRecord(resolvedFileName, baseData);
+    requestAutofillSync("open");
     return baseData;
   }
 };
@@ -389,6 +397,18 @@ export const backupDataFile = async (
 };
 
 export const openImportedDataFile = async (
+  data: string,
+  pin: string,
+  fileName: string,
+  backupPassword?: string
+): Promise<KiyoVaultData> => {
+  const opened = await importDataFile(data, pin, fileName, backupPassword);
+  useSettingsStore.getState().setAutofillEnabled(opened.fileName, false);
+  requestAutofillSync("open");
+  return opened;
+};
+
+const importDataFile = async (
   data: string,
   pin: string,
   fileName: string,
@@ -540,6 +560,7 @@ export const openImportedDataFile = async (
 
 export const deleteVault = async (fileName: string): Promise<void> => {
   await fileTable.deleteFileRecord(fileName);
+  useSettingsStore.getState().setAutofillEnabled(fileName, false);
   try {
     await removeBackupKey(fileName);
   } catch (error) {
@@ -580,6 +601,9 @@ export const renameVault = async (newName: string): Promise<string> => {
 
   await fileTable.renameFileRecord(oldFileName, newFileName);
   await setupVaultSession({ fileName: newFileName });
+  useSettingsStore.getState().renameAutofillFile(oldFileName, newFileName);
+  const { autofillSource, setAutofillState } = useSessionStore.getState();
+  if (autofillSource === oldFileName) setAutofillState({ autofillSource: newFileName });
   try {
     await moveBackupKey(oldFileName, newFileName);
   } catch (error) {

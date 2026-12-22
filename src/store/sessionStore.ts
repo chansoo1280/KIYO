@@ -5,19 +5,33 @@ import { importKey } from "@/crypto/encryption";
 
 type CryptoKey = globalThis.CryptoKey;
 
-const migrateLastAutofillCount = (state: unknown): unknown => {
+const UNKNOWN_AUTOFILL_SOURCE = "";
+
+const migrateSession = (state: unknown): unknown => {
   if (!state || typeof state !== "object") return state;
   const s = state as Record<string, unknown>;
   if ("lastAutofillAccountCount" in s && !("lastSyncedAutofillCount" in s)) {
     s.lastSyncedAutofillCount = s.lastAutofillAccountCount;
     delete s.lastAutofillAccountCount;
   }
+  if (!("autofillSource" in s)) {
+    s.autofillSource = s.lastSyncTime ? UNKNOWN_AUTOFILL_SOURCE : null;
+  }
   return state;
 };
 
 export type LockReason = "auto";
 
-export interface SessionState {
+export type AutofillPending = "waiting" | "failed";
+
+export interface AutofillSyncState {
+  autofillSource: string | null;
+  autofillPending: AutofillPending | null;
+  autofillSyncing: boolean;
+  autofillFailedAccountIds: number[];
+}
+
+export interface SessionState extends AutofillSyncState {
   activeFileName: string | null;
   cryptoKey: CryptoKey | null;
   salt: Uint8Array | null;
@@ -44,6 +58,7 @@ export interface SessionState {
   clearSyncError: () => void;
   setLastSyncTime: (time: number | null) => void;
   setLastSyncedAutofillCount: (count: number | null) => void;
+  setAutofillState: (patch: Partial<AutofillSyncState>) => void;
 }
 
 export const useSessionStore = create<SessionState>()(
@@ -59,6 +74,10 @@ export const useSessionStore = create<SessionState>()(
         lastSyncErrorTime: null,
         lastSyncTime: null,
         lastSyncedAutofillCount: null,
+        autofillSource: null,
+        autofillPending: null,
+        autofillSyncing: false,
+        autofillFailedAccountIds: [],
 
         setSession: async ({ fileName, cryptoKey, salt }) => {
           set((state) => ({
@@ -66,6 +85,8 @@ export const useSessionStore = create<SessionState>()(
             cryptoKey: cryptoKey ?? state.cryptoKey,
             salt: salt ?? state.salt,
             lockReason: cryptoKey ? null : state.lockReason,
+            autofillFailedAccountIds:
+              fileName === state.activeFileName ? state.autofillFailedAccountIds : [],
           }));
         },
 
@@ -80,11 +101,11 @@ export const useSessionStore = create<SessionState>()(
         },
 
         clearCryptoKey: async (reason) => {
-          set({ cryptoKey: null, lockReason: reason ?? null });
+          set({ cryptoKey: null, lockReason: reason ?? null, autofillFailedAccountIds: [] });
         },
 
         clearSession: async () => {
-          set({ activeFileName: null, cryptoKey: null, salt: null, initialized: false, lockReason: null });
+          set({ activeFileName: null, cryptoKey: null, salt: null, initialized: false, lockReason: null, autofillFailedAccountIds: [] });
         },
 
         setSyncError: (error: string | null) => {
@@ -105,6 +126,10 @@ export const useSessionStore = create<SessionState>()(
         setLastSyncedAutofillCount: (count: number | null) => {
           set({ lastSyncedAutofillCount: count });
         },
+
+        setAutofillState: (patch) => {
+          set(patch);
+        },
       }),
 
       {
@@ -115,8 +140,11 @@ export const useSessionStore = create<SessionState>()(
           salt: state.salt,
           lastSyncTime: state.lastSyncTime,
           lastSyncedAutofillCount: state.lastSyncedAutofillCount,
+          autofillSource: state.autofillSource,
+          autofillPending: state.autofillPending,
         }),
-        migrate: migrateLastAutofillCount,
+        version: 1,
+        migrate: migrateSession as (state: unknown) => SessionState,
       },
     ),
     { name: "session-store" },

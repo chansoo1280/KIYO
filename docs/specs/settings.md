@@ -17,7 +17,7 @@ KIYO 앱의 앱 설정(테마, 폰트, 자동 잠금, 자동백업, Autofill 활
 | 설정 스토어 | `useSettingsStore` Zustand 스토어, `partialize`로 localStorage persist | `src/store/settingsStore.ts` |
 | 자동 잠금 타입 | `none` / `1m` / `10m` / `30m` | `src/store/settingsStore.ts` `AutoLockTimeout` |
 | 자동백업 | `autoBackupEnabled`, `autoBackupUri` 필드 존재 | `src/store/settingsStore.ts`, `src/persistence/vaultPersistence.ts` |
-| Autofill 활성화 | `autofillEnabled` 필드 존재 | `src/store/settingsStore.ts` |
+| Autofill 활성화 | `autofillEnabledFiles` 볼트별 켜짐 목록 | `src/store/settingsStore.ts` |
 | 설정 persist | localStorage에 평문 저장 (암호화 아님) | `src/store/settingsStore.ts` |
 | 자동백업 비활성화 | SAF URI 권한 해지 시 `vaultPersistence.saveVault`에서 `setAutoBackupEnabled(false)` 호출 | `src/persistence/vaultPersistence.ts` |
 
@@ -38,7 +38,7 @@ KIYO 앱의 앱 설정(테마, 폰트, 자동 잠금, 자동백업, Autofill 활
 | `theme` | `"light" \| "dark"` | Y | 앱 테마. 저장된 값이 없으면 기기의 시스템 테마(`prefers-color-scheme`)를 따른다 |
 | `fontSize` | `FontSize` ("small" \| "medium" \| "large") | Y | 글자 크기 |
 | `autoLockTimeout` | `AutoLockTimeout` | Y | 자동 잠금 시간 (none/1m/10m/30m). 저장된 값이 없으면 `30m` |
-| `autofillEnabled` | boolean | Y | Android Autofill 서비스 활성화 여부 |
+| `autofillEnabledFiles` | string[] | Y | "자동완성 사용"을 켠 볼트 이름 목록. 없는 볼트는 꺼짐이다([016](016-autofill-auto-sync/spec.md)) |
 | `autoBackupEnabled` | boolean | Y | 자동백업 활성화 여부 |
 | `autoBackupUri` | string \| null | N | 자동백업 대상 SAF URI |
 
@@ -73,8 +73,8 @@ KIYO 앱의 앱 설정(테마, 폰트, 자동 잠금, 자동백업, Autofill 활
 
 ### FR-7: Autofill 활성화 설정
 **Given** 사용자가 Autofill 활성화를 변경한다  
-**When** `setAutofillEnabled(enabled)`가 호출된다  
-**Then** Autofill 활성화 상태가 변경되어 localStorage에 persist된다.
+**When** `setAutofillEnabled(fileName, enabled)`가 호출된다  
+**Then** 그 볼트의 활성화 상태만 변경되어 localStorage에 persist된다. 볼트 이름을 바꾸면 값이 따라가고, 볼트를 지우거나 새로 만들면 꺼짐이 된다.
 
 ### FR-8: 자동백업 설정
 **Given** 사용자가 자동백업을 활성화한다  

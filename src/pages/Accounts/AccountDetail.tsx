@@ -17,6 +17,7 @@ import { TagChip } from "@/components/TagChip";
 import { PageShell } from "@/components/PageShell";
 import { PageHeader } from "@/components/PageHeader";
 import { AccountAvatar } from "@/components/AccountAvatar";
+import { AccountAutofillInfo } from "@/pages/Accounts/components/AccountAutofillInfo";
 
 const AccountDetail = () => {
   const navigate = useNavigate();
@@ -169,6 +170,7 @@ const AccountDetail = () => {
                 {renderFieldValue(field)}
               </FieldCard>
             ))}
+            <AccountAutofillInfo account={account} />
           </div>
         </article>
       </PageShell>

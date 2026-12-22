@@ -64,7 +64,7 @@ describe("useAutoLock - Absolute Time Comparison", () => {
       theme: "light",
       fontSize: "medium",
       autoLockTimeout: "1m",
-      autofillEnabled: false,
+      autofillEnabledFiles: [],
       autoBackupEnabled: false,
       autoBackupUri: null,
       autoBackupNotice: null,
@@ -73,6 +73,7 @@ describe("useAutoLock - Absolute Time Comparison", () => {
       setFontSize: vi.fn(),
       setAutoLockTimeout: vi.fn(),
       setAutofillEnabled: vi.fn(),
+      renameAutofillFile: vi.fn(),
       setAutoBackupEnabled: vi.fn(),
       setAutoBackupUri: vi.fn(),
       setAutoBackupNotice: vi.fn(),
@@ -88,6 +89,10 @@ describe("useAutoLock - Absolute Time Comparison", () => {
       lastSyncErrorTime: null,
       lastSyncTime: null,
       lastSyncedAutofillCount: null,
+      autofillSource: null,
+      autofillPending: null,
+      autofillSyncing: false,
+      autofillFailedAccountIds: [],
       setSession: vi.fn(),
       setCryptoKey: vi.fn(),
       setCryptoKeyFromBase64: vi.fn(),
@@ -97,6 +102,7 @@ describe("useAutoLock - Absolute Time Comparison", () => {
       clearSyncError: vi.fn(),
       setLastSyncTime: vi.fn(),
       setLastSyncedAutofillCount: vi.fn(),
+      setAutofillState: vi.fn(),
     };
 
     mockUseSettingsStore.mockImplementation((selector) => selector(mockSettingsState));

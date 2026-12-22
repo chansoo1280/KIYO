@@ -305,11 +305,17 @@ class AutofillRepository internal constructor(
         }.get()
     }
 
-    fun syncAndRebuildIndex(accountsJson: String): Pair<Int, Int> {
-        return executor.submit<Pair<Int, Int>> {
-            var syncedCount = 0
-            var errorCount = 0
+    data class SyncOutcome(
+        val syncedCount: Int,
+        val errorCount: Int,
+        val failedIds: List<Long> = emptyList(),
+    )
+
+    fun syncAndRebuildIndex(accountsJson: String): SyncOutcome {
+        return executor.submit<SyncOutcome> {
+            val failedIds = mutableListOf<Long>()
             val syncedAccounts = mutableListOf<AutofillAccount>()
+            var errorCount = 0
 
             try {
                 val jsonArray = JSONArray(accountsJson)
@@ -320,22 +326,18 @@ class AutofillRepository internal constructor(
                     db.delete(AutofillDatabaseHelper.TABLE_ACCOUNTS, null, null)
 
                     for (i in 0 until jsonArray.length()) {
-                        try {
-                            val accountJson = jsonArray.getJSONObject(i)
-                            val autofillAccount = accountMapper.parseReactAccount(accountJson)
-                            if (autofillAccount != null) {
-                                val values = accountToContentValues(autofillAccount)
-                                val id = db.insert(AutofillDatabaseHelper.TABLE_ACCOUNTS, null, values)
-                                if (id != -1L) {
-                                    syncedCount++
-                                    syncedAccounts.add(autofillAccount.copy(id = id))
-                                } else {
-                                    errorCount++
-                                }
-                            }
+                        val accountJson = jsonArray.optJSONObject(i)
+                        val synced = try {
+                            accountJson?.let { insertReactAccount(db, it) }
                         } catch (e: Exception) {
                             Log.e(TAG, "Error syncing account at index $i", e)
+                            null
+                        }
+                        if (synced != null) {
+                            syncedAccounts.add(synced)
+                        } else {
                             errorCount++
+                            accountJson?.optLong("id", -1L)?.takeIf { it >= 0 }?.let { failedIds.add(it) }
                         }
                     }
 
@@ -343,28 +345,29 @@ class AutofillRepository internal constructor(
                 } finally {
                     db.endTransaction()
                 }
-
-                Log.d(TAG, "Sync completed: synced=$syncedCount, errors=$errorCount")
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to parse accounts JSON", e)
-                errorCount++
+                Log.e(TAG, "Failed to sync accounts", e)
+                return@submit SyncOutcome(syncedCount = 0, errorCount = 1)
             }
 
+            Log.d(TAG, "Sync completed: synced=${syncedAccounts.size}, errors=$errorCount")
             val capturedAccounts = syncedAccounts.toList()
-            Thread {
+            executor.execute {
                 try {
                     rebuildIndexTable(capturedAccounts)
                 } catch (e: Exception) {
                     Log.e(TAG, "Background index rebuild failed: ${e.message}", e)
                 }
-            }.apply {
-                name = "IndexRebuildThread"
-                isDaemon = true
-                start()
             }
 
-            Pair(syncedCount, errorCount)
+            SyncOutcome(capturedAccounts.size, errorCount, failedIds)
         }.get()
+    }
+
+    private fun insertReactAccount(db: SQLCipherDatabase, json: JSONObject): AutofillAccount? {
+        val account = accountMapper.parseReactAccount(json) ?: return null
+        val id = db.insert(AutofillDatabaseHelper.TABLE_ACCOUNTS, null, accountToContentValues(account))
+        return if (id != -1L) account.copy(id = id) else null
     }
 
     private fun accountToContentValues(account: AutofillAccount): ContentValues {

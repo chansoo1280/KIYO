@@ -32,7 +32,10 @@ export interface SyncAccountsResult {
   securityDowngrade?: boolean;
   securityUpgrade?: boolean;
   message?: string;
+  failedIds?: number[];
 }
+
+export type ChromeAutofillState = "notInstalled" | "unsupported" | "on" | "off" | "unknown";
 
 export interface KiyoAutofillPlugin {
   isAutofillEnabled(): Promise<AutofillStatus>;
@@ -42,9 +45,12 @@ export interface KiyoAutofillPlugin {
   getAutofillServiceInfo(): Promise<AutofillServiceInfo>;
   syncAccountsFromReact(options: {
     accountsJson: string;
+    promptAuth?: boolean;
   }): Promise<SyncAccountsResult>;
   getAccountCount(): Promise<CountResult>;
   clearAllAccounts(): Promise<ClearAccountsResult>;
+  getChromeAutofillStatus(): Promise<{ status: ChromeAutofillState }>;
+  openChromeAutofillSettings(): Promise<void>;
 }
 
 export interface CountResult {

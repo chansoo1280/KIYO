@@ -10,7 +10,6 @@ import { requestSave } from "@/persistence/persistencePort";
 import { useAccountStore } from "@/store/accountStore";
 import { Capacitor } from "@capacitor/core";
 import { KiyoAutofill } from "@/plugins/kiyoautofill";
-import { useSettingsStore } from "@/store/settingsStore";
 
 const mockAccount: Omit<Account, "id"> = {
   templateId: "default",
@@ -154,7 +153,6 @@ describe("accountStore - syncToAutofill", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     (Capacitor.getPlatform as ReturnType<typeof vi.fn>).mockReturnValue("android");
-    useSettingsStore.getState().setAutofillEnabled(true);
     vi.mocked(KiyoAutofill.isAutofillEnabled).mockResolvedValue({
       enabled: true,
       isOurService: true,
