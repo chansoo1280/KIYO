@@ -41,7 +41,7 @@ describe("GuidePage", () => {
     expect(screen.getByRole("heading", { level: 1, name: "사용자 가이드" })).toBeInTheDocument();
   });
 
-  it("삼성 인터넷 질문은 접혀 있다가 누르면 답이 보인다", () => {
+  it("자주 묻는 질문은 접혀 있다가 누르면 답이 보인다", () => {
     render(
       <MemoryRouter initialEntries={["/settings/guide"]}>
         <Routes>
@@ -50,6 +50,17 @@ describe("GuidePage", () => {
       </MemoryRouter>,
     );
     const faq = screen.getByRole("region", { name: "자주 묻는 질문" });
+    expect(
+      Array.from(faq.querySelectorAll("summary")).map((summary) => summary.textContent),
+    ).toEqual([
+      "PIN을 잊어버렸어요",
+      "새 휴대폰으로 옮기려면 어떻게 하나요?",
+      "앱을 삭제하면 데이터도 사라지나요?",
+      "자동 백업 파일은 어떻게 여나요?",
+      "PIN 없이 만든 파일도 안전한가요?",
+      "자동완성에 계정이 안 떠요",
+      "삼성 인터넷에서 자동완성이 안 돼요",
+    ]);
     const answer = within(faq).getByText("삼성 인터넷에서는 KIYO 자동완성을 쓸 수 없어요.");
     expect(answer).not.toBeVisible();
     fireEvent.click(within(faq).getByText("삼성 인터넷에서 자동완성이 안 돼요"));
