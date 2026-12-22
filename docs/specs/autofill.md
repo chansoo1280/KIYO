@@ -106,6 +106,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 - 요청한 앱은 시스템이 알려 준 실행 중 액티비티의 패키지 이름 하나로 정한다. 화면 노드가 보고한 패키지(`idPackage`)는 쓰지 않는다
 - 패키지 이름은 정확히 같을 때만 맞는다(`com.example.app` ≠ `com.example.app.beta`)
 - 웹 도메인은 요청한 앱이 알려진 브라우저(Chrome, 삼성 인터넷, 웨일, Firefox, Edge, Brave, Opera, Vivaldi, DuckDuckGo)일 때만 쓴다. 다른 앱이 보고한 웹 도메인은 무시한다(앱이 마음대로 넣을 수 있는 값이라 피싱에 쓰일 수 있음, [보안 점검 H-1](../reviews/2026-12-04-security-audit.md))
+- 알려진 제한: 삼성 인터넷은 목록에 있지만 다른 앱의 자동완성이 동작하지 않는다(25.0.0.41부터 [사용자 보고](https://eu.community.samsung.com/t5/mobile-apps-services/autofill-with-third-party-password-managers-no-longer-working-in/td-p/9772564)). 설정 > 사용자 가이드의 "자주 묻는 질문"에서 다른 브라우저를 쓰도록 안내한다
 - 와일드카드 서브도메인 (`*.example.com` → `api.example.com` 등)
 - 도메인 정규화 (소문자 변환, `www.` 제거, 포트 제거)
 - 자동 저장(AFR-11)도 같은 규칙으로 패키지와 도메인을 기록한다
