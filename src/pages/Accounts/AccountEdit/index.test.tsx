@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useParams } from "react-router-dom";
 import AccountEdit from "./index";
@@ -145,6 +145,15 @@ describe("AccountEdit - 자동완성 사용 스위치 (FR-12)", () => {
     mockAccounts = [];
   });
 
+  it("사이트 선택 버튼은 자동완성 스위치 다음, 웹사이트 URL 입력 앞에 있다", () => {
+    renderPage();
+    const switchEl = screen.getByRole("switch", { name: /^자동완성 사용 (켜짐|꺼짐)$/ });
+    const picker = screen.getByRole("button", { name: /자주 쓰는 사이트에서 선택/ });
+    const urlInput = screen.getByLabelText(/웹사이트 URL/);
+    expect(switchEl.compareDocumentPosition(picker) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(picker.compareDocumentPosition(urlInput) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("① 새 계정: 스위치 켜짐, 웹사이트 URL 입력 보임", () => {
     renderPage();
     const switchEl = screen.getByRole("switch", { name: /^자동완성 사용 (켜짐|꺼짐)$/ });
@@ -288,12 +297,37 @@ describe("AccountEdit - 아이콘 선택 (FR-15)", () => {
     mockAccounts = [];
   });
 
-  it("왼쪽 아이콘을 누르면 선택 창이 열리고 별도 '변경' 버튼은 없다", async () => {
+  it("헤더의 아이콘을 누르면 선택 창이 열리고 별도 '변경' 버튼은 없다", async () => {
     const user = userEvent.setup();
     renderPage();
 
     expect(screen.queryByRole("button", { name: "변경" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "아이콘 변경" }));
     expect(screen.getByRole("dialog")).toHaveTextContent("아이콘 선택");
+  });
+
+  it("아이콘 버튼은 헤더에서 저장 버튼 바로 앞에 있고 옆에 글자가 없다", () => {
+    renderPage();
+
+    const headerButtons = within(screen.getByRole("banner")).getAllByRole("button");
+    expect(headerButtons.map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual([
+      "뒤로 가기",
+      "아이콘 변경",
+      "저장",
+    ]);
+    expect(screen.queryByText("아이콘")).not.toBeInTheDocument();
+    expect(screen.queryByText("자동")).not.toBeInTheDocument();
+  });
+
+  it("제목도 아이콘도 없으면 기본 그림을, 제목을 쓰면 첫 글자를 보여 준다", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    const iconButton = screen.getByRole("button", { name: "아이콘 변경" });
+    expect(iconButton.querySelector("svg")).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("제목"), "우리집");
+    expect(iconButton.querySelector("svg")).not.toBeInTheDocument();
+    expect(iconButton).toHaveTextContent("우");
   });
 });
