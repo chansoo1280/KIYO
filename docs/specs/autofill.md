@@ -23,7 +23,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 
 | 항목 | 현황 | 소스 |
 |------|------|------|
-| AutofillService | Android `AutofillService` 구현, `onFillRequest`/`onSaveRequest` 처리 | `KiyoAutofillService.kt` |
+| AutofillService | Android `AutofillService` 구현, `onFillRequest` 처리. `onSaveRequest` 코드는 있으나 실행되지 않음(AFR-11) | `KiyoAutofillService.kt` |
 | 필드 탐지 | WebView/View 노드 탐지, autofillHints·htmlAutocomplete 기반 스코어링, OTP 음성 신호, 신규가입 보너스 | `FieldDetector.kt`, `FieldScorer.kt`, `FieldScoringRules.kt`, `HtmlAttributeExtractor.kt`, `ViewNodeExtractor.kt` |
 | 도메인 매칭 | 와일드카드 서브도메인, 패키지명 정확 일치, 대소문자/포트/www 정규화, `findBestMatch` 통합 점수. 웹 도메인은 알려진 브라우저가 요청할 때만 사용 | `DomainMatcher.kt`, `AutofillCaller.kt` |
 | 인증 | `UserNotAuthenticatedException` → BiometricPrompt/PIN 폴백 → 재요청, auth 캐시 (debug 30s / release 30분) | `KiyoAutofillService.kt` (인증 처리 인라인), `FillResponseBuilder.kt` |
@@ -161,7 +161,17 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 **When** 자동완성 요청을 처리한다  
 **Then** 칸 구조 기록에는 정해진 웹 속성(name, type, id, label, 판단값, visibility)만, 요청 요약에는 칸 id·점수·이유·호출자·응답 종류만 남기고 입력값은 남기지 않는다
 
-### AFR-11: 계정 저장 (onSaveRequest)
+### AFR-11: 계정 저장 (onSaveRequest) (미구현)
+
+다른 앱이나 웹에서 로그인할 때 "저장할까요?"를 묻고 계정을 저장하는 기능이다. 저장을 처리하는 코드는 있지만, Android에 저장 창을 요청하는 값(`SaveInfo`)을 넣지 않아 실행되지 않는다([0004](../decisions/0004-android-platform-workarounds.md) 4절). 앞으로 할 작업이다(사용자, 2026-12-22).
+
+켜기 전에 할 일:
+
+- [ ] 저장한 계정이 열린 볼트에도 들어가게 한다. 지금 코드는 자동완성 DB에만 넣어서 다음 동기화 때 지워진다. 볼트가 잠겨 있을 때의 동작도 정한다.
+- [ ] 새 기능이므로 spec-kit 절차로 스펙을 만든다([workflow.md](workflow.md)).
+- [ ] 저장 요청 E2E를 추가한다. 다른 E2E가 저장 창에 막히지 않게 한다.
+
+아래는 지금 있는 처리 코드의 동작이다.
 
 **Given** 사용자가 앱 또는 웹의 로그인 폼에서 사용자명과 비밀번호를 입력하고 저장한다  
 **When** Android 시스템이 `onSaveRequest`를 호출한다  

@@ -115,7 +115,7 @@ Android 에뮬레이터 E2E(자동완성, 생체인증, 자동저장)는 `npm ru
 ## 로드맵
 
 - Google Play 배포(진행 중), F-Droid 배포
-- 자동완성 저장 UI(SaveInfo) 개선, 웹뷰/브라우저 자동완성 확대
+- 로그인할 때 새 계정 저장 요청(미구현, [할 일](docs/specs/autofill.md#afr-11-계정-저장-onsaverequest-미구현)), 웹뷰/브라우저 자동완성 확대
 - 데이터 가져오기/내보내기 포맷 표준화(CSV, Bitwarden JSON)
 - 다국어(영어, 일본어), 접근성(TalkBack) 개선
 - iOS 지원
