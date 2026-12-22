@@ -12,6 +12,7 @@ import { fileTable } from "@/database/fileTable";
 import { KiyoSecureKey } from "@/plugins/kiyosecurekey";
 import { MIN_PIN_LENGTH } from "@/crypto/pinStrength";
 import { mapError } from "@/utils/mapError";
+import { requestAutofillSync } from "@/persistence/autofillSyncPort";
 import { recordError } from "@/errorLog";
 import Button from "@/components/Button";
 import { BackButton } from "@/components/BackButton";
@@ -193,6 +194,7 @@ const Auth = () => {
         cryptoKey,
       );
       await loadVaultToStores(decrypted);
+      requestAutofillSync("open");
 
       resetPinAttempts();
       setLockRemainingMs(0);

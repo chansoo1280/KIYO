@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-06
 
-**Status**: Implemented (User Story 4와 FR-010~FR-012는 미구현)
+**Status**: Implemented
 
 **Input**: [ui.md](../ui.md) FR-12. 계정마다 자동완성 후보에 넣을지 고르게 한다. 근거는 2026-12-05 UI 리뷰와 그 뒤 사용자 결정(2026-12-06). 구현 계획은 [plan.md](plan.md), 작업 목록은 [tasks.md](tasks.md).
 
@@ -22,7 +22,7 @@
 
 ### Session 2026-12-22
 
-- 수동 동기화 유지 결정이 바뀌었다. 자동 동기화를 [016-autofill-auto-sync](../016-autofill-auto-sync/spec.md)로 정한다. 016이 구현되기 전까지 이 문서의 수동 동기화 내용(FR-008 등)이 현재 동작이다.
+- 수동 동기화 유지 결정이 바뀌었다. 자동 동기화를 [016-autofill-auto-sync](../016-autofill-auto-sync/spec.md)로 정한다. FR-008의 "동기화 버튼으로만"은 016으로 바뀌었고, 안내는 자동 동기화가 동작하지 않을 때만 보인다.
 - 사용자: "계정 상세에서 자동완성이 켜져있는 계정인지. 어떤 url이나 앱을 대상으로 하는건지 보였으면 좋겠어". User Story 4로 더했다. 대상이 없거나 아이디·비밀번호가 없어 추천이 뜨지 않는 경우를 함께 알리는 것(FR-012)은 사용자가 아직 확인하지 않은 제안이다.
 
 ## User Scenarios & Testing *(mandatory)*

@@ -8,7 +8,7 @@ export interface SettingsState {
   theme: "light" | "dark";
   fontSize: FontSize;
   autoLockTimeout: AutoLockTimeout;
-  autofillEnabled: boolean;
+  autofillEnabledFiles: string[];
   autoBackupEnabled: boolean;
   autoBackupUri: string | null;
   autoBackupNotice: "permissionRevoked" | null;
@@ -16,11 +16,37 @@ export interface SettingsState {
   toggleTheme: () => Promise<void>;
   setFontSize: (fontSize: FontSize) => Promise<void>;
   setAutoLockTimeout: (timeout: AutoLockTimeout) => Promise<void>;
-  setAutofillEnabled: (enabled: boolean) => Promise<void>;
+  setAutofillEnabled: (fileName: string, enabled: boolean) => void;
+  renameAutofillFile: (oldName: string, newName: string) => void;
   setAutoBackupEnabled: (enabled: boolean) => Promise<void>;
   setAutoBackupUri: (uri: string | null) => Promise<void>;
   setAutoBackupNotice: (notice: "permissionRevoked" | null) => void;
 }
+
+export const isAutofillEnabledForFile = (
+  state: Pick<SettingsState, "autofillEnabledFiles">,
+  fileName: string | null,
+): boolean => fileName !== null && state.autofillEnabledFiles.includes(fileName);
+
+const readActiveFileName = (): string | null => {
+  try {
+    const name: unknown = JSON.parse(localStorage.getItem("kiyo-session") ?? "null")?.state
+      ?.activeFileName;
+    return typeof name === "string" ? name : null;
+  } catch {
+    return null;
+  }
+};
+
+// 참고: docs/specs/016-autofill-auto-sync/spec.md FR-013
+const migrateAutofillEnabled = (persisted: unknown): unknown => {
+  if (!persisted || typeof persisted !== "object" || "autofillEnabledFiles" in persisted) {
+    return persisted;
+  }
+  const { autofillEnabled, ...rest } = persisted as Record<string, unknown>;
+  const activeFileName = autofillEnabled === true ? readActiveFileName() : null;
+  return { ...rest, autofillEnabledFiles: activeFileName ? [activeFileName] : [] };
+};
 
 const systemTheme = (): "light" | "dark" =>
   typeof window !== "undefined" &&
@@ -42,7 +68,7 @@ export const useSettingsStore = create<SettingsState>()(
         theme: systemTheme(),
         fontSize: "medium" as FontSize,
         autoLockTimeout: "30m" as AutoLockTimeout,
-        autofillEnabled: false,
+        autofillEnabledFiles: [],
         autoBackupEnabled: false,
         autoBackupUri: null,
         autoBackupNotice: null,
@@ -73,8 +99,15 @@ export const useSettingsStore = create<SettingsState>()(
           set({ autoLockTimeout: timeout });
         },
 
-        setAutofillEnabled: async (enabled: boolean) => {
-          set({ autofillEnabled: enabled });
+        setAutofillEnabled: (fileName, enabled) => {
+          const others = get().autofillEnabledFiles.filter((name) => name !== fileName);
+          set({ autofillEnabledFiles: enabled ? [...others, fileName] : others });
+        },
+
+        renameAutofillFile: (oldName, newName) => {
+          const enabled = get().autofillEnabledFiles.includes(oldName);
+          get().setAutofillEnabled(oldName, false);
+          get().setAutofillEnabled(newName, enabled);
         },
 
         setAutoBackupEnabled: async (enabled: boolean) => {
@@ -91,6 +124,8 @@ export const useSettingsStore = create<SettingsState>()(
       }),
       {
         name: "kiyo-settings",
+        version: 1,
+        migrate: migrateAutofillEnabled as (state: unknown) => SettingsState,
         storage: createJSONStorage(() => localStorage),
         onRehydrateStorage: () => (state) => {
           if (state) {
@@ -116,7 +151,7 @@ export const useSettingsStore = create<SettingsState>()(
           theme: state.theme,
           fontSize: state.fontSize,
           autoLockTimeout: state.autoLockTimeout,
-          autofillEnabled: state.autofillEnabled,
+          autofillEnabledFiles: state.autofillEnabledFiles,
           autoBackupEnabled: state.autoBackupEnabled,
           autoBackupUri: state.autoBackupUri,
           autoBackupNotice: state.autoBackupNotice,

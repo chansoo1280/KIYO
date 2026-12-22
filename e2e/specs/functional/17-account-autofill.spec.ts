@@ -46,6 +46,7 @@ test.describe('계정별 자동완성 사용 여부 (FR-12)', () => {
 
     await page.getByRole('button', { name: '저장' }).click();
     await page.waitForURL(ACCOUNT_DETAIL_URL, { timeout: 10000 });
+    await expect(page.getByTestId('account-autofill-info')).toContainText('꺼짐');
 
     await page.getByRole('button', { name: '수정' }).click();
     await page.waitForURL(/\/accounts\/\d+\/edit$/, { timeout: 5000 });
@@ -62,6 +63,12 @@ test.describe('계정별 자동완성 사용 여부 (FR-12)', () => {
     await page.getByRole('button', { name: '수정' }).click();
     await page.waitForURL(/\/accounts\/\d+\/edit$/, { timeout: 5000 });
     await expect(page.getByLabel('안드로이드 패키지명 (자동완성용)')).toHaveValue('com.example.app');
+    await page.getByRole('button', { name: '뒤로 가기' }).click();
+    await page.waitForURL(ACCOUNT_DETAIL_URL, { timeout: 10000 });
+    const autofillInfo = page.getByTestId('account-autofill-info');
+    await expect(autofillInfo).toContainText('켜짐');
+    await expect(autofillInfo).toContainText('example.com');
+    await expect(autofillInfo).toContainText('com.example.app');
   });
 
   test('템플릿 자동완성 사용 기본값 끄기 → 새 계정 스위치도 꺼짐', async ({ page }) => {

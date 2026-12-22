@@ -26,6 +26,7 @@ class AutofillSyncManager(
         val errorCount: Int,
         val success: Boolean,
         val securityUpgrade: Boolean,
+        val failedIds: List<Long> = emptyList(),
     )
 
     sealed class AuthOutcome {
@@ -61,10 +62,11 @@ class AutofillSyncManager(
         val result = activeRepository.syncAndRebuildIndex(accountsJson)
 
         return SyncResult(
-            syncedCount = result.first,
-            errorCount = result.second,
-            success = result.second == 0,
+            syncedCount = result.syncedCount,
+            errorCount = result.errorCount,
+            success = result.errorCount == 0,
             securityUpgrade = securityUpgraded,
+            failedIds = result.failedIds,
         )
     }
 

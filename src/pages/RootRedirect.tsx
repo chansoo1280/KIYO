@@ -6,6 +6,7 @@ import { useSessionStore } from "@/store/sessionStore";
 import { fileTable } from "@/database/fileTable";
 import type { ActiveFileInfo } from "@/database/fileTable";
 import { loadVaultToStores } from "@/persistence/vaultPersistence";
+import { requestAutofillSync } from "@/persistence/autofillSyncPort";
 import type { KiyoVaultData } from "@/models/vault";
 import { consumePendingRoute } from "@/navigation/pendingRoute";
 import { useOnboardingStore } from "@/onboarding/onboardingStore";
@@ -109,6 +110,7 @@ export function RootRedirect() {
           loadVaultToStores(info!.fileData as KiyoVaultData),
           timeoutPromise,
         ]);
+        if (!info!.encrypted) requestAutofillSync("open");
         return { ok: true };
       } catch (error) {
         return { ok: false, error };
