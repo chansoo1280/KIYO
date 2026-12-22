@@ -1,11 +1,13 @@
 import { useState, useMemo, useCallback } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
+import { ImagePlus } from "lucide-react";
 import type { Account, AccountField } from "@/models/account";
 import { isAutofillEnabled, toStoredAutofillEnabled } from "@/models/account";
 import { useAccountStore } from "@/store/accountStore";
 import { useTemplateStore } from "@/store/templateStore";
 import { BLANK_TEMPLATE_FIELDS } from "@/models/template";
 import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
+import { resolveAccountIconId } from "@/utils/accountIcon";
 import { mapError } from "@/utils/mapError";
 import { recordError } from "@/errorLog";
 import { BackButton } from "@/components/BackButton";
@@ -16,6 +18,7 @@ import { AccountTitleSection } from "./components/AccountTitleSection";
 import { AccountFieldsSection } from "./components/AccountFieldsSection";
 import WebsiteSelector from "./components/WebsiteSelector";
 import { PasswordGenerator } from "./components/PasswordGenerator";
+import { AccountAvatar } from "@/components/AccountAvatar";
 import AccountIconPicker from "./components/AccountIconPicker";
 import ErrorMessage from "@/components/feedback/ErrorMessage";
 
@@ -250,6 +253,9 @@ const AccountEdit = () => {
     navigate,
   ]);
 
+  const iconSource = { title, iconId, domain, websiteUrl: websiteUrl || undefined };
+  const isAvatarEmpty = !title.trim() && !resolveAccountIconId(iconSource);
+
   return (
     <PageShell>
       <PageHeader
@@ -261,12 +267,25 @@ const AccountEdit = () => {
           />
         }
         actions={
-          <span data-guide="account-save">
-            <SaveButton
-              onClick={handleSave}
-              loading={isSaving}
-            />
-          </span>
+          <>
+            <button
+              type="button"
+              aria-label="아이콘 변경"
+              onClick={() => setIconPickerOpen(true)}
+              disabled={isSaving}
+              className="rounded-xl transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+            >
+              <AccountAvatar account={iconSource}>
+                {isAvatarEmpty && <ImagePlus size={20} aria-hidden />}
+              </AccountAvatar>
+            </button>
+            <span data-guide="account-save">
+              <SaveButton
+                onClick={handleSave}
+                loading={isSaving}
+              />
+            </span>
+          </>
         }
       />
 
@@ -290,8 +309,6 @@ const AccountEdit = () => {
           autofillEnabled={autofillEnabled}
           onAutofillEnabledChange={setAutofillEnabled}
           showAutofillSyncHint={autofillEnabled !== initialAutofillEnabled}
-          iconId={iconId}
-          onIconClick={() => setIconPickerOpen(true)}
         />
 
         <WebsiteSelector
