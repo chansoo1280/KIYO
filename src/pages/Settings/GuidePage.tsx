@@ -4,16 +4,7 @@ import { BackButton } from "@/components/BackButton";
 import { PageHeader } from "@/components/PageHeader";
 import { PageShell } from "@/components/PageShell";
 import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
-
-const FAQ_ITEMS = [
-  {
-    question: "삼성 인터넷에서 자동완성이 안 돼요",
-    answer: [
-      "삼성 인터넷에서는 KIYO 자동완성을 쓸 수 없어요.",
-      "Chrome 같은 다른 브라우저를 쓰거나, KIYO에서 비밀번호를 복사해 붙여 넣어 주세요. Chrome에서는 Chrome 설정에서 다른 자동완성 서비스를 쓰도록 켜야 할 수 있어요.",
-    ],
-  },
-];
+import { FAQ_ITEMS } from "@/pages/Settings/guideFaq";
 
 export function GuidePage() {
   const navigate = useNavigate();
@@ -54,7 +45,7 @@ export function GuidePage() {
                     className="h-4 w-4 shrink-0 text-[var(--color-text-muted)] transition-transform group-open:rotate-180"
                   />
                 </summary>
-                <div className="space-y-2 break-keep px-6 pb-5 text-sm leading-relaxed text-[var(--color-text-muted)]">
+                <div className="flex flex-col gap-2 break-keep px-6 pb-5 text-sm leading-relaxed text-[var(--color-text-muted)]">
                   {answer.map((paragraph) => (
                     <p key={paragraph}>{paragraph}</p>
                   ))}
