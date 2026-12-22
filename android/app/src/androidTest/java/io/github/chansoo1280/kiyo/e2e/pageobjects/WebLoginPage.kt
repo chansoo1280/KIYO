@@ -70,7 +70,10 @@ class WebLoginPage(private val device: UiDevice) {
         waitForSuggestion(suggested)
         device.executeShellCommand("input text $password")
         Thread.sleep(500)
-        if (!isPasswordFilled(password.length)) throw AssertionError("Password was not typed fully on $variant screen")
+        val typedLength = passwordField().text.orEmpty().length
+        if (typedLength != password.length) {
+            throw AssertionError("Password has $typedLength characters instead of ${password.length} on $variant screen")
+        }
         val button = device.wait(Until.findObject(By.pkg(PACKAGE).text("로그인하기")), 5_000)
             ?: throw AssertionError("Login button not found on $variant screen")
         button.click()

@@ -37,6 +37,7 @@ class SaveRequestE2ETest {
             Log.e(TAG, ">>> TEST FAILED: $testName - ${e.message}")
             runCatching { helper.dumpViewHierarchy("FAILURE_$testName") }
             runCatching { helper.captureScreen("FAILURE_$testName") }
+            runCatching { device.executeShellCommand("am force-stop ${WebLoginPage.PACKAGE}") }
         }
 
         override fun finished(description: Description) {
