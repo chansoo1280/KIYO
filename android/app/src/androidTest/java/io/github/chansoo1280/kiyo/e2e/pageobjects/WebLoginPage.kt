@@ -32,6 +32,7 @@ class WebLoginPage(private val device: UiDevice) {
         private const val EDIT_TEXT = "android.widget.EditText"
         private const val SUGGESTION_TIMEOUT_MS = 8_000L
         private const val MAX_SCROLLS = 3
+        private const val MAX_TYPING_ROUNDS = 5
         private const val TAG = "WebLoginPage"
     }
 
@@ -63,23 +64,41 @@ class WebLoginPage(private val device: UiDevice) {
     fun logIn(username: String, password: String, suggested: String) {
         idField().click()
         waitForSuggestion(suggested)
-        device.executeShellCommand("input text $username")
-        val typed = waitForIdValue(username)
+        typeFully(username) { readIdValue().length }
+        val typed = readIdValue()
         if (typed != username) throw AssertionError("Id field has '$typed' instead of '$username' on $variant screen")
         passwordField().click()
         waitForSuggestion(suggested)
-        device.executeShellCommand("input text $password")
-        Thread.sleep(500)
-        val typedLength = passwordField().text.orEmpty().length
-        if (typedLength != password.length) {
-            throw AssertionError("Password has $typedLength characters instead of ${password.length} on $variant screen")
-        }
+        typeFully(password) { passwordField().text.orEmpty().length }
         val button = device.wait(Until.findObject(By.pkg(PACKAGE).text("로그인하기")), 5_000)
             ?: throw AssertionError("Login button not found on $variant screen")
         button.click()
         if (!SystemSaveDialog(device).waitForLoginEnd(PACKAGE, 10_000)) {
             throw AssertionError("Login did not finish on $variant screen")
         }
+    }
+
+    private fun typeFully(text: String, typedLength: () -> Int) {
+        repeat(MAX_TYPING_ROUNDS) {
+            val length = settledLength(typedLength)
+            if (length == text.length) return
+            if (length > text.length) throw AssertionError("Field has $length characters instead of ${text.length}")
+            Log.i(TAG, "typing from character $length of ${text.length} ($variant)")
+            device.executeShellCommand("input text ${text.drop(length)}")
+        }
+        val length = settledLength(typedLength)
+        if (length != text.length) throw AssertionError("Field has $length characters instead of ${text.length}")
+    }
+
+    private fun settledLength(typedLength: () -> Int): Int {
+        var last = typedLength()
+        repeat(10) {
+            Thread.sleep(700)
+            val now = typedLength()
+            if (now == last) return now
+            last = now
+        }
+        return last
     }
 
     fun tapIdField() {
