@@ -202,16 +202,16 @@ class SaveRequestE2ETest {
 
     @Test
     fun webFormTagLoginAsksToSave() {
-        assertWebLoginAsksToSave(Variant.SAVE_FORM)
+        assertWebLoginAsksToSave(Variant.SAVE_FORM, "e2e-save-web-form")
     }
 
     @Test
     fun webScriptLoginWithoutFormTagAsksToSave() {
-        assertWebLoginAsksToSave(Variant.SAVE_SCRIPT)
+        assertWebLoginAsksToSave(Variant.SAVE_SCRIPT, "e2e-save-web-script")
     }
 
-    private fun assertWebLoginAsksToSave(variant: Variant) {
-        val env = openVault(PLAIN_VAULT, encrypted = false)
+    private fun assertWebLoginAsksToSave(variant: Variant, vault: String) {
+        val env = openVault(vault, encrypted = false)
         val username = uniqueName("web")
 
         WebLoginPage(device).launch(variant).logIn(username, "webpass1")
