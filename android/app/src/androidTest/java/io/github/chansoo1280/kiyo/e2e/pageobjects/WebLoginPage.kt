@@ -16,6 +16,8 @@ class WebLoginPage(private val device: UiDevice) {
         APP("com.kiyo.autofilltest.ComposeLoginActivity", null),
         DESKTOP("com.kiyo.autofilltest.WebLoginActivity", "desktop"),
         MOBILE("com.kiyo.autofilltest.WebLoginActivity", "mobile"),
+        SAVE_FORM("com.kiyo.autofilltest.WebLoginActivity", "save-form"),
+        SAVE_SCRIPT("com.kiyo.autofilltest.WebLoginActivity", "save-script"),
     }
 
     companion object {
@@ -45,7 +47,7 @@ class WebLoginPage(private val device: UiDevice) {
         }
         context.startActivity(intent)
         device.wait(Until.hasObject(By.pkg(PACKAGE).depth(0)), 10_000)
-        if (variant != Variant.APP) {
+        if (variant == Variant.DESKTOP || variant == Variant.MOBILE) {
             if (!device.wait(Until.hasObject(By.pkg(PACKAGE).textStartsWith(STATE_PREFIX)), 10_000)) {
                 throw AssertionError("Web login page did not load: $variant")
             }
@@ -56,6 +58,22 @@ class WebLoginPage(private val device: UiDevice) {
         Thread.sleep(1_000)
         Log.i(TAG, "launched $variant")
         return this
+    }
+
+    fun logIn(username: String, password: String) {
+        idField().click()
+        Thread.sleep(1_500)
+        device.executeShellCommand("input text $username")
+        passwordField().click()
+        Thread.sleep(1_500)
+        device.executeShellCommand("input text $password")
+        Thread.sleep(500)
+        val button = device.wait(Until.findObject(By.pkg(PACKAGE).text("로그인하기")), 5_000)
+            ?: throw AssertionError("Login button not found on $variant screen")
+        button.click()
+        if (!device.wait(Until.hasObject(By.pkg(PACKAGE).text("로그인됨")), 10_000)) {
+            throw AssertionError("Login did not finish on $variant screen")
+        }
     }
 
     fun tapIdField() {

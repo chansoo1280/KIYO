@@ -32,6 +32,7 @@ import { useAutoLock } from "./hooks/useAutoLock";
 import AndroidBackButtonHandler from "./hooks/useAndroidBackButton";
 import { AppDeepLinkHandler } from "./hooks/useAppDeepLink";
 import { LockRedirectHandler } from "./hooks/useLockRedirect";
+import { AutofillSaveHandler } from "@/components/AutofillSaveHandler";
 
 const AutofillTestLogin = import.meta.env.DEV
   ? lazy(() => import("@/pages/AutofillTestLogin"))
@@ -92,6 +93,7 @@ function App() {
         <SaveFailureBanner />
         <SyncErrorBanner />
       </div>
+      <AutofillSaveHandler />
     </BrowserRouter>
   );
 }

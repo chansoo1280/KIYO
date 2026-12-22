@@ -18,6 +18,7 @@ import io.github.chansoo1280.kiyo.R
 import io.github.chansoo1280.kiyo.autofill.repository.AutofillRepository
 import io.github.chansoo1280.kiyo.autofill.detection.FieldDetector
 import io.github.chansoo1280.kiyo.autofill.detection.FieldScorer
+import io.github.chansoo1280.kiyo.autofill.response.FillResponseBuilder
 import io.github.chansoo1280.kiyo.security.DatabaseKeyManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -194,6 +195,8 @@ class AutofillAuthActivity : AppCompatActivity() {
                 builder.addDataset(dataset)
             }
         }
+
+        FillResponseBuilder.createSaveInfo(this, usernameId, passwordId)?.let { builder.setSaveInfo(it) }
 
         return builder.build()
     }

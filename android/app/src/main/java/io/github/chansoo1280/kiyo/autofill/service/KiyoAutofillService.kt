@@ -1,9 +1,11 @@
 package io.github.chansoo1280.kiyo.autofill.service
 
-import android.app.assist.AssistStructure
+import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
@@ -14,20 +16,25 @@ import android.service.autofill.FillContext
 import android.service.autofill.FillRequest
 import android.service.autofill.FillResponse
 import android.service.autofill.SaveCallback
+import android.service.autofill.SaveInfo
 import android.service.autofill.SaveRequest
 import android.util.Log
+import android.widget.Toast
 import io.github.chansoo1280.kiyo.autofill.caller.AutofillCaller
 import android.view.autofill.AutofillId
 import android.view.autofill.AutofillManager
 import android.view.autofill.AutofillValue
 import io.github.chansoo1280.kiyo.BuildConfig
-import io.github.chansoo1280.kiyo.autofill.credential.CredentialExtractor
+import io.github.chansoo1280.kiyo.MainActivity
+import io.github.chansoo1280.kiyo.R
 import io.github.chansoo1280.kiyo.autofill.detection.FieldDetector
 import io.github.chansoo1280.kiyo.autofill.detection.FieldCandidate
 import io.github.chansoo1280.kiyo.autofill.detection.FieldScorer
 import io.github.chansoo1280.kiyo.autofill.repository.AutofillRepository
 import io.github.chansoo1280.kiyo.autofill.response.FillResponseBuilder
-import io.github.chansoo1280.kiyo.autofill.viewnode.ViewNodeExtractor
+import io.github.chansoo1280.kiyo.autofill.save.PendingSave
+import io.github.chansoo1280.kiyo.autofill.save.PendingSaveHolder
+import io.github.chansoo1280.kiyo.autofill.save.SaveRequestReader
 import io.github.chansoo1280.kiyo.autofill.viewnode.ViewNodeTraversal
 import io.github.chansoo1280.kiyo.security.DatabaseKeyManager
 import java.util.Locale
@@ -71,6 +78,7 @@ class KiyoAutofillService : AutofillService() {
             var usernameCandidate: FieldCandidate? = null
             var passwordCandidate: FieldCandidate? = null
             var callerLabel = "none"
+            var saveInfo: SaveInfo? = null
             var indexRepo: AutofillRepository? = null
             var mainRepo: AutofillRepository? = null
 
@@ -130,6 +138,7 @@ class KiyoAutofillService : AutofillService() {
                     return@launch
                 }
 
+                saveInfo = FillResponseBuilder.createSaveInfo(this@KiyoAutofillService, usernameId, passwordId)
                 val domain = caller.webDomain
 
                 val indexKey = DatabaseKeyManager.getIndexKey(this@KiyoAutofillService)
@@ -141,7 +150,8 @@ class KiyoAutofillService : AutofillService() {
                 if (matchingIds.isEmpty()) {
                     Log.d(TAG, "No index match - returning empty response without auth")
                     logFillRequest(focusedId, usernameCandidate, passwordCandidate, callerLabel, "none:no-index-match")
-                    handler.post { callback.onSuccess(null) }
+                    val saveOnly = FillResponseBuilder.createSaveOnlyResponse(saveInfo)
+                    handler.post { callback.onSuccess(saveOnly) }
                     return@launch
                 }
 
@@ -158,7 +168,8 @@ class KiyoAutofillService : AutofillService() {
                         val response = FillResponseBuilder.createAuthResponse(
                             this@KiyoAutofillService,
                             usernameId,
-                            passwordId
+                            passwordId,
+                            saveInfo
                         )
                         logFillRequest(focusedId, usernameCandidate, passwordCandidate, callerLabel, "unlock")
                         handler.post { callback.onSuccess(response) }
@@ -172,7 +183,8 @@ class KiyoAutofillService : AutofillService() {
 
                 if (accounts.isEmpty()) {
                     logFillRequest(focusedId, usernameCandidate, passwordCandidate, callerLabel, "none:no-accounts")
-                    handler.post { callback.onSuccess(null) }
+                    val saveOnly = FillResponseBuilder.createSaveOnlyResponse(saveInfo)
+                    handler.post { callback.onSuccess(saveOnly) }
                     return@launch
                 }
 
@@ -180,7 +192,8 @@ class KiyoAutofillService : AutofillService() {
                     this@KiyoAutofillService,
                     accounts,
                     usernameId,
-                    passwordId
+                    passwordId,
+                    saveInfo
                 )
                 logFillRequest(focusedId, usernameCandidate, passwordCandidate, callerLabel, "accounts:${accounts.size}")
                 handler.post { callback.onSuccess(response) }
@@ -194,7 +207,8 @@ class KiyoAutofillService : AutofillService() {
                     val response = FillResponseBuilder.createAuthResponse(
                         this@KiyoAutofillService,
                         usernameId,
-                        passwordId
+                        passwordId,
+                        saveInfo
                     )
                     logFillRequest(focusedId, usernameCandidate, passwordCandidate, callerLabel, "unlock")
                     handler.post { callback.onSuccess(response) }
@@ -236,109 +250,45 @@ class KiyoAutofillService : AutofillService() {
         Log.d(TAG, "onSaveRequest called")
 
         CoroutineScope(Dispatchers.IO).launch {
-            var repo: AutofillRepository? = null
-            try {
-                val dbKey = try {
-                    DatabaseKeyManager.getKey(this@KiyoAutofillService).encoded
-                } catch (e: android.security.keystore.UserNotAuthenticatedException) {
-                    Log.d(TAG, "Save request needs auth")
-                    handler.post { callback.onSuccess() }
-                    return@launch
-                }
-
-                val indexKey = DatabaseKeyManager.getIndexKey(this@KiyoAutofillService)
-                repo = AutofillRepository.create(this@KiyoAutofillService, dbKey, indexKey)
-
-                val fillContexts = request.fillContexts
-                if (fillContexts == null || fillContexts.isEmpty()) {
-                    Log.w(TAG, "No fill contexts available in save request")
-                    return@launch
-                }
-
-                val structure = fillContexts.last().structure
-                if (structure == null) {
-                    Log.w(TAG, "No assist structure in save request")
-                    return@launch
-                }
-
-                val rootViewNode = structure.getWindowNodeAt(0).rootViewNode
-
-                val caller = AutofillCaller.fromStructure(structure)
-                if (caller == null) {
-                    Log.d(TAG, "Skipping save: no trusted caller package")
-                    return@launch
-                }
-                val packageNames = listOf(caller.packageName)
-
-                val usernameCandidate = FieldDetector.findBestFieldCandidate(
-                    rootViewNode,
-                    FieldScorer::calculateUsernameScore
-                )
-                val passwordCandidate = FieldDetector.findBestFieldCandidate(
-                    rootViewNode,
-                    FieldScorer::calculatePasswordScore
-                )
-
-                val usernameId = usernameCandidate?.autofillId
-                val passwordId = passwordCandidate?.autofillId
-
-                Log.d(TAG, "Save request field detection: usernameId=${usernameId != null}, passwordId=${passwordId != null}")
-                usernameCandidate?.let { Log.d(TAG, "Save username candidate: score=${it.score}, reason=${it.reason}") }
-                passwordCandidate?.let { Log.d(TAG, "Save password candidate: score=${it.score}, reason=${it.reason}") }
-
-                val extractedData = CredentialExtractor.extractCredentialsFromFields(rootViewNode, usernameId, passwordId)
-                val username = extractedData.username
-                val password = extractedData.password
-                val domain = caller.webDomain
-
-                Log.d(TAG, "Extracted credentials: username=${username != null}, password=${password != null}")
-
-                if (username == null || password == null) {
-                    Log.d(TAG, "No username or password found to save")
-                    return@launch
-                }
-
-                val hasLoginForm = FieldDetector.hasLoginForm(rootViewNode)
-
-                if (!hasLoginForm) {
-                    Log.d(TAG, "Not a login form (usernameField=${usernameCandidate != null}, passwordField=${passwordCandidate != null}), skipping save")
-                    return@launch
-                }
-
-                val account = AutofillRepository.AutofillAccount(
-                    id = -1,
-                    username = username,
-                    password = password,
-                    domain = domain,
-                    packageNames = packageNames,
-                    appName = ViewNodeExtractor.extractAppNameFromStructure(rootViewNode),
-                    title = ViewNodeExtractor.extractTitleFromStructure(rootViewNode),
-                    createdAt = System.currentTimeMillis(),
-                    updatedAt = System.currentTimeMillis()
-                )
-
-                val savedAccountId = repo.upsertAccount(account)
-                Log.d(TAG, "Account saved/updated: $savedAccountId")
-
-                handler.post { callback.onSuccess() }
-
-            } catch (e: android.security.keystore.UserNotAuthenticatedException) {
-                Log.d(TAG, "Save request needs auth")
-                handler.post { callback.onSuccess() }
+            val save = try {
+                SaveRequestReader.read(request.fillContexts.mapNotNull { it.structure }, ::appNameOf)
             } catch (e: Exception) {
-                Log.e(TAG, "Error in onSaveRequest", e)
-                handler.post { callback.onSuccess() }
-            } finally {
-                try {
-                    repo?.close()
-                } catch (e: Exception) {
-                    Log.w(TAG, "Error closing repository", e)
-                }
+                Log.e(TAG, "Error reading save request: ${e.javaClass.simpleName}")
+                null
             }
+            handler.post { finishSaveRequest(save, callback) }
         }
     }
 
+    private fun finishSaveRequest(save: PendingSave?, callback: SaveCallback) {
+        if (save == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+            Toast.makeText(this, R.string.autofill_save_failed, Toast.LENGTH_LONG).show()
+            callback.onFailure(null)
+            return
+        }
+        PendingSaveHolder.shared.put(save)
+        Handler(Looper.getMainLooper()).postDelayed(
+            { PendingSaveHolder.shared.expireIfDue() },
+            PendingSaveHolder.TTL_MS,
+        )
+        val openApp = PendingIntent.getActivity(
+            this,
+            SAVE_REQUEST_CODE,
+            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        callback.onSuccess(openApp.intentSender)
+    }
+
+    private fun appNameOf(packageName: String): String? = try {
+        packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString()
+    } catch (e: PackageManager.NameNotFoundException) {
+        null
+    }
+
     companion object {
+        private const val SAVE_REQUEST_CODE = 1002
+
         fun isAutofillEnabled(context: Context): Boolean {
             val autofillManager = context.getSystemService(AutofillManager::class.java)
             return autofillManager.hasEnabledAutofillServices()

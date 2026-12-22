@@ -15,6 +15,7 @@ export type ErrorOperation =
   | "form-submit"
   | "auto-backup"
   | "autofill-sync"
+  | "autofill-save"
   | "autofill-settings"
   | "biometric"
   | "error-report";

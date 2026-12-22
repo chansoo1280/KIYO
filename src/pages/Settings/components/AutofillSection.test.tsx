@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, act, waitFor, cleanup } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { App } from "@capacitor/app";
 import { AutofillSection } from "./AutofillSection";
@@ -204,5 +204,25 @@ describe("AutofillSection", () => {
     vi.mocked(KiyoAutofill.getChromeAutofillStatus).mockRejectedValue(new Error("x"));
     await renderSection();
     expect(screen.getByText(/Chrome 설정 상태를 확인할 수 없어요/)).toBeInTheDocument();
+  });
+
+  it("저장 물어보기 스위치는 Android 9 이상에서 자동완성이 켜져 있을 때만 보인다", async () => {
+    await renderSection();
+    expect(screen.queryByRole("switch", { name: /로그인할 때 저장 물어보기/ })).toBeNull();
+    cleanup();
+
+    vi.mocked(KiyoAutofill.isAutofillEnabled).mockResolvedValue({
+      enabled: true,
+      isOurService: true,
+      saveSupported: true,
+    } as never);
+    await renderSection();
+    fireEvent.click(screen.getByRole("switch", { name: /로그인할 때 저장 물어보기/ }));
+    expect(useSettingsStore.getState().askToSaveLogins).toBe(false);
+    cleanup();
+
+    useSettingsStore.setState({ autofillEnabledFiles: [], askToSaveLogins: true });
+    await renderSection();
+    expect(screen.queryByRole("switch", { name: /로그인할 때 저장 물어보기/ })).toBeNull();
   });
 });

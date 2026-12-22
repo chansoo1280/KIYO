@@ -17,6 +17,7 @@ class AutofillLoginPage(private val device: UiDevice) {
         const val ACTIVITY = NativeAuthPromptHandler.ACTIVITY
         const val EXTRA_DOMAIN_HINT = "domain_hint"
         private const val TAG = "AutofillLoginPage"
+        private val LOGIN_BUTTON = java.util.regex.Pattern.compile("login", java.util.regex.Pattern.CASE_INSENSITIVE)
     }
 
     fun launch(domainHint: String = "example.com"): androidx.test.uiautomator.UiObject2 {
@@ -61,6 +62,25 @@ class AutofillLoginPage(private val device: UiDevice) {
         }
 
         return field
+    }
+
+    fun logIn(username: String, password: String) {
+        val usernameField = device.wait(
+            Until.findObject(By.clazz("android.widget.EditText").hint("example@email.com")), 10000
+        ) ?: throw AssertionError("Username field not found")
+        usernameField.click()
+        Thread.sleep(1500)
+        usernameField.text = username
+        val passwordField = getPasswordField()
+        passwordField.click()
+        Thread.sleep(1000)
+        passwordField.text = password
+        val button = device.wait(Until.findObject(By.pkg(PACKAGE).text(LOGIN_BUTTON)), 5000)
+            ?: throw AssertionError("Login button not found")
+        button.click()
+        if (!device.wait(Until.hasObject(By.pkg(PACKAGE).text("로그인됨")), 5000)) {
+            throw AssertionError("Login did not finish")
+        }
     }
 
     private fun getPasswordField(): androidx.test.uiautomator.UiObject2 {
