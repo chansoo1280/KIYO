@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { GuidePage } from "@/pages/Settings/GuidePage";
 import Settings from "@/pages/Settings";
@@ -39,6 +39,21 @@ describe("GuidePage", () => {
       </MemoryRouter>,
     );
     expect(screen.getByRole("heading", { level: 1, name: "사용자 가이드" })).toBeInTheDocument();
+  });
+
+  it("삼성 인터넷 질문은 접혀 있다가 누르면 답이 보인다", () => {
+    render(
+      <MemoryRouter initialEntries={["/settings/guide"]}>
+        <Routes>
+          <Route path="/settings/guide" element={<GuidePage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const faq = screen.getByRole("region", { name: "자주 묻는 질문" });
+    const answer = within(faq).getByText("삼성 인터넷에서는 KIYO 자동완성을 쓸 수 없어요.");
+    expect(answer).not.toBeVisible();
+    fireEvent.click(within(faq).getByText("삼성 인터넷에서 자동완성이 안 돼요"));
+    expect(answer).toBeVisible();
   });
 });
 
