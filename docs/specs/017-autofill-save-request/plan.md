@@ -12,7 +12,7 @@ Android 쪽은 "묻기"와 "잠깐 들고 있기"만 하고, 파일에 저장하
 
 ## 저장을 물을지
 
-앱이 `setSavePromptAllowed`로 허용 여부 하나만 기기에 적어 둔다(`마지막 볼트의 자동완성 켜짐` && `로그인할 때 저장 물어보기 켜짐`). 서비스는 앱이 꺼져 있어도 이 값을 읽는다. Android 8에서는 값과 관계없이 묻지 않는다.
+앱이 `setSavePromptAllowed`로 허용 여부 하나만 기기에 적어 둔다(`마지막 볼트의 자동완성 켜짐` && `로그인할 때 저장 물어보기 켜짐`). 서비스는 앱이 꺼져 있어도 이 값을 읽는다. Android 8에서는 값과 관계없이 묻지 않는다. 기기 PIN 확인 같은 시스템 화면(시스템 UID이거나 KIYO에 보이지 않는 패키지)에도 `SaveInfo`를 붙이지 않는다(`SystemScreens`).
 
 `SaveInfo`는 비밀번호 칸을 필수, 아이디 칸을 선택으로 둔다. 화면이 바뀌며 칸이 모두 사라져도 묻도록 `FLAG_SAVE_ON_ALL_VIEWS_INVISIBLE`을 켠다. 인증 뒤 돌려주는 응답(`AutofillAuthActivity`)에도 똑같이 붙인다.
 

@@ -46,6 +46,7 @@ class SaveRequestE2ETest {
         const val LOCKED_VAULT = "e2e-save-locked"
         const val NO_DIALOG_WAIT_MS = 6_000L
         const val SAVED = "계정을 저장했어요."
+        const val UIAUTOMATOR_LOG_TAG = " UiObject2"
     }
 
     private lateinit var device: UiDevice
@@ -152,10 +153,10 @@ class SaveRequestE2ETest {
         env.authPage.waitForScreen()
         assertTrue("Should reach file selection", env.authPage.escapeToFileSelection())
         assertTrue("Should say it was not saved", helper.waitForText("저장하지 않았어요", 5_000))
-        assertFalse(
-            "The password must not reach the app log",
-            DeviceOpsHelper.logcatSince(marker).contains(password),
-        )
+        val leaks = DeviceOpsHelper.logcatSince(marker).lines()
+            .filter { it.contains(password) && !it.contains(UIAUTOMATOR_LOG_TAG) }
+            .map { it.replace(password, "***") }
+        assertEquals("The password must not reach the log", emptyList<String>(), leaks)
 
         val reopened = openVault(LOCKED_VAULT, encrypted = true)
         assertEquals(before, reopened.settingsPage.readKiyoAccountCount())

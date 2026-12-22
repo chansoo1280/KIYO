@@ -32,6 +32,7 @@ class WebLoginPage(private val device: UiDevice) {
         private const val EDIT_TEXT = "android.widget.EditText"
         private const val SUGGESTION_TIMEOUT_MS = 8_000L
         private const val MAX_SCROLLS = 3
+        private const val LOGIN_TAPS = 2
         private const val TAG = "WebLoginPage"
     }
 
@@ -68,12 +69,13 @@ class WebLoginPage(private val device: UiDevice) {
         Thread.sleep(1_500)
         device.executeShellCommand("input text $password")
         Thread.sleep(500)
-        val button = device.wait(Until.findObject(By.pkg(PACKAGE).text("로그인하기")), 5_000)
-            ?: throw AssertionError("Login button not found on $variant screen")
-        button.click()
-        if (!SystemSaveDialog(device).waitForLoginEnd(PACKAGE, 10_000)) {
-            throw AssertionError("Login did not finish on $variant screen")
+        val typed = waitForIdValue(username)
+        if (typed != username) throw AssertionError("Id field has '$typed' instead of '$username' on $variant screen")
+        repeat(LOGIN_TAPS) {
+            device.wait(Until.findObject(By.pkg(PACKAGE).text("로그인하기")), 5_000)?.click()
+            if (SystemSaveDialog(device).waitForLoginEnd(PACKAGE, 5_000)) return
         }
+        throw AssertionError("Login did not finish on $variant screen")
     }
 
     fun tapIdField() {

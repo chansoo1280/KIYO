@@ -137,7 +137,12 @@ class KiyoAutofillService : AutofillService() {
                     return@launch
                 }
 
-                saveInfo = FillResponseBuilder.createSaveInfo(this@KiyoAutofillService, usernameId, passwordId)
+                saveInfo = FillResponseBuilder.createSaveInfo(
+                    this@KiyoAutofillService,
+                    caller.packageName,
+                    usernameId,
+                    passwordId,
+                )
                 val domain = caller.webDomain
 
                 val indexKey = DatabaseKeyManager.getIndexKey(this@KiyoAutofillService)
@@ -265,6 +270,7 @@ class KiyoAutofillService : AutofillService() {
             callback.onFailure(null)
             return
         }
+        Log.d(TAG, "saveRequest username=${save.username != null} web=${save.webDomain != null}")
         PendingSaveHolder.shared.put(save)
         Handler(Looper.getMainLooper()).postDelayed(
             { PendingSaveHolder.shared.expireIfDue() },

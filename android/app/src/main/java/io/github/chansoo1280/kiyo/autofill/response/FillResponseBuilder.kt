@@ -14,6 +14,7 @@ import io.github.chansoo1280.kiyo.R
 import io.github.chansoo1280.kiyo.autofill.auth.AutofillAuthActivity
 import io.github.chansoo1280.kiyo.autofill.repository.AutofillRepository
 import io.github.chansoo1280.kiyo.autofill.save.SavePromptSettings
+import io.github.chansoo1280.kiyo.autofill.save.SystemScreens
 
 object FillResponseBuilder {
 
@@ -75,8 +76,14 @@ object FillResponseBuilder {
         listOfNotNull(usernameId, passwordId)
 
     // 결정: docs/decisions/0004-android-platform-workarounds.md
-    fun createSaveInfo(context: Context, usernameId: AutofillId?, passwordId: AutofillId?): SaveInfo? {
+    fun createSaveInfo(
+        context: Context,
+        callerPackage: String,
+        usernameId: AutofillId?,
+        passwordId: AutofillId?,
+    ): SaveInfo? {
         if (passwordId == null || !SavePromptSettings(context).isActive()) return null
+        if (SystemScreens.isSystem(context, callerPackage)) return null
         val builder = SaveInfo.Builder(
             SaveInfo.SAVE_DATA_TYPE_USERNAME or SaveInfo.SAVE_DATA_TYPE_PASSWORD,
             arrayOf(passwordId)

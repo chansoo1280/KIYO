@@ -156,6 +156,7 @@ class AutofillAuthActivity : AppCompatActivity() {
                 }
 
                 val response = createAuthenticatedFillResponse(
+                    callerPackage = caller.packageName,
                     accounts = accounts,
                     usernameId = usernameId,
                     passwordId = passwordId
@@ -182,6 +183,7 @@ class AutofillAuthActivity : AppCompatActivity() {
     }
 
     private fun createAuthenticatedFillResponse(
+        callerPackage: String,
         accounts: List<AutofillRepository.AutofillAccount>,
         usernameId: android.view.autofill.AutofillId?,
         passwordId: android.view.autofill.AutofillId?
@@ -196,7 +198,8 @@ class AutofillAuthActivity : AppCompatActivity() {
             }
         }
 
-        FillResponseBuilder.createSaveInfo(this, usernameId, passwordId)?.let { builder.setSaveInfo(it) }
+        FillResponseBuilder.createSaveInfo(this, callerPackage, usernameId, passwordId)
+            ?.let { builder.setSaveInfo(it) }
 
         return builder.build()
     }
