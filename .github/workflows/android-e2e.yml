@@ -21,6 +21,10 @@ on:
         type: choice
         options: [minified, debug]
         default: minified
+      autofill_class:
+        description: "a 잡에서 이 자동완성 테스트 클래스만 실행 (예: SaveRequestE2ETest, 비우면 전부)"
+        type: string
+        default: ""
 
 concurrency:
   group: android-e2e-${{ github.ref }}-${{ inputs.build || 'pr' }}
@@ -29,6 +33,7 @@ concurrency:
 env:
   # 참고: docs/specs/workflow.md "난독화 빌드 e2e". master 대상 PR은 늘 난독화 빌드로 돈다.
   ORG_GRADLE_PROJECT_e2eMinified: ${{ github.event_name != 'workflow_dispatch' || inputs.build == 'minified' }}
+  E2E_AUTOFILL_CLASS: ${{ inputs.autofill_class }}
   API_LEVEL: 34
   TARGET: google_apis
   ARCH: x86_64

@@ -141,7 +141,7 @@
 ### 난독화 빌드 e2e
 
 - Gradle 속성 `e2eMinified=true`(`-Pe2eMinified=true` 또는 환경변수 `ORG_GRADLE_PROJECT_e2eMinified=true`)를 주면 `debug` 빌드가 릴리스와 같은 R8 설정(`minifyEnabled`, `shrinkResources`, `proguard-rules.pro`)과 `debuggable false`로 만들어진다. 로그 제거 규칙(`proguard-release-logs.pro`)은 빼는데, 계측 테스트 일부가 `Log.d/i` 줄로 앱 동작을 확인하기 때문이다. `proguard-e2e.pro`는 계측 테스트가 쓰는 디버그 훅과, 테스트 APK가 앱에서 빌려 쓰는 라이브러리(AndroidX, Kotlin, 코루틴, Guava)를 남긴다. 그래서 이 e2e는 앱 자체 코드, Capacitor, SQLCipher의 R8 처리를 확인하고, 그 라이브러리들의 축소는 확인하지 못한다. 테스트 APK는 `proguard-e2e-test.pro`로 줄이지 않는다.
-- `android-e2e` 워크플로는 `master` 대상 PR에서 늘 이 빌드로 돈다. 수동 실행은 `build` 입력으로 `minified`(기본)와 `debug`를 고른다.
+- `android-e2e` 워크플로는 `master` 대상 PR에서 늘 이 빌드로 돈다. 수동 실행은 `build` 입력으로 `minified`(기본)와 `debug`를 고른다. `autofill_class`에 클래스 이름을 넣으면 a 잡에서 그 자동완성 테스트만 돈다.
 - 로그 확인([security.md](security.md) S-7): 난독화 e2e에서는 `scripts/ci/check-release-logs.sh`가 logcat에 `Capacitor/Console`(웹 콘솔) 줄이 없는지 본다. 앱의 `Log.v/d/i` 제거는 CI `android` 잡이 서명 없는 릴리스 APK에서 `scripts/ci/check-release-dex-logs.sh`로 확인한다(그 호출에만 쓰이던 문자열이 dex에 없고, `Log.w` 문자열은 있는지).
 - 플러그인이나 리플렉션으로 부르는 클래스를 추가했는데 이 e2e가 실패하면 `proguard-rules.pro`에 keep 규칙을 더한다. `proguard-e2e.pro`에 넣으면 릴리스에는 적용되지 않는다.
 - Play Console에서는 Play App Signing을 쓰고 위 키를 업로드 키로 등록한다.

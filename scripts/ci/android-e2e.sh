@@ -126,7 +126,9 @@ wait_for_gms_settled
 GROUP="${E2E_GROUP:-all}"
 echo "E2E group: $GROUP"
 if [ "$GROUP" = "a" ] || [ "$GROUP" = "all" ]; then
-  if [ -n "${E2E_DEBUG_AUTOFILL_METHOD:-}" ]; then
+  if [ -n "${E2E_AUTOFILL_CLASS:-}" ]; then
+    run "autofill" android/run-autofill-e2e.ps1 -SkipBuild -TestClass "io.github.chansoo1280.kiyo.autofill.$E2E_AUTOFILL_CLASS"
+  elif [ -n "${E2E_DEBUG_AUTOFILL_METHOD:-}" ]; then
     run "autofill" android/run-autofill-e2e.ps1 -SkipBuild -TestMethod "$E2E_DEBUG_AUTOFILL_METHOD"
   else
     run "autofill" android/run-autofill-e2e.ps1 -SkipBuild

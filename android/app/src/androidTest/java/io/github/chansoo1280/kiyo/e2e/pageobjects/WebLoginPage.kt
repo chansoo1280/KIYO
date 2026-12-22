@@ -60,16 +60,17 @@ class WebLoginPage(private val device: UiDevice) {
         return this
     }
 
-    fun logIn(username: String, password: String) {
+    fun logIn(username: String, password: String, suggested: String) {
         idField().click()
-        Thread.sleep(1_500)
+        waitForSuggestion(suggested)
         device.executeShellCommand("input text $username")
-        passwordField().click()
-        Thread.sleep(1_500)
-        device.executeShellCommand("input text $password")
-        Thread.sleep(500)
         val typed = waitForIdValue(username)
         if (typed != username) throw AssertionError("Id field has '$typed' instead of '$username' on $variant screen")
+        passwordField().click()
+        waitForSuggestion(suggested)
+        device.executeShellCommand("input text $password")
+        Thread.sleep(500)
+        if (!isPasswordFilled(password.length)) throw AssertionError("Password was not typed fully on $variant screen")
         val button = device.wait(Until.findObject(By.pkg(PACKAGE).text("로그인하기")), 5_000)
             ?: throw AssertionError("Login button not found on $variant screen")
         button.click()

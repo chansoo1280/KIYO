@@ -38,6 +38,10 @@ class SaveRequestE2ETest {
             runCatching { helper.dumpViewHierarchy("FAILURE_$testName") }
             runCatching { helper.captureScreen("FAILURE_$testName") }
         }
+
+        override fun finished(description: Description) {
+            runCatching { saveDialog.declineIfShown() }
+        }
     }
 
     private companion object {
@@ -214,7 +218,7 @@ class SaveRequestE2ETest {
         val env = openVault(vault, encrypted = false)
         val username = uniqueName("web")
 
-        WebLoginPage(device).launch(variant).logIn(username, "webpass1")
+        WebLoginPage(device).launch(variant).logIn(username, "webpass1", env.account.username)
         assertTrue("Save dialog should appear on $variant", saveDialog.appears())
         saveDialog.accept()
 

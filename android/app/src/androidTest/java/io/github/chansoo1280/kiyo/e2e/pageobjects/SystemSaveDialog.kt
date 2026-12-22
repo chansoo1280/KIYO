@@ -35,6 +35,10 @@ class SystemSaveDialog(private val device: UiDevice) {
         device.wait(Until.gone(saveButton), 5_000)
     }
 
+    fun declineIfShown() {
+        if (device.hasObject(saveButton)) decline()
+    }
+
     private fun tap(selector: androidx.test.uiautomator.BySelector) {
         val button = device.wait(Until.findObject(selector), 10_000)
             ?: throw AssertionError("System save dialog not shown")
