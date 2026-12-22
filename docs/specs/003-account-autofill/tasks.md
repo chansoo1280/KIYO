@@ -98,3 +98,11 @@
 ## 의존 관계
 
 T001 → T002 → (T003, T004, T005 병렬) → T006 → T007 → T008 → (T009, T010 병렬) → T011 → T012 → T013.
+
+## 계정 상세 표시 (US4, 2026-12-22)
+
+방법: 추천에 쓰는 도메인과 패키지를 `src/models/autofillEligibility.ts`의 `getAutofillTargets`로 구한다. Android `AccountMapper`와 같은 규칙인지 015의 공유 자료로 비교한다(SC-004).
+
+- [ ] T101 [US4] `getAutofillTargets`와 공유 자료 비교 테스트(FR-011)
+- [ ] T102 [US4] `AccountAutofillInfo.tsx`를 계정 상세의 필드 아래에 넣기(FR-010~FR-012), 테스트
+- [ ] T103 [US4] `ui.md`, `ux.md` 고치기
