@@ -1,6 +1,5 @@
 package io.github.chansoo1280.kiyo.autofill.service
 
-import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -271,13 +270,9 @@ class KiyoAutofillService : AutofillService() {
             { PendingSaveHolder.shared.expireIfDue() },
             PendingSaveHolder.TTL_MS,
         )
-        val openApp = PendingIntent.getActivity(
-            this,
-            SAVE_REQUEST_CODE,
-            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        callback.onSuccess(openApp.intentSender)
+        // 결정: docs/decisions/0004-android-platform-workarounds.md
+        startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        callback.onSuccess()
     }
 
     private fun appNameOf(packageName: String): String? = try {
@@ -287,8 +282,6 @@ class KiyoAutofillService : AutofillService() {
     }
 
     companion object {
-        private const val SAVE_REQUEST_CODE = 1002
-
         fun isAutofillEnabled(context: Context): Boolean {
             val autofillManager = context.getSystemService(AutofillManager::class.java)
             return autofillManager.hasEnabledAutofillServices()

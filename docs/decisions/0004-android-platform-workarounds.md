@@ -14,7 +14,8 @@ Android 12+(API 31+)는 PendingIntent에 `FLAG_IMMUTABLE`/`FLAG_MUTABLE` 지정�
 ## 4. SaveInfo
 fill 응답에 `SaveInfo`를 넣어 로그인할 때 저장 창을 띄운다([017](../specs/017-autofill-save-request/spec.md)). 예전에는 E2E가 저장 창에 막히지 않도록 꺼 두었지만, 추천으로 채운 값을 그대로 쓰면 Android가 묻지 않으므로 기존 E2E에는 뜨지 않는다.
 - 화면을 바꾸지 않고 칸만 없애는 로그인도 잡으려고 `FLAG_SAVE_ON_ALL_VIEWS_INVISIBLE`을 켠다.
-- 저장 뒤 KIYO를 여는 `SaveCallback.onSuccess(IntentSender)`는 Android 9(API 28)부터라, Android 8에서는 저장을 묻지 않는다.
+- 저장 뒤 KIYO는 서비스가 `startActivity`로 먼저 열고 `onSuccess()`를 부른다. `SaveCallback.onSuccess(IntentSender)`는 쓰지 않는다. Android 14 프레임워크는 이 Intent를 로그인한 앱에서 백그라운드 실행 허용 없이 열어서, 그 앱의 targetSdk가 34 이상이면 막힌다. 시스템이 서비스에 연결해 둔 동안(콜백에 답하기 전)에는 서비스가 직접 화면을 여는 것이 허용된다.
+- Android 8에서는 저장을 묻지 않는다([017](../specs/017-autofill-save-request/spec.md) P-6).
 
 ## 5. 클립보드
 - Android 13+: `ClipDescription.EXTRA_IS_SENSITIVE`로 붙여넣기 미리보기에서 값을 가린다. API 33 미만에서도 같은 키 문자열을 넣는다(일부 기기·키보드가 인식).

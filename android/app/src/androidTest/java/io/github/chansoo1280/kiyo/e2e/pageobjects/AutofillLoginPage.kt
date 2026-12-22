@@ -78,7 +78,7 @@ class AutofillLoginPage(private val device: UiDevice) {
         val button = device.wait(Until.findObject(By.pkg(PACKAGE).text(LOGIN_BUTTON)), 5000)
             ?: throw AssertionError("Login button not found")
         button.click()
-        if (!device.wait(Until.hasObject(By.pkg(PACKAGE).text("로그인됨")), 5000)) {
+        if (!SystemSaveDialog(device).waitForLoginEnd(PACKAGE, 5_000)) {
             throw AssertionError("Login did not finish")
         }
     }

@@ -1,5 +1,6 @@
 package io.github.chansoo1280.kiyo.e2e.pageobjects
 
+import android.os.SystemClock
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
@@ -11,6 +12,16 @@ class SystemSaveDialog(private val device: UiDevice) {
 
     fun appears(timeoutMs: Long = 10_000): Boolean =
         device.wait(Until.hasObject(saveButton), timeoutMs) == true
+
+    fun waitForLoginEnd(loginPackage: String, timeoutMs: Long): Boolean {
+        val loggedIn = By.pkg(loginPackage).text("로그인됨")
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            if (device.hasObject(loggedIn) || device.hasObject(saveButton)) return true
+            SystemClock.sleep(200)
+        }
+        return false
+    }
 
     fun accept() {
         tap(saveButton)

@@ -71,7 +71,7 @@ class WebLoginPage(private val device: UiDevice) {
         val button = device.wait(Until.findObject(By.pkg(PACKAGE).text("로그인하기")), 5_000)
             ?: throw AssertionError("Login button not found on $variant screen")
         button.click()
-        if (!device.wait(Until.hasObject(By.pkg(PACKAGE).text("로그인됨")), 10_000)) {
+        if (!SystemSaveDialog(device).waitForLoginEnd(PACKAGE, 10_000)) {
             throw AssertionError("Login did not finish on $variant screen")
         }
     }
