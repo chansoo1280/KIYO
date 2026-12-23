@@ -162,3 +162,40 @@ A에서는 신뢰 목록에 없는 호출을 모두 거부한다. 지금 `Autofi
 - [Google: 패스키 지원 환경][env], [Chrome: Credential Manager 연동][chrome]
 - [Firefox 버그 1907531][ff], [Bitwarden 이슈 3253][bw], [KeePassDX][kpdx]
 - [서명 횟수 설명][counter], [BE·BS 설명][bebs], [국내 패스키 지원 기사][krnews]
+
+
+## 11. 2026-12-23 시제품 검증 결과
+
+**판정: Pixel 9 에뮬레이터의 Chrome에서 별도 자격 증명 제공자로 패스키 만들기·로그인 및 저장 실패 차단 성공. 갤럭시 실기기와 KIYO 볼트 통합은 아직 검증하지 않았다.**
+
+### 환경과 구현 범위
+
+- Android Studio Pixel 9 에뮬레이터(Android API 37, `sdk_gphone16k_x86_64`), Chrome 158.0.8127.107. 실제 갤럭시가 연결되어 있지 않아 에뮬레이터로 대체했다.
+- 별도 프로젝트 `C:/Github/KIYO-passkey-prototype`, 로컬 Git 브랜치 `prototype`, 시제품 커밋 `12ce00193547c5d4dec852be13840964326cc11e`. KIYO 계획의 기준 dev: `b3ae803514aeb81b9a1fcddc2bf712bd96f274ac`. 시제품 코드 및 APK를 KIYO dev에는 병합하지 않았다.
+- 테스트 앱은 `io.github.chansoo1280.kiyo.passkeyprototype`(KIYO Passkey Prototype)이며, 기존 KIYO와 다른 패키지·독립 저장소를 쓴다. 빌드: AndroidX Credentials 1.6.0, minSdk 34, target/compileSdk 36, `gradlew.bat assembleDebug` 성공. APK: 시제품 폴더의 `app/build/outputs/apk/debug/app-debug.apk` (SHA-256: `B278B1DF2E7B6832C4D5F9C8383FD9F4C50982E45BFBBCABDC9A21A6A80C2EE6`). 병합·패키징된 매니페스트의 INTERNET 권한 없음 확인.
+- [Android의 제공자 공식 가이드][provider] 및 [AndroidX 릴리스][rel], [Chrome Credential Manager 가이드][chrome], [WebAuthn Level 3](https://www.w3.org/TR/webauthn-3/)에 맞춰 제공자 서비스의 후보 조회 및 선택 후 응답 흐름을 구현했다. Chrome 패키지와 공식 신뢰 목록의 서명을 확인하며, 고정 로컬 테스트 원점 및 RP ID만 허용했다. 브라우저가 이 원점을 끝에 슬래시를 붙여 전달하므로 동일 원점의 두 표현만 허용하고 다른 원점·RP·서명은 허용하지 않았다. 실제 사이트나 개인 계정은 사용하지 않았다.
+- ES256 키는 AndroidKeyStore의 기기 귀속·내보낼 수 없는 형식으로 보관하고 실제 시스템 사용자 인증을 매번 요구했다. 테스트 메타데이터만 앱 전용 저장소에 두었다. 등록은 attestation none 및 BE/BS=0(백업 불가/미백업)으로 구현했다. 등록의 none attestation 자체가 하드웨어나 제공자 신원을 보증하지는 않으며, 이후 RP가 공개 키와 로그인 서명을 검증하여 보존된 개인 키의 소유를 확인했다. 이 저장 방식과 플래그는 6장의 KIYO 볼트 이동·백업 가능 패스키 목표와 다르다.
+
+### 실제 검증과 증거
+
+| 항목 | 검증 방법 | 결과 |
+| --- | --- | --- |
+| 제공자 설정 | Android 공식 CredentialManager 설정 API로 화면 열기, 기존 KIYO 기본 자동완성은 유지하고 시제품을 추가 제공자로만 켜기 | 성공. Chrome의 요청을 시제품 서비스에서 수신 |
+| 등록 | Chrome 로컬 합성 계정 → 시스템 패스키 생성 선택 화면 → 시제품의 실제 시스템 PIN 인증 → 앱 저장 완료 후 응답 → 로컬 RP 검증 | 성공. RP 등록 1건, 로그인 0건. RP에서 challenge·origin·RP ID 해시·UP/UV·공개 키 형식 검증 |
+| 재시작 후 로그인 | 시제품 프로세스 종료 후 재기동(새 PID), 저장 건수 1 확인 → Chrome의 시스템 선택기에서 시제품 합성 계정 추천 → 새로운 시스템 PIN 인증 및 ES256 서명 → RP에서 등록된 공개 키로 서명 검증 | 성공. RP 등록 1건, 검증 로그인 1건. challenge·origin·RP ID 해시·UP/UV 및 사용자 핸들 검증 |
+| 저장 실패 | 시제품 내부의 일회용 저장 실패 주입 후 Chrome에서 재등록 요청 및 실제 사용자 인증; 생성한 테스트 키 롤백, 성공 응답을 반환하지 않음 | 성공. Chrome 오류 표시, RP 등록 1건·검증 로그인 1건 그대로, 시제품 저장 건수도 1 유지 |
+| RP 검증기 단위 테스트 | `node --test rp/verify.test.mjs` 사용. 정상 등록/로그인 및 재전송, 잘못된 origin/RP ID·UV 없음·서명 변조·백업 플래그·잘못된 challenge·등록 원점 거절 검증 | 8/8 통과. 독립 검토자가 재실행하여 8/8 확인 |
+| 독립 검토 | 실제 선택 화면·등록 성공·로그인 성공·저장 실패 캡처, 제공자 코드, RP 검증기, 빌드 APK/매니페스트 점검 | 시제품의 별도 제공자 흐름 및 서명 검증 증거 확인. 기기 원복은 실행 기록 기준 |
+
+시제품 프로젝트에 재현 방법(`README.md`), 합성 RP 및 검증기 코드, 실제 등록/로그인/실패 화면 캡처를 함께 남겼다. 화면의 숫자가 잘리는 부분은 로컬 RP 응답의 검증된 숫자로 재확인했다. (등록 후 1/0, 로그인 후 1/1, 저장 실패 후 1/1.)
+
+### 테스트 환경 원복
+
+시제품 추가 제공자를 끈 뒤 별도 앱과 테스트 자격 증명을 제거했다. 임시 화면 잠금을 제거하여 테스트 전과 같은 잠금 없음(CredentialType NONE, 화면 잠금 비활성)·등록 지문 0개 상태를 확인했다. 기존 KIYO 기본 자동완성 서비스 및 Google 서비스 설정은 동일하고, 기존 KIYO 앱 패키지는 유지되었다. 테스트 연결(ADB reverse) 제거·목록 비어 있음, 로컬 RP 서버 종료·리스닝 포트 없음 확인. 실제 KIYO 볼트와 계정·DB·키에는 접근하거나 변경하지 않았다.
+
+### 남은 판단
+
+- **5.1 저장 구조:** 별도 네이티브 저장소에서는 저장 후 응답 및 저장 실패 차단이 동작했다. 하지만 KIYO의 실제 React WebView 볼트 저장과 `MainActivity(singleTask)` 결과 반환, SQLCipher/볼트 연결, 저장 완료 후 응답 전 강제종료 또는 RP 등록 실패, 양쪽 저장 원자성, 동기화·복원·이동/백업은 미검증이다. 즉, 본제품 저장 방식을 확정한 것은 아니다.
+- **5.2 브라우저:** Pixel 에뮬레이터의 Chrome 1개 버전에서 실제 흐름 검증 완료. 갤럭시 실기기 Chrome, Samsung Internet, Whale 및 네이버·카카오 등 실제 환경과 일반 앱/DAL은 미검증이다. 기존 KIYO 앱과 새로운 서비스를 같은 패키지에서 켜는 UX 역시 별도 검증이 필요하다.
+- 다양한 서명/원점에서 실제 Android 거절 흐름, 인증 취소·반복 로그인·지문 인증, 동시 요청과 프로세스/기기 재부팅은 추가 E2E가 필요하다. 본 테스트는 실제 PIN 인증을 통한 등록 1건, 프로세스 재시작 후 로그인 1건 및 저장 실패 1건의 좁은 검증이다.
+- 결론: Android의 제3자 제공자로서 브라우저 등록·로그인 경로의 가능성은 확인했다. 다음은 갤럭시 실제 브라우저 검증과 KIYO 볼트 저장의 안전한 구조 검증이며, 그 결과를 보고 8장의 본제품 구현 여부를 판단한다.
