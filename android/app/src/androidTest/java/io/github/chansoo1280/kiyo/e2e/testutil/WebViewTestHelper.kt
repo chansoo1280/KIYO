@@ -300,10 +300,10 @@ class WebViewTestHelper(private val tag: String = "WebViewTestHelper") {
                     .map { it.groupValues[1] }.toSet().joinToString(", "))
                 appendLine("res: " + Regex("resource-id=\"([^\"]+)\"").findAll(internalFile.readText())
                     .map { it.groupValues[1] }.toSet().take(40).joinToString(", "))
-                Regex("class=\"android[.]widget[.](TextView|EditText|Button)\"[^>]*text=\"([^\"]+)\"")
+                Regex("text=\"([^\"]+)\"[^>]*class=\"android[.](?:widget|view)[.](TextView|EditText|Button|View)\"")
                     .findAll(internalFile.readText()).forEach { m ->
-                        val t = m.groupValues[2]
-                        if (t.isNotBlank()) appendLine("[${m.groupValues[1]}] ${t.take(70)}")
+                        val t = m.groupValues[1]
+                        if (t.isNotBlank()) appendLine("[${m.groupValues[2]}] ${t.take(70)}")
                     }
             }
             val summaryFile = File(context.cacheDir, "${fileName.removeSuffix(".xml")}_summary.txt")

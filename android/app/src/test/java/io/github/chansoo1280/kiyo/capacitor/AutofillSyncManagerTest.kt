@@ -59,8 +59,9 @@ class AutofillSyncManagerTest {
         unmockkAll()
     }
 
-    private fun stubSync(synced: Int, errors: Int) {
-        coEvery { repository.syncAndRebuildIndex(any()) } returns android.util.Pair(synced, errors)
+    private fun stubSync(synced: Int, errors: Int, failedIds: List<Long> = emptyList()) {
+        coEvery { repository.syncAndRebuildIndex(any()) } returns
+            AutofillRepository.SyncOutcome(synced, errors, failedIds)
         coEvery { repository.getAllAccounts() } returns emptyList()
         coEvery { repository.rebuildIndexTable(any()) } returns Unit
     }
@@ -79,6 +80,17 @@ class AutofillSyncManagerTest {
         assertTrue(result.success)
         assertFalse(result.securityUpgrade)
         assertTrue(authLaunches.isEmpty())
+    }
+
+    @Test
+    fun `sync reports the ids that could not be stored`() = runTest {
+        stubSync(synced = 2, errors = 1, failedIds = listOf(7L))
+
+        val result = manager.syncAccountsFromReact(context, "[]")
+
+        assertFalse(result.success)
+        assertEquals(1, result.errorCount)
+        assertEquals(listOf(7L), result.failedIds)
     }
 
     @Test

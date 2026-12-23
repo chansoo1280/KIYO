@@ -12,7 +12,6 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Button
-import android.widget.Toast
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -22,6 +21,7 @@ class AutofillTestHostActivity : Activity() {
     companion object {
         const val EXTRA_DOMAIN_HINT = "domain_hint"
         const val DEFAULT_DOMAIN = "example.com"
+        const val LOGGED_IN_TEXT = "로그인됨"
     }
 
     private lateinit var currentDomain: String
@@ -105,13 +105,7 @@ class AutofillTestHostActivity : Activity() {
                 120
             ).apply { topMargin = 24 }
             setOnClickListener {
-                val username = usernameField.text.toString()
-                val password = passwordField.text.toString()
-                Toast.makeText(
-                    this@AutofillTestHostActivity,
-                    "Login: $username / $password",
-                    Toast.LENGTH_SHORT
-                ).show()
+                showLoggedIn()
             }
         }
 
@@ -135,6 +129,14 @@ class AutofillTestHostActivity : Activity() {
         root.addView(infoText)
 
         setContentView(root)
+    }
+
+    private fun showLoggedIn() {
+        setContentView(TextView(this).apply {
+            text = LOGGED_IN_TEXT
+            textSize = 24f
+            gravity = Gravity.CENTER
+        })
     }
 
     private fun buildAutofillHintsForUsername(): Array<String> {

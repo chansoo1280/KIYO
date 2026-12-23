@@ -39,6 +39,10 @@ const createMockSessionState = (overrides: Partial<SessionState> = {}): SessionS
   lastSyncErrorTime: null,
   lastSyncTime: null,
   lastSyncedAutofillCount: null,
+  autofillSource: null,
+  autofillPending: null,
+  autofillSyncing: false,
+  autofillFailedAccountIds: [],
   setSession: vi.fn(),
   setCryptoKey: vi.fn(),
   setCryptoKeyFromBase64: vi.fn(),
@@ -48,6 +52,7 @@ const createMockSessionState = (overrides: Partial<SessionState> = {}): SessionS
   clearSyncError: vi.fn(),
   setLastSyncTime: vi.fn(),
   setLastSyncedAutofillCount: vi.fn(),
+  setAutofillState: vi.fn(),
   ...overrides,
 });
 

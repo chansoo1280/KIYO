@@ -17,6 +17,7 @@ const FilePage = lazy(() => import("@/pages/Settings/FilePage"));
 const DataPage = lazy(() => import("@/pages/Settings/DataPage"));
 const DisplayPage = lazy(() => import("@/pages/Settings/DisplayPage"));
 const AutofillPage = lazy(() => import("@/pages/Settings/AutofillPage"));
+const UnsyncedAccountsPage = lazy(() => import("@/pages/Settings/UnsyncedAccountsPage"));
 const AppInfo = lazy(() => import("@/pages/Settings/AppInfo"));
 const OssLicensesPage = lazy(() => import("@/pages/Settings/OssLicensesPage"));
 const ErrorLogPage = lazy(() => import("@/pages/ErrorLogPage"));
@@ -31,6 +32,7 @@ import { useAutoLock } from "./hooks/useAutoLock";
 import AndroidBackButtonHandler from "./hooks/useAndroidBackButton";
 import { AppDeepLinkHandler } from "./hooks/useAppDeepLink";
 import { LockRedirectHandler } from "./hooks/useLockRedirect";
+import { AutofillSaveHandler } from "@/components/AutofillSaveHandler";
 
 const AutofillTestLogin = import.meta.env.DEV
   ? lazy(() => import("@/pages/AutofillTestLogin"))
@@ -64,6 +66,7 @@ function App() {
 <Route path="/settings/data" element={<DataPage />} />
 <Route path="/settings/display" element={<DisplayPage />} />
 <Route path="/settings/autofill" element={<AutofillPage />} />
+<Route path="/settings/autofill/unsynced" element={<UnsyncedAccountsPage />} />
 <Route path="/settings/guide" element={<GuidePage />} />
 <Route path="/settings/about" element={<AppInfo />} />
 <Route path="/settings/about/licenses" element={<OssLicensesPage />} />
@@ -90,6 +93,7 @@ function App() {
         <SaveFailureBanner />
         <SyncErrorBanner />
       </div>
+      <AutofillSaveHandler />
     </BrowserRouter>
   );
 }

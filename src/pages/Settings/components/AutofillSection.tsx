@@ -1,45 +1,52 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Capacitor } from "@capacitor/core";
+import { Link } from "react-router-dom";
 import Button from "@/components/Button";
-import { ExternalLink } from "lucide-react";
+import { ChevronRight, ExternalLink } from "lucide-react";
 import { Switch } from "@/components/Switch";
 import { SettingsSection } from "@/components/SettingsSection";
 import { SettingsRow } from "@/components/SettingsRow";
+import { ChromeAutofillRow } from "@/pages/Settings/components/ChromeAutofillRow";
 import {
   KiyoAutofill,
   type AutofillStatus,
-  type SyncAccountsResult,
-  type ClearAccountsResult,
+  type ChromeAutofillState,
 } from "@/plugins/kiyoautofill";
+import { selectUnsyncedAccounts } from "@/models/autofillEligibility";
+import { runAutofillSync, type AutofillSyncResult } from "@/persistence/autofillSync";
 import { useAccountStore } from "@/store/accountStore";
-import { selectAutofillSyncAccounts } from "@/models/account";
 import { useSessionStore } from "@/store/sessionStore";
-import { useSettingsStore } from "@/store/settingsStore";
+import { isAutofillEnabledForFile, useSettingsStore } from "@/store/settingsStore";
+import { useAppResume } from "@/hooks/useAppResume";
 import { mapError } from "@/utils/mapError";
 import { recordError } from "@/errorLog";
 
+const isActiveService = (status: AutofillStatus | null): boolean =>
+  !!status?.enabled && status.isOurService;
+
 export const AutofillSection: React.FC = () => {
   const [status, setStatus] = useState<AutofillStatus | null>(null);
+  const [chromeStatus, setChromeStatus] = useState<ChromeAutofillState>("notInstalled");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
+  const lastStatusRef = useRef<AutofillStatus | null>(null);
 
-  const { accounts } = useAccountStore();
-  const {
-    lastSyncTime: sessionLastSyncTime,
-    setLastSyncTime: setSessionLastSyncTime,
-    lastSyncedAutofillCount,
-    setLastSyncedAutofillCount,
-  } = useSessionStore();
-  const { autofillEnabled, setAutofillEnabled } = useSettingsStore();
-
-  const lastSyncTime = sessionLastSyncTime;
-  const accountCount = lastSyncedAutofillCount ?? 0;
-
-  const showMessage = useCallback((text: string) => {
-    setMessage(text);
-  }, []);
+  const accounts = useAccountStore((state) => state.accounts);
+  const activeFileName = useSessionStore((state) => state.activeFileName);
+  const lastSyncTime = useSessionStore((state) => state.lastSyncTime);
+  const accountCount = useSessionStore((state) => state.lastSyncedAutofillCount) ?? 0;
+  const autofillSource = useSessionStore((state) => state.autofillSource);
+  const autofillPending = useSessionStore((state) => state.autofillPending);
+  const autofillSyncing = useSessionStore((state) => state.autofillSyncing);
+  const failedAccountIds = useSessionStore((state) => state.autofillFailedAccountIds);
+  const autofillEnabled = useSettingsStore((state) =>
+    isAutofillEnabledForFile(state, activeFileName),
+  );
+  const askToSaveLogins = useSettingsStore((state) => state.askToSaveLogins);
+  const setAskToSaveLogins = useSettingsStore((state) => state.setAskToSaveLogins);
+  const setAutofillEnabled = useSettingsStore((state) => state.setAutofillEnabled);
 
   const checkStatus = useCallback(async () => {
     if (Capacitor.getPlatform() !== "android") return;
@@ -48,8 +55,19 @@ export const AutofillSection: React.FC = () => {
     setError(null);
     try {
       const statusResult = await KiyoAutofill.isAutofillEnabled();
+      const becameActive =
+        lastStatusRef.current !== null &&
+        !isActiveService(lastStatusRef.current) &&
+        isActiveService(statusResult);
+      lastStatusRef.current = statusResult;
       setStatus(statusResult);
-      
+      if (becameActive) void runAutofillSync("open");
+      if (isActiveService(statusResult)) {
+        const chrome = await KiyoAutofill.getChromeAutofillStatus().catch(
+          () => ({ status: "unknown" }) as const,
+        );
+        setChromeStatus(chrome.status);
+      }
     } catch (err) {
       recordError(err, "autofill-settings");
       setError(mapError(err));
@@ -59,107 +77,76 @@ export const AutofillSection: React.FC = () => {
   }, []);
 
   const requestEnable = useCallback(async () => {
-    if (Capacitor.getPlatform() !== "android") return;
-
     setLoading(true);
     setError(null);
     try {
       await KiyoAutofill.requestAutofillEnable();
-      await setAutofillEnabled(true);
       await checkStatus();
-      showMessage("자동완성 설정 화면이 열렸습니다. KIYO 자동완성을 활성화해주세요.");
+      setMessage("자동완성 설정 화면이 열렸습니다. KIYO 자동완성을 활성화해주세요.");
     } catch (err) {
       recordError(err, "autofill-settings");
       setError(mapError(err));
     } finally {
       setLoading(false);
     }
-  }, [checkStatus, showMessage, setAutofillEnabled]);
+  }, [checkStatus]);
 
-  const syncAccounts = useCallback(async () => {
-    if (Capacitor.getPlatform() !== "android") return;
-
-    setSyncing(true);
-    setError(null);
-    try {
-      const accountsJson = JSON.stringify(selectAutofillSyncAccounts(accounts));
-      const result: SyncAccountsResult =
-        await KiyoAutofill.syncAccountsFromReact({
-          accountsJson,
-        });
-
-      if (result.success) {
-        const now = Date.now();
-        setSessionLastSyncTime(now);
-        setLastSyncedAutofillCount(result.syncedCount);
-        showMessage(`자동완성 계정 ${result.syncedCount}개 동기화 완료`);
-      } else if (result.securityDowngrade) {
-        setError(result.message || "기기 잠금 화면 변경이 감지되었습니다.");
-        showMessage("동기화 버튼을 한 번 더 눌러 자동완성 데이터를 초기화하고 다시 동기화해주세요.");
-      } else if (result.authRequired) {
-        setError(result.message || "인증이 취소되거나 실패했습니다.");
-        showMessage("인증이 필요합니다. 다시 시도해주세요.");
-      } else {
-        showMessage(`동기화 완료 (${result.errorCount}개 오류)`);
-      }
-      await checkStatus();
-    } catch (err) {
-      recordError(err, "autofill-settings");
-      setError(mapError(err));
-      showMessage("동기화 실패");
-    } finally {
-      setSyncing(false);
+  const showResult = useCallback((result: AutofillSyncResult) => {
+    switch (result.status) {
+      case "synced":
+        setMessage(`자동완성 계정 ${result.syncedCount}개 동기화 완료`);
+        break;
+      case "cleared":
+        setMessage("자동완성에서 계정을 모두 지웠어요.");
+        break;
+      case "partial":
+        setMessage(`동기화 완료 (${result.errorCount}개 오류)`);
+        break;
+      case "authRequired":
+        setError("인증이 취소되거나 실패했습니다.");
+        break;
+      case "unsaved":
+        setError("아직 저장하지 못한 변경이 있어 동기화하지 않았어요. 먼저 저장해 주세요.");
+        break;
+      case "failed":
+        setMessage("동기화 실패");
+        break;
+      case "skipped":
+        break;
     }
-  }, [
-    accounts,
-    checkStatus,
-    showMessage,
-    setSessionLastSyncTime,
-    setLastSyncedAutofillCount,
-  ]);
+  }, []);
+
+  const runSync = useCallback(
+    async (trigger: "manual" | "change") => {
+      setSyncing(true);
+      setError(null);
+      setMessage(null);
+      try {
+        showResult(await runAutofillSync(trigger));
+      } finally {
+        setSyncing(false);
+      }
+    },
+    [showResult],
+  );
 
   const openAutofillSettings = useCallback(async () => {
-    if (Capacitor.getPlatform() !== "android") return;
     await KiyoAutofill.requestAutofillEnable();
     await checkStatus();
   }, [checkStatus]);
 
   const handleAutofillToggle = useCallback(async () => {
-    if (Capacitor.getPlatform() !== "android") return;
-
-    const newValue = !autofillEnabled;
-    await setAutofillEnabled(newValue);
-
-    if (!newValue) {
-      setError(null);
-      try {
-        const result: ClearAccountsResult = await KiyoAutofill.clearAllAccounts();
-        if (result.authRequired) {
-          setError(result.message || "인증이 필요합니다.");
-          await KiyoAutofill.openAppForAuth();
-          showMessage("KIYO 앱에서 인증 후 자동완성 데이터가 삭제됩니다.");
-        } else if (result.success) {
-          showMessage(`자동완성 데이터 ${result.deletedCount}개 삭제 완료`);
-          setSessionLastSyncTime(null);
-          setLastSyncedAutofillCount(null);
-        } else {
-          showMessage("자동완성 데이터 삭제 실패");
-        }
-        await checkStatus();
-      } catch (err) {
-        recordError(err, "autofill-settings");
-        setError(mapError(err));
-        showMessage("데이터 삭제 실패");
-      }
-    } else {
-      await checkStatus();
-    }
-  }, [autofillEnabled, setAutofillEnabled, showMessage, checkStatus, setSessionLastSyncTime, setLastSyncedAutofillCount]);
+    if (!activeFileName) return;
+    setAutofillEnabled(activeFileName, !autofillEnabled);
+    await runSync("change");
+  }, [activeFileName, autofillEnabled, setAutofillEnabled, runSync]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 마운트 시 자동완성 상태를 한 번 확인한다
-    checkStatus();
+    void checkStatus();
   }, [checkStatus]);
+
+  useAppResume(checkStatus);
 
   if (Capacitor.getPlatform() !== "android") {
     return (
@@ -191,33 +178,62 @@ export const AutofillSection: React.FC = () => {
   const isEnabled = status?.enabled;
   const isOurService = status?.isOurService;
 
-  const showAutofillToggle = Capacitor.getPlatform() === "android";
+  const unsyncedCount = selectUnsyncedAccounts(accounts, failedAccountIds).length;
+  const showPending = !autofillSyncing && !syncing && autofillPending !== null;
+  const showLeftover = !autofillEnabled && showPending && autofillSource !== null;
 
   return (
     <SettingsSection>
-      {showAutofillToggle && (
+      <SettingsRow
+        label={
+          <div className="flex flex-col gap-1 text-left">
+            <span className="font-medium">자동완성 사용</span>
+            <span className="text-xs text-[var(--color-text-muted)]">
+              지금 열린 파일에만 적용돼요. 다른 파일은 따로 켜야 해요.
+            </span>
+          </div>
+        }
+      >
+        <Switch
+          checked={autofillEnabled}
+          onChange={() => void handleAutofillToggle()}
+          label="자동완성 사용"
+        />
+      </SettingsRow>
+      {showLeftover && (
         <SettingsRow
           label={
-            <div className="flex flex-col gap-1">
-              <span className="font-medium">자동완성 사용</span>
-              <span className="text-xs text-[var(--color-text-muted)]">
-                앱에서 자동완성 기능 사용 여부
-              </span>
-            </div>
+            <span className="text-xs text-[var(--color-text-muted)]">
+              자동완성에 지우지 못한 계정이 남아 있어요. 인증하면 지워요.
+            </span>
           }
         >
-          <Switch
-            checked={autofillEnabled}
-            onChange={handleAutofillToggle}
-            label="자동완성 사용"
-          />
+          <Button variant="ghost" onClick={() => void runSync("manual")} label="지우기" />
         </SettingsRow>
       )}
       {autofillEnabled && (
         <>
+          {status?.saveSupported && (
+            <SettingsRow
+              label={
+                <div className="flex flex-col gap-1 text-left">
+                  <span className="font-medium">로그인할 때 저장 물어보기</span>
+                  <span className="text-xs text-[var(--color-text-muted)]">
+                    다른 앱이나 웹에서 로그인하면 계정을 KIYO에 저장할지 물어봐요.
+                  </span>
+                </div>
+              }
+            >
+              <Switch
+                checked={askToSaveLogins}
+                onChange={() => setAskToSaveLogins(!askToSaveLogins)}
+                label="로그인할 때 저장 물어보기"
+              />
+            </SettingsRow>
+          )}
           <SettingsRow
             label={
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1 text-left">
                 <span className="font-medium">자동완성 서비스</span>
                 <span className="text-xs text-[var(--color-text-muted)]">
                   {isOurService
@@ -253,9 +269,11 @@ export const AutofillSection: React.FC = () => {
             </div>
           </SettingsRow>
 
+          {isActiveService(status) && <ChromeAutofillRow status={chromeStatus} />}
+
           <SettingsRow
             label={
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1 text-left">
                 <span className="font-medium">저장된 계정 수</span>
                 <span className="text-xs text-[var(--color-text-muted)]">
                   KIYO 앱: {accounts.length}개 / 자동완성 DB: {accountCount}개
@@ -268,19 +286,47 @@ export const AutofillSection: React.FC = () => {
             </span>
           </SettingsRow>
 
+          {unsyncedCount > 0 ? (
+            <Link
+              to="/settings/autofill/unsynced"
+              className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-offset-2"
+            >
+              <SettingsRow label={<span className="font-medium">동기화되지 않는 계정</span>}>
+                <span className="flex items-center gap-2">
+                  {unsyncedCount}개
+                  <ChevronRight
+                    className="h-4 w-4 text-[var(--color-text-muted)]"
+                    aria-hidden="true"
+                  />
+                </span>
+              </SettingsRow>
+            </Link>
+          ) : (
+            <SettingsRow label={<span className="font-medium">동기화되지 않는 계정</span>}>
+              <span className="text-[var(--color-text-muted)]">없음</span>
+            </SettingsRow>
+          )}
+
           <SettingsRow
             label={
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1 text-left">
                 <span className="font-medium">마지막 동기화</span>
                 <span className="text-xs text-[var(--color-text-muted)]">
                   {formatTime(lastSyncTime)}
                 </span>
+                {showPending && (
+                  <span className="text-xs text-[var(--color-error)]">
+                    {autofillPending === "failed"
+                      ? "자동완성에 반영하지 못했어요. '동기화'를 눌러 다시 시도해 주세요."
+                      : "아직 자동완성에 반영되지 않은 변경이 있어요. '동기화'를 눌러 인증해 주세요."}
+                  </span>
+                )}
               </div>
             }
           >
             <Button
               variant="ghost"
-              onClick={syncAccounts}
+              onClick={() => void runSync("manual")}
               loading={syncing}
               disabled={syncing || loading}
               label={syncing ? "동기화 중..." : "동기화"}

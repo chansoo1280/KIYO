@@ -128,18 +128,4 @@ object FieldDetector {
         if (ViewNodePredicate.isExcludedHtmlInputType(node)) return false
         return HtmlAttributeExtractor.getHtmlInputType(node) != "password"
     }
-
-    fun hasLoginForm(rootNode: AssistStructure.ViewNode): Boolean {
-        val usernameCandidate = findBestFieldCandidate(rootNode, FieldScorer::calculateUsernameScore)
-        val passwordCandidate = findBestFieldCandidate(rootNode, FieldScorer::calculatePasswordScore)
-        
-        val hasUsername = usernameCandidate != null
-        val hasPassword = passwordCandidate != null
-        
-        val isKnownLoginDomain = ViewNodePredicate.isKnownLoginDomain(rootNode)
-        
-        Log.d(TAG, "hasLoginForm: hasUsername=$hasUsername, hasPassword=$hasPassword, isKnownLoginDomain=$isKnownLoginDomain")
-        
-        return hasUsername && hasPassword
-    }
 }

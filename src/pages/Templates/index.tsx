@@ -69,12 +69,15 @@ const TemplateList = () => {
                 role="listitem"
                 data-testid="template-card"
                 data-template-name={template.name}
-                className="group rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-4 transition hover:border-[var(--color-accent)]/50"
               >
-                <div className="flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => handleEditTemplate(template.id)}
+                  className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-4 text-left transition hover:border-[var(--color-accent)] hover:bg-[var(--color-accent-bg)] active:bg-[var(--color-accent-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-offset-2"
+                >
                   <div className="flex min-w-0 flex-1 items-center gap-4">
                     <span className="flex w-10 shrink-0 items-center justify-center text-3xl" aria-hidden="true">{template.icon}</span>
-                    <div className="min-w-0 flex-1 text-left">
+                    <div className="min-w-0 flex-1">
                       <h3 className="font-semibold text-[var(--color-text-h)]">
                         {template.name}
                       </h3>
@@ -88,14 +91,9 @@ const TemplateList = () => {
                       </p>
                     </div>
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleEditTemplate(template.id)}
-                    label={<Pencil className="h-5 w-5" />}
-                    aria-label="수정"
-                  />
-                </div>
+                  <Pencil className="h-5 w-5 shrink-0 text-[var(--color-text)]" aria-hidden="true" />
+                  <span className="sr-only">수정</span>
+                </button>
               </div>
             ))}
           </div>

@@ -32,6 +32,7 @@ const OPERATIONS: ReadonlySet<string> = new Set<ErrorOperation>([
   "form-submit",
   "auto-backup",
   "autofill-sync",
+  "autofill-save",
   "autofill-settings",
   "biometric",
   "error-report",

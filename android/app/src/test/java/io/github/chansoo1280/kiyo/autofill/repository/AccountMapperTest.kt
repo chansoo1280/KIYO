@@ -46,6 +46,28 @@ class AccountMapperTest {
     }
 
     @Test
+    fun `parseReactAccount agrees with the eligibility cases shared with the app screen`() {
+        val text = checkNotNull(javaClass.classLoader?.getResource("autofill-eligibility.json")).readText()
+        val cases = JSONArray(text)
+        assertTrue(cases.length() > 0)
+
+        for (i in 0 until cases.length()) {
+            val case = cases.getJSONObject(i)
+            val name = case.getString("name")
+            val result = mapper.parseReactAccount(case.getJSONObject("account"))
+
+            assertEquals(name, case.getJSONArray("reasons").length() == 0, result != null)
+            if (result == null) continue
+
+            val targets = case.getJSONObject("targets")
+            val expectedDomain = if (targets.isNull("domain")) null else targets.getString("domain")
+            val packages = targets.getJSONArray("packageNames")
+            assertEquals(name, expectedDomain, result.domain)
+            assertEquals(name, List(packages.length()) { packages.getString(it) }, result.packageNames.distinct())
+        }
+    }
+
+    @Test
     fun `parseReactAccount extracts username and password from fields`() {
         val json = JSONObject().apply {
             put("title", "Test Account")

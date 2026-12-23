@@ -23,7 +23,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 
 | 항목 | 현황 | 소스 |
 |------|------|------|
-| AutofillService | Android `AutofillService` 구현, `onFillRequest`/`onSaveRequest` 처리 | `KiyoAutofillService.kt` |
+| AutofillService | Android `AutofillService` 구현, `onFillRequest`(추천)와 `onSaveRequest`(저장 요청, AFR-11) 처리 | `KiyoAutofillService.kt` |
 | 필드 탐지 | WebView/View 노드 탐지, autofillHints·htmlAutocomplete 기반 스코어링, OTP 음성 신호, 신규가입 보너스 | `FieldDetector.kt`, `FieldScorer.kt`, `FieldScoringRules.kt`, `HtmlAttributeExtractor.kt`, `ViewNodeExtractor.kt` |
 | 도메인 매칭 | 와일드카드 서브도메인, 패키지명 정확 일치, 대소문자/포트/www 정규화, `findBestMatch` 통합 점수. 웹 도메인은 알려진 브라우저가 요청할 때만 사용 | `DomainMatcher.kt`, `AutofillCaller.kt` |
 | 인증 | `UserNotAuthenticatedException` → BiometricPrompt/PIN 폴백 → 재요청, auth 캐시 (debug 30s / release 30분) | `KiyoAutofillService.kt` (인증 처리 인라인), `FillResponseBuilder.kt` |
@@ -40,7 +40,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 4. Autofill SQLCipher DB의 DB_KEY는 Keystore 키 `kiyo_master_key_N`(구버전 기기는 `kiyo_master_key`)으로 AES-GCM 래핑되어 보호된다. Keystore 없이 DB_KEY 평문에 접근할 수 없다. 키 이름과 세대 규칙은 [security.md](security.md) 3.1.
 5. 네트워크 전송은 전혀 발생하지 않음 (오프라인 전용).
 6. `syncAutofillToken()`은 deprecated/no-op이며, 순수 Keystore 기반 인증만 사용한다.
-7. Autofill용 계정 데이터는 React 볼트와 Android SQLCipher DB 간에 동기화되며, 동기화는 React → Android 단방향 또는 수동 트리거 기반이다.
+7. Autofill용 계정 데이터는 React 볼트와 Android SQLCipher DB 간에 동기화되며, 동기화는 React → Android 단방향이다. 계정이 바뀌거나 볼트를 열 때 자동으로 하고, 설정의 "동기화"로 직접 할 수도 있다(AFR-14).
 
 ---
 
@@ -106,6 +106,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 - 요청한 앱은 시스템이 알려 준 실행 중 액티비티의 패키지 이름 하나로 정한다. 화면 노드가 보고한 패키지(`idPackage`)는 쓰지 않는다
 - 패키지 이름은 정확히 같을 때만 맞는다(`com.example.app` ≠ `com.example.app.beta`)
 - 웹 도메인은 요청한 앱이 알려진 브라우저(Chrome, 삼성 인터넷, 웨일, Firefox, Edge, Brave, Opera, Vivaldi, DuckDuckGo)일 때만 쓴다. 다른 앱이 보고한 웹 도메인은 무시한다(앱이 마음대로 넣을 수 있는 값이라 피싱에 쓰일 수 있음, [보안 점검 H-1](../reviews/2026-12-04-security-audit.md))
+- 알려진 제한: 삼성 인터넷은 목록에 있지만 다른 앱의 자동완성이 동작하지 않는다(25.0.0.41부터 [사용자 보고](https://eu.community.samsung.com/t5/mobile-apps-services/autofill-with-third-party-password-managers-no-longer-working-in/td-p/9772564)). 설정 > 사용자 가이드의 "자주 묻는 질문"에서 다른 브라우저를 쓰도록 안내한다
 - 와일드카드 서브도메인 (`*.example.com` → `api.example.com` 등)
 - 도메인 정규화 (소문자 변환, `www.` 제거, 포트 제거)
 - 자동 저장(AFR-11)도 같은 규칙으로 패키지와 도메인을 기록한다
@@ -137,8 +138,8 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 **Then** pending sync를 저장하고 인증 액티비티를 실행하며, 인증 결과에 따라 재시도 또는 `authRequired=true` 응답을 반환해야 한다
 
 **Given** 볼트 계정을 자동완성 계정으로 바꾼다  
-**When** `getAutofillAccounts`가 계정 필드를 읽는다  
-**Then** 사용자명은 `email` 필드(없으면 첫 `text` 필드), 비밀번호는 `password` 필드에서만 가져오고, 둘 중 하나라도 없으면 그 계정은 보내지 않는다. 숨김 텍스트(`secret`) 필드는 쓰지 않는다. `autofillEnabled`가 `false`인 계정은 동기화 대상에서 제외한다(React 측 `selectAutofillSyncAccounts` 필터와 Android `AccountMapper` 방어 모두 적용). 동기화는 여전히 설정 > 비밀번호 자동완성의 "동기화" 버튼으로만 수동 트리거되며, 편집 화면에서 스위치를 바꾸면 "저장한 뒤 설정 > 비밀번호 자동완성에서 '동기화'를 눌러야 합니다" 안내를 보인다(FR-008).
+**When** `autofillEligibility.ts`와 Android `AccountMapper`가 계정 필드를 읽는다  
+**Then** 사용자명은 `email`·`text` 필드 중 값이 있는 첫 번째 필드, 비밀번호는 `password` 필드(여러 개면 마지막)에서만 가져오고, 둘 중 하나라도 없으면 그 계정은 보내지 않는다. 숨김 텍스트(`secret`) 필드는 쓰지 않는다. `autofillEnabled`가 `false`인 계정은 동기화 대상에서 제외한다(React 측 `selectAutofillSyncAccounts` 필터와 Android `AccountMapper` 방어 모두 적용). 두 쪽의 판단은 `autofill-eligibility.json` 하나로 함께 테스트한다. 동기화 시점은 AFR-14를 따른다.
 
 ### AFR-8: 보안 다운그레이드 / 업그레이드 처리
 
@@ -163,21 +164,35 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 
 ### AFR-11: 계정 저장 (onSaveRequest)
 
-**Given** 사용자가 앱 또는 웹의 로그인 폼에서 사용자명과 비밀번호를 입력하고 저장한다  
+다른 앱이나 웹에서 로그인할 때 "저장할까요?"를 묻는다. 저장을 누르면 KIYO를 열고, 잠금이 풀리면 계정을 볼트에 저장한 뒤 상세 화면을 보인다. 요구사항은 [017-autofill-save-request](017-autofill-save-request/spec.md)에 있다.
+
+**Given** 마지막으로 연 볼트의 "자동완성 사용"과 "로그인할 때 저장 물어보기"가 켜져 있고 Android 9 이상이다  
+**When** 비밀번호 칸이 있는 화면의 추천 요청에 응답한다  
+**Then** 추천이 있든 없든 응답에 `SaveInfo`를 넣는다. 하나라도 만족하지 않으면 넣지 않는다
+
+**Given** 사용자가 저장 창에서 "저장"을 누른다  
 **When** Android 시스템이 `onSaveRequest`를 호출한다  
-**Then** `KiyoAutofillService`가 사용자명/비밀번호 필드를 탐지하고, 자격 증명을 추출하여 SQLCipher DB에 계정을 upsert한 후 `callback.onSuccess()`를 호출해야 한다
+**Then** 아이디와 비밀번호를 앱 메모리에만 최대 5분 두고 KIYO를 연다. 자동완성 DB에는 직접 쓰지 않는다
 
-**Given** `onSaveRequest` 처리 중 `UserNotAuthenticatedException`이 발생한다  
-**When** DB_KEY 접근에 인증이 필요하다  
-**Then** `SaveCallback`은 auth UI를 지원하지 않으므로 `callback.onSuccess()`를 조용히 호출하고 인증 프롬프트를 표시하지 않아야 한다
-
-**Given** 사용자명 또는 비밀번호 중 하나를 추출할 수 없다  
+**Given** 비밀번호를 읽을 수 없다  
 **When** `onSaveRequest`가 실행된다  
-**Then** 계정을 저장하지 않고 조용히 종료해야 한다
+**Then** 저장하지 않고, 저장하지 못했다고 알린다
 
-**Given** 저장 대상 앱의 패키지명이 `io.github.chansoo1280.kiyo` (KIYO 앱 자체)이다  
-**When** `onSaveRequest`가 실행된다  
-**Then** 저장 작업을 스킵하고 종료해야 한다
+**Given** 저장 대상 앱이 KIYO 자체(`io.github.chansoo1280.kiyo`)이다  
+**When** 추천 요청이나 `onSaveRequest`가 실행된다  
+**Then** 저장을 묻거나 저장하지 않는다
+
+### AFR-12: 크롬 자동완성 설정 안내
+
+설정 > 비밀번호 자동완성에서 크롬의 "다른 서비스를 사용한 자동 완성" 설정 화면을 바로 열고, 이 설정이 꺼져 있으면 알려 준다. 요구사항은 [014-chrome-autofill-settings](014-chrome-autofill-settings/spec.md)에 있다.
+
+### AFR-13: 동기화되지 않는 계정과 사유 보기
+
+설정 > 비밀번호 자동완성에서 동기화에서 빠지는 계정의 목록을 열고, 계정마다 사유를 보여 준다. 요구사항은 [015-unsynced-accounts](015-unsynced-accounts/spec.md)에 있다.
+
+### AFR-14: 자동 동기화
+
+계정을 바꾸거나 볼트를 열면 자동완성을 열린 볼트의 계정으로 자동으로 맞춘다. "자동완성 사용"은 볼트마다 따로 두고 기본은 꺼짐이다. 꺼진 볼트를 열면 자동완성 목록을 비운다. 기기 인증이 필요하면 인증 창을 띄우고, 취소하면 반영 대기로 표시한다. 볼트를 잠가도 목록은 그대로 둔다. 요구사항은 [016-autofill-auto-sync](016-autofill-auto-sync/spec.md)에 있다.
 
 ---
 
@@ -237,7 +252,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 
 | 항목 | 현황 |
 |------|------|
-| **React → Android 동기화 트리거 시점**: **결정 완료: 수동 트리거만** (자동 동기화 주기나 이벤트 기반 동기화 미사용) |
+| **React → Android 동기화 트리거 시점**: **결정 변경(2026-12-22): 자동 동기화** ([016](016-autofill-auto-sync/spec.md)). 수동 "동기화" 버튼도 그대로 둔다 |
 | **웹/앱 통합 매칭 우선순위**: **결정 완료: 현재 구현대로** (도메인 정확 매치 100점, 패키지명 정확 매치 80점 등 점수 기반 통합 매칭 — `DomainMatcher.findBestMatch`) |
 | **다중 볼트 계정 동시 동기화**: **결정 완료: 현재 활성 볼트만 동기화** (여러 볼트의 병합/분리 미지원, 현재 활성 볼트 계정만 Android SQLCipher DB에 동기화) |
 

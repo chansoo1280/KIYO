@@ -126,7 +126,9 @@ wait_for_gms_settled
 GROUP="${E2E_GROUP:-all}"
 echo "E2E group: $GROUP"
 if [ "$GROUP" = "a" ] || [ "$GROUP" = "all" ]; then
-  if [ -n "${E2E_DEBUG_AUTOFILL_METHOD:-}" ]; then
+  if [ -n "${E2E_AUTOFILL_CLASS:-}" ]; then
+    run "autofill" android/run-autofill-e2e.ps1 -SkipBuild -TestClass "io.github.chansoo1280.kiyo.autofill.$E2E_AUTOFILL_CLASS"
+  elif [ -n "${E2E_DEBUG_AUTOFILL_METHOD:-}" ]; then
     run "autofill" android/run-autofill-e2e.ps1 -SkipBuild -TestMethod "$E2E_DEBUG_AUTOFILL_METHOD"
   else
     run "autofill" android/run-autofill-e2e.ps1 -SkipBuild
@@ -174,7 +176,7 @@ if [ "$status" -ne 0 ]; then
   grep -E "ActivityTaskManager|ActivityManager|chansoo1280\.kiyo|cr_|chromium|WebViewFactory|Capacitor" "$OUT/logcat.txt" \
     | grep -v -E "Capacitor/Console|E2E" | tail -n 300 || true
   echo "----- logcat (app autofill/keystore tags, last 600)"
-  grep -E "KiyoAutofillService|FillResponseBuilder|DatasetFactory|DatabaseKeyManager|KeystoreManager|AutofillRepository|AutofillAuthActivity|SecureKeyManager|AutofillManager| DEBUG +:|SettingsPage|NativeAuth" "$OUT/logcat.txt" \
+  grep -E "SAVE_REQUEST_E2E|KiyoAutofillService|FillResponseBuilder|DatasetFactory|DatabaseKeyManager|KeystoreManager|AutofillRepository|AutofillAuthActivity|SecureKeyManager|AutofillManager| DEBUG +:|SettingsPage|NativeAuth" "$OUT/logcat.txt" \
     | grep -v -E "Master key loaded|notifyViewEnteredForFillDialog|Click failed|SyntaxError|Atom evaluation" | tail -n 600 || true
   echo "::endgroup::"
 fi

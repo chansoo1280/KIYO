@@ -77,6 +77,23 @@ vi.mock("@/plugins/kiyoautofill", () => ({
     syncAccountsFromReact: vi
       .fn()
       .mockResolvedValue({ success: true, syncedCount: 0, errorCount: 0 }),
+    clearAllAccounts: vi.fn().mockResolvedValue({ deletedCount: 0, success: true }),
+    getChromeAutofillStatus: vi.fn().mockResolvedValue({ status: "notInstalled" }),
+    openChromeAutofillSettings: vi.fn().mockResolvedValue(undefined),
+    setSavePromptAllowed: vi.fn().mockResolvedValue(undefined),
+    getSaveRequest: vi.fn().mockResolvedValue({ id: null, expired: false }),
+    takeSaveRequest: vi.fn().mockResolvedValue({ request: null, remainingMs: 0 }),
+    discardSaveRequest: vi.fn().mockResolvedValue(undefined),
+    addListener: vi.fn().mockResolvedValue({ remove: vi.fn() }),
+  },
+}));
+
+vi.mock("@capacitor/app", () => ({
+  App: {
+    addListener: vi.fn().mockResolvedValue({ remove: vi.fn() }),
+    getLaunchUrl: vi.fn().mockResolvedValue(undefined),
+    getState: vi.fn().mockResolvedValue({ isActive: true }),
+    exitApp: vi.fn(),
   },
 }));
 

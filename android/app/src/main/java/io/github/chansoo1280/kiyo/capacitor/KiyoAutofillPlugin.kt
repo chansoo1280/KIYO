@@ -20,11 +20,14 @@ import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 import io.github.chansoo1280.kiyo.autofill.repository.AutofillRepository
+import io.github.chansoo1280.kiyo.autofill.save.PendingSaveHolder
+import io.github.chansoo1280.kiyo.autofill.save.SavePromptSettings
 import io.github.chansoo1280.kiyo.security.DatabaseKeyManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.async
+import org.json.JSONObject
 
 @CapacitorPlugin(name = "KiyoAutofill")
 class KiyoAutofillPlugin : Plugin() {
@@ -140,6 +143,7 @@ class KiyoAutofillPlugin : Plugin() {
             put("servicePackageName", servicePackageName)
             put("isOurService", isOurService)
             put("serviceClassName", serviceClassName)
+            put("saveSupported", SavePromptSettings.isSupported())
         }
     }
 
@@ -412,6 +416,7 @@ class KiyoAutofillPlugin : Plugin() {
             try {
                 val repository = ensureRepositoryInitialized()
                 val count = repository.deleteAllAccounts()
+                repository.rebuildIndexTable(emptyList())
 
                 call.resolve(JSObject().apply {
                     put("deletedCount", count)
@@ -432,6 +437,76 @@ class KiyoAutofillPlugin : Plugin() {
     }
 
     @PluginMethod
+    fun setSavePromptAllowed(call: PluginCall) {
+        val context = getContext() ?: return call.reject("Context is null")
+        SavePromptSettings(context).setAllowed(call.getBoolean("allowed", false) == true)
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun getSaveRequest(call: PluginCall) {
+        val status = PendingSaveHolder.shared.status()
+        call.resolve(JSObject().apply {
+            put("id", status.id ?: JSONObject.NULL)
+            put("expired", status.expired)
+        })
+    }
+
+    @PluginMethod
+    fun takeSaveRequest(call: PluginCall) {
+        val taken = call.getString("id")?.let { PendingSaveHolder.shared.take(it) }
+        call.resolve(JSObject().apply {
+            put("request", taken?.save?.let {
+                JSObject().apply {
+                    put("username", it.username ?: JSONObject.NULL)
+                    put("password", it.password)
+                    put("webDomain", it.webDomain ?: JSONObject.NULL)
+                    put("packageName", it.packageName ?: JSONObject.NULL)
+                    put("appName", it.appName ?: JSONObject.NULL)
+                }
+            } ?: JSONObject.NULL)
+            put("remainingMs", taken?.remainingMs ?: 0L)
+        })
+    }
+
+    @PluginMethod
+    fun discardSaveRequest(call: PluginCall) {
+        PendingSaveHolder.shared.discard()
+        call.resolve()
+    }
+
+    override fun handleOnNewIntent(intent: Intent) {
+        super.handleOnNewIntent(intent)
+        if (PendingSaveHolder.shared.status().id != null) notifyListeners("saveRequest", JSObject())
+    }
+
+    override fun handleOnDestroy() {
+        if (activity?.isFinishing == true) PendingSaveHolder.shared.discard()
+        super.handleOnDestroy()
+    }
+
+    @PluginMethod
+    fun getChromeAutofillStatus(call: PluginCall) {
+        val context = getContext() ?: return call.reject("Context is null")
+        CoroutineScope(Dispatchers.IO).launch {
+            val status = ChromeAutofillSettings(context).readStatus()
+            call.resolve(JSObject().apply { put("status", status) })
+        }
+    }
+
+    @PluginMethod
+    fun openChromeAutofillSettings(call: PluginCall) {
+        val context = getContext() ?: return call.reject("Context is null")
+        try {
+            context.startActivity(ChromeAutofillSettings(context).settingsIntent())
+            call.resolve()
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not open Chrome autofill settings", e)
+            call.reject("Could not open Chrome autofill settings", "CHROME_SETTINGS_UNAVAILABLE")
+        }
+    }
+
+    @PluginMethod
     fun syncAccountsFromReact(call: PluginCall) {
         CoroutineScope(Dispatchers.IO).launch {
             try {
@@ -443,12 +518,20 @@ class KiyoAutofillPlugin : Plugin() {
                     put("syncedCount", result.syncedCount)
                     put("errorCount", result.errorCount)
                     put("success", result.success)
+                    put("failedIds", JSArray(result.failedIds))
                     if (result.securityUpgrade) {
                         put("securityUpgrade", true)
                         put("message", "기기 잠금 화면이 설정되어 자동완성 보안 키를 강화했습니다. 이제 동기화 시 기기 인증을 요구할 수 있습니다.")
                     }
                 })
             } catch (e: android.security.keystore.UserNotAuthenticatedException) {
+                if (call.getBoolean("promptAuth", true) == false) {
+                    call.resolve(JSObject().apply {
+                        put("authRequired", true)
+                        put("success", false)
+                    })
+                    return@launch
+                }
                 Log.d(TAG, "User authentication required for sync - storing pending sync")
                 pendingSyncCall = call
                 pendingSyncAccountsJson = call.getString("accountsJson")
@@ -536,6 +619,7 @@ class KiyoAutofillPlugin : Plugin() {
                         put("syncedCount", syncResult.syncedCount)
                         put("errorCount", syncResult.errorCount)
                         put("success", syncResult.success)
+                        put("failedIds", JSArray(syncResult.failedIds))
                     })
                 },
                 onCancel = {

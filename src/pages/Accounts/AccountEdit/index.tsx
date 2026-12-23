@@ -1,11 +1,14 @@
 import { useState, useMemo, useCallback } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
+import { ImagePlus } from "lucide-react";
 import type { Account, AccountField } from "@/models/account";
 import { isAutofillEnabled, toStoredAutofillEnabled } from "@/models/account";
 import { useAccountStore } from "@/store/accountStore";
 import { useTemplateStore } from "@/store/templateStore";
 import { BLANK_TEMPLATE_FIELDS } from "@/models/template";
 import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
+import { useAutofillAutoSyncActive } from "@/hooks/useAutofillAutoSyncActive";
+import { resolveAccountIconId } from "@/utils/accountIcon";
 import { mapError } from "@/utils/mapError";
 import { recordError } from "@/errorLog";
 import { BackButton } from "@/components/BackButton";
@@ -16,6 +19,7 @@ import { AccountTitleSection } from "./components/AccountTitleSection";
 import { AccountFieldsSection } from "./components/AccountFieldsSection";
 import WebsiteSelector from "./components/WebsiteSelector";
 import { PasswordGenerator } from "./components/PasswordGenerator";
+import { AccountAvatar } from "@/components/AccountAvatar";
 import AccountIconPicker from "./components/AccountIconPicker";
 import ErrorMessage from "@/components/feedback/ErrorMessage";
 
@@ -30,7 +34,9 @@ const AccountEdit = () => {
   const templates = useTemplateStore((state) => state.templates);
 
   const templateIdFromState = location.state?.templateId as string | undefined;
+  const returnToPrevious = location.state?.returnToPrevious === true;
   const isNew = !accountId;
+  const autoSyncActive = useAutofillAutoSyncActive();
 
   useFileAuthGuard();
 
@@ -227,7 +233,11 @@ const AccountEdit = () => {
         await updateAccount(updatedAccount);
       }
 
-      navigate(`/accounts/${savedAccount.id}`);
+      if (returnToPrevious) {
+        navigate(-1);
+      } else {
+        navigate(`/accounts/${savedAccount.id}`);
+      }
     } catch (err) {
       recordError(err, "account-save");
       setSaveError(mapError(err));
@@ -248,7 +258,11 @@ const AccountEdit = () => {
     addAccount,
     updateAccount,
     navigate,
+    returnToPrevious,
   ]);
+
+  const iconSource = { title, iconId, domain, websiteUrl: websiteUrl || undefined };
+  const isAvatarEmpty = !title.trim() && !resolveAccountIconId(iconSource);
 
   return (
     <PageShell>
@@ -261,12 +275,25 @@ const AccountEdit = () => {
           />
         }
         actions={
-          <span data-guide="account-save">
-            <SaveButton
-              onClick={handleSave}
-              loading={isSaving}
-            />
-          </span>
+          <>
+            <button
+              type="button"
+              aria-label="아이콘 변경"
+              onClick={() => setIconPickerOpen(true)}
+              disabled={isSaving}
+              className="rounded-xl transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+            >
+              <AccountAvatar account={iconSource}>
+                {isAvatarEmpty && <ImagePlus size={20} aria-hidden />}
+              </AccountAvatar>
+            </button>
+            <span data-guide="account-save">
+              <SaveButton
+                onClick={handleSave}
+                loading={isSaving}
+              />
+            </span>
+          </>
         }
       />
 
@@ -289,9 +316,7 @@ const AccountEdit = () => {
           onPackageNameChange={setPackageName}
           autofillEnabled={autofillEnabled}
           onAutofillEnabledChange={setAutofillEnabled}
-          showAutofillSyncHint={autofillEnabled !== initialAutofillEnabled}
-          iconId={iconId}
-          onIconClick={() => setIconPickerOpen(true)}
+          showAutofillSyncHint={autoSyncActive === false && autofillEnabled !== initialAutofillEnabled}
         />
 
         <WebsiteSelector

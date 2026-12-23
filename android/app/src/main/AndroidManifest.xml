@@ -3,6 +3,14 @@
 
     <!-- Permissions -->
 
+    <queries>
+        <package android:name="com.android.chrome" />
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <application
         android:name=".KiyoApplication"
         android:allowBackup="false"

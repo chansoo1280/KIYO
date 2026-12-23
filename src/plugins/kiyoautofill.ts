@@ -1,4 +1,4 @@
-import { registerPlugin } from "@capacitor/core";
+import { registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 
 export interface AutofillStatus {
   enabled: boolean;
@@ -8,6 +8,7 @@ export interface AutofillStatus {
   isEnabled: boolean;
   hasEnabledServices: boolean;
   serviceClassName: string | null;
+  saveSupported?: boolean;
 }
 
 export interface AutofillServiceInfo {
@@ -32,6 +33,17 @@ export interface SyncAccountsResult {
   securityDowngrade?: boolean;
   securityUpgrade?: boolean;
   message?: string;
+  failedIds?: number[];
+}
+
+export type ChromeAutofillState = "notInstalled" | "unsupported" | "on" | "off" | "unknown";
+
+export interface AutofillSaveRequest {
+  username: string | null;
+  password: string;
+  webDomain: string | null;
+  packageName: string | null;
+  appName: string | null;
 }
 
 export interface KiyoAutofillPlugin {
@@ -42,9 +54,19 @@ export interface KiyoAutofillPlugin {
   getAutofillServiceInfo(): Promise<AutofillServiceInfo>;
   syncAccountsFromReact(options: {
     accountsJson: string;
+    promptAuth?: boolean;
   }): Promise<SyncAccountsResult>;
   getAccountCount(): Promise<CountResult>;
   clearAllAccounts(): Promise<ClearAccountsResult>;
+  getChromeAutofillStatus(): Promise<{ status: ChromeAutofillState }>;
+  openChromeAutofillSettings(): Promise<void>;
+  setSavePromptAllowed(options: { allowed: boolean }): Promise<void>;
+  getSaveRequest(): Promise<{ id: string | null; expired: boolean }>;
+  takeSaveRequest(options: {
+    id: string;
+  }): Promise<{ request: AutofillSaveRequest | null; remainingMs: number }>;
+  discardSaveRequest(): Promise<void>;
+  addListener(eventName: "saveRequest", listener: () => void): Promise<PluginListenerHandle>;
 }
 
 export interface CountResult {

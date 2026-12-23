@@ -43,7 +43,8 @@ class KiyoAutofillPluginTest {
             every { io.github.chansoo1280.kiyo.security.DatabaseKeyManager.wasStateReset() } returns false
 
             val repository = mockk<io.github.chansoo1280.kiyo.autofill.repository.AutofillRepository>()
-            coEvery { repository.syncAndRebuildIndex(any()) } returns android.util.Pair(4, 0)
+            coEvery { repository.syncAndRebuildIndex(any()) } returns
+                io.github.chansoo1280.kiyo.autofill.repository.AutofillRepository.SyncOutcome(4, 0)
             coEvery { repository.getAllAccounts() } returns emptyList()
             coEvery { repository.rebuildIndexTable(any()) } returns Unit
 

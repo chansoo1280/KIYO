@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.service.autofill.Dataset
 import android.service.autofill.FillResponse
+import android.service.autofill.SaveInfo
 import android.util.Log
 import android.view.autofill.AutofillId
 import android.view.autofill.AutofillValue
@@ -12,6 +13,8 @@ import android.widget.RemoteViews
 import io.github.chansoo1280.kiyo.R
 import io.github.chansoo1280.kiyo.autofill.auth.AutofillAuthActivity
 import io.github.chansoo1280.kiyo.autofill.repository.AutofillRepository
+import io.github.chansoo1280.kiyo.autofill.save.SavePromptSettings
+import io.github.chansoo1280.kiyo.autofill.save.SystemScreens
 
 object FillResponseBuilder {
 
@@ -21,6 +24,7 @@ object FillResponseBuilder {
             context: Context,
             usernameId: AutofillId? = null,
             passwordId: AutofillId? = null,
+            saveInfo: SaveInfo? = null,
         ): FillResponse {
 
             val autofillIds = authenticationIds(usernameId, passwordId)
@@ -64,17 +68,39 @@ object FillResponseBuilder {
                     pendingIntent.intentSender,
                     presentation
                 )
+                .apply { saveInfo?.let { setSaveInfo(it) } }
                 .build()
         }
 
     internal fun authenticationIds(usernameId: AutofillId?, passwordId: AutofillId?): List<AutofillId> =
         listOfNotNull(usernameId, passwordId)
 
+    // 결정: docs/decisions/0004-android-platform-workarounds.md
+    fun createSaveInfo(
+        context: Context,
+        callerPackage: String,
+        usernameId: AutofillId?,
+        passwordId: AutofillId?,
+    ): SaveInfo? {
+        if (passwordId == null || !SavePromptSettings(context).isActive()) return null
+        if (SystemScreens.isSystem(context, callerPackage)) return null
+        val builder = SaveInfo.Builder(
+            SaveInfo.SAVE_DATA_TYPE_USERNAME or SaveInfo.SAVE_DATA_TYPE_PASSWORD,
+            arrayOf(passwordId)
+        ).setFlags(SaveInfo.FLAG_SAVE_ON_ALL_VIEWS_INVISIBLE)
+        usernameId?.takeIf { it != passwordId }?.let { builder.setOptionalIds(arrayOf(it)) }
+        return builder.build()
+    }
+
+    fun createSaveOnlyResponse(saveInfo: SaveInfo?): FillResponse? =
+        saveInfo?.let { FillResponse.Builder().setSaveInfo(it).build() }
+
     fun createFillResponse(
         context: Context,
         accounts: List<AutofillRepository.AutofillAccount>,
         usernameId: AutofillId?,
-        passwordId: AutofillId?
+        passwordId: AutofillId?,
+        saveInfo: SaveInfo? = null,
     ): FillResponse {
         val responseBuilder = FillResponse.Builder()
         val datasets = mutableListOf<Dataset>()
@@ -90,7 +116,7 @@ object FillResponseBuilder {
             }
         }
 
-        // 결정: docs/decisions/0004-android-platform-workarounds.md
+        saveInfo?.let { responseBuilder.setSaveInfo(it) }
         val response = responseBuilder.build()
         Log.d(TAG, "FillResponse built with ${datasets.size} datasets (accounts: ${accounts.size}, usernameId: ${usernameId != null}, passwordId: ${passwordId != null})")
         return response

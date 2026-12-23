@@ -90,7 +90,7 @@ describe("오류 기록에는 사용자 데이터가 남지 않는다", () => {
     localStorage.clear();
     useSessionStore.setState({ activeFileName: null, cryptoKey: null, salt: null, initialized: false });
     useAccountStore.setState({ accounts: [], syncStatus: "idle", syncError: null });
-    useSettingsStore.setState({ autoBackupEnabled: false, autoBackupUri: null, autofillEnabled: true });
+    useSettingsStore.setState({ autoBackupEnabled: false, autoBackupUri: null });
     await lockVault();
   });
 

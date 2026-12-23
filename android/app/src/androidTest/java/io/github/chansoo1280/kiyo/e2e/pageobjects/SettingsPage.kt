@@ -203,6 +203,25 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
         return this
     }
 
+    fun setSwitch(label: String, on: Boolean): SettingsPage {
+        openSection(SECTION_AUTOFILL)
+        if (helper.waitForElement(switchXPath(label, on), 2000)) return this
+        if (!helper.clickByXPath(switchXPath(label, !on), "'$label' switch")) {
+            throw AssertionError("Switch '$label' not found")
+        }
+        if (!helper.waitForElement(switchXPath(label, on), 5000)) {
+            throw AssertionError("Switch '$label' did not change to $on")
+        }
+        return this
+    }
+
+    fun readKiyoAccountCount(): Int {
+        openSection(SECTION_AUTOFILL)
+        val text = helper.getTextByXPath("//span[contains(., 'KIYO 앱:') and not(.//span)]").orEmpty()
+        return Regex("KIYO 앱: (\\d+)개").find(text)?.groupValues?.get(1)?.toInt()
+            ?: throw AssertionError("Account count not found: '$text'")
+    }
+
     fun activateAutofillService(): SettingsPage {
         log("Activating autofill service")
         openSection(SECTION_AUTOFILL)
@@ -309,6 +328,8 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
         const val AUTO_BACKUP_OFF_TEXT = "자동 백업: 꺼짐"
         const val AUTO_BACKUP_ON_TEXT = "자동 백업: 켜짐"
         const val AUTO_BACKUP_SWITCH = "자동 백업"
+        const val AUTOFILL_SWITCH = "자동완성 사용"
+        const val ASK_TO_SAVE_SWITCH = "로그인할 때 저장 물어보기"
         const val BIOMETRIC_SWITCH = "생체인증 로그인"
         const val SECTION_SECURITY = "잠금·인증"
         const val SECTION_FILE = "파일 관리"

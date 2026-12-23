@@ -45,7 +45,7 @@ test.describe('데이터 지속성 (Persistence after Reload)', () => {
     await expect(page.locator('text=글자크기: 크게로 변경되었습니다.')).toBeVisible({ timeout: 5000 });
 
     await leaveSettingsDetail(page);
-    const listTab = page.locator('button[aria-label="List"], button:has-text("📋")').first();
+    const listTab = page.locator('button[aria-label="List"]').first();
     await listTab.click();
     await page.waitForURL('**/accounts', { timeout: 5000 });
     await page.waitForLoadState('networkidle');

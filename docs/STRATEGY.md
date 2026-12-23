@@ -94,7 +94,7 @@ last_updated: "2026-09-02"
   - ✅ Plugin Interface — [`2026-08-24-autofill-plugin-interface.md`](plans/2026-08-24-autofill-plugin-interface.md) 별도 plan으로 완료 (커밋 `329d800c`): `AutofillSyncManager` 추출 + `AutofillPlatformBridge`/`AndroidAutofillPlatformBridge` + TS 타입, `AutofillSyncManagerTest` 7/7 green
   - ✅ Autofill E2E `downgradeReset` 신규 (lockscreen 제거 → 자동 리셋) — 플랜 5개 E2E 중 1개 신규 추가 (나머지 4개는 baseline 유지)
   - ✅ Matching layer (2026-08-28) — [`2026-08-28-autofill-matching-layer.md`](plans/2026-08-28-autofill-matching-layer.md) 별도 plan으로 완료 (인덱스 DB + `DatabaseKeyManager.getIndexKey` 경로 분리)
-  - ⏸️ SaveInfo — 의도적 보류, 후속 plan 예정 (E2E 시 system save dialog 회피 목적)
+  - ✅ SaveInfo — 로그인할 때 저장 요청([017](specs/017-autofill-save-request/spec.md))
   - ⏸️ E2E 3개 시나리오 (`autofillAfterProcessDeath_authCacheValid`, `autofillMultiplePackageNames`, `autofillWildcardSubdomain`) — JVM 단위 테스트로 검증됨, 후속 plan에서 E2E 추가 예정
 - **최근 신호:** alias pointer re-wrap(v3.1), packageNames 지원, E2E 인증 검증, AuthRequestHandler 정리, 자동완성 신뢰도 plan ~90% 완료
 
