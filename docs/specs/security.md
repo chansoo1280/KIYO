@@ -115,7 +115,7 @@ React와 Android는 각자 키를 관리하지만 아래 두 경우는 Capacitor
 
 ### Android 패스키 계약 (018, PR 2)
 
-- 호출자: AndroidX Credentials 1.6.0의 `CallingAppInfo.getOrigin`이 앱 패키지와 현재 서명을 함께 검증한다. 릴리스 목록은 [Google 공개 목록](https://www.gstatic.com/gpm-passkeys-privileged-apps/apps.json)의 Chrome 안정판 배포 서명만 사용한다. 디버그 리소스만 공개 시험 키로 서명한 E2E 호출자를 추가한다. 일반 앱, 서명 불일치, `origin`이 없거나 HTTPS가 아닌 요청은 신뢰하지 않는다.
+- 호출자: AndroidX Credentials 1.6.0의 `CallingAppInfo.getOrigin`이 앱 패키지와 현재 서명을 함께 검증한다. 릴리스 목록은 [Google 공개 목록](https://www.gstatic.com/gpm-passkeys-privileged-apps/apps.json)의 Chrome 안정판 배포 서명만 사용한다. 디버그 리소스만 공개 시험 키로 서명한 E2E 호출자를 추가한다. 이 호출자는 합성 RP `kiyo.test` 또는 그 하위 도메인과 대응하는 HTTPS 출처에만 접근할 수 있다. 실제 사이트는 Chrome을 통해서만 허용한다. 일반 앱, 서명 불일치, `origin`이 없거나 HTTPS가 아닌 요청은 신뢰하지 않는다.
 - 웹 출처: 브라우저가 검증한 원본 주소의 호스트가 RP ID와 같거나 점으로 나뉜 하위 도메인일 때만 처리한다. 브라우저가 수행한 공개 접미사 검증을 대체하지 않는다. 다른 도메인의 Related Origin Requests는 인터넷을 쓰지 않는 KIYO의 지원 범위 밖이다. 사용자 정보·경로·쿼리·프래그먼트를 붙인 주소는 허용하지 않는다.
 - 키·서명: React Web Crypto가 P-256 키와 무작위 32바이트 식별자를 만든다. PKCS#8 비밀 키는 암호화 볼트에 넣을 값이고, 브리지로 보낼 값은 식별자·공개 좌표 또는 DER 서명뿐이다. 로그인은 RP ID 및 서명 데이터의 RP 해시를 다시 대조한다. 별도 PBKDF·기기 키·서명 카운터·네이티브 비밀 키 사본은 만들지 않는다.
 - 브라우저 응답: [Android 공식 가이드](https://developer.android.com/identity/sign-in/credential-provider#obtain-an-allowlist-of-privileged-apps)와 [WebAuthn](https://www.w3.org/TR/webauthn-3/)에 따라 브라우저가 준 32바이트 clientDataHash로만 서명한다. 응답 clientDataJSON에는 자리표시자만 쓴다. UP·UV·BE를 켜고 BS를 끄며, 카운터 0, AAGUID 0, none 증명을 사용한다.

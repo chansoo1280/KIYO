@@ -32,13 +32,22 @@ class TrustedCallersTest {
     }
 
     @Test fun androidXUsesBothSignatureAndPackageAndOnlyDebugTrustsTestCaller() {
-        val valid = caller(testPackage, fixture)
-        assertEquals("example.test", list("debug").verify(valid, "example.test")?.rpId)
-        assertNull(list("main").verify(valid, "example.test"))
-        assertNull(list("debug").verify(caller("org.example.other", fixture), "example.test"))
-        assertNull(list("debug").verify(caller(testPackage, Signature(byteArrayOf(1, 2, 3))), "example.test"))
-        assertNull(list("debug").verify(caller(testPackage, fixture, null), "example.test"))
+        val valid = caller(testPackage, fixture, "https://sign-in.kiyo.test")
+        assertEquals("kiyo.test", list("debug").verify(valid, "kiyo.test")?.rpId)
+        assertNull(list("main").verify(valid, "kiyo.test"))
+        assertNull(list("debug").verify(caller("org.example.other", fixture, "https://kiyo.test"), "kiyo.test"))
+        assertNull(list("debug").verify(caller(testPackage, Signature(byteArrayOf(1, 2, 3)), "https://kiyo.test"), "kiyo.test"))
+        assertNull(list("debug").verify(caller(testPackage, fixture, null), "kiyo.test"))
         assertNull(list("debug").verify(valid, "other.test"))
+    }
+
+    @Test fun publicTestCertificateCannotRequestRealAccountsEvenOnDebug() {
+        val debug = list("debug")
+        for (rp in listOf("example.com", "kiyo.test.example", "notkiyo.test")) {
+            assertNull(debug.verify(caller(testPackage, fixture, "https://login.$rp"), rp))
+        }
+        assertNull(debug.verify(caller(testPackage, fixture, "https://example.com"), "kiyo.test"))
+        assertNotNull(debug.verify(caller(testPackage, fixture, "https://login.accounts.kiyo.test"), "accounts.kiyo.test"))
     }
 
     @Test fun httpsHostAndRpMustBeEqualOrOnAnExplicitLabelBoundary() {

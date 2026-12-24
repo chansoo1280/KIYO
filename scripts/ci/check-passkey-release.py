@@ -21,14 +21,21 @@ for item in ET.parse(manifests[0]).getroot():
 apks = list((root / "android/app/build/outputs/apk/release").glob("*.apk"))
 if len(apks) != 1:
     sys.exit("Expected one assembled release APK")
+debug = json.loads((root / "android/app/src/debug/res/raw/passkey_trusted_callers.json").read_text(encoding="utf-8"))
+fixtures = [a["info"] for a in debug["apps"] if a["info"]["package_name"] != "com.android.chrome"]
+if [a["package_name"] for a in fixtures] != ["io.github.chansoo1280.kiyo.passkeytest"] or not fixtures[0]["signatures"]:
+    sys.exit("Expected one public test caller in debug")
+forbidden = [fixtures[0]["package_name"].encode()] + [
+    sig["cert_fingerprint_sha256"].encode() for sig in fixtures[0]["signatures"]
+]
 matches = []
 with zipfile.ZipFile(apks[0]) as apk:
     for item in apk.infolist():
         if item.file_size > 2_000_000 or item.is_dir():
             continue
         raw = apk.read(item)
-        if b"io.github.chansoo1280.kiyo.passkeytest" in raw:
-            sys.exit("Debug caller present in release APK")
+        if any(marker in raw for marker in forbidden):
+            sys.exit("Debug caller package or certificate present in release APK")
         if not raw.lstrip().startswith(b"{") or b"cert_fingerprint_sha256" not in raw:
             continue
         try:

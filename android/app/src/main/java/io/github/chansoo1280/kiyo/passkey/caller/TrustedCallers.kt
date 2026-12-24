@@ -2,6 +2,7 @@ package io.github.chansoo1280.kiyo.passkey.caller
 
 import android.content.Context
 import androidx.credentials.provider.CallingAppInfo
+import io.github.chansoo1280.kiyo.BuildConfig
 import io.github.chansoo1280.kiyo.R
 import java.net.URI
 import java.util.Locale
@@ -12,7 +13,10 @@ internal class TrustedCallers(private val allowlist: String) {
     fun verify(caller: CallingAppInfo?, requestedRpId: String?): VerifiedSite? {
         if (caller == null) return null
         val origin = try { caller.getOrigin(allowlist) } catch (_: RuntimeException) { null } ?: return null
-        return matchOrigin(origin, requestedRpId)
+        val site = matchOrigin(origin, requestedRpId) ?: return null
+        if (BuildConfig.DEBUG && caller.packageName == "io.github.chansoo1280.kiyo.passkeytest" &&
+            site.rpId != "kiyo.test" && !site.rpId.endsWith(".kiyo.test")) return null
+        return site
     }
 
     companion object {
