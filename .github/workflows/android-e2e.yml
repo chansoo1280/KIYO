@@ -12,9 +12,9 @@ on:
   workflow_dispatch:
     inputs:
       group:
-        description: "실행할 잡 (both, a: 자동완성/생체인증, b: 자동저장/백업/PIN 없는 볼트 자동 백업 안내/클립보드/화면 캡처 차단/뒤로 가기·딥링크/오류 기록 메일)"
+        description: "실행할 잡 (both, a: 자동완성/생체인증, b: 자동저장/백업/PIN 없는 볼트 자동 백업 안내/클립보드/화면 캡처 차단/뒤로 가기·딥링크/오류 기록 메일, passkey: 합성 호출자 debug 전용)"
         type: choice
-        options: [both, a, b]
+        options: [both, a, b, passkey]
         default: both
       build:
         description: "앱 빌드 (minified: 릴리스와 같은 R8 난독화·축소, debug: 일반 디버그 빌드)"
@@ -27,7 +27,7 @@ on:
         default: ""
 
 concurrency:
-  group: android-e2e-${{ github.ref }}-${{ inputs.build || 'pr' }}
+  group: android-e2e-${{ github.ref }}-${{ inputs.group == 'passkey' && 'passkey' || inputs.build || 'pr' }}
   cancel-in-progress: true
 
 env:
@@ -40,7 +40,14 @@ env:
   PROFILE: pixel_6
 
 jobs:
+  passkey:
+    if: github.event_name == 'workflow_dispatch' && inputs.group == 'passkey'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/passkey-e2e.yml
+
   e2e:
+    if: github.event_name != 'workflow_dispatch' || inputs.group != 'passkey'
     name: e2e (${{ matrix.group }})
     runs-on: ubuntu-latest
     timeout-minutes: 60

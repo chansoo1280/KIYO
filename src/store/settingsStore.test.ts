@@ -24,6 +24,23 @@ describe("settingsStore - autoBackup fields", () => {
     vi.useRealTimers();
   });
 
+
+  it("기존 설정에는 패스키 허용 목록이 없어도 기본 켜짐이며 자동완성 설정과 독립적으로 저장한다", async () => {
+    mockLocalStorage.setItem("kiyo-settings", JSON.stringify({
+      state: { autofillEnabledFiles: ["a.json"] }, version: 1,
+    }));
+    const { useSettingsStore: store, isPasskeyEnabledForFile } = await import("@/store/settingsStore");
+    expect(isPasskeyEnabledForFile(store.getState(), "a.json")).toBe(true);
+    expect(isPasskeyEnabledForFile(store.getState(), "b.json")).toBe(true);
+    store.getState().setPasskeyEnabled("a.json", false);
+    expect(isPasskeyEnabledForFile(store.getState(), "a.json")).toBe(false);
+    expect(isPasskeyEnabledForFile(store.getState(), "b.json")).toBe(true);
+    expect(store.getState().autofillEnabledFiles).toEqual(["a.json"]);
+    expect(JSON.parse(mockLocalStorage.getItem("kiyo-settings")!).state.passkeyDisabledFiles).toEqual(["a.json"]);
+    store.getState().setPasskeyEnabled("a.json", true);
+    expect(isPasskeyEnabledForFile(store.getState(), "a.json")).toBe(true);
+    expect(JSON.parse(mockLocalStorage.getItem("kiyo-settings")!).state.passkeyDisabledFiles).toEqual([]);
+  });
   it("저장된 설정이 없으면 자동 잠금 기본값은 30분", async () => {
     const { useSettingsStore: store } = await import("@/store/settingsStore");
     expect(store.getState().autoLockTimeout).toBe("30m");

@@ -6,13 +6,13 @@ import { useSessionStore } from "@/store/sessionStore";
 import {
   unlockVault,
   closeDataFile,
-  loadVaultToStores,
+  unlockVaultWithBiometric,
 } from "@/persistence/vaultPersistence";
 import { fileTable } from "@/database/fileTable";
 import { KiyoSecureKey } from "@/plugins/kiyosecurekey";
 import { MIN_PIN_LENGTH } from "@/crypto/pinStrength";
 import { mapError } from "@/utils/mapError";
-import { requestAutofillSync } from "@/persistence/autofillSyncPort";
+import { vaultEpoch } from "@/persistence/vaultWriteQueue";
 import { recordError } from "@/errorLog";
 import Button from "@/components/Button";
 import { BackButton } from "@/components/BackButton";
@@ -20,8 +20,6 @@ import { Input } from "@/components/inputs";
 import { PageHeader } from "@/components/PageHeader";
 import { PageShell } from "@/components/PageShell";
 import { ErrorLogLink } from "@/components/ErrorLogLink";
-import type { EncryptedKiyoVaultData } from "@/crypto/encryption";
-import { decryptData } from "@/crypto/encryption";
 import { consumePendingRoute } from "@/navigation/pendingRoute";
 import { isAuthFromVaultList } from "@/navigation/authEntry";
 import { MoveFileConfirmDialog } from "@/components/dialogs/MoveFileConfirmDialog";
@@ -171,36 +169,16 @@ const Auth = () => {
     setError("");
 
     try {
+      const epoch = vaultEpoch();
       const result = await KiyoSecureKey.unlockKeyWithBiometric();
-      const cryptoKeyBase64 = result.key;
-
-      const { salt } = await fileTable.getFileInfo(useSessionStore.getState().activeFileName!);
-      if (!salt) {
-        throw new Error("Salt not found for encrypted file");
-      }
-
-      await useSessionStore.getState().setCryptoKeyFromBase64(cryptoKeyBase64, salt);
-
-      const { fileData } = await fileTable.getFileInfo(useSessionStore.getState().activeFileName!);
-      if (!fileData) {
-        throw new Error("File not found after biometric unlock");
-      }
-      const cryptoKey = useSessionStore.getState().cryptoKey;
-      if (!cryptoKey) {
-        throw new Error("Crypto key not found after biometric unlock");
-      }
-      const decrypted = await decryptData(
-        fileData as EncryptedKiyoVaultData,
-        cryptoKey,
-      );
-      await loadVaultToStores(decrypted);
-      requestAutofillSync("open");
+      await unlockVaultWithBiometric(fileName, epoch, result.key);
+      if (useSessionStore.getState().activeFileName !== fileName || !useSessionStore.getState().initialized) return;
 
       resetPinAttempts();
       setLockRemainingMs(0);
       navigate(consumePendingRoute("/accounts"), { replace: true });
     } catch (err) {
-      devLog.error("Biometric login failed:", err instanceof Error ? err.message : String(err), err);
+      devLog.warn("Biometric login failed");
       const anyErr = err as { message?: string; data?: { keyCorrupted?: boolean; errorCode?: number } };
       if (anyErr?.data?.errorCode === BIOMETRIC_SYSTEM_CANCELED) {
         autoPromptArmedRef.current = true;

@@ -1,9 +1,11 @@
 import { withoutPasskeys } from "@/models/passkey";
-import { enqueueBackup, invalidatePasskeyRequests, withVaultWrite, type VaultWrite } from "./vaultWriteQueue";
+import { enqueueBackup, invalidatePasskeyRequests, vaultEpoch, withVaultWrite, type VaultWrite } from "./vaultWriteQueue";
 import { Capacitor } from "@capacitor/core";
 import {
   createCryptoKey,
   encryptData,
+  decryptData,
+  importKey,
   isEncryptedKiyoVaultData,
 } from "@/crypto/encryption";
 import { fromBase64, toBase64 } from "@/crypto/crypto.utils";
@@ -362,6 +364,41 @@ const closeInside = async (): Promise<void> => {
   }
 };
 
+
+export function unlockVaultWithBiometric(
+  fileName: string,
+  epoch: number,
+  keyBase64: string,
+): Promise<KiyoVaultData> {
+  return withVaultWrite(async () => {
+    const check = () => {
+      const session = useSessionStore.getState();
+      if (epoch !== vaultEpoch() || session.activeFileName !== fileName || session.cryptoKey) {
+        throw new Error("VAULT_CHANGED");
+      }
+    };
+    check();
+    const info = await fileTable.getFileInfo(fileName);
+    if (!info.encrypted || !info.salt || info.activeFileName !== fileName) {
+      throw new Error("VAULT_NOT_READY");
+    }
+    check();
+    const bytes = fromBase64(keyBase64);
+    let key: CryptoKey;
+    try {
+      key = await importKey(bytes, "AES-GCM", ["encrypt", "decrypt"]);
+    } finally {
+      bytes.fill(0);
+    }
+    const decrypted = await decryptData(info.fileData, key);
+    check();
+    activeLineage++;
+    useSessionStore.setState({ cryptoKey: key, salt: info.salt, lockReason: null });
+    await loadVaultToStores(decrypted);
+    requestAutofillSync("open");
+    return decrypted;
+  });
+}
 
 export function unlockVault(fileName: string, pin: string): Promise<KiyoVaultData | null> {
   invalidatePasskeyRequests();

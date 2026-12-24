@@ -1,4 +1,8 @@
 import json
+import os
+import re
+import shutil
+import subprocess
 import sys
 import zipfile
 import xml.etree.ElementTree as ET
@@ -15,9 +19,29 @@ if not sigs or any(s["build"] != "release" for s in sigs):
 manifests = list((root / "android/app/build/intermediates/merged_manifests/release").rglob("AndroidManifest.xml"))
 if len(manifests) != 1:
     sys.exit("Expected exactly one merged release manifest")
-for item in ET.parse(manifests[0]).getroot():
+manifest = ET.parse(manifests[0]).getroot()
+android = "{http://schemas.android.com/apk/res/android}"
+for item in manifest:
     if item.tag.startswith("uses-permission") and item.get("{http://schemas.android.com/apk/res/android}name") == "android.permission.INTERNET":
         sys.exit("Internet permission present in merged release manifest")
+components = {
+    "passkey.service.KiyoCredentialProviderService": ("service", "true"),
+    "passkey.ui.PasskeyCreateActivity": ("activity", "false"),
+    "passkey.ui.PasskeyGetActivity": ("activity", "false"),
+    "passkey.ui.PasskeyUnlockActivity": ("activity", "false"),
+}
+application = manifest.find("application")
+for name, (tag, exported) in components.items():
+    found = [
+        item for item in application.findall(tag)
+        if item.get(android + "name", "").endswith("." + name)
+    ]
+    if len(found) != 1 or found[0].get(android + "enabled") != "@bool/passkey_provider_enabled":
+        sys.exit("Missing release component gate: " + name)
+    if found[0].get(android + "exported") != exported:
+        sys.exit("Incorrect component export setting: " + name)
+    if tag == "service" and found[0].get(android + "permission") != "android.permission.BIND_CREDENTIAL_PROVIDER_SERVICE":
+        sys.exit("Credential provider service missing binding permission")
 apks = list((root / "android/app/build/outputs/apk/release").glob("*.apk"))
 if len(apks) != 1:
     sys.exit("Expected one assembled release APK")
@@ -31,6 +55,10 @@ forbidden = [fixtures[0]["package_name"].encode()] + [
 matches = []
 with zipfile.ZipFile(apks[0]) as apk:
     for item in apk.infolist():
+        if re.fullmatch(r"classes(?:\d+)?\.dex", item.filename):
+            dex = apk.read(item)
+            if b"PASSKEY_CREATE_QUERY_" in dex or b"PasskeyCreateProbe" in dex:
+                sys.exit("Debug instrumentation query probe present in release DEX")
         if item.file_size > 2_000_000 or item.is_dir():
             continue
         raw = apk.read(item)
@@ -46,4 +74,23 @@ with zipfile.ZipFile(apks[0]) as apk:
             matches.append(doc)
 if matches != [expected]:
     sys.exit("Packaged release allowlist missing, duplicated, or different")
-print("Release verified: stable Chrome only; merged manifest has no INTERNET")
+# APK에 들어간 리소스 전체 구성에서 서비스와 인증 재사용이 꺼져 있어야 한다(PR 5 이전).
+sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
+exe = "aapt2.exe" if sys.platform == "win32" else "aapt2"
+tools = list((Path(sdk) / "build-tools").glob("*/" + exe)) if sdk else []
+tools = sorted(tools, key=lambda p: p.parent.name, reverse=True)
+aapt2 = str(tools[0]) if tools else shutil.which(exe)
+if not aapt2:
+    sys.exit("Android build-tools aapt2 not found")
+resources = subprocess.check_output([aapt2, "dump", "resources", str(apks[0])], text=True, encoding="utf-8")
+for name in ["passkey_provider_enabled", "passkey_biometric_reuse_enabled"]:
+    resource = re.search(
+        rf"^    resource [^ ]+ bool/{name}\s*\n(.*?)(?=^    (?:resource|type) |\Z)",
+        resources, re.MULTILINE | re.DOTALL,
+    )
+    if not resource:
+        sys.exit("Missing release APK gate resource: " + name)
+    values = re.findall(r"^\s*\([^)]*\)\s+([^\r\n]+)", resource.group(1), re.MULTILINE)
+    if not values or any(value.strip() != "false" for value in values):
+        sys.exit("Enabled or unreadable release APK gate resource: " + name)
+print("Release verified: provider and biometric reuse disabled; stable Chrome only; no INTERNET")

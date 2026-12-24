@@ -57,7 +57,7 @@ class BiometricAuthHelper internal constructor(
         }
     }
 
-    suspend fun unlockKeyWithBiometric(): Result<String> = withContext(Dispatchers.IO) {
+    suspend fun unlockKeyWithBiometric(onVerified: () -> Unit = {}): Result<String> = withContext(Dispatchers.IO) {
         try {
             val masterKey = getOrCreateMasterKey()
 
@@ -70,7 +70,7 @@ class BiometricAuthHelper internal constructor(
             ) {
                 val cipher = Cipher.getInstance(TRANSFORMATION)
                 cipher.init(Cipher.DECRYPT_MODE, masterKey, spec)
-                cipher.doFinal(encryptedKey.ciphertext)
+                cipher.doFinal(encryptedKey.ciphertext).also { onVerified() }
             }
             Result.success(Base64.encodeToString(plainKeyBytes, Base64.NO_WRAP))
         } catch (e: AEADBadTagException) {
@@ -79,6 +79,18 @@ class BiometricAuthHelper internal constructor(
         } catch (e: Exception) {
             Log.e(TAG, "unlockKeyWithBiometric failed", e)
             Result.failure(e)
+        }
+    }
+
+    internal suspend fun unlockKeyAfterFreshAuthentication(): Result<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            val masterKey = getOrCreateMasterKey()
+            val encryptedKey = readEncryptedKeyFromDataStore()
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(Cipher.DECRYPT_MODE, masterKey, GCMParameterSpec(GCM_TAG_LENGTH * 8, encryptedKey.iv))
+            val plainKeyBytes = cipher.doFinal(encryptedKey.ciphertext)
+            try { Base64.encodeToString(plainKeyBytes, Base64.NO_WRAP) }
+            finally { plainKeyBytes.fill(0) }
         }
     }
 
