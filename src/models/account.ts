@@ -12,6 +12,16 @@ export interface AccountField {
   options?: string[];
 }
 
+export interface AccountPasskey {
+  id: string;
+  rpId: string;
+  rpName: string;
+  userHandle: string;
+  userName: string;
+  privateKey: string;
+  createdAt: number;
+}
+
 export interface Account {
   id: number;
   templateId: string;
@@ -28,6 +38,7 @@ export interface Account {
   packageNames?: string[];
   autofillEnabled?: boolean;
   iconId?: string;
+  passkeys?: AccountPasskey[];
 }
 
 export const isAutofillEnabled = (x: { autofillEnabled?: boolean }): boolean =>
