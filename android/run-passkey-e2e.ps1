@@ -11,7 +11,8 @@ $root = $PSScriptRoot
 $app = 'io.github.chansoo1280.kiyo'
 $test = "$app.test"
 $hostApp = "$app.passkeytest"
-$provider = "$app/$app.passkey.service.KiyoCredentialProviderService"
+$providerClass = "${app}.passkey.service.KiyoCredentialProviderService"
+$provider = "${app}/${providerClass}"
 $component = "$test/androidx.test.runner.AndroidJUnitRunner"
 $testClass = "$app.passkey.PasskeyProviderE2ETest"
 
@@ -21,6 +22,17 @@ function CallAdb {
     return $result
 }
 function GetText($lines) { return (($lines | Out-String).Trim()) }
+function Test-ProviderConfigured([string]$setting) {
+    $configured = GetText (CallAdb shell settings get secure $setting)
+    foreach ($component in ($configured -split ':')) {
+        $parts = $component.Split('/', 2)
+        if ($parts.Length -ne 2 -or $parts[0] -cne $app) { continue }
+        $className = $parts[1]
+        if ($className.StartsWith('.')) { $className = "${app}$className" }
+        if ($className -ceq $providerClass) { return $true }
+    }
+    return $false
+}
 
 $identity = GetText (CallAdb emu avd name)
 if (($identity -split '\s+')[0] -ne $AvdName) { throw 'Unexpected AVD identity' }
@@ -70,8 +82,18 @@ try {
         $null = CallAdb install -t $apk.file
         $installedByUs += $apk.package
     }
-    $null = CallAdb shell settings put secure credential_service $provider
-    $null = CallAdb shell settings put secure credential_service_primary $provider
+    try {
+        $null = CallAdb shell settings put secure credential_service $provider
+        $null = CallAdb shell settings put secure credential_service_primary $provider
+        $enabledEntry = Test-ProviderConfigured 'credential_service'
+        $primaryEntry = Test-ProviderConfigured 'credential_service_primary'
+        Write-Output "Provider settings observation: enabled=$enabledEntry primary=$primaryEntry"
+        if (!$enabledEntry) {
+            Write-Output 'Provider setting unconfirmed; use official Settings UI fallback'
+        }
+    } catch {
+        Write-Output 'Provider shell setup unavailable; use official Settings UI fallback'
+    }
     $null = CallAdb shell settings put system screen_off_timeout 1800000
     $null = CallAdb shell svc power stayon true
     $null = CallAdb shell input keyevent KEYCODE_WAKEUP

@@ -3,6 +3,7 @@ package io.github.chansoo1280.kiyo.passkey
 import android.app.KeyguardManager
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.credentials.CredentialManager
 import android.net.Uri
 import android.os.Build
@@ -215,11 +216,59 @@ class PasskeyProviderE2ETest {
         expectHost("CREATE VERIFIED")
     }
 
-    private fun enableProviderIfNeeded(manager: CredentialManager) {
-        if (manager.isEnabledCredentialProviderService(service)) {
-            mark("PROVIDER_ENABLED_BY_SHELL")
-            return
+    private fun confirmInstalledProvider() {
+        val pm = context.packageManager
+        val info = pm.getServiceInfo(service, PackageManager.ComponentInfoFlags.of(0))
+        assertTrue("Debug credential service is disabled or not exported", info.enabled && info.exported)
+        assertEquals("Credential provider service binding permission",
+            "android.permission.BIND_CREDENTIAL_PROVIDER_SERVICE", info.permission)
+        val discovered = pm.queryIntentServices(
+            Intent("android.service.credentials.CredentialProviderService").setPackage(app),
+            PackageManager.ResolveInfoFlags.of(0),
+        ).any { resolved ->
+            resolved.serviceInfo?.let { ComponentName(it.packageName, it.name) == service } == true
         }
+        assertTrue("Framework package manager cannot discover KIYO credential service", discovered)
+        instrumentation.sendStatus(2, Bundle().apply {
+            putString("stream", "PROVIDER_COMPONENT_DISCOVERED OBSERVATION\n")
+        })
+    }
+
+    private fun providerEnabled(manager: CredentialManager): Boolean? =
+        try {
+            manager.isEnabledCredentialProviderService(service)
+        } catch (error: NullPointerException) {
+            // Android 14 CredentialManagerService.java:804 dereferences a nullable serviceComponentName.
+            // Treat only that framework defect as unknown, not as evidence of an enabled provider.
+            if (Build.VERSION.SDK_INT != 34 ||
+                error.message?.contains("android.content.ComponentName.equals") != true) throw error
+            null
+        }
+
+    private fun providerConfigured(setting: String): Boolean =
+        device.executeShellCommand("settings get secure $setting").trim().split(':')
+            .mapNotNull(ComponentName::unflattenFromString).contains(service)
+
+    private data class ProviderProbe(val api: Boolean?, val enabled: Boolean, val primary: Boolean) {
+        fun canTryChooser() = api == true || (api == null && enabled)
+    }
+
+    private fun probeProvider(manager: CredentialManager): ProviderProbe =
+        ProviderProbe(providerEnabled(manager), providerConfigured("credential_service"),
+            providerConfigured("credential_service_primary"))
+
+    private fun reportProviderProbe(source: String, probe: ProviderProbe) {
+        val status = probe.api?.toString() ?: "unknown-api34"
+        instrumentation.sendStatus(2, Bundle().apply {
+            putString("stream", "PROVIDER_SETUP_$source PENDING: framework=$status enabled=${probe.enabled} primary=${probe.primary}; actual chooser and registration required\n")
+        })
+    }
+
+    private fun enableProviderIfNeeded(manager: CredentialManager) {
+        confirmInstalledProvider()
+        val shellProbe = probeProvider(manager)
+        reportProviderProbe("SHELL", shellProbe)
+        if (shellProbe.canTryChooser()) return
         context.startActivity(Intent("android.settings.CREDENTIAL_PROVIDER", Uri.parse("package:$app"))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         val entry = requireNotNull(device.wait(Until.findObject(By.text("KIYO")), 20000)) {
@@ -228,8 +277,9 @@ class PasskeyProviderE2ETest {
         entry.click()
         val deadline = System.currentTimeMillis() + 20000
         while (System.currentTimeMillis() < deadline) {
-            if (manager.isEnabledCredentialProviderService(service)) {
-                mark("PROVIDER_ENABLED_BY_SETTINGS")
+            val settingsProbe = probeProvider(manager)
+            if (settingsProbe.canTryChooser()) {
+                reportProviderProbe("SETTINGS", settingsProbe)
                 return
             }
             val confirm = listOf("Turn on", "사용", "허용").firstNotNullOfOrNull { label ->
@@ -250,12 +300,14 @@ class PasskeyProviderE2ETest {
         assertEquals("Test only on emulator", "1", device.executeShellCommand("getprop ro.kernel.qemu").trim())
         val cm = context.getSystemService(CredentialManager::class.java)
         enableProviderIfNeeded(cm)
-        assertTrue("KIYO credential provider must be enabled through test AVD setup", cm.isEnabledCredentialProviderService(service))
         assertTrue("Synthetic device lock required", context.getSystemService(KeyguardManager::class.java).isDeviceSecure)
         verifyBridgeLoggingOff()
         createVault()
 
         create(true, "Create fixture A")
+        // Even when Android 14 reports UNKNOWN, an actual selected KIYO provider and verified
+        // registration are required before reporting platform enablement as confirmed.
+        mark("PROVIDER_CONFIRMED_BY_FRAMEWORK")
         mark("OPEN_CREATE")
         hostClick("Get fixture A")
         select("fixture-a")
