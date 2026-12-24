@@ -1,6 +1,6 @@
 # Feature Specification: 패스키 저장과 로그인
 
-**Feature Branch**: `feat/passkey` (최신 `dev`에서 만든다)
+**Feature Branch**: `feat/passkey-*` ([계획](plan.md)의 PR마다 최신 `dev`에서 만든다)
 
 **Created**: 2026-12-24
 
