@@ -98,9 +98,11 @@ try {
     $null = CallAdb shell svc power stayon true
     $null = CallAdb shell input keyevent KEYCODE_WAKEUP
     $null = CallAdb shell wm dismiss-keyguard
-    $pinOutput = GetText (CallAdb shell locksettings set-pin $pin)
-    if ($pinOutput -notmatch '(?i)pin set') { throw 'Failed to configure temporary device authentication' }
+    $pinOutput = GetText (& $adb -s $Serial shell locksettings set-pin $pin 2>$null)
+    if ($LASTEXITCODE -ne 0 -or $pinOutput -notmatch '(?i)pin set') { throw 'Failed to configure temporary device authentication' }
     $pinInstalled = $true
+    $null = CallAdb shell input keyevent KEYCODE_WAKEUP
+    $null = CallAdb shell wm dismiss-keyguard
 
     # 공급자 선택, 잠금 해제, 등록 응답·서명 검증은 실제 기기에서 수행한다.
     $result = & $adb -s $Serial shell am instrument -w -e class $testClass -e isolatedLab true -e devicePin $pin $component
@@ -116,7 +118,7 @@ catch {
 }
 finally {
     if ($pinInstalled) {
-        $null = & $adb -s $Serial shell locksettings clear --old $pin
+        $null = & $adb -s $Serial shell locksettings clear --old $pin 2>$null
     }
     foreach ($setting in @(
         @{ scope='secure'; name='credential_service'; value=$previous },

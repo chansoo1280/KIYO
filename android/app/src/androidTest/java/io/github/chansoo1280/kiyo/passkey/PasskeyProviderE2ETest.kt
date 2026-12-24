@@ -45,10 +45,70 @@ class PasskeyProviderE2ETest {
     private val devicePin get() = requireNotNull(InstrumentationRegistry.getArguments().getString("devicePin"))
     private val service = ComponentName(app, "$app.passkey.service.KiyoCredentialProviderService")
 
+    private fun observe(message: String) {
+        instrumentation.sendStatus(2, Bundle().apply { putString("stream", "$message\n") })
+    }
+
+    private fun foregroundCategory(): String = when (device.currentPackageName) {
+        app -> "KIYO"
+        host -> "FIXTURE_CALLER"
+        "com.android.systemui", "com.android.settings", "android",
+        "com.android.credentialmanager", "com.google.android.credentialmanager" -> "SYSTEM"
+        else -> "OTHER_OR_NONE"
+    }
+
+    private fun lockedDevice(): KeyguardManager = context.getSystemService(KeyguardManager::class.java)
+
+    private fun ensureFixtureDeviceUnlocked() {
+        device.wakeUp()
+        val km = lockedDevice()
+        observe("DEVICE_START OBSERVATION: locked=${km.isDeviceLocked} keyguard=${km.isKeyguardLocked} foreground=${foregroundCategory()}")
+        if (km.isDeviceLocked || km.isKeyguardLocked) {
+            device.executeShellCommand("wm dismiss-keyguard")
+            val dismissDeadline = System.currentTimeMillis() + 2000
+            while ((km.isDeviceLocked || km.isKeyguardLocked) && System.currentTimeMillis() < dismissDeadline) {
+                Thread.sleep(100)
+            }
+            if (km.isDeviceLocked || km.isKeyguardLocked) {
+                // Only the keyguard of the dedicated synthetic AVD may receive this swipe or PIN.
+                device.swipe(device.displayWidth / 2, device.displayHeight * 4 / 5,
+                    device.displayWidth / 2, device.displayHeight / 5, 15)
+            }
+            if (km.isDeviceLocked) {
+                val pinKeypad = device.wait(Until.hasObject(By.res("com.android.systemui", "pinEntry")), 5000) ||
+                    device.wait(Until.hasObject(By.res("com.android.systemui", "keyguard_pin_view")), 5000)
+                assertTrue("Synthetic keyguard PIN keypad is not visible", pinKeypad && km.isDeviceLocked)
+                observe("DEVICE_KEYGUARD_PIN_KEYPAD OBSERVATION")
+                assertTrue("Synthetic keyguard PIN entry failed", nativeAuth.inputPinViaKeyEvents(devicePin))
+            }
+            val unlockDeadline = System.currentTimeMillis() + 10000
+            while ((km.isDeviceLocked || km.isKeyguardLocked) && System.currentTimeMillis() < unlockDeadline) {
+                Thread.sleep(200)
+            }
+        }
+        observe("DEVICE_READY OBSERVATION: locked=${km.isDeviceLocked} keyguard=${km.isKeyguardLocked} foreground=${foregroundCategory()}")
+        assertFalse("Synthetic AVD still has a locked device", km.isDeviceLocked)
+        assertFalse("Synthetic AVD keyguard is still showing", km.isKeyguardLocked)
+    }
+
     private fun launch(packageName: String, className: String) {
-        context.startActivity(Intent(Intent.ACTION_MAIN).setComponent(ComponentName(packageName, className))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
-        assertTrue("Expected foreground package", device.wait(Until.hasObject(By.pkg(packageName).depth(0)), 20000))
+        require((packageName == app && className == "$app.MainActivity") ||
+            (packageName == host && className == "$host.PasskeyTestActivity"))
+        val component = ComponentName(packageName, className).flattenToString()
+        val started = device.executeShellCommand("am start -W -a android.intent.action.MAIN -n $component -f 0x30000000")
+            .lineSequence().any { it.trim() == "Status: ok" }
+        val label = if (packageName == app) "KIYO" else "FIXTURE_CALLER"
+        if (!started) {
+            observe("LAUNCH_$label OBSERVATION: startOk=false foreground=${foregroundCategory()}")
+            throw AssertionError("ActivityManager did not report a successful synthetic launch")
+        }
+        // A system overlay can change accessibility root depth. Verify a visible actual app node,
+        // and leave specific WebView/fixture button readiness assertions in the caller.
+        val visible = device.wait(Until.hasObject(By.pkg(packageName)), 20000)
+        val km = lockedDevice()
+        observe("LAUNCH_$label OBSERVATION: startOk=true visible=$visible locked=${km.isDeviceLocked} keyguard=${km.isKeyguardLocked} foreground=${foregroundCategory()}")
+        assertTrue("Expected app UI is not visible after successful launch", visible)
+        assertFalse("Device locked during expected app launch", km.isDeviceLocked || km.isKeyguardLocked)
     }
     private fun launchKiyo() = launch(app, "$app.MainActivity")
     private fun launchHost() = launch(host, "$host.PasskeyTestActivity")
@@ -124,9 +184,10 @@ class PasskeyProviderE2ETest {
         val config = JSONObject(context.assets.open("capacitor.config.json").bufferedReader().use { it.readText() })
         assertEquals("none", config.getJSONObject("android").getString("loggingBehavior"))
         launchKiyo()
-        helper.waitForWebViewReady()
+        assertTrue("KIYO WebView did not become ready", helper.waitForWebViewReady())
         waitJs("typeof window.Capacitor?.nativePromise === 'function'")
         assertEquals("false", helper.evaluateJavascript("window.Capacitor.isLoggingEnabled"))
+        observe("BRIDGE_CONFIG_DISABLED OBSERVATION")
         assertEquals("true", helper.evaluateJavascript(
             "JSON.parse(localStorage.getItem('kiyo-session') || '{}').state?.activeFileName == null"
         ))
@@ -180,6 +241,7 @@ class PasskeyProviderE2ETest {
         assertEquals("Bridge input leaked to WebView console", 0, counts.getInt("input"))
         assertEquals("Bridge result leaked to WebView console", 0, counts.getInt("output"))
         assertEquals("true", helper.evaluateJavascript("delete window.__passkeyE2EBridgeCounts"))
+        observe("BRIDGE_WEBVIEW_PROBE OBSERVATION: public response verified, control present, input/result matches=0")
         Log.i("PasskeyE2E", controlMarker)
         assertTrue("App PID marker counter control failed", countAppLogMarkers(controlMarker) > 0)
         assertEquals("Bridge input/result or bridge call trace leaked to Android logs", 0, countAppLogMarkers(
@@ -190,32 +252,40 @@ class PasskeyProviderE2ETest {
 
     private fun createVault() {
         launchKiyo()
-        helper.waitForWebViewReady()
+        assertTrue("Fixture vault WebView did not become ready", helper.waitForWebViewReady())
         assertTrue(helper.runJavascript("localStorage.setItem('kiyo_onboarding','done'); location.replace('/');"))
         HomePage(helper).waitForLoad().clickCreateVaultButton()
         assertTrue(helper.waitForElement("//input[@id='vault-name']", 15000))
+        observe("FIXTURE_VAULT_FORM_VISIBLE OBSERVATION")
         assertTrue(helper.typeByXPath("//input[@id='vault-name']", "passkey-e2e-vault", "fixture vault name"))
         assertTrue(helper.clickByXPath("//*[@data-testid='create-vault-next']", "create next"))
         waitJs("document.querySelector('[data-testid=create-vault-pin-input]')")
+        observe("FIXTURE_VAULT_PIN_FORM_VISIBLE OBSERVATION")
         enterFixtureVaultPin("[data-testid=create-vault-pin-input]")
         assertTrue(helper.clickByXPath("//*[@data-testid='create-vault-submit']", "create submit"))
         AccountsPage(helper).waitForLoad()
+        observe("FIXTURE_VAULT_ACCOUNTS_READY OBSERVATION")
     }
 
     private fun hostClick(label: String) {
         launchHost()
-        val button = requireNotNull(device.wait(Until.findObject(By.text(label)), 10000)) { "Test caller button missing" }
+        val button = requireNotNull(device.wait(Until.findObject(By.pkg(host).text(label)), 10000)) { "Test caller button missing" }
         button.click()
+        observe("FIXTURE_CALLER_REQUEST OBSERVATION: action=$label")
     }
 
     private fun select(label: String) {
         val item = requireNotNull(device.wait(Until.findObject(By.text(label)), 20000)) { "Credential chooser entry missing: $label" }
+        assertFalse("Expected a system chooser, not an app screen", item.applicationPackage == app || item.applicationPackage == host)
         item.click()
+        observe("SYSTEM_CHOOSER_ENTRY_SELECTED OBSERVATION: fixture=$label foreground=${foregroundCategory()}")
     }
 
     private fun authenticate() {
         assertTrue("Device authentication prompt missing", nativeAuth.waitForNativeAuthPrompt(20000))
+        observe("DEVICE_AUTH_PROMPT_VISIBLE OBSERVATION: foreground=${foregroundCategory()}")
         assertTrue("Device authentication input failed", nativeAuth.inputPinViaKeyEvents(devicePin))
+        observe("DEVICE_AUTH_INPUT_SUBMITTED OBSERVATION")
     }
 
     private fun unlockWhenRequested() {
@@ -337,6 +407,7 @@ class PasskeyProviderE2ETest {
         assertEquals("Instrumentation must be running in KIYO", app, context.packageName)
         assertTrue("Android 14+ required", Build.VERSION.SDK_INT >= 34)
         assertEquals("Test only on emulator", "1", device.executeShellCommand("getprop ro.kernel.qemu").trim())
+        ensureFixtureDeviceUnlocked()
     }
 
     @Test
