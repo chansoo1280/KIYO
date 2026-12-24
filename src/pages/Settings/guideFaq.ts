@@ -3,6 +3,15 @@ export interface FaqItem {
   answer: string[];
 }
 
+export const PASSKEY_FAQ: FaqItem = {
+  question: "패스키는 어디에서 쓰고 어떻게 백업하나요?",
+  answer: [
+    "Android 14 이상에서 Chrome 안정판의 웹사이트용 패스키를 관리해요. 일반 앱의 로그인에는 사용할 수 없어요.",
+    "패스키를 만든 뒤 암호화한 백업을 폰 밖의 안전한 곳에 보관하세요. 백업 없이 폰을 잃으면 패스키도 잃어요.",
+    "사이트에는 다른 로그인 수단이나 복구 방법을 남겨 두세요. KIYO에서 삭제해도 사이트에서는 따로 지워야 해요.",
+  ],
+};
+
 export const FAQ_ITEMS: FaqItem[] = [
   {
     question: "PIN을 잊어버렸어요",

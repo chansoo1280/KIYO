@@ -466,6 +466,7 @@ const createInside = async (
   const payload = material ? await encryptData(base, material.key, material.salt) : base;
   await fileTable.upsertFileRecord(resolvedFileName, payload);
   activeLineage++;
+  useSettingsStore.getState().setPasskeyEnabled(resolvedFileName, true);
   useSettingsStore.getState().setAutofillEnabled(resolvedFileName, false);
   await setupInside({ fileName: resolvedFileName, cryptoKey: material?.key, salt: material?.salt });
   await loadVaultToStores(base);
@@ -515,7 +516,11 @@ export const openImportedDataFile = async (
   backupPassword?: string
 ): Promise<KiyoVaultData> => {
   invalidatePasskeyRequests();
-  const opened = await withVaultWrite((write) => importDataFile(write, data, pin, fileName, backupPassword));
+  const opened = await withVaultWrite(async (write) => {
+    const result = await importDataFile(write, data, pin, fileName, backupPassword);
+    useSettingsStore.getState().setPasskeyEnabled(result.fileName, true);
+    return result;
+  });
   useSettingsStore.getState().setAutofillEnabled(opened.fileName, false);
   requestAutofillSync("open");
   return opened;
@@ -684,6 +689,7 @@ export function deleteVault(fileName: string): Promise<void> {
 
 const deleteInside = async (fileName: string): Promise<void> => {
   await fileTable.deleteFileRecord(fileName);
+  useSettingsStore.getState().setPasskeyEnabled(fileName, true);
   if (useSessionStore.getState().activeFileName === fileName) await closeInside();
   useSettingsStore.getState().setAutofillEnabled(fileName, false);
   try {
@@ -745,6 +751,7 @@ const renameInside = async (write: VaultWrite, oldFileName: string | null, newNa
   if (newFileName === oldFileName) return oldFileName;
 
   await fileTable.renameFileRecord(oldFileName, newFileName);
+  useSettingsStore.getState().renamePasskeyFile(oldFileName, newFileName);
   const oldSession = useSessionStore.getState();
   await setupInside({ fileName: newFileName, cryptoKey: oldSession.cryptoKey ?? undefined, salt: oldSession.salt ?? undefined });
   useSessionStore.setState({ initialized: oldSession.initialized });

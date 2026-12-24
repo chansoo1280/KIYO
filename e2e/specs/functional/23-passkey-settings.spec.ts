@@ -1,0 +1,114 @@
+import { expect } from '@playwright/test';
+import { test } from '../../fixtures/onboarding.fixture';
+import { createVault } from '../../utils/vault-creation';
+import { TEST_PIN } from '../../fixtures/test-data';
+import { openSettingsList, openSettingsSection, moveToOtherFile } from '../../utils/settings-helpers';
+
+test('웹에서는 메뉴와 직접 주소에 패스키 관리 화면이 나오지 않는다', async ({ page }) => {
+  await page.goto('/');
+  await createVault(page, { fileName: 'web-only', encrypted: false });
+  await openSettingsList(page);
+  await expect(page.getByRole('link', { name: '패스키' })).toHaveCount(0);
+  await page.goto('/settings/passkey');
+  await expect(page).toHaveURL(/\/settings$/);
+  await expect(page.getByRole('heading', { name: '설정', exact: true })).toBeVisible();
+  await expect(page.getByRole('switch')).toHaveCount(0);
+});
+
+test('합성 Android 상태: 실제 설정 메뉴와 스위치가 이 파일만 변경하고 가이드와 복원 경고가 보인다', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.assign(window, { Capacitor: {
+      PluginHeaders: [{ name: 'KiyoPasskey', methods: [{ name: 'getStatus', rtype: 'promise' }, { name: 'openSettings', rtype: 'promise' }] }],
+      nativePromise: async (_name: string, method: string) => {
+        if (method === 'getStatus') return { supported: true, enabled: false };
+        if (method === 'openSettings') return { accepted: false };
+        throw new Error('unexpected test method');
+      },
+    } });
+  });
+  await page.goto('/');
+  await createVault(page, { fileName: 'phone-test' });
+  await page.evaluate(() => {
+    const cap = (window as unknown as { Capacitor: { getPlatform(): string } }).Capacitor;
+    cap.getPlatform = () => 'android';
+  });
+  await openSettingsList(page);
+  await page.getByRole('link', { name: '패스키' }).click();
+  await expect(page.getByRole('switch', { name: '패스키 사용 켜짐' })).toBeVisible();
+  await page.getByRole('switch').focus();
+  await page.keyboard.press('Space');
+  await expect(page.getByRole('switch')).toHaveAttribute('aria-checked', 'false');
+  await expect(page.getByRole('status', { name: 'Android 저장소 상태' })).toContainText('꺼져 있어');
+  await page.getByRole('button', { name: 'Android 설정 열기' }).click();
+  await expect(page.getByRole('alert')).toContainText('열지 못했어요');
+  await page.getByRole('button', { name: '뒤로 가기' }).click();
+  await page.getByRole('link', { name: '사용자 가이드' }).click();
+  await page.getByText('패스키는 어디에서 쓰고 어떻게 백업하나요?').click();
+  await expect(page.getByText(/백업 없이 폰을 잃으면/)).toBeVisible();
+  await page.getByRole('button', { name: '뒤로 가기' }).click();
+  await page.getByRole('link', { name: '백업/복원' }).click();
+  await page.getByRole('button', { name: '불러오기' }).click();
+  const restore = page.getByRole('dialog');
+  await expect(restore.getByText('백업한 뒤에 만든 패스키는 이 파일에 없어요.')).toBeVisible();
+
+  const encrypted = await page.evaluate(async (pin) => {
+    const path = '/src/crypto/encryption.ts';
+    const { createCryptoKey, encryptData }: {
+      createCryptoKey(pin: string): Promise<{ key: CryptoKey; salt: Uint8Array }>;
+      encryptData(data: unknown, key: CryptoKey, salt: Uint8Array): Promise<unknown>;
+    } = await import(path);
+    const { key, salt } = await createCryptoKey(pin);
+    const createdAt = Date.UTC(2026, 0, 1);
+    const names = ['left.example', 'keep.example'];
+    return encryptData({ version: 1, fileName: 'ui-sample.json', updatedAt: createdAt, metadata: [], templates: [], accounts: [{
+      id: 5, title: 'UI 시험 계정', tags: [], favorite: false, fields: [], templateId: '1', createdAt, updatedAt: createdAt,
+      passkeys: names.map(rpId => ({ id: rpId, rpId, rpName: rpId, userName: '사용자', userHandle: 'synthetic', privateKey: 'NOT_A_REAL_KEY_UI_TEST', createdAt })),
+    }] }, key, salt);
+  }, TEST_PIN);
+  await restore.locator('input[type="file"]').setInputFiles({ name: 'ui-sample.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(encrypted)) });
+  await restore.getByPlaceholder('4~20자 PIN').fill(TEST_PIN);
+  await restore.getByRole('button', { name: '열기' }).click();
+  await expect(page.locator('article[role="button"]').filter({ hasText: 'UI 시험 계정' })).toBeVisible();
+  await openSettingsList(page);
+  await page.getByRole('link', { name: '패스키' }).click();
+  await page.getByRole('switch', { name: '패스키 사용 켜짐' }).click();
+  await page.evaluate(() => {
+    (window as unknown as { Capacitor: { getPlatform(): string } }).Capacitor.getPlatform = () => 'web';
+  });
+  await openSettingsSection(page, '백업/복원');
+  await page.getByRole('button', { name: '저장', exact: true }).click();
+  const exportDialog = page.getByRole('dialog');
+  await exportDialog.getByLabel('파일 암호화 사용').uncheck();
+  await expect(exportDialog.getByRole('status')).toContainText('패스키 2개');
+  await exportDialog.getByRole('button', { name: '취소' }).click();
+  await page.getByRole('button', { name: '뒤로 가기' }).click();
+  await page.locator('button[aria-label="List"]').click();
+  await page.locator('article[role="button"]').filter({ hasText: 'UI 시험 계정' }).click();
+  await expect(page.getByRole('region', { name: '저장된 패스키' })).toHaveCount(0);
+  await page.getByRole('button', { name: '삭제', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('패스키도 함께 삭제');
+  await page.getByRole('dialog').getByRole('button', { name: '취소' }).click();
+  await page.getByRole('button', { name: '뒤로 가기' }).click();
+  await page.evaluate(() => {
+    (window as unknown as { Capacitor: { getPlatform(): string } }).Capacitor.getPlatform = () => 'android';
+  });
+  await page.locator('article[role="button"]').filter({ hasText: 'UI 시험 계정' }).click();
+  const section = page.getByRole('region', { name: '저장된 패스키' });
+  await expect(section).toContainText('사용이 꺼져 있어');
+  await expect(section).toContainText('만든 날짜:');
+  await expect(section).not.toContainText('NOT_A_REAL_KEY_UI_TEST');
+  await page.getByRole('button', { name: '삭제', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('패스키도 함께 삭제');
+  await page.getByRole('dialog').getByRole('button', { name: '취소' }).click();
+  await section.getByRole('button', { name: 'left.example 사용자 패스키 삭제' }).click();
+  await expect(page.getByRole('dialog')).toContainText('사이트 설정에서 따로 삭제');
+  await page.getByRole('dialog').getByRole('button', { name: '삭제' }).click();
+  await expect(section.getByText('left.example', { exact: true })).toHaveCount(0);
+  await expect(section.getByText('keep.example', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: '뒤로 가기' }).click();
+  await moveToOtherFile(page);
+  await page.getByRole('button', { name: 'ui-sample.json 삭제' }).click();
+  await expect(page.getByRole('dialog')).toContainText('패스키가 있으면 함께 삭제');
+  await page.getByRole('dialog').getByRole('button', { name: '취소' }).click();
+});

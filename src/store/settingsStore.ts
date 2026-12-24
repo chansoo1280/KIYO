@@ -21,6 +21,7 @@ export interface SettingsState {
   setAutofillEnabled: (fileName: string, enabled: boolean) => void;
   setAskToSaveLogins: (ask: boolean) => void;
   setPasskeyEnabled: (fileName: string, enabled: boolean) => void;
+  renamePasskeyFile: (oldName: string, newName: string) => void;
   renameAutofillFile: (oldName: string, newName: string) => void;
   setAutoBackupEnabled: (enabled: boolean) => Promise<void>;
   setAutoBackupUri: (uri: string | null) => Promise<void>;
@@ -119,6 +120,11 @@ export const useSettingsStore = create<SettingsState>()(
           const others = get().passkeyDisabledFiles.filter((name) => name !== fileName);
           set({ passkeyDisabledFiles: enabled ? others : [...others, fileName] });
         },
+
+        renamePasskeyFile: (oldName, newName) => set((state) => {
+          const rest = state.passkeyDisabledFiles.filter(name => name !== oldName && name !== newName);
+          return { passkeyDisabledFiles: state.passkeyDisabledFiles.includes(oldName) ? [...rest, newName] : rest };
+        }),
 
         setAskToSaveLogins: (ask) => {
           set({ askToSaveLogins: ask });

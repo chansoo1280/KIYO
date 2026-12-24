@@ -77,6 +77,7 @@ describe("useAutoLock - Absolute Time Comparison", () => {
       setFontSize: vi.fn(),
       setAutoLockTimeout: vi.fn(),
       setAutofillEnabled: vi.fn(),
+      renamePasskeyFile: vi.fn(),
       renameAutofillFile: vi.fn(),
       setAutoBackupEnabled: vi.fn(),
       setAutoBackupUri: vi.fn(),

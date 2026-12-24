@@ -17,6 +17,7 @@ const FilePage = lazy(() => import("@/pages/Settings/FilePage"));
 const DataPage = lazy(() => import("@/pages/Settings/DataPage"));
 const DisplayPage = lazy(() => import("@/pages/Settings/DisplayPage"));
 const AutofillPage = lazy(() => import("@/pages/Settings/AutofillPage"));
+const PasskeyPage = lazy(() => import("@/pages/Settings/PasskeyPage"));
 const UnsyncedAccountsPage = lazy(() => import("@/pages/Settings/UnsyncedAccountsPage"));
 const AppInfo = lazy(() => import("@/pages/Settings/AppInfo"));
 const OssLicensesPage = lazy(() => import("@/pages/Settings/OssLicensesPage"));
@@ -66,6 +67,7 @@ function App() {
 <Route path="/settings/file" element={<FilePage />} />
 <Route path="/settings/data" element={<DataPage />} />
 <Route path="/settings/display" element={<DisplayPage />} />
+<Route path="/settings/passkey" element={<PasskeyPage />} />
 <Route path="/settings/autofill" element={<AutofillPage />} />
 <Route path="/settings/autofill/unsynced" element={<UnsyncedAccountsPage />} />
 <Route path="/settings/guide" element={<GuidePage />} />

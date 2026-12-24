@@ -1,3 +1,5 @@
+import { usePasskeyStatus } from "@/hooks/usePasskeyStatus";
+import { useAccountStore } from "@/store/accountStore";
 import { useState, useCallback, useEffect } from "react";
 import { useSessionStore } from "@/store/sessionStore";
 import { useSettingsStore } from "@/store/settingsStore";
@@ -45,6 +47,8 @@ async function assertActivePin(pin: string): Promise<string> {
 }
 
 export function DataSection() {
+  const passkeyStatus = usePasskeyStatus();
+  const passkeyCount = useAccountStore(s => s.accounts.reduce((n, a) => n + (a.passkeys?.length ?? 0), 0));
   const [dataMessage, setDataMessage] = useState("");
   const [showBackupDialog, setShowBackupDialog] = useState(false);
   const [showRestoreDialog, setShowRestoreDialog] = useState(false);
@@ -339,12 +343,14 @@ export function DataSection() {
       )}
 
       <ExportFileDialog
+        passkeyCount={passkeyCount}
         open={showBackupDialog}
         defaultValue={`${(fileName ?? "kiyo").replace(/\.json$/, "")}-backup.json`}
         onClose={() => setShowBackupDialog(false)}
         onConfirm={handleBackupConfirm}
       />
       <FileOpenDialog
+        showPasskeyNotice={!!passkeyStatus?.supported}
         open={showRestoreDialog}
         onClose={() => setShowRestoreDialog(false)}
         onConfirm={handleRestoreConfirm}
