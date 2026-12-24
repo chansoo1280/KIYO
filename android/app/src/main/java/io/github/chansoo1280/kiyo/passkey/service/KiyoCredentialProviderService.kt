@@ -21,12 +21,27 @@ class KiyoCredentialProviderService : CredentialProviderService() {
         cancellationSignal: CancellationSignal,
         callback: OutcomeReceiver<BeginCreateCredentialResponse, CreateCredentialException>,
     ) {
+        traceCreateStart()
         val response = try {
             if (request is BeginCreatePublicKeyCredentialRequest && !cancellationSignal.isCanceled)
                 ProviderEntries.create(this, request)
-            else BeginCreateCredentialResponse(emptyList())
-        } catch (_: RuntimeException) { BeginCreateCredentialResponse(emptyList()) }
-        if (!cancellationSignal.isCanceled) callback.onResult(response)
+            else {
+                if (request !is BeginCreatePublicKeyCredentialRequest) traceCreateDecision { "PASSKEY_CREATE_QUERY_UNSUPPORTED" }
+                BeginCreateCredentialResponse(emptyList())
+            }
+        } catch (_: RuntimeException) {
+            traceCreateDecision { "PASSKEY_CREATE_QUERY_EXCEPTION" }
+            BeginCreateCredentialResponse(emptyList())
+        }
+        if (!cancellationSignal.isCanceled) {
+            try {
+                callback.onResult(response)
+            } catch (error: RuntimeException) {
+                traceCreateDecision { "PASSKEY_CREATE_QUERY_EXCEPTION" }
+                throw error
+            }
+            traceCreateDecision { if (response.createEntries.isNotEmpty()) "PASSKEY_CREATE_QUERY_ENTRY_RETURNED" else "" }
+        }
     }
 
     override fun onBeginGetCredentialRequest(

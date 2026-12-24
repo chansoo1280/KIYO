@@ -9,13 +9,18 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Process
+import android.os.SystemClock
 import android.os.ParcelFileDescriptor
 import android.util.Log
 import java.util.UUID
+import java.util.regex.Pattern
 import org.json.JSONObject
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Configurator
+import androidx.test.uiautomator.StaleObjectException
+import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import io.github.chansoo1280.kiyo.e2e.pageobjects.AccountsPage
@@ -24,6 +29,9 @@ import io.github.chansoo1280.kiyo.e2e.pageobjects.HomePage
 import io.github.chansoo1280.kiyo.e2e.testutil.NativeAuthPromptHandler
 import io.github.chansoo1280.kiyo.e2e.testutil.TestDataFactory
 import io.github.chansoo1280.kiyo.e2e.testutil.WebViewTestHelper
+import io.github.chansoo1280.kiyo.passkey.service.PasskeyCreateProbe
+import io.github.chansoo1280.kiyo.passkey.service.PasskeyRuntime
+import io.github.chansoo1280.kiyo.passkey.service.VaultStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -265,20 +273,258 @@ class PasskeyProviderE2ETest {
         assertTrue(helper.clickByXPath("//*[@data-testid='create-vault-submit']", "create submit"))
         AccountsPage(helper).waitForLoad()
         observe("FIXTURE_VAULT_ACCOUNTS_READY OBSERVATION")
+        waitForVaultIndex(VaultStatus.READY, true)
     }
 
+    private fun waitForVaultIndex(status: VaultStatus, open: Boolean) {
+        val deadline = SystemClock.elapsedRealtime() + 20000
+        while (true) {
+            val index = PasskeyRuntime.snapshot(context)
+            // Never inspect rows, epoch, identifiers, or key data: only published status/open.
+            if (index.status == status && index.open == open) {
+                expectedVaultStatus = status
+                expectedVaultOpen = open
+                observe("VAULT_INDEX_EXPECTED OBSERVATION: status=${index.status.name} open=${index.open}")
+                return
+            }
+            if (SystemClock.elapsedRealtime() >= deadline) {
+                observe("VAULT_INDEX_TIMEOUT OBSERVATION: status=${index.status.name} open=${index.open}")
+                throw AssertionError("Published vault index did not reach the expected state")
+            }
+            Thread.sleep(150)
+        }
+    }
+
+    private var expectedVaultStatus = VaultStatus.READY
+    private var expectedVaultOpen = true
+    private var createProbeArmed = false
+    private var fixtureSelection = "fixture-a"
+
     private fun hostClick(label: String) {
+        require(label in setOf("Create fixture A", "Create fixture B", "Create unsupported",
+            "Get fixture A", "Get fixture B", "Get unknown"))
         launchHost()
+        waitForVaultIndex(expectedVaultStatus, expectedVaultOpen)
+        if (createProbeArmed) PasskeyCreateProbe.disarm()
+        createProbeArmed = label.startsWith("Create ")
+        if (createProbeArmed) PasskeyCreateProbe.arm(instrumentation)
+        fixtureSelection = if (label.endsWith(" B")) "fixture-b" else "fixture-a"
         val button = requireNotNull(device.wait(Until.findObject(By.pkg(host).text(label)), 10000)) { "Test caller button missing" }
         button.click()
         observe("FIXTURE_CALLER_REQUEST OBSERVATION: action=$label")
     }
 
+    // Only these installed system packages may own picker controls. Checking a package name
+    // with the OS is not a substitute for finding the expected KIYO selection on its actual UI.
+    private val pickerPackages by lazy {
+        listOf("com.android.credentialmanager", "com.google.android.credentialmanager",
+            "com.android.systemui", "android").filter { name ->
+            device.executeShellCommand("pm list packages -s $name").lineSequence()
+                .any { it.trim() == "package:$name" }
+        }
+    }
+
+    private fun pickerNode(pkg: String, label: String, contains: Boolean = false): UiObject2? {
+        val selectors = mutableListOf(By.pkg(pkg).text(label), By.pkg(pkg).desc(label))
+        if (contains) selectors += listOf(By.pkg(pkg).textContains(label), By.pkg(pkg).descContains(label))
+        return selectors.firstNotNullOfOrNull(device::findObject)
+    }
+
+    private fun providerLabel(pkg: String): UiObject2? {
+        val repeated = Pattern.compile("^KIYO(?:[\\s,•·]+KIYO)*$")
+        // Compose can merge the provider display name and CreateEntry's userProviderDisplayName.
+        return pickerNode(pkg, "KIYO") ?: device.findObject(By.pkg(pkg).text(repeated)) ?:
+            device.findObject(By.pkg(pkg).desc(repeated))
+    }
+
+    private fun pickerPrefix(pkg: String, label: String): Boolean =
+        device.hasObject(By.pkg(pkg).textStartsWith(label)) ||
+            device.hasObject(By.pkg(pkg).descStartsWith(label))
+
+    private fun clickableControl(pkg: String, node: UiObject2?): UiObject2? {
+        var candidate = node
+        // Compose may put the click action on the accessible parent of visible text.
+        repeat(3) {
+            val current = candidate ?: return null
+            if (current.applicationPackage != pkg || !current.isEnabled) return null
+            if (current.isClickable) return current
+            candidate = current.parent
+        }
+        return null
+    }
+
+    private enum class HostStatus { READY, WAIT, VERIFIED, VERIFY_FAILED, LOCAL_MISSING,
+        CANCELLED, NO_CREDENTIAL, NO_CREATE_OPTION, PROVIDER_CONFIGURATION, UNSUPPORTED,
+        INTERRUPTED, UNKNOWN, SECURITY, ERROR_OTHER, NOT_VISIBLE }
+
+    private val knownHostStates = buildMap {
+        put("READY", HostStatus.READY)
+        put("WAIT", HostStatus.WAIT)
+        put("LOCAL FIXTURE MISSING", HostStatus.LOCAL_MISSING)
+        val errors = mapOf(
+            "CancellationException" to HostStatus.CANCELLED,
+            "ProviderConfigurationException" to HostStatus.PROVIDER_CONFIGURATION,
+            "UnsupportedException" to HostStatus.UNSUPPORTED,
+            "InterruptedException" to HostStatus.INTERRUPTED,
+            "UnknownException" to HostStatus.UNKNOWN,
+        )
+        for ((response, type) in listOf("CREATE" to "CreateCredential", "GET" to "GetCredential")) {
+            put("$response VERIFIED", HostStatus.VERIFIED)
+            put("$response VERIFY FAILED", HostStatus.VERIFY_FAILED)
+            put("$response ERROR SecurityException", HostStatus.SECURITY)
+            errors.forEach { (suffix, status) -> put("$response ERROR $type$suffix", status) }
+        }
+        put("GET ERROR NoCredentialException", HostStatus.NO_CREDENTIAL)
+        put("CREATE ERROR CreateCredentialNoCreateOptionException", HostStatus.NO_CREATE_OPTION)
+    }
+    private val knownHostText = Pattern.compile(knownHostStates.keys.joinToString("|") { Pattern.quote(it) })
+
+    private fun hostStatus(): HostStatus {
+        if (!device.hasObject(By.pkg(host))) return HostStatus.NOT_VISIBLE
+        // Only retrieve the status label when it exactly matches the fixed synthetic status
+        // allowlist, never a raw error message, request JSON, or credentials.
+        val known = device.findObject(By.pkg(host).text(knownHostText))
+        known?.text?.let { knownHostStates[it] }?.let { return it }
+        if (device.hasObject(By.pkg(host).textStartsWith("CREATE ERROR")) ||
+            device.hasObject(By.pkg(host).textStartsWith("GET ERROR"))) return HostStatus.ERROR_OTHER
+        return HostStatus.NOT_VISIBLE
+    }
+
+    private fun observeCreateProbe() {
+        if (!createProbeArmed) return
+        val probe = PasskeyCreateProbe.snapshot()
+        observe("PROVIDER_CREATE_CALLBACK OBSERVATION: started=${probe.started} decisions=" +
+            PasskeyCreateProbe.Decision.entries.joinToString(",") { "${it.name}=${probe.decisions[it] ?: 0}" })
+    }
+
+    private fun createEntryReturned(): Boolean =
+        createProbeArmed &&
+            (PasskeyCreateProbe.snapshot().decisions[PasskeyCreateProbe.Decision.ENTRY_RETURNED] ?: 0) > 0
+
+    private fun uvVisible(): Boolean = device.hasObject(By.pkg("com.android.systemui").res(
+        Pattern.compile("com\\.android\\.systemui:id/(biometric_.*|button_negative|auth_credential_.*)")))
+
     private fun select(label: String) {
-        val item = requireNotNull(device.wait(Until.findObject(By.text(label)), 20000)) { "Credential chooser entry missing: $label" }
-        assertFalse("Expected a system chooser, not an app screen", item.applicationPackage == app || item.applicationPackage == host)
-        item.click()
-        observe("SYSTEM_CHOOSER_ENTRY_SELECTED OBSERVATION: fixture=$label foreground=${foregroundCategory()}")
+        require(label in setOf("KIYO", "KIYO 잠금 해제", "fixture-a", "fixture-b"))
+        val isCreate = label == "KIYO"
+        val deadline = SystemClock.elapsedRealtime() + 25000
+        var introDismissed = false
+        var moreOpened = false
+        var moreSelectionSubmitted = false
+        var lastObservation = ""
+        var systemSeen = false
+        var pickerOwnerSeen = false
+        val config = Configurator.getInstance()
+        val previousIdle = config.getWaitForIdleTimeout()
+        config.setWaitForIdleTimeout(100L)
+        try {
+            while (SystemClock.elapsedRealtime() < deadline) {
+                try {
+                    val hostState = hostStatus()
+                    // AOSP API34 CreateCredentialComponents.kt/strings.xml: first-use intro,
+                    // active provider header + Continue, alternate provider row, Use once.
+                    for (pkg in pickerPackages) {
+                        if (!device.hasObject(By.pkg(pkg))) continue
+                        pickerOwnerSeen = pickerOwnerSeen || pkg.endsWith(".credentialmanager")
+                        val intro = pickerNode(pkg, "Safer with passkeys") != null &&
+                            pickerNode(pkg, "Learn more") != null
+                        val kiyo = providerLabel(pkg)
+                        val continueButton = clickableControl(pkg, pickerNode(pkg, "Continue"))
+                        val alternate = clickableControl(pkg, pickerNode(pkg, "Save another way"))
+                        val morePage = pickerNode(pkg, "Save passkey to") != null
+                        val defaultCard = pickerPrefix(pkg, "Create passkey for ")
+                        val useOnceCard = pickerNode(pkg, "Use KIYO for all your sign-ins?") != null
+                        val fixtureRow = pickerNode(pkg, if (isCreate) fixtureSelection else label, contains = true)
+                        val selectedGet = !isCreate && fixtureRow != null
+                        val knownState = intro || kiyo != null || defaultCard || morePage || useOnceCard || selectedGet
+                        if (!knownState && continueButton == null && alternate == null) continue
+                        systemSeen = systemSeen || knownState
+                        val observation = "SYSTEM_PICKER OBSERVATION: trustedOwner=true intro=$intro" +
+                            " kiyoLabel=${kiyo != null} kiyoTextHint=${pickerNode(pkg, "KIYO", true) != null}" +
+                            " fixtureRow=${fixtureRow != null} continueControl=${continueButton != null}" +
+                            " createCard=$defaultCard moreControl=${alternate != null} morePage=$morePage useOnceCard=$useOnceCard" +
+                            " host=$hostState foreground=${foregroundCategory()}"
+                        if (observation != lastObservation) {
+                            observe(observation)
+                            lastObservation = observation
+                        }
+
+                        if (isCreate) {
+                            if (intro && !introDismissed && continueButton != null) {
+                                introDismissed = true
+                                continueButton.click()
+                                observe("SYSTEM_PICKER_INTRO_CONTINUED OBSERVATION")
+                                break
+                            }
+                            if (!intro && defaultCard && kiyo != null && continueButton != null &&
+                                !moreSelectionSubmitted && createEntryReturned()) {
+                                continueButton.click()
+                                observe("SYSTEM_CHOOSER_ENTRY_SELECTED OBSERVATION: route=KIYO_DEFAULT_CONFIRM")
+                                return
+                            }
+                            if (defaultCard && kiyo == null && alternate != null && !moreOpened) {
+                                moreOpened = true
+                                alternate.click()
+                                observe("SYSTEM_PICKER_ALTERNATIVES_OPENED OBSERVATION")
+                                break
+                            }
+                            if (morePage && kiyo != null && !moreSelectionSubmitted && createEntryReturned()) {
+                                val row = clickableControl(pkg, kiyo)
+                                if (row != null) {
+                                    moreSelectionSubmitted = true
+                                    row.click()
+                                    observe("SYSTEM_CHOOSER_ENTRY_SELECTED OBSERVATION: route=KIYO_ALTERNATIVE")
+                                    break
+                                }
+                            }
+                            if (moreSelectionSubmitted && useOnceCard) {
+                                val useOnce = clickableControl(pkg, pickerNode(pkg, "Use once"))
+                                if (useOnce != null) {
+                                    useOnce.click()
+                                    observe("SYSTEM_PICKER_USE_ONCE OBSERVATION")
+                                    return
+                                }
+                            }
+                        } else if (selectedGet) {
+                            // Get request restricts allowedProviders to KIYO. Still require the
+                            // real named fixture or auth-action row in the trusted system picker.
+                            val row = clickableControl(pkg, fixtureRow)
+                            if (row != null) {
+                                row.click()
+                                observe("SYSTEM_CHOOSER_ENTRY_SELECTED OBSERVATION: route=KIYO_NAMED_GET")
+                                return
+                            }
+                            val singleCard = pickerPrefix(pkg, "Use your saved passkey for ") ||
+                                pickerPrefix(pkg, "Unlock sign-in options for ")
+                            if (singleCard && kiyo != null && continueButton != null) {
+                                continueButton.click()
+                                observe("SYSTEM_CHOOSER_ENTRY_SELECTED OBSERVATION: route=KIYO_GET_CONFIRM")
+                                return
+                            }
+                        }
+                    }
+                    // After the user actually selected the KIYO alternative, a directly
+                    // launched auth activity is valid; never infer selection from auth alone.
+                    if (moreSelectionSubmitted &&
+                        (foregroundCategory() == "KIYO" || uvVisible())) return
+                    if (hostState !in setOf(HostStatus.READY, HostStatus.WAIT, HostStatus.NOT_VISIBLE) &&
+                        foregroundCategory() == "FIXTURE_CALLER") {
+                        observe("SYSTEM_PICKER_TERMINAL_HOST OBSERVATION: host=$hostState knownStateSeen=$systemSeen credentialManagerOwnerSeen=$pickerOwnerSeen")
+                        throw AssertionError("Fixture caller completed before KIYO selection: $hostState")
+                    }
+                } catch (_: StaleObjectException) {
+                    // Picker recomposition invalidates handles; retry a fresh, bounded match.
+                }
+                Thread.sleep(200)
+            }
+            observe("SYSTEM_PICKER_TIMEOUT OBSERVATION: knownStateSeen=$systemSeen credentialManagerOwnerSeen=$pickerOwnerSeen" +
+                " host=${hostStatus()} foreground=${foregroundCategory()}" +
+                " uvVisible=${uvVisible()}")
+            throw AssertionError("Expected KIYO picker selection or explicit confirmation was not observed")
+        } finally {
+            config.setWaitForIdleTimeout(previousIdle)
+            observeCreateProbe()
+        }
     }
 
     private fun authenticate() {
@@ -294,6 +540,7 @@ class PasskeyProviderE2ETest {
         enterFixtureVaultPin("#pin")
         assertTrue(helper.clickByText("확인", "confirm fixture PIN"))
         assertTrue(helper.waitForElement(AccountsPage.MARKER_XPATH, 20000))
+        waitForVaultIndex(VaultStatus.READY, true)
     }
 
     private fun expectHost(message: String) {
@@ -303,6 +550,8 @@ class PasskeyProviderE2ETest {
     private fun expectError(prefix: String) {
         assertTrue("Missing caller failure outcome", device.wait(Until.hasObject(By.pkg(host).textStartsWith(prefix)), 30000))
         assertFalse("Unexpected verifier failure", device.hasObject(By.pkg(host).textContains("VERIFY FAILED")))
+        observe("FIXTURE_CALLER_ERROR OBSERVATION: host=${hostStatus()}")
+        observeCreateProbe()
     }
 
     private fun mark(name: String) {
@@ -315,10 +564,11 @@ class PasskeyProviderE2ETest {
         assertTrue(helper.runJavascript("location.replace('/')"))
         AuthPage(helper).waitForScreen(20000)
         waitJs("location.pathname === '/auth'")
-        Thread.sleep(1000)
+        waitForVaultIndex(VaultStatus.READY, false)
     }
 
     private fun create(open: Boolean, label: String) {
+        waitForVaultIndex(VaultStatus.READY, open)
         hostClick(label)
         select("KIYO")
         authenticate()
@@ -418,6 +668,17 @@ class PasskeyProviderE2ETest {
 
     @Test
     fun productProviderEndToEnd() {
+        try {
+            runProductProviderEndToEnd()
+        } finally {
+            if (createProbeArmed) {
+                observeCreateProbe()
+                PasskeyCreateProbe.disarm()
+            }
+        }
+    }
+
+    private fun runProductProviderEndToEnd() {
         assertIsolatedFixture()
         val cm = context.getSystemService(CredentialManager::class.java)
         enableProviderIfNeeded(cm)
@@ -426,14 +687,14 @@ class PasskeyProviderE2ETest {
         createVault()
 
         create(true, "Create fixture A")
-        // Even when Android 14 reports UNKNOWN, an actual selected KIYO provider and verified
-        // registration are required before reporting platform enablement as confirmed.
-        mark("PROVIDER_CONFIRMED_BY_FRAMEWORK")
         mark("OPEN_CREATE")
         hostClick("Get fixture A")
         select("fixture-a")
         authenticate()
         expectHost("GET VERIFIED")
+        // Require actual verified registration AND the KIYO-restricted assertion, not just
+        // a provider name or an ambiguous Android 14 framework enablement probe.
+        mark("PROVIDER_CONFIRMED_BY_FRAMEWORK")
         mark("OPEN_GET")
 
         hostClick("Get unknown")
@@ -506,7 +767,7 @@ class PasskeyProviderE2ETest {
         assertTrue(helper.runJavascript("location.replace('/')"))
         AuthPage(helper).waitForScreen(20000)
         waitJs("JSON.parse(localStorage.getItem('kiyo-settings')).state.passkeyDisabledFiles.length === 1")
-        Thread.sleep(2000)
+        waitForVaultIndex(VaultStatus.OFF, false)
         hostClick("Get fixture B")
         expectError("GET ERROR")
         mark("DISABLED_GET")

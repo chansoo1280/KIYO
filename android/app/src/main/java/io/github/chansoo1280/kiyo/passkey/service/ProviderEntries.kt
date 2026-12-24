@@ -45,10 +45,30 @@ internal object ProviderEntries {
     fun create(context: Context, request: BeginCreatePublicKeyCredentialRequest): BeginCreateCredentialResponse {
         val empty = BeginCreateCredentialResponse(emptyList())
         val index = PasskeyRuntime.snapshot(context)
-        if (!PasskeyProviderFeature.enabled(context) || index.status == VaultStatus.OFF || PasskeyRuntime.busy()) return empty
-        val options = PasskeyOptions.create(request.requestJson) ?: return empty
-        val caller = request.callingAppInfo ?: return empty
-        val site = TrustedCallers.bundled(context).verify(caller, options.rpId) ?: return empty
+        if (!PasskeyProviderFeature.enabled(context)) {
+            traceCreateDecision { "PASSKEY_CREATE_QUERY_FEATURE_OFF" }
+            return empty
+        }
+        if (index.status == VaultStatus.OFF) {
+            traceCreateDecision { "PASSKEY_CREATE_QUERY_VAULT_OFF" }
+            return empty
+        }
+        if (PasskeyRuntime.busy()) {
+            traceCreateDecision { "PASSKEY_CREATE_QUERY_BUSY" }
+            return empty
+        }
+        val options = PasskeyOptions.create(request.requestJson) ?: run {
+            traceCreateDecision { "PASSKEY_CREATE_QUERY_UNSUPPORTED" }
+            return empty
+        }
+        val caller = request.callingAppInfo ?: run {
+            traceCreateDecision { "PASSKEY_CREATE_QUERY_NO_CALLER" }
+            return empty
+        }
+        val site = TrustedCallers.bundled(context).verify(caller, options.rpId) ?: run {
+            traceCreateDecision { "PASSKEY_CREATE_QUERY_UNTRUSTED" }
+            return empty
+        }
         val candidate = SelectionRegistry.Candidate(
             PasskeyGate.Kind.CREATE, caller.packageName, site,
             SelectionRegistry.fingerprint(request.requestJson), index.epoch,

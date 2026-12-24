@@ -55,6 +55,10 @@ forbidden = [fixtures[0]["package_name"].encode()] + [
 matches = []
 with zipfile.ZipFile(apks[0]) as apk:
     for item in apk.infolist():
+        if re.fullmatch(r"classes(?:\d+)?\.dex", item.filename):
+            dex = apk.read(item)
+            if b"PASSKEY_CREATE_QUERY_" in dex or b"PasskeyCreateProbe" in dex:
+                sys.exit("Debug instrumentation query probe present in release DEX")
         if item.file_size > 2_000_000 or item.is_dir():
             continue
         raw = apk.read(item)
