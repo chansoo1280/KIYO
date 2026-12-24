@@ -11,11 +11,7 @@ import { KiyoAutofill, type SyncAccountsResult } from "@/plugins/kiyoautofill";
 import { mapError } from "@/utils/mapError";
 import { recordError } from "@/errorLog";
 import { devLog } from "@/utils/devLog";
-
-const nextAccountId = (accounts: Account[]): number => {
-  if (accounts.length === 0) return 1;
-  return Math.max(...accounts.map((a) => a.id)) + 1;
-};
+import { nextAccountId, withoutPasskeys } from "@/models/passkey";
 
 export interface AccountState {
   accounts: Account[];
@@ -56,10 +52,10 @@ export const useAccountStore = create<AccountState>()(
       getAll: () => get().accounts,
 
       addAccount: async (account) => {
-        const newAccount = {
+        const newAccount = withoutPasskeys({
           ...account,
           id: nextAccountId(get().accounts),
-        };
+        });
         set({ syncStatus: "syncing", syncError: null });
         try {
           set((state) => ({ accounts: [newAccount, ...state.accounts] }));
@@ -76,12 +72,14 @@ export const useAccountStore = create<AccountState>()(
       },
 
       updateAccount: async (account) => {
-        const updatedAccount = { ...account, updatedAt: Date.now() };
+        const updatedAccount = { ...withoutPasskeys(account), updatedAt: Date.now() };
         set({ syncStatus: "syncing", syncError: null });
         try {
           set((state) => ({
             accounts: state.accounts.map((a) =>
-              a.id === updatedAccount.id ? updatedAccount : a
+              a.id !== updatedAccount.id ? a : a.passkeys === undefined
+                ? updatedAccount
+                : { ...updatedAccount, passkeys: a.passkeys }
             ),
           }));
           await requestSave();
@@ -134,7 +132,7 @@ export const useAccountStore = create<AccountState>()(
         try {
           const accounts = clear ? [] : selectAutofillSyncAccounts(get().accounts);
           const result = await KiyoAutofill.syncAccountsFromReact({
-            accountsJson: JSON.stringify(accounts),
+            accountsJson: JSON.stringify(accounts.map(withoutPasskeys)),
             promptAuth,
           });
           devLog.log(
@@ -201,7 +199,7 @@ export const useAccountStore = create<AccountState>()(
         return autofillAccounts;
       },
     }),
-    { name: "AccountStore" }
+    { name: "AccountStore", enabled: false }
   )
 );
 
@@ -212,11 +210,11 @@ if (import.meta.env.DEV) {
       const state = useAccountStore.getState();
       return {
         accountsCount: state.accounts.length,
-        accounts: state.accounts,
+        accounts: state.accounts.map(withoutPasskeys),
       };
     },
     __seedAccounts: (accounts: Account[]) => {
-      useAccountStore.getState().init(accounts);
+      useAccountStore.getState().init(accounts.map(withoutPasskeys));
     },
     __requestSave: () => requestSave(),
   };

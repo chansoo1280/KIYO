@@ -1,10 +1,12 @@
+import { withoutPasskeys } from "@/models/passkey";
+import { enqueueBackup, invalidatePasskeyRequests, withVaultWrite, type VaultWrite } from "./vaultWriteQueue";
 import { Capacitor } from "@capacitor/core";
 import {
   createCryptoKey,
   encryptData,
   isEncryptedKiyoVaultData,
 } from "@/crypto/encryption";
-import { fromBase64 } from "@/crypto/crypto.utils";
+import { fromBase64, toBase64 } from "@/crypto/crypto.utils";
 import { registerSaveHandler } from "@/persistence/persistencePort";
 import { decryptVaultData, createEncryptedVault, isKiyoFile } from "@/persistence/vaultEnvelope";
 import { fileTable } from "@/database/fileTable";
@@ -65,6 +67,8 @@ import { useUnsavedChangesStore } from "@/store/unsavedChangesStore";
 import { mapError } from "@/utils/mapError";
 import { devLog } from "@/utils/devLog";
 
+let activeLineage = 0;
+
 export function buildSnapshotFromStores(fileName: string): KiyoVaultData {
   return {
     version: 1,
@@ -76,12 +80,12 @@ export function buildSnapshotFromStores(fileName: string): KiyoVaultData {
   };
 }
 
-export async function saveVault(
+async function writeSnapshot(
+  write: VaultWrite,
   fileName: string,
   snapshot: KiyoVaultData
 ): Promise<void> {
   const session = useSessionStore.getState();
-  const settings = useSettingsStore.getState();
 
   if (session.salt && !session.cryptoKey) {
     devLog.warn("[saveVault] skipped: encrypted vault is locked");
@@ -89,11 +93,20 @@ export async function saveVault(
   }
 
   try {
+    if (session.activeFileName) {
+      if (!session.initialized || session.activeFileName !== fileName) throw new Error("VAULT_NOT_READY");
+      const disk = await fileTable.getFileRecord(fileName);
+      const encrypted = Boolean(session.cryptoKey && session.salt);
+      if (!disk || disk.encrypted !== encrypted ||
+          (encrypted && session.salt && disk.salt !== toBase64(session.salt))) {
+        throw new Error("VAULT_CHANGED");
+      }
+    }
     if (session.cryptoKey && session.salt) {
       const encrypted = await encryptData(snapshot, session.cryptoKey, session.salt);
       await fileTable.upsertFileRecord(fileName, encrypted);
     } else {
-      await fileTable.upsertFileRecord(fileName, snapshot);
+      await fileTable.upsertFileRecord(fileName, { ...snapshot, accounts: snapshot.accounts.map(withoutPasskeys) });
     }
   } catch (error) {
     recordError(error, "vault-save");
@@ -104,16 +117,33 @@ export async function saveVault(
   useUnsavedChangesStore.getState().markSaved();
   if (recovered) requestAutofillSync("change");
 
+  scheduleVaultBackup(write, fileName, snapshot);
+}
+
+export function scheduleVaultBackup(write: VaultWrite, fileName: string, snapshot: KiyoVaultData): void {
+  const settings = useSettingsStore.getState();
+  const session = useSessionStore.getState();
+  const uri = settings.autoBackupUri;
   // 참고: docs/specs/auto-backup.md 4.3
   if (
     settings.autoBackupEnabled &&
-    settings.autoBackupUri &&
+    uri &&
     session.cryptoKey &&
     session.salt &&
     Capacitor.isNativePlatform()
   ) {
-    await writeAutoBackup(fileName, snapshot, settings.autoBackupUri);
+    write.afterWrite(() => writeAutoBackup(fileName, snapshot, uri));
   }
+}
+
+export async function saveVault(fileName: string, snapshot: KiyoVaultData): Promise<void> {
+  const { activeFileName, cryptoKey } = useSessionStore.getState();
+  await withVaultWrite(async (write) => {
+    const current = useSessionStore.getState();
+    if (current.activeFileName !== activeFileName || current.cryptoKey !== cryptoKey) return;
+    if (activeFileName && activeFileName !== fileName) throw new Error("VAULT_CHANGED");
+    await writeSnapshot(write, fileName, activeFileName ? buildSnapshotFromStores(fileName) : snapshot);
+  });
 }
 
 async function writeAutoBackup(
@@ -165,12 +195,13 @@ async function writeAutoBackup(
 }
 
 function ensureBackupKeyAndBackup(fileName: string, pin: string): void {
-  void ensureBackupKeyWithPin(fileName, pin).then(async (created) => {
+  const key = useSessionStore.getState().cryptoKey;
+  void enqueueBackup(() => ensureBackupKeyWithPin(fileName, pin)).then(async (created) => {
     if (!created) return;
     const session = useSessionStore.getState();
-    if (session.activeFileName !== fileName || !session.cryptoKey) return;
+    if (session.activeFileName !== fileName || !session.cryptoKey || session.cryptoKey !== key) return;
     try {
-      await saveVault(fileName, buildSnapshotFromStores(fileName));
+      await saveStoresToFile();
     } catch (error) {
       devLog.warn(
         "[autoBackup] backup after key creation failed:",
@@ -182,7 +213,7 @@ function ensureBackupKeyAndBackup(fileName: string, pin: string): void {
 
 async function resetBackupKeyForNewVault(fileName: string, pin: string): Promise<void> {
   try {
-    await removeBackupKey(fileName);
+    await enqueueBackup(() => removeBackupKey(fileName));
   } catch (error) {
     devLog.warn(
       "[autoBackup] stale backup key removal failed:",
@@ -204,15 +235,21 @@ export async function loadVault(
     return null;
   }
 
-  return fileData as KiyoVaultData;
+  return fileData.accounts.some((a) => "passkeys" in a) ? { ...fileData, accounts: fileData.accounts.map(withoutPasskeys) } : fileData;
 }
 
 // 참고: docs/specs/vault-persistence.md FR-6
-export async function lockVault(reason?: LockReason): Promise<void> {
+export function lockVault(reason?: LockReason): Promise<void> {
+  invalidatePasskeyRequests();
+  return withVaultWrite((write) => lockInside(write, reason));
+}
+
+async function lockInside(write: VaultWrite, reason?: LockReason): Promise<void> {
+  activeLineage++;
   const unsaved = useUnsavedChangesStore.getState();
   if (unsaved.saveFailed) {
     try {
-      await saveStoresToFile();
+      await saveCurrentInside(write);
     } catch {
     }
     if (useUnsavedChangesStore.getState().saveFailed) {
@@ -232,7 +269,22 @@ export async function lockVault(reason?: LockReason): Promise<void> {
   }
 }
 
-export async function setupVaultSession({
+type SessionInput = { fileName: string; cryptoKey?: CryptoKey; salt?: Uint8Array; };
+
+export function setupVaultSession(input: SessionInput): Promise<void> {
+  invalidatePasskeyRequests();
+  return withVaultWrite(() => {
+    if (useSessionStore.getState().activeFileName !== input.fileName && !input.cryptoKey) {
+      useAccountStore.setState({ accounts: [] });
+      useTemplateStore.setState({ templates: [] });
+      useMetadataStore.setState({ metadata: [] });
+    }
+    if (useSessionStore.getState().activeFileName !== input.fileName || input.cryptoKey) activeLineage++;
+    return setupInside(input);
+  });
+}
+
+async function setupInside({
   fileName,
   cryptoKey,
   salt,
@@ -241,33 +293,58 @@ export async function setupVaultSession({
   cryptoKey?: CryptoKey;
   salt?: Uint8Array;
 }): Promise<void> {
+  if (!cryptoKey && fileName !== useSessionStore.getState().activeFileName) {
+    useSessionStore.setState({ cryptoKey: null, salt: null, initialized: false });
+  }
   await useSessionStore.getState().setSession({ fileName, cryptoKey, salt });
 }
 
 export async function loadVaultToStores(decrypted: KiyoVaultData): Promise<void> {
-  useAccountStore.getState().init(decrypted.accounts);
+  const accounts = useSessionStore.getState().cryptoKey ? decrypted.accounts : decrypted.accounts.map(withoutPasskeys);
+  useAccountStore.getState().init(accounts);
   useTemplateStore.getState().init(decrypted.templates);
   useMetadataStore.getState().init(decrypted.metadata);
   useSessionStore.setState({ initialized: true });
 }
 
-export async function activatePlaintextVault(fileName: string): Promise<void> {
+export function activatePlaintextVault(fileName: string): Promise<void> {
+  invalidatePasskeyRequests();
+  return withVaultWrite(() => activatePlaintextInside(fileName));
+}
+
+async function activatePlaintextInside(fileName: string): Promise<void> {
   const info = await fileTable.getFileInfo(fileName);
   if (!info.activeFileName) throw new Error(`File not found: ${fileName}`);
   if (info.encrypted)
     throw new Error("activatePlaintextVault: vault is encrypted, use unlockVault");
-  await useSessionStore.getState().setSession({ fileName });
+  activeLineage++;
+  useSessionStore.setState({ cryptoKey: null, salt: null });
+  await setupInside({ fileName });
   await loadVaultToStores(info.fileData);
 }
 
-export async function saveStoresToFile(): Promise<void> {
-  const session = useSessionStore.getState();
-  if (!session.activeFileName) return;
-  const data = buildSnapshotFromStores(session.activeFileName);
-  await saveVault(session.activeFileName, data);
+export function saveStoresToFile(): Promise<void> {
+  const { activeFileName } = useSessionStore.getState();
+  if (!activeFileName) return Promise.resolve();
+  const lineage = activeLineage;
+  return withVaultWrite(async (write) => {
+    if (lineage !== activeLineage) return;
+    await saveCurrentInside(write);
+  });
 }
 
-export const closeDataFile = async (): Promise<void> => {
+async function saveCurrentInside(write: VaultWrite): Promise<void> {
+  const { activeFileName } = useSessionStore.getState();
+  if (activeFileName) await writeSnapshot(write, activeFileName, buildSnapshotFromStores(activeFileName));
+}
+
+export const closeDataFile = (): Promise<void> => {
+  invalidatePasskeyRequests();
+  return withVaultWrite(() => closeInside());
+};
+
+const closeInside = async (): Promise<void> => {
+  activeLineage++;
   useUnsavedChangesStore.getState().reset();
   await useSessionStore.getState().clearSession();
   clearBackupKeyCache();
@@ -286,7 +363,12 @@ export const closeDataFile = async (): Promise<void> => {
 };
 
 
-export async function unlockVault(
+export function unlockVault(fileName: string, pin: string): Promise<KiyoVaultData | null> {
+  invalidatePasskeyRequests();
+  return withVaultWrite(() => unlockInside(fileName, pin));
+}
+
+async function unlockInside(
   fileName: string,
   pin: string
 ): Promise<KiyoVaultData | null> {
@@ -306,71 +388,56 @@ export async function unlockVault(
       pin,
       salt
     );
-    await setupVaultSession({ fileName, cryptoKey, salt });
+    activeLineage++;
+    await setupInside({ fileName, cryptoKey, salt });
     await loadVaultToStores(decrypted);
     ensureBackupKeyAndBackup(fileName, pin);
     requestAutofillSync("open");
     return decrypted;
   } else {
-    await setupVaultSession({ fileName });
-    await loadVaultToStores(fileData);
+    activeLineage++;
+    useSessionStore.setState({ cryptoKey: null, salt: null });
+    await setupInside({ fileName });
+    const plain = { ...fileData, accounts: fileData.accounts.map(withoutPasskeys) };
+    await loadVaultToStores(plain);
     requestAutofillSync("open");
-    return fileData;
+    return plain;
   }
 };
 
-export const createDataFile = async (
+export function createDataFile(fileName: string, pin?: string): Promise<KiyoVaultData> {
+  invalidatePasskeyRequests();
+  return withVaultWrite((write) => createInside(write, fileName, pin));
+}
+
+const createInside = async (
+  write: VaultWrite,
   fileName: string,
   pin?: string
 ): Promise<KiyoVaultData> => {
   const normalizedFileName = normalizeDataFileName(fileName);
   const resolvedFileName = await fileTable.resolveFileName(normalizedFileName);
-  const builtinTemplates = BUILTIN_TEMPLATES.map(
+  const templates = BUILTIN_TEMPLATES.map(
     (t, i) => ({ ...t, id: String(i + 1), createdAt: Date.now(), updatedAt: Date.now() })
   );
-  const initialAccounts =
-    import.meta.env.DEV && !import.meta.env.VITE_E2E
-      ? devAccounts
-      : [];
+  const metadata: FileMetadata[] = [{ id: 1, version: APP_VERSION, createdAt: Date.now() }];
+  const base: KiyoVaultData = {
+    version: 1, fileName: resolvedFileName, updatedAt: Date.now(), templates, metadata,
+    accounts: import.meta.env.DEV && !import.meta.env.VITE_E2E ? devAccounts : [],
+  };
+  const material = pin ? await createCryptoKey(pin) : null;
+  const payload = material ? await encryptData(base, material.key, material.salt) : base;
+  await fileTable.upsertFileRecord(resolvedFileName, payload);
+  activeLineage++;
   useSettingsStore.getState().setAutofillEnabled(resolvedFileName, false);
-  const initialMetadata: FileMetadata[] = [
-    { id: 1, version: APP_VERSION, createdAt: Date.now() },
-  ];
-  useTemplateStore.getState().init(builtinTemplates);
-  useAccountStore.getState().init(initialAccounts);
-  useMetadataStore.getState().init(initialMetadata);
-  useSessionStore.setState({ initialized: true });
+  await setupInside({ fileName: resolvedFileName, cryptoKey: material?.key, salt: material?.salt });
+  await loadVaultToStores(base);
   if (pin) {
-    const { key: cryptoKey, salt } = await createCryptoKey(pin);
-    await setupVaultSession({ fileName: resolvedFileName, cryptoKey, salt });
-    const baseData: KiyoVaultData = {
-      version: 1,
-      fileName: resolvedFileName,
-      updatedAt: Date.now(),
-      accounts: initialAccounts,
-      templates: builtinTemplates,
-      metadata: initialMetadata,
-    };
-    const encryptedVaultData = await encryptData(baseData, cryptoKey, salt);
-    await fileTable.upsertFileRecord(resolvedFileName, encryptedVaultData);
     await resetBackupKeyForNewVault(resolvedFileName, pin);
-    await saveStoresToFile();
-    requestAutofillSync("open");
-    return baseData;
-  } else {
-    await setupVaultSession({ fileName: resolvedFileName });
-    const baseData: KiyoVaultData = {
-      version: 1,
-      fileName: resolvedFileName,
-      updatedAt: Date.now(),
-      accounts: initialAccounts,
-      templates: builtinTemplates,
-      metadata: initialMetadata,
-    };
-    await fileTable.upsertFileRecord(resolvedFileName, baseData);
-    requestAutofillSync("open");
-    return baseData;
+    scheduleVaultBackup(write, resolvedFileName, base);
   }
+  requestAutofillSync("open");
+  return base;
 };
 
 export const backupDataFile = async (
@@ -386,12 +453,20 @@ export const backupDataFile = async (
       { operation: "backupDataFile" }
     );
   }
-  const data = buildSnapshotFromStores(fileName);
+  const lineage = activeLineage;
+  const data = await withVaultWrite(async () => {
+    if (lineage !== activeLineage || !useSessionStore.getState().activeFileName) {
+      throw new Error("VAULT_CHANGED");
+    }
+    return buildSnapshotFromStores(fileName);
+  });
   if (exportPassword) {
     const encrypted = await encryptExportData(data, exportPassword);
     await exportBackupFile(fileName, encrypted);
   } else {
-    await exportBackupFile(fileName, data);
+    const plain = { ...data, accounts: data.accounts.map(withoutPasskeys) };
+    await exportBackupFile(fileName, plain);
+    return plain;
   }
   return data;
 };
@@ -402,13 +477,15 @@ export const openImportedDataFile = async (
   fileName: string,
   backupPassword?: string
 ): Promise<KiyoVaultData> => {
-  const opened = await importDataFile(data, pin, fileName, backupPassword);
+  invalidatePasskeyRequests();
+  const opened = await withVaultWrite((write) => importDataFile(write, data, pin, fileName, backupPassword));
   useSettingsStore.getState().setAutofillEnabled(opened.fileName, false);
   requestAutofillSync("open");
   return opened;
 };
 
 const importDataFile = async (
+  write: VaultWrite,
   data: string,
   pin: string,
   fileName: string,
@@ -459,11 +536,12 @@ const importDataFile = async (
     }
     const { encryptedVaultData, cryptoKey: restoredKey, salt: restoredSalt } =
       await createEncryptedVault(restored, pin);
-    await setupVaultSession({ fileName: resolvedFileName, cryptoKey: restoredKey, salt: restoredSalt });
-    await loadVaultToStores(restored);
     await fileTable.upsertFileRecord(resolvedFileName, encryptedVaultData);
+    activeLineage++;
+    await setupInside({ fileName: resolvedFileName, cryptoKey: restoredKey, salt: restoredSalt });
+    await loadVaultToStores(restored);
     await resetBackupKeyForNewVault(resolvedFileName, pin);
-    await saveStoresToFile();
+    await saveCurrentInside(write);
     return { ...restored, fileName: resolvedFileName };
   }
 
@@ -497,11 +575,12 @@ const importDataFile = async (
     }
     const { encryptedVaultData, cryptoKey: restoredKey, salt: restoredSalt } =
       await createEncryptedVault(restored, pin);
-    await setupVaultSession({ fileName: resolvedFileName, cryptoKey: restoredKey, salt: restoredSalt });
-    await loadVaultToStores(restored);
     await fileTable.upsertFileRecord(resolvedFileName, encryptedVaultData);
+    activeLineage++;
+    await setupInside({ fileName: resolvedFileName, cryptoKey: restoredKey, salt: restoredSalt });
+    await loadVaultToStores(restored);
     await resetBackupKeyForNewVault(resolvedFileName, pin);
-    await saveStoresToFile();
+    await saveCurrentInside(write);
     return { ...restored, fileName: resolvedFileName };
   }
 
@@ -513,10 +592,12 @@ const importDataFile = async (
         { operation: "openImportedDataFile" }
       );
     }
-    await setupVaultSession({ fileName: resolvedFileName });
-    await loadVaultToStores(parsedData);
-    await fileTable.upsertFileRecord(resolvedFileName, parsedData);
-    return { ...parsedData, fileName: resolvedFileName };
+    const plain = { ...parsedData, accounts: parsedData.accounts.map(withoutPasskeys) };
+    await fileTable.upsertFileRecord(resolvedFileName, plain);
+    activeLineage++;
+    await setupInside({ fileName: resolvedFileName });
+    await loadVaultToStores(plain);
+    return { ...plain, fileName: resolvedFileName };
   }
 
   if (!parsedData.salt || typeof parsedData.salt !== "string") {
@@ -550,19 +631,26 @@ const importDataFile = async (
     );
   }
 
-  await setupVaultSession({ fileName: resolvedFileName, cryptoKey: key, salt });
-  await loadVaultToStores(decrypted);
   await fileTable.upsertFileRecord(resolvedFileName, parsedData);
+  activeLineage++;
+  await setupInside({ fileName: resolvedFileName, cryptoKey: key, salt });
+  await loadVaultToStores(decrypted);
   await resetBackupKeyForNewVault(resolvedFileName, pin);
-  await saveStoresToFile();
+  await saveCurrentInside(write);
   return { ...decrypted, fileName: resolvedFileName };
 };
 
-export const deleteVault = async (fileName: string): Promise<void> => {
+export function deleteVault(fileName: string): Promise<void> {
+  if (useSessionStore.getState().activeFileName === fileName) invalidatePasskeyRequests();
+  return withVaultWrite(() => deleteInside(fileName));
+}
+
+const deleteInside = async (fileName: string): Promise<void> => {
   await fileTable.deleteFileRecord(fileName);
+  if (useSessionStore.getState().activeFileName === fileName) await closeInside();
   useSettingsStore.getState().setAutofillEnabled(fileName, false);
   try {
-    await removeBackupKey(fileName);
+    await enqueueBackup(() => removeBackupKey(fileName));
   } catch (error) {
     devLog.warn(
       "[autoBackup] backup key removal on delete failed:",
@@ -571,57 +659,71 @@ export const deleteVault = async (fileName: string): Promise<void> => {
   }
 };
 
-export const changePin = async (
+export function changePin(fileName: string, newPin: string): Promise<void> {
+  invalidatePasskeyRequests();
+  return withVaultWrite((write) => changePinInside(write, fileName, newPin));
+}
+
+const changePinInside = async (
+  write: VaultWrite,
   fileName: string,
   newPin: string
 ): Promise<void> => {
-  if (!fileName) {
+  if (!fileName || useSessionStore.getState().activeFileName !== fileName) {
     throw new Error("활성 데이터 파일이 없습니다.");
   }
   const { key: newKey, salt: newSalt } = await createCryptoKey(newPin);
-  await setupVaultSession({ fileName, cryptoKey: newKey, salt: newSalt });
+  const snapshot = buildSnapshotFromStores(fileName);
   try {
-    await rotateBackupKeyForNewPin(fileName, newPin);
+    const encrypted = await encryptData(snapshot, newKey, newSalt);
+    await fileTable.upsertFileRecord(fileName, encrypted);
+  } catch (error) {
+    useUnsavedChangesStore.getState().markSaveFailed(mapError(error));
+    throw error;
+  }
+  await setupInside({ fileName, cryptoKey: newKey, salt: newSalt });
+  try {
+    await enqueueBackup(() => rotateBackupKeyForNewPin(fileName, newPin));
   } catch (error) {
     devLog.warn(
       "[autoBackup] backup key rotation failed:",
       error instanceof Error ? error.message : String(error)
     );
   }
-  await saveStoresToFile();
+  useUnsavedChangesStore.getState().markSaved();
+  scheduleVaultBackup(write, fileName, snapshot);
 };
 
-export const renameVault = async (newName: string): Promise<string> => {
-  const oldFileName = useSessionStore.getState().activeFileName;
-  if (!oldFileName) {
+export function renameVault(newName: string): Promise<string> {
+  const old = useSessionStore.getState().activeFileName;
+  invalidatePasskeyRequests();
+  return withVaultWrite((write) => renameInside(write, old, newName));
+}
+
+const renameInside = async (write: VaultWrite, oldFileName: string | null, newName: string): Promise<string> => {
+  if (!oldFileName || oldFileName !== useSessionStore.getState().activeFileName) {
     throw new Error("활성 데이터 파일이 없습니다.");
   }
   const newFileName = normalizeDataFileName(newName);
   if (newFileName === oldFileName) return oldFileName;
 
   await fileTable.renameFileRecord(oldFileName, newFileName);
-  await setupVaultSession({ fileName: newFileName });
+  const oldSession = useSessionStore.getState();
+  await setupInside({ fileName: newFileName, cryptoKey: oldSession.cryptoKey ?? undefined, salt: oldSession.salt ?? undefined });
+  useSessionStore.setState({ initialized: oldSession.initialized });
   useSettingsStore.getState().renameAutofillFile(oldFileName, newFileName);
   const { autofillSource, setAutofillState } = useSessionStore.getState();
   if (autofillSource === oldFileName) setAutofillState({ autofillSource: newFileName });
   try {
-    await moveBackupKey(oldFileName, newFileName);
+    await enqueueBackup(() => moveBackupKey(oldFileName, newFileName));
   } catch (error) {
     devLog.warn(
       "[autoBackup] backup key move failed:",
       error instanceof Error ? error.message : String(error)
     );
   }
-  await saveStoresToFile();
+  await saveCurrentInside(write);
   return newFileName;
 };
 
-async function handleSave(): Promise<void> {
-  const session = useSessionStore.getState();
-  if (!session.activeFileName) return;
-
-  const snapshot = buildSnapshotFromStores(session.activeFileName);
-  await saveVault(session.activeFileName, snapshot);
-}
-
-registerSaveHandler(handleSave);
+registerSaveHandler(saveStoresToFile);
