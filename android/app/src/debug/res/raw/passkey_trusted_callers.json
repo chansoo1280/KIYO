@@ -1,0 +1,28 @@
+{
+  "apps": [
+    {
+      "type": "android",
+      "info": {
+        "package_name": "com.android.chrome",
+        "signatures": [
+          {
+            "build": "release",
+            "cert_fingerprint_sha256": "F0:FD:6C:5B:41:0F:25:CB:25:C3:B5:33:46:C8:97:2F:AE:30:F8:EE:74:11:DF:91:04:80:AD:6B:2D:60:DB:83"
+          }
+        ]
+      }
+    },
+    {
+      "type": "android",
+      "info": {
+        "package_name": "io.github.chansoo1280.kiyo.passkeytest",
+        "signatures": [
+          {
+            "build": "release",
+            "cert_fingerprint_sha256": "46:50:B2:9F:CA:4B:C2:63:E9:30:02:C0:77:31:2C:B9:84:A2:D1:55:1E:0C:AD:BF:6D:18:B1:E6:B7:23:34:40"
+          }
+        ]
+      }
+    }
+  ]
+}

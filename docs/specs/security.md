@@ -113,6 +113,15 @@ React와 Android는 각자 키를 관리하지만 아래 두 경우는 Capacitor
 - 생체 잠금 해제: 볼트 키(raw, base64)를 등록할 때 Android로 보내고, 해제할 때 받아 온다.
 - Autofill 동기화: 계정(아이디, 비밀번호 포함)을 JSON으로 Android에 보낸다.
 
+### Android 패스키 계약 (018, PR 2)
+
+- 호출자: AndroidX Credentials 1.6.0의 `CallingAppInfo.getOrigin`이 앱 패키지와 현재 서명을 함께 검증한다. 릴리스 목록은 [Google 공개 목록](https://www.gstatic.com/gpm-passkeys-privileged-apps/apps.json)의 Chrome 안정판 배포 서명만 사용한다. 디버그 리소스만 공개 시험 키로 서명한 E2E 호출자를 추가한다. 일반 앱, 서명 불일치, `origin`이 없거나 HTTPS가 아닌 요청은 신뢰하지 않는다.
+- 웹 출처: 브라우저가 검증한 원본 주소의 호스트가 RP ID와 같거나 점으로 나뉜 하위 도메인일 때만 처리한다. 브라우저가 수행한 공개 접미사 검증을 대체하지 않는다. 다른 도메인의 Related Origin Requests는 인터넷을 쓰지 않는 KIYO의 지원 범위 밖이다. 사용자 정보·경로·쿼리·프래그먼트를 붙인 주소는 허용하지 않는다.
+- 키·서명: React Web Crypto가 P-256 키와 무작위 32바이트 식별자를 만든다. PKCS#8 비밀 키는 암호화 볼트에 넣을 값이고, 브리지로 보낼 값은 식별자·공개 좌표 또는 DER 서명뿐이다. 로그인은 RP ID 및 서명 데이터의 RP 해시를 다시 대조한다. 별도 PBKDF·기기 키·서명 카운터·네이티브 비밀 키 사본은 만들지 않는다.
+- 브라우저 응답: [Android 공식 가이드](https://developer.android.com/identity/sign-in/credential-provider#obtain-an-allowlist-of-privileged-apps)와 [WebAuthn](https://www.w3.org/TR/webauthn-3/)에 따라 브라우저가 준 32바이트 clientDataHash로만 서명한다. 응답 clientDataJSON에는 자리표시자만 쓴다. UP·UV·BE를 켜고 BS를 끄며, 카운터 0, AAGUID 0, none 증명을 사용한다.
+- 요청은 네이티브 메모리에 하나만 둔다. 응답이 도착할 때에도 2분 제한을 확인한다. 취소·만료·실패한 요청은 복구하지 않고 늦은 응답을 거절한다. 생체 인증 콜백 시각부터 1분 미만인 선택표만 동일 RP·선택 창의 반환된 항목 한 개에 사용할 수 있다. 화면 잠금 인증은 생체 선택표를 만들지 않는다. 선택표는 다음 요청에 한 번만 쓰며 볼트 변경·잠금 시 무효화한다. 기존 30분 키 보관 시간을 인증으로 간주하지 않는다.
+- 확인: `TrustedCallersTest`(AndroidX 실제 서명 판정), `PasskeyGateTest`(상태·시간 경계), `WebAuthnTest`(고정 CBOR/인증기 바이트), `passkeyCrypto.test.ts`(독립 공개 키로 서명 검증). CI는 조립된 릴리스 APK 내부 신뢰 목록도 검사한다(`scripts/ci/check-passkey-release.py`). 여기서는 서비스나 화면을 활성화하지 않는다.
+
 ## 8. 알려진 문제
 
 - PIN을 바꿔도 생체 잠금 해제용으로 저장한 볼트 키를 갱신하지 않는다(`changePin`). PIN 변경 후 생체 잠금 해제가 실패할 수 있다(코드로 확인, 기기 미검증).
