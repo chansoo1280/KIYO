@@ -9,6 +9,7 @@ import { boundedBridge, resolvePasskeyHandoff } from "@/persistence/passkeyHando
 import { commitPasskey } from "@/persistence/passkeyVault";
 import { vaultRequestSignal, withVaultWrite } from "@/persistence/vaultWriteQueue";
 import { useSessionStore } from "@/store/sessionStore";
+import { usePasskeySyncStore } from "@/store/passkeySyncStore";
 import { useAccountStore } from "@/store/accountStore";
 import { isPasskeyEnabledForFile, useSettingsStore } from "@/store/settingsStore";
 
@@ -69,6 +70,8 @@ export function startPasskeyRequests(callbacks: Callbacks): { stop: () => void; 
 
   let live = true;
   let supported = false;
+  let initializing = false;
+  usePasskeySyncStore.setState({ phase: "pending" });
   let file = useSessionStore.getState().activeFileName;
   let epoch = crypto.randomUUID();
   let current: Pending | null = null;
@@ -128,15 +131,24 @@ export function startPasskeyRequests(callbacks: Callbacks): { stop: () => void; 
     const at = revision;
     const name = file;
     const selectedEpoch = epoch;
-    const disk = name ? await fileTable.getFileRecord(name) : null;
+    const disk = name ? await fileTable.getFileRecord(name).catch((error: unknown) => {
+      if (live && at === revision) usePasskeySyncStore.setState({ phase: "failed" });
+      throw error;
+    }) : null;
     if (!live || at !== revision) return;
     const state: PasskeyIndex["state"] = !disk ? "noVault" : !enabled(name) ? "off" : !disk.encrypted ? "noPin" : "ready";
     const open = state === "ready" && unlocked();
     const candidate = current?.candidate;
     const entries = open ? credentials().filter((p) => p.id !== candidate).map(({ rpId, id, userName }) => ({ rpId, id, userName })) : [];
     const published = await boundedBridge(() => KiyoPasskey.publishVaultState({ state, open, epoch: selectedEpoch, entries }));
-    if (!published?.accepted) throw new Error("PASSKEY_INDEX_REJECTED");
     if (!live || at !== revision) return;
+    if (!published?.accepted) {
+      usePasskeySyncStore.setState({ phase: "failed" });
+      if (current) cancelPending(current, "invalidRequest");
+      else report("invalidRequest");
+      return;
+    }
+    if (usePasskeySyncStore.getState().phase !== "synced") usePasskeySyncStore.setState({ phase: "synced" });
 
     const pending = await boundedBridge(() => KiyoPasskey.getPendingRequest());
     if (!pending) throw new Error("PASSKEY_REQUEST_UNAVAILABLE");
@@ -290,6 +302,7 @@ export function startPasskeyRequests(callbacks: Callbacks): { stop: () => void; 
   const removeSession = useSessionStore.subscribe((next, prev) => {
     const rekeyed = prev.cryptoKey !== null && next.cryptoKey !== null && prev.cryptoKey !== next.cryptoKey;
     if (next.activeFileName !== file || rekeyed) {
+      usePasskeySyncStore.setState({ phase: "pending" });
       file = next.activeFileName;
       epoch = crypto.randomUUID();
       if (current) cancelPending(current, "vaultChanged");
@@ -303,10 +316,16 @@ export function startPasskeyRequests(callbacks: Callbacks): { stop: () => void; 
   });
   const removeSettings = useSettingsStore.subscribe((next, prev) => {
     if (next.passkeyDisabledFiles === prev.passkeyDisabledFiles) return;
+    usePasskeySyncStore.setState({ phase: "pending" });
     if (current && !enabled(file)) cancelPending(current, "disabled");
     schedule();
   });
 
+  const removeRetry = usePasskeySyncStore.subscribe((next, prev) => {
+    if (next.revision === prev.revision) return;
+    if (supported) schedule();
+    else void initialize();
+  });
   const attach = async (listener: Promise<PluginListenerHandle>) => {
     try {
       const handle = await listener;
@@ -315,10 +334,14 @@ export function startPasskeyRequests(callbacks: Callbacks): { stop: () => void; 
     } catch { /* 지원하지 않는 브리지에서는 아무 일도 하지 않는다. */ }
   };
 
-  void (async () => {
+  async function initialize() {
+    if (!live || initializing || supported) return;
+    initializing = true;
     try {
       const status = await boundedBridge(() => KiyoPasskey.getStatus());
-      if (!live || !status?.supported) return;
+      if (!live) return;
+      if (!status) { usePasskeySyncStore.setState({ phase: "failed" }); return; }
+      if (!status.supported) return;
       supported = true;
       if (!useSessionStore.persist.hasHydrated()) {
         const unsubscribe = useSessionStore.persist.onFinishHydration(schedule);
@@ -329,8 +352,11 @@ export function startPasskeyRequests(callbacks: Callbacks): { stop: () => void; 
         attach(App.addListener("appStateChange", ({ isActive }) => { if (isActive) schedule(); })),
       ]);
       schedule();
-    } catch { /* 패스키를 지원하지 않는 빌드나 기기 */ }
-  })();
+    } catch {
+      if (live) usePasskeySyncStore.setState({ phase: "failed" });
+    } finally { initializing = false; }
+  }
+  void initialize();
 
   return {
     cancel() { if (current) cancelPending(current, "cancelled"); },
@@ -340,6 +366,7 @@ export function startPasskeyRequests(callbacks: Callbacks): { stop: () => void; 
       removeSession();
       removeAccounts();
       removeSettings();
+      removeRetry();
       for (const handle of listeners) void handle.remove().catch(() => undefined);
     },
   };

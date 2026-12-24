@@ -1,3 +1,5 @@
+import { usePasskeyStatus } from "@/hooks/usePasskeyStatus";
+import { AccountPasskeys } from "@/pages/Accounts/components/AccountPasskeys";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import type { AccountField } from "@/models/account";
@@ -20,6 +22,7 @@ import { AccountAvatar } from "@/components/AccountAvatar";
 import { AccountAutofillInfo } from "@/pages/Accounts/components/AccountAutofillInfo";
 
 const AccountDetail = () => {
+  const passkeyStatus = usePasskeyStatus();
   const navigate = useNavigate();
   const { id } = useParams();
   const accountId = Number(id);
@@ -171,6 +174,7 @@ const AccountDetail = () => {
               </FieldCard>
             ))}
             <AccountAutofillInfo account={account} />
+            {passkeyStatus?.supported && <AccountPasskeys key={account.id} account={account} />}
           </div>
         </article>
       </PageShell>
@@ -178,7 +182,7 @@ const AccountDetail = () => {
       <ConfirmDialog
         open={showDeleteConfirm}
         title="계정 삭제"
-        message={"\"" + account.title + "\" 계정을 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다."}
+        message={"\"" + account.title + "\" 계정을 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다." + (account.passkeys?.length ? " 이 계정의 패스키도 함께 삭제돼요." : "")}
         onClose={handleDeleteDialogClose}
         onConfirm={handleDelete}
         confirmLabel="삭제"

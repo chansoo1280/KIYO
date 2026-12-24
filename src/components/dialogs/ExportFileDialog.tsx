@@ -11,11 +11,12 @@ import {
 interface ExportFileDialogProps {
   open: boolean;
   defaultValue: string;
+  passkeyCount?: number;
   onConfirm: (options: { fileName: string; encrypted: boolean; password: string }) => Promise<void>;
   onClose: () => void;
 }
 
-const ExportFileDialog = ({ open, defaultValue, onConfirm, onClose }: ExportFileDialogProps) => {
+const ExportFileDialog = ({ open, defaultValue, passkeyCount = 0, onConfirm, onClose }: ExportFileDialogProps) => {
   const initialName = defaultValue.replace(/\.json$/, "");
   const [fileName, setFileName] = useState(initialName);
   const [encrypted, setEncrypted] = useState(true);
@@ -89,6 +90,7 @@ const ExportFileDialog = ({ open, defaultValue, onConfirm, onClose }: ExportFile
         />
       </label>
 
+      {!encrypted && passkeyCount > 0 && <p role="status" className="mt-3 text-sm">패스키 {passkeyCount}개는 암호화하지 않은 파일에 들어가지 않아요.</p>}
       {encrypted && (
         <div className="mt-4">
           <label htmlFor="export-password-input" className="block text-sm font-medium text-[var(--color-text)]">

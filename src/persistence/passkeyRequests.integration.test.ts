@@ -12,6 +12,7 @@ import { startPasskeyRequests } from "@/persistence/passkeyRequests";
 import { vaultEpoch } from "@/persistence/vaultWriteQueue";
 import { useAccountStore } from "@/store/accountStore";
 import { useSettingsStore } from "@/store/settingsStore";
+import { usePasskeySyncStore } from "@/store/passkeySyncStore";
 import { useSessionStore } from "@/store/sessionStore";
 import { useUnsavedChangesStore } from "@/store/unsavedChangesStore";
 import { createTestAccount } from "@/test/fixtures/accountFixtures";
@@ -314,6 +315,23 @@ describe("018 배포용 패스키 브리지", () => {
     expect(passkeys().length).toBe(1);
     useSettingsStore.getState().setPasskeyEnabled(FILE, true);
     await vi.waitFor(() => expect(bridge.state.published?.entries.length).toBe(1));
+  });
+
+  it("꺼짐 전송이 실패하면 반영 완료로 보이지 않고 재시도 후 빈 목록을 확인한다", async () => {
+    await seed();
+    start();
+    await ready();
+    await registered();
+    await vi.waitFor(() => expect(bridge.state.published?.entries).toHaveLength(1));
+    bridge.api.publishVaultState.mockResolvedValueOnce({ accepted: false });
+    useSettingsStore.getState().setPasskeyEnabled(FILE, false);
+    await vi.waitFor(() => expect(usePasskeySyncStore.getState().phase).toBe("failed"));
+    expect(bridge.state.published?.state).toBe("ready");
+    expect(passkeys()).toHaveLength(1);
+    usePasskeySyncStore.getState().retry();
+    await vi.waitFor(() => expect(usePasskeySyncStore.getState().phase).toBe("synced"));
+    expect(bridge.state.published).toMatchObject({ state: "off", open: false, entries: [] });
+    expect(passkeys()).toHaveLength(1);
   });
 
   it("PIN 없는 볼트와 볼트가 없는 경우 후보를 내보내지 않는다", async () => {

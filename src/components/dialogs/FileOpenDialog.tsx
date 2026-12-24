@@ -29,6 +29,7 @@ const formatPasswordSetAt = (ms: number) => {
 interface FileOpenDialogProps {
   open: boolean;
   title?: string;
+  showPasskeyNotice?: boolean;
   onConfirm: (options: { file: File; pin: string; backupPassword?: string }) => Promise<void>;
   onClose: () => void;
 }
@@ -36,6 +37,7 @@ interface FileOpenDialogProps {
 const FileOpenDialog = ({
   open,
   title = "파일 열기",
+  showPasskeyNotice = false,
   onConfirm,
   onClose,
 }: FileOpenDialogProps) => {
@@ -135,6 +137,7 @@ const FileOpenDialog = ({
       submitLabel="열기"
       disabled={confirmDisabled}
     >
+      {showPasskeyNotice && <p className="mt-3 text-sm">백업한 뒤에 만든 패스키는 이 파일에 없어요.</p>}
       <input
         ref={inputRef}
         type="file"

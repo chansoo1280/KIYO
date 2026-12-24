@@ -1,12 +1,15 @@
+import { usePasskeyStatus } from "@/hooks/usePasskeyStatus";
 import { useNavigate } from "react-router-dom";
 import { ChevronDown } from "lucide-react";
 import { BackButton } from "@/components/BackButton";
 import { PageHeader } from "@/components/PageHeader";
 import { PageShell } from "@/components/PageShell";
 import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
-import { FAQ_ITEMS } from "@/pages/Settings/guideFaq";
+import { FAQ_ITEMS, PASSKEY_FAQ } from "@/pages/Settings/guideFaq";
 
 export function GuidePage() {
+  const status = usePasskeyStatus();
+  const items = status?.supported ? [...FAQ_ITEMS, PASSKEY_FAQ] : FAQ_ITEMS;
   const navigate = useNavigate();
   useFileAuthGuard();
   return (
@@ -35,7 +38,7 @@ export function GuidePage() {
           자주 묻는 질문
         </h2>
         <ul className="divide-y divide-[var(--color-border)] rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] shadow-sm">
-          {FAQ_ITEMS.map(({ question, answer }) => (
+          {items.map(({ question, answer }) => (
             <li key={question}>
               <details className="group">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-6 py-4 text-sm font-medium text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]">

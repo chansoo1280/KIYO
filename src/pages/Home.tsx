@@ -1,3 +1,4 @@
+import { usePasskeyStatus } from "@/hooks/usePasskeyStatus";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { isKiyoFile } from "@/persistence/vaultEnvelope";
@@ -24,6 +25,7 @@ import { useOnboardingStore } from "@/onboarding/onboardingStore";
 import { AUTH_FROM_VAULT_LIST } from "@/navigation/authEntry";
 
 const Home = () => {
+  const passkeyStatus = usePasskeyStatus();
   const navigate = useNavigate();
   const [showOpenDialog, setShowOpenDialog] = useState(false);
   const [files, setFiles] = useState<FileRecord[]>([]);
@@ -242,6 +244,7 @@ const Home = () => {
         )}
       <ErrorLogLink />
       <FileOpenDialog
+        showPasskeyNotice={!!passkeyStatus?.supported}
         open={showOpenDialog}
         onClose={() => setShowOpenDialog(false)}
         onConfirm={handleOpenFile}
@@ -251,7 +254,7 @@ const Home = () => {
         title="파일 삭제"
         message={
           pendingDeleteFileName
-            ? `"${pendingDeleteFileName}" 파일을 삭제하시겠습니까?`
+            ? `"${pendingDeleteFileName}" 파일을 삭제하시겠습니까?` + (files.some(f => f.fileName === pendingDeleteFileName && f.encrypted) ? (passkeyStatus?.supported ? " 이 파일에 패스키가 있으면 함께 삭제돼요." : " 저장된 계정과 로그인 수단도 함께 삭제돼요.") : "")
             : ""
         }
         confirmLabel="삭제"
