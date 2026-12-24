@@ -107,7 +107,7 @@ try {
     $result | Set-Content -LiteralPath (Join-Path $OutputDir 'instrumentation.txt') -Encoding utf8
     $result | Write-Output
     $summary = GetText $result
-    if ($summary -notmatch '(?m)^OK \(1 test\)') { throw 'Passkey Android E2E did not complete successfully' }
+    if ($summary -notmatch '(?m)^OK \(2 tests\)') { throw 'Passkey Android E2E did not complete successfully' }
     'PASS: actual Credential Manager registration and assertion harness' | Set-Content -LiteralPath (Join-Path $OutputDir 'summary.txt')
 }
 catch {

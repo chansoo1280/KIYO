@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Process
+import android.os.ParcelFileDescriptor
 import android.util.Log
 import java.util.UUID
 import org.json.JSONObject
@@ -27,9 +28,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.FixMethodOrder
+import org.junit.runners.MethodSorters
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class PasskeyProviderE2ETest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
@@ -75,12 +79,48 @@ class PasskeyProviderE2ETest {
     private fun countAppLogMarkers(vararg markers: String): Int {
         require(markers.isNotEmpty() && markers.all { it.matches(Regex("[A-Za-z0-9_.:, -]+")) })
         val filters = markers.joinToString(" ") { "-e '$it'" }
-        // 전체 로그를 테스트 코드로 가져오지 않고, 기기에서 합성 표식의 일치 행 수만 반환한다.
-        val result = device.executeShellCommand("logcat --pid=${Process.myPid()} -d -v brief | grep -F -c $filters")
-        return requireNotNull(result.trim().toIntOrNull()) { "Marker counter failed" }
+        // UiDevice.executeShellCommand은 pipe를 해석하지 않는다. 실제 shell stdin으로 전송해
+        // 앱 PID 로그는 기기 내부에서만 필터링하며 숫자 count/status만 받는다.
+        val script = """
+            exec 2>/dev/null
+            set -o pipefail || exit 99
+            logcat --pid=${Process.myPid()} -d -v brief | (
+              count=${'$'}(grep -F -c $filters)
+              grep_status=${'$'}?
+              printf 'COUNT=%s\nGREP=%d\n' "${'$'}count" "${'$'}grep_status"
+              if [ "${'$'}grep_status" -le 1 ]; then exit 0; fi
+              exit "${'$'}grep_status"
+            )
+            printf 'PIPE=%d\n' "${'$'}?"
+        """.trimIndent() + "\n"
+        val descriptors = instrumentation.uiAutomation.executeShellCommandRwe("/system/bin/sh")
+        val result = try {
+            require(descriptors.size == 3) { "Marker counter descriptors missing" }
+            ParcelFileDescriptor.AutoCloseOutputStream(descriptors[1]).use { it.write(script.toByteArray(Charsets.UTF_8)) }
+            ParcelFileDescriptor.AutoCloseInputStream(descriptors[0]).use { input ->
+                val bytes = ByteArray(128)
+                var used = 0
+                while (used < bytes.size) {
+                    val n = input.read(bytes, used, bytes.size - used)
+                    if (n < 0) break
+                    used += n
+                }
+                require(used < bytes.size) { "Marker counter response exceeded bound" }
+                String(bytes, 0, used, Charsets.UTF_8)
+            }
+        } finally {
+            descriptors.forEach { runCatching { it.close() } }
+        }
+        val match = requireNotNull(Regex("COUNT=([0-9]+)\\r?\\nGREP=([01])\\r?\\nPIPE=0\\s*").matchEntire(result)) {
+            "Marker counter failed"
+        }
+        val count = requireNotNull(match.groupValues[1].toIntOrNull()) { "Marker counter overflow" }
+        val grepStatus = match.groupValues[2].toInt()
+        require((grepStatus == 1) == (count == 0)) { "Marker counter status mismatch" }
+        return count
     }
 
-    private fun verifyBridgeLoggingOff() {
+    private fun verifyBridgeLoggingOff(successMarker: String) {
         val config = JSONObject(context.assets.open("capacitor.config.json").bufferedReader().use { it.readText() })
         assertEquals("none", config.getJSONObject("android").getString("loggingBehavior"))
         launchKiyo()
@@ -145,7 +185,7 @@ class PasskeyProviderE2ETest {
         assertEquals("Bridge input/result or bridge call trace leaked to Android logs", 0, countAppLogMarkers(
             inputMarker, resultMarker, "pluginId: KiyoAutofill, methodName: ping"
         ))
-        mark("BRIDGE_LOGGING_OFF")
+        mark(successMarker)
     }
 
     private fun createVault() {
@@ -291,17 +331,27 @@ class PasskeyProviderE2ETest {
         throw AssertionError("Credential provider remained disabled after official settings UI")
     }
 
-    @Test
-    fun productProviderEndToEnd() {
+    private fun assertIsolatedFixture() {
         assertEquals("Use the isolated fresh-install test runner only", "true",
             InstrumentationRegistry.getArguments().getString("isolatedLab"))
         assertEquals("Instrumentation must be running in KIYO", app, context.packageName)
         assertTrue("Android 14+ required", Build.VERSION.SDK_INT >= 34)
         assertEquals("Test only on emulator", "1", device.executeShellCommand("getprop ro.kernel.qemu").trim())
+    }
+
+    @Test
+    fun aBridgeLoggingOff() {
+        assertIsolatedFixture()
+        verifyBridgeLoggingOff("BRIDGE_LOGGING_OFF")
+    }
+
+    @Test
+    fun productProviderEndToEnd() {
+        assertIsolatedFixture()
         val cm = context.getSystemService(CredentialManager::class.java)
         enableProviderIfNeeded(cm)
         assertTrue("Synthetic device lock required", context.getSystemService(KeyguardManager::class.java).isDeviceSecure)
-        verifyBridgeLoggingOff()
+        verifyBridgeLoggingOff("BRIDGE_AUTH_PREFLIGHT")
         createVault()
 
         create(true, "Create fixture A")
