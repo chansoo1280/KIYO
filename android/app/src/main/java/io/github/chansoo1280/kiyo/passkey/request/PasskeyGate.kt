@@ -93,12 +93,12 @@ internal class PasskeyGate<P : Any>(
     }
 
     @Synchronized
-    fun finishUnlock(id: String, chooser: String, returnedIds: Set<String>): Unlocked? {
+    fun finishUnlock(id: String, chooser: String, returnedIds: Set<String>, preparedTicket: String? = null): Unlocked? {
         val current = live()?.takeIf { it.id == id && it.kind == Kind.UNLOCK && it.stage == Stage.WAITING_FOR_APP } ?: return null
         val deadline = current.biometricAt?.plus(TICKET_TIMEOUT)
         finish(current, Stage.COMPLETED)
         if (deadline == null || now() >= deadline || chooser.isEmpty() || returnedIds.isEmpty()) return Unlocked(null)
-        return Unlocked(newId().also { proof = Proof(it, current.rpId, chooser, returnedIds.toSet(), deadline) })
+        return Unlocked((preparedTicket ?: newId()).also { proof = Proof(it, current.rpId, chooser, returnedIds.toSet(), deadline) })
     }
 
     @Synchronized

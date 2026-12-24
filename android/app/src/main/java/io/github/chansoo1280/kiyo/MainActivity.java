@@ -11,6 +11,7 @@ import io.github.chansoo1280.kiyo.capacitor.KiyoClipboardPlugin;
 import io.github.chansoo1280.kiyo.capacitor.KiyoFilePlugin;
 import io.github.chansoo1280.kiyo.capacitor.KiyoSecureKeyPlugin;
 import io.github.chansoo1280.kiyo.capacitor.KiyoSupportPlugin;
+import io.github.chansoo1280.kiyo.capacitor.KiyoPasskeyPlugin;
 
 public class MainActivity extends BridgeActivity {
 
@@ -21,6 +22,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(KiyoBackupSecretPlugin.class);
         registerPlugin(KiyoSecureKeyPlugin.class);
         registerPlugin(KiyoSupportPlugin.class);
+        registerPlugin(KiyoPasskeyPlugin.class);
     }
 
     @Override

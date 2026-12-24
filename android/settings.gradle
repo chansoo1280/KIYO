@@ -4,6 +4,8 @@ plugins {
 include ':app'
 include ':capacitor-cordova-android-plugins'
 include ':autofill-test-host'
+include ':passkey-test-host'
+project(':passkey-test-host').projectDir = new File('./e2e/passkey-test-caller/')
 project(':capacitor-cordova-android-plugins').projectDir = new File('./capacitor-cordova-android-plugins/')
 project(':autofill-test-host').projectDir = new File('./autofill-test-host/')
 

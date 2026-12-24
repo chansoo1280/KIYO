@@ -1,0 +1,51 @@
+name: Passkey E2E (debug lab)
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  passkey:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+      - run: npm ci
+      - run: npm run build && npx cap sync android
+      - name: Build debug-only test artifacts
+        working-directory: android
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :passkey-test-host:assembleDebug --console=plain
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Synthetic passkey provider E2E
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          avd-name: KIYO018PasskeyCI
+          force-avd-creation: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-snapshot -no-boot-anim -camera-back none
+          disable-animations: true
+          script: pwsh -NoProfile -File android/run-passkey-e2e.ps1 -Serial emulator-5554 -AvdName KIYO018PasskeyCI
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: passkey-e2e-status
+          path: test-results/android-passkey-e2e/
+          if-no-files-found: ignore
+          retention-days: 14
