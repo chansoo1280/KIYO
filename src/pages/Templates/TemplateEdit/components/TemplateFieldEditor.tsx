@@ -42,6 +42,7 @@ export const TemplateFieldEditor = ({
     onChange(index, keepDefault ? { options } : { options, defaultValue: "" });
   };
 
+  const fieldName = field.label.trim() || "이름 없는 항목";
   const isDuplicateLabel = allLabels.filter((l) => l === field.label).length > 1;
 
   return (
@@ -69,6 +70,7 @@ export const TemplateFieldEditor = ({
             value={field.label}
             onChange={(e) => onChange(index, { label: e.target.value })}
             placeholder="항목 이름"
+            aria-label="항목 이름"
             className="flex-1"
             variant={isDuplicateLabel ? "error" : "default"}
             errorId={isDuplicateLabel ? `field-${index}-label-error` : undefined}
@@ -93,6 +95,7 @@ export const TemplateFieldEditor = ({
             as="select"
             value={field.type}
             onChange={(e) => handleTypeChange(e.target.value as FieldType)}
+            aria-label={`${fieldName} 타입`}
           >
             {getSelectableFieldTypeOptions(field.type).map((t) => (
               <option key={t.value} value={t.value}>
@@ -111,7 +114,7 @@ export const TemplateFieldEditor = ({
               as="select"
               value={field.defaultValue || ""}
               onChange={(e) => onChange(index, { defaultValue: e.target.value })}
-              aria-label="기본값 선택"
+              aria-label={`${fieldName} 기본값`}
             >
               <option value="">기본값 없음</option>
               {field.defaultValue && !(field.options || []).includes(field.defaultValue) && (
@@ -128,6 +131,7 @@ export const TemplateFieldEditor = ({
               type="date"
               value={field.defaultValue || ""}
               onChange={(e) => onChange(index, { defaultValue: e.target.value })}
+              aria-label={`${fieldName} 기본값`}
             />
           ) : field.type === "textarea" ? (
             <Input
@@ -135,6 +139,7 @@ export const TemplateFieldEditor = ({
               value={field.defaultValue || ""}
               onChange={(e) => onChange(index, { defaultValue: e.target.value })}
               placeholder="내용을 입력하세요"
+              aria-label={`${fieldName} 기본값`}
               rows={3}
               className="resize-none"
             />
@@ -143,6 +148,7 @@ export const TemplateFieldEditor = ({
               value={field.defaultValue || ""}
               onChange={(e) => onChange(index, { defaultValue: e.target.value })}
               placeholder="기본값 (선택)"
+              aria-label={`${fieldName} 기본값`}
             />
           )}
         </div>
@@ -170,6 +176,7 @@ export const TemplateFieldEditor = ({
               onChange={(e) => handleOptionsChange(e.target.value)}
               rows={3}
               placeholder="옵션1\n옵션2\n옵션3"
+              aria-label={`${fieldName} 선택 옵션`}
               className="resize-none"
             />
           </div>

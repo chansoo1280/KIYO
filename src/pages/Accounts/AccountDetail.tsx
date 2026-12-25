@@ -123,6 +123,7 @@ const AccountDetail = () => {
       <PageShell>
         <PageHeader
           title={account.title}
+          titleVariant="full"
           leftActions={
             <BackButton onClick={handleBack} />
           }

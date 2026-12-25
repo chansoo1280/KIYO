@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect } from "react";
 import { useSessionStore } from "@/store/sessionStore";
 import { useSettingsStore } from "@/store/settingsStore";
 import { useNavigate } from "react-router-dom";
+import { ModalOverlay } from "@/components/dialogs/ModalOverlay";
 import Button from "@/components/Button";
 import { SettingsSection } from "@/components/SettingsSection";
 import { SettingsRow } from "@/components/SettingsRow";
@@ -387,9 +388,14 @@ export function DataSection() {
         onBiometric={hasBiometricKey ? handleRevealWithBiometric : undefined}
       />
       {showAutoBackupFolderDialog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+        <ModalOverlay
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+          labelledBy="auto-backup-folder-title"
+          onClose={() => void handleFolderDialogCancel()}
+          closeOnBackdrop={false}
+        >
           <div className="bg-[var(--color-bg)] rounded-2xl p-6 w-full max-w-md mx-4">
-            <h3 className="text-lg font-semibold mb-2">자동 백업 폴더 선택</h3>
+            <h3 id="auto-backup-folder-title" className="text-lg font-semibold mb-2">자동 백업 폴더 선택</h3>
             <p className="text-sm text-[var(--color-text-muted)] mb-4">
               자동 백업이 저장될 폴더를 선택하세요. 한 번 선택하면 이후 자동으로 백업됩니다.
             </p>
@@ -398,7 +404,7 @@ export function DataSection() {
               <Button variant="primary" onClick={handlePickFolderConfirm} label={<><FolderOpen className="h-4 w-4" />폴더 선택</>} />
             </div>
           </div>
-        </div>
+        </ModalOverlay>
       )}
     </>
   );

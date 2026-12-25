@@ -85,7 +85,11 @@ export const PinStep = ({
           data-testid="create-vault-skip-pin"
           className="!text-sm !text-[var(--color-text-muted)] !underline !underline-offset-2 hover:!text-[var(--color-text)]"
           label={<><LockOpen className="h-4 w-4" aria-hidden="true" />비밀번호 없이 만들기</>}
+          aria-describedby="skip-pin-warning"
         />
+        <p id="skip-pin-warning" className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">
+          PIN 없이 만들면 파일이 암호화되지 않아요. 중요한 정보를 넣을 파일이면 PIN을 설정하세요.
+        </p>
       </div>
 
       <div className="mt-4 flex justify-between gap-3">

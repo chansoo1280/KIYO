@@ -4,6 +4,7 @@ import { useSettingsStore } from "@/store/settingsStore";
 import { useSessionStore } from "@/store/sessionStore";
 import { fileTable } from "@/database/fileTable";
 import { changePin } from "@/persistence/vaultPersistence";
+import { ModalOverlay } from "@/components/dialogs/ModalOverlay";
 import Button from "@/components/Button";
 import { Switch } from "@/components/Switch";
 import { Input } from "@/components/inputs";
@@ -269,11 +270,11 @@ export function SecuritySection() {
       />
 
       {showBiometricSetupDialog && (
-        <div
+        <ModalOverlay
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="biometric-setup-title"
+          labelledBy="biometric-setup-title"
+          onClose={() => setShowBiometricSetupDialog(false)}
+          closeOnBackdrop={false}
         >
           <div className="w-full max-w-md rounded-2xl bg-[var(--color-bg)] p-6 shadow-xl">
             <h3 id="biometric-setup-title" className="text-lg font-semibold text-[var(--color-text-h)]">
@@ -288,7 +289,7 @@ export function SecuritySection() {
               <Button variant="primary" onClick={handleBiometricSetupConfirm} label="등록하기" />
             </div>
           </div>
-        </div>
+        </ModalOverlay>
       )}
     </SettingsSection>
   );
