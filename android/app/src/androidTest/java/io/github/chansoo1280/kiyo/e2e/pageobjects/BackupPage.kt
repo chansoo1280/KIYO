@@ -166,7 +166,7 @@ class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : Base
         Thread.sleep(500)
     }
 
-    fun changePin(currentPin: String, newPin: String) {
+    fun changePin(currentPin: String, newPin: String, onSubmitted: () -> Unit = {}) {
         openSection(SettingsPage.SECTION_SECURITY)
         if (!helper.clickByXPath(rowButton("PIN", "변경"), "PIN change button")) {
             throw AssertionError("Could not click PIN '변경'")
@@ -178,6 +178,7 @@ class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : Base
         if (!helper.clickByXPath(submitOfFormWith("//input[@id='newPin']"), "PIN change submit")) {
             throw AssertionError("Could not submit PIN change")
         }
+        onSubmitted()
         if (!helper.waitForText(PIN_CHANGED, 60000)) {
             val shown = helper.getTextByXPath(FORM_ERROR_XPATH)
             throw AssertionError("PIN changed message not shown (dialog error: ${shown ?: "(none)"})")
