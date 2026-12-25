@@ -3,7 +3,11 @@ package io.github.chansoo1280.kiyo.navigation
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.SystemClock
 import android.util.Log
+import android.view.InputDevice
+import android.view.KeyCharacterMap
+import android.view.KeyEvent
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -88,6 +92,18 @@ class NavigationE2ETest {
         Thread.sleep(2000)
     }
 
+    private fun injectBack() {
+        val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val downTime = SystemClock.uptimeMillis()
+        for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
+            val event = KeyEvent(
+                downTime, SystemClock.uptimeMillis(), action, KeyEvent.KEYCODE_BACK, 0, 0,
+                KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD,
+            )
+            assertTrue("Could not inject back key", uiAutomation.injectInputEvent(event, true))
+        }
+    }
+
     private fun isOnSettings(timeoutMs: Long): Boolean = helper.waitForElement(SETTINGS_MARKER, timeoutMs)
 
     @Test
@@ -112,9 +128,9 @@ class NavigationE2ETest {
         Log.i(TAG, "single back on list shows exit hint PASS")
 
         Thread.sleep(2500)
-        device.pressBack()
+        injectBack()
         Thread.sleep(300)
-        device.pressBack()
+        injectBack()
         val exited = device.wait(Until.gone(By.pkg(APP_PACKAGE).depth(0)), 5000) == true
         assertTrue("App did not exit after a quick double back press", exited)
         Log.i(TAG, "double back exits PASS")

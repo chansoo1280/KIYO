@@ -6,6 +6,7 @@ import { AutofillSection } from "./AutofillSection";
 import { useAccountStore } from "@/store/accountStore";
 import { useSessionStore } from "@/store/sessionStore";
 import { useSettingsStore } from "@/store/settingsStore";
+import { useUnsavedChangesStore } from "@/store/unsavedChangesStore";
 import type { Account } from "@/models/account";
 import { Capacitor } from "@capacitor/core";
 import { KiyoAutofill } from "@/plugins/kiyoautofill";
@@ -75,7 +76,9 @@ describe("AutofillSection", () => {
       autofillPending: null,
       autofillSyncing: false,
       autofillFailedAccountIds: [],
+      lastSyncTime: null,
     });
+    useUnsavedChangesStore.getState().reset();
     useAccountStore.getState().init([
       makeAccount({ id: 1, title: "켜진 계정" }),
       makeAccount({ id: 2, title: "꺼진 계정", autofillEnabled: false }),
@@ -224,5 +227,67 @@ describe("AutofillSection", () => {
     useSettingsStore.setState({ autofillEnabledFiles: [], askToSaveLogins: true });
     await renderSection();
     expect(screen.queryByRole("switch", { name: /로그인할 때 저장 물어보기/ })).toBeNull();
+  });
+
+  describe("동기화 실패 안내", () => {
+    const pressSync = () =>
+      act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: /동기화/ }));
+      });
+    const expectNoSuccess = () => expect(screen.queryByText(/동기화 완료/)).not.toBeInTheDocument();
+
+    it.each([
+      ["오류를 던지면", () => vi.mocked(KiyoAutofill.syncAccountsFromReact).mockRejectedValue(new Error("x"))],
+      ["실패로 답하면", () => vi.mocked(KiyoAutofill.syncAccountsFromReact).mockResolvedValue({ success: false, syncedCount: 0, errorCount: 1 })],
+      ["상태를 읽지 못하면", () => vi.mocked(KiyoAutofill.isAutofillEnabled).mockRejectedValue(new Error("x"))],
+    ])("네이티브가 %s 실패를 알리고, 다시 성공하면 안내가 사라진다", async (_, fail) => {
+      await renderSection();
+      fail();
+      await pressSync();
+      expect(screen.getByText("동기화 실패")).toBeInTheDocument();
+      expect(screen.getByText(/자동완성에 반영하지 못했어요/)).toBeInTheDocument();
+      expect(useSessionStore.getState().lastSyncTime).toBeNull();
+      expectNoSuccess();
+
+      setService(true);
+      vi.mocked(KiyoAutofill.syncAccountsFromReact).mockResolvedValue({ success: true, syncedCount: 1, errorCount: 0 });
+      await pressSync();
+      expect(screen.queryByText("동기화 실패")).not.toBeInTheDocument();
+      expect(screen.queryByText(/자동완성에 반영하지 못했어요/)).not.toBeInTheDocument();
+      expect(screen.getByText("자동완성 계정 1개 동기화 완료")).toBeInTheDocument();
+    });
+
+    it("저장하지 못한 변경이 있으면 동기화하지 않고 먼저 저장하라고 알린다", async () => {
+      useUnsavedChangesStore.setState({ saveFailed: true });
+      await renderSection();
+      await pressSync();
+      expect(screen.getByText(/저장하지 못한 변경이 있어 동기화하지 않았어요/)).toBeInTheDocument();
+      expect(KiyoAutofill.syncAccountsFromReact).not.toHaveBeenCalled();
+      expectNoSuccess();
+    });
+
+    it("일부 계정만 실패하면 오류 개수를 알리고 다시 시도하라고 한다", async () => {
+      vi.mocked(KiyoAutofill.syncAccountsFromReact).mockResolvedValue({
+        success: false,
+        syncedCount: 1,
+        errorCount: 1,
+        failedIds: [2],
+      });
+      await renderSection();
+      await pressSync();
+      expect(screen.getByText("동기화 완료 (1개 오류)")).toBeInTheDocument();
+      expect(screen.getByText(/자동완성에 반영하지 못했어요/)).toBeInTheDocument();
+    });
+
+    it("끄면서 목록을 비우지 못하면 실패를 알리고 남은 계정을 지울 버튼을 보인다", async () => {
+      vi.mocked(KiyoAutofill.syncAccountsFromReact).mockRejectedValue(new Error("x"));
+      await renderSection();
+      await act(async () => {
+        fireEvent.click(screen.getByRole("switch", { name: "자동완성 사용 켜짐" }));
+      });
+      expect(screen.getByText("동기화 실패")).toBeInTheDocument();
+      expect(screen.queryByText("자동완성에서 계정을 모두 지웠어요.")).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "지우기" })).toBeInTheDocument();
+    });
   });
 });

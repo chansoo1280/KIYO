@@ -362,7 +362,7 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
         const val AUTO_BACKUP_DIALOG_CONFIRM = "폴더 선택"
         const val AUTO_BACKUP_DIALOG_CANCEL = "취소"
         const val AUTO_BACKUP_SUCCESS = "자동 백업 위치가 설정되고 첫 백업이 완료되었습니다."
-        const val AUTO_BACKUP_SUCCESS_URI_ONLY = "자동 백업 위치가 설정되었습니다."
+        const val AUTO_BACKUP_FIRST_BACKUP_MISSING = "첫 백업은 아직 하지 못했어요"
         const val AUTO_BACKUP_PASSWORD_DIALOG_TITLE = "자동백업 비밀번호 설정"
         const val AUTO_BACKUP_PASSWORD_ROW = "자동백업 비밀번호"
         const val AUTO_BACKUP_PASSWORD_REVEAL_TITLE = "자동백업 비밀번호 보기"
@@ -469,18 +469,20 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
 
         val startTime = System.currentTimeMillis()
         val timeoutMs = 30000L
+        var firstBackupDone = false
         while (System.currentTimeMillis() - startTime < timeoutMs) {
-            if (helper.isTextPresent(AUTO_BACKUP_SUCCESS) ||
-                helper.isTextPresent(AUTO_BACKUP_SUCCESS_URI_ONLY)
-            ) {
-                log("Auto-backup success message displayed")
+            if (helper.isTextPresent(AUTO_BACKUP_SUCCESS)) {
+                firstBackupDone = true
+                log("First backup success message displayed")
                 break
             }
-            if (helper.isTextPresent(AUTO_BACKUP_ON_TEXT)) {
-                log("Auto-backup state text already ON")
-                break
-            }
+            if (helper.isTextPresent(AUTO_BACKUP_FIRST_BACKUP_MISSING)) break
             Thread.sleep(500)
+        }
+        if (!firstBackupDone) {
+            helper.dumpViewHierarchy("autosave_first_backup_not_done")
+            helper.captureScreen("autosave_first_backup_not_done")
+            throw AssertionError("First backup did not complete. Expected '$AUTO_BACKUP_SUCCESS'.")
         }
         if (!helper.isTextPresent(AUTO_BACKUP_ON_TEXT)) {
             helper.dumpViewHierarchy("autosave_enable_no_on_state")
