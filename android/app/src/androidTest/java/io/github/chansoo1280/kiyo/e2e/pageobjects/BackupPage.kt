@@ -1,7 +1,10 @@
 package io.github.chansoo1280.kiyo.e2e.pageobjects
 
+import android.os.Build
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import io.github.chansoo1280.kiyo.e2e.testutil.DocumentsUiDriver
 import io.github.chansoo1280.kiyo.e2e.testutil.WebViewTestHelper
@@ -101,9 +104,7 @@ class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : Base
             throw AssertionError("Could not click '불러오기'")
         }
         if (!helper.waitForText(RESTORE_DIALOG_TITLE, 5000)) throw AssertionError("Restore dialog did not open")
-        val selectButton = device.wait(Until.findObject(By.text("파일 선택")), 5000)
-            ?: throw AssertionError("'파일 선택' button not found")
-        selectButton.click()
+        findSelectFileButton().click()
         log("Tapped '파일 선택' with a real touch")
         if (!docs.openFile(fileName, devicePath)) {
             helper.captureScreen("restore_pick_file_failed")
@@ -112,6 +113,22 @@ class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : Base
         if (!helper.waitForElement("//div[span[contains(text(), '파일명')] and contains(., '$fileName')]", 10000)) {
             throw AssertionError("Picked file name '$fileName' not shown in restore dialog")
         }
+    }
+
+    private fun findSelectFileButton(): UiObject2 {
+        val button = By.text("파일 선택")
+        device.wait(Until.findObject(button), 5000)?.let { return it }
+        val shownOnPage = helper.waitForElement("//button[normalize-space(.)='파일 선택']", 1000)
+        log("'파일 선택' missing in the accessibility tree (on the page: $shownOnPage)")
+        helper.captureScreen("restore_select_button_missing")
+        if (shownOnPage && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache()
+            device.wait(Until.findObject(button), 10000)?.let {
+                log("'파일 선택' found after clearing the accessibility cache")
+                return it
+            }
+        }
+        throw AssertionError("'파일 선택' button not found (on the page: $shownOnPage)")
     }
 
     fun submitRestore(pin: String, backupPassword: String? = null) {
