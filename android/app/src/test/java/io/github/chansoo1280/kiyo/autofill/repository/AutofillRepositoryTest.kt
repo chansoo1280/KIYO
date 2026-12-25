@@ -92,7 +92,7 @@ class AutofillRepositoryTest {
 
     @Test
     fun `sync succeeds only after the index is written`() {
-        every { database.insert(any(), any(), any()) } returns 11L
+        every { database.insert(any<String>(), any<String>(), any<ContentValues>()) } returns 11L
 
         val outcome = withinSeconds { repository.syncAndRebuildIndex(accountsJson) }
 
@@ -102,7 +102,7 @@ class AutofillRepositoryTest {
 
     @Test
     fun `sync fails when the index cannot be written`() {
-        every { database.insert(any(), any(), any()) } returns 11L
+        every { database.insert(any<String>(), any<String>(), any<ContentValues>()) } returns 11L
         every { indexHelper.getWritableDatabase() } throws IllegalStateException("index write failed")
 
         val outcome = withinSeconds { repository.syncAndRebuildIndex(accountsJson) }
@@ -112,7 +112,7 @@ class AutofillRepositoryTest {
 
     @Test
     fun `a failed index row makes the sync fail and rolls the index back`() {
-        every { database.insert(any(), any(), any()) } returns 11L
+        every { database.insert(any<String>(), any<String>(), any<ContentValues>()) } returns 11L
         every { indexDatabase.insertOrThrow(any(), any(), any()) } throws IllegalStateException("disk full")
 
         val outcome = withinSeconds { repository.syncAndRebuildIndex(accountsJson) }
@@ -132,12 +132,12 @@ class AutofillRepositoryTest {
 
     @Test
     fun `close waits for running work before closing the databases`() {
-        every { database.insert(any(), any(), any()) } answers {
+        every { database.insert(any<String>(), any<String>(), any<ContentValues>()) } answers {
             Thread.sleep(300)
             11L
         }
         val sync = CompletableFuture.supplyAsync { repository.syncAndRebuildIndex(accountsJson) }
-        verify(timeout = 3000) { database.insert(any(), any(), any()) }
+        verify(timeout = 3000) { database.insert(any<String>(), any<String>(), any<ContentValues>()) }
 
         repository.close()
 
