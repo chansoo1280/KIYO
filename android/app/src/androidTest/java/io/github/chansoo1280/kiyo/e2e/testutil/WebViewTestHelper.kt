@@ -1,6 +1,9 @@
 package io.github.chansoo1280.kiyo.e2e.testutil
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Point
+import android.util.Base64
 import android.util.Log
 import android.os.Environment
 import android.view.KeyEvent
@@ -17,6 +20,7 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import org.hamcrest.CoreMatchers.allOf
 import org.hamcrest.CoreMatchers.notNullValue
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -329,6 +333,34 @@ class WebViewTestHelper(private val tag: String = "WebViewTestHelper") {
         Log.e(tag, "SCREENSHOT: $fileName captured (${internalFile.length()} bytes)")
 
         return internalFile.absolutePath
+    }
+
+    fun logScreenThumbnail(step: String) {
+        val full = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
+        val width = 240
+        val small = Bitmap.createScaledBitmap(full, width, full.height * width / full.width, true)
+        val bytes = ByteArrayOutputStream().also { small.compress(Bitmap.CompressFormat.JPEG, 50, it) }.toByteArray()
+        Base64.encodeToString(bytes, Base64.NO_WRAP).chunked(3000).forEachIndexed { index, part ->
+            Log.e(tag, "THUMBNAIL $step $index $part")
+        }
+    }
+
+    fun screenPointOf(xpath: String): Point? {
+        val center = evaluateJavascript(
+            """
+            (() => {
+              const el = document.evaluate("$xpath", document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue;
+              if (!el) return "";
+              const r = el.getBoundingClientRect();
+              const scale = window.devicePixelRatio * (window.visualViewport ? window.visualViewport.scale : 1);
+              return Math.round((r.left + r.width / 2) * scale) + "," + Math.round((r.top + r.height / 2) * scale);
+            })()
+            """.trimIndent(),
+        )?.split(",")?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 2 } ?: return null
+        val webView = getWebView(InstrumentationRegistry.getInstrumentation().targetContext) ?: return null
+        val origin = IntArray(2)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { webView.getLocationOnScreen(origin) }
+        return Point(origin[0] + center[0], origin[1] + center[1])
     }
 
     fun goBack(): Boolean {
