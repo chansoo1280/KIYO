@@ -39,7 +39,9 @@ KIYO 앱에서 암호화 볼트의 외부 파일 내보내기(Export)와 가져�
 
 **Given** Android 플랫폼에서 SAF URI를 통해 저장한다  
 **When** `exportBackupFile(normalizedFileName, data)`가 호출된다  
-**Then** `KiyoFile.saveFile()`를 통해 외부 URI에 JSON 파일을 작성한다. 웹 환경에서는 Blob 다운로드로 폴백된다.
+**Then** `KiyoFile.saveFile()`를 통해 외부 URI에 JSON 파일을 작성한다. 웹 환경에서는 Blob 다운로드로 폴백된다. 기존 파일을 고르면 통째로 덮어쓴다(`"wt"`).
+
+내보내기 결과는 셋으로 나눈다. 실제로 썼을 때만 "백업 파일을 저장했습니다"를 보이고, 덮어쓰기 확인이나 파일 저장 화면에서 취소하면 안내 없이 닫으며, 쓰지 못하면(파일을 열 수 없는 경우 포함) 창에 오류를 보인다. 파일을 읽을 수 없으면 빈 내용으로 성공하지 않고 실패로 답한다.
 
 ### FR-2: 볼트 가져오기 (Import)
 평문 파일의 `accounts[].passkeys`는 키 형식이나 내용에 관계없이 무시한다. Store, 가져오기 반환값, IndexedDB에 보관하는 사본 모두에 이 필드가 없어야 한다. 지원하는 암호화 파일은 복호화 후 패스키를 보존한다.

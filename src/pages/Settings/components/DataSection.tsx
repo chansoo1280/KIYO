@@ -15,6 +15,7 @@ import { checkBackupFolder, pickBackupFolder, releaseBackupFolder } from "@/file
 import ExportFileDialog from "@/components/dialogs/ExportFileDialog";
 import FileOpenDialog from "@/components/dialogs/FileOpenDialog";
 import { isNativeFileStorageAvailable } from "@/files/externalFile";
+import { FileExportErrorCode, getFileExportErrorCode } from "@/files/externalFile.error";
 import { fileTable } from "@/database/fileTable";
 import { verifyPin } from "@/crypto/encryption";
 import { KiyoSecureKey } from "@/plugins/kiyosecurekey";
@@ -35,6 +36,9 @@ import {
 import AutoBackupPasswordDialog from "./AutoBackupPasswordDialog";
 import PinConfirmDialog from "./PinConfirmDialog";
 import { devLog } from "@/utils/devLog";
+
+const FIRST_BACKUP_MISSING_MESSAGE =
+  "자동 백업 위치는 설정했지만 첫 백업은 아직 하지 못했어요.";
 
 async function assertActivePin(pin: string): Promise<string> {
   const activeFileName = useSessionStore.getState().activeFileName;
@@ -91,7 +95,7 @@ export function DataSection() {
     fileName: string;
     encrypted: boolean;
     password: string;
-  }) => {
+  }): Promise<"saved" | "cancelled"> => {
     const currentActiveFileName = useSessionStore.getState().activeFileName;
     if (!currentActiveFileName) {
       throw new Error("활성 데이터 파일이 없습니다.");
@@ -103,13 +107,19 @@ export function DataSection() {
       );
 
       if (!overwrite) {
-        return;
+        return "cancelled";
       }
     }
     if (encrypted && !password) {
       throw new Error("비밀번호를 입력하세요");
     }
-    await backupDataFile(backupFileName, encrypted ? password : undefined);
+    try {
+      await backupDataFile(backupFileName, encrypted ? password : undefined);
+    } catch (error) {
+      if (getFileExportErrorCode(error) === FileExportErrorCode.USER_CANCELLED) return "cancelled";
+      throw error;
+    }
+    return "saved";
   }, []);
 
   const handleRestore = useCallback(async ({
@@ -191,10 +201,16 @@ export function DataSection() {
       try {
         const { activeFileName, cryptoKey, salt } = useSessionStore.getState();
         if (activeFileName && cryptoKey && salt) {
+          useAutoBackupStatusStore.getState().setStatus("idle");
           await saveStoresToFile();
-          setDataMessage("자동 백업 위치가 설정되고 첫 백업이 완료되었습니다.");
+          setDataMessage(
+            useAutoBackupStatusStore.getState().status === "ok"
+              ? "자동 백업 위치가 설정되고 첫 백업이 완료되었습니다."
+              : FIRST_BACKUP_MISSING_MESSAGE,
+          );
         }
       } catch (e) {
+        setDataMessage(FIRST_BACKUP_MISSING_MESSAGE);
         devLog.warn("Initial auto-backup failed:", e);
       }
     } else {
@@ -247,8 +263,8 @@ export function DataSection() {
   };
 
   const handleBackupConfirm = async (options: { fileName: string; encrypted: boolean; password: string }) => {
-    await handleBackup(options);
-    setDataMessage("백업 파일을 저장했습니다.");
+    const outcome = await handleBackup(options);
+    if (outcome === "saved") setDataMessage("백업 파일을 저장했습니다.");
     setShowBackupDialog(false);
   };
 
