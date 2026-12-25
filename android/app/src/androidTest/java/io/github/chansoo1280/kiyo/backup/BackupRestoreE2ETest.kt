@@ -17,6 +17,7 @@ import io.github.chansoo1280.kiyo.e2e.testutil.E2EEnv
 import io.github.chansoo1280.kiyo.e2e.testutil.NativeAuthPromptHandler
 import io.github.chansoo1280.kiyo.e2e.testutil.TestDataFactory
 import io.github.chansoo1280.kiyo.e2e.testutil.WebViewTestHelper
+import org.json.JSONObject
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertEquals
@@ -48,6 +49,7 @@ class BackupRestoreE2ETest {
         private const val PASSWORD_1 = "Kiyo-Backup-2026!"
         private const val PASSWORD_2 = "Kiyo-Changed-2027#"
         private const val NEW_PIN = "2468"
+        private const val OVERWRITE_ROUNDS = 10
         private const val WRONG_PIN = "9999"
         private const val EXPORT_PASSWORD = "Kiyo-Export-2026!"
     }
@@ -150,6 +152,32 @@ class BackupRestoreE2ETest {
         backupPage.submitExportRestore(EXPORT_PASSWORD)
         backupPage.expectRestoredWithAccount(account.title)
         Log.i(TAG, "manualBackup_saveAndRestore PASS")
+    }
+
+    @Test
+    fun manualBackup_overwriteRepeatedlyAndCancel() {
+        val (_, account) = freshVault("bko")
+        val stem = "e2e-overwrite-${System.currentTimeMillis() % 1_000_000}"
+        val fileName = backupPage.saveBackup(stem, EXPORT_PASSWORD)
+        val path = requireSharedFile(fileName)
+
+        var content = DeviceOpsHelper.readSharedFile(path)
+        repeat(OVERWRITE_ROUNDS) { round ->
+            backupPage.overwriteBackup(stem, EXPORT_PASSWORD)
+            val overwritten = DeviceOpsHelper.readSharedFile(path)
+            assertNotEquals("Backup file was not overwritten (round ${round + 1})", content, overwritten)
+            assertTrue("Overwritten backup is not encrypted", JSONObject(overwritten).getBoolean("encrypted"))
+            content = overwritten
+            Log.i(TAG, "overwrite round ${round + 1}/$OVERWRITE_ROUNDS PASS")
+        }
+
+        backupPage.cancelOverwriteBackup(stem, EXPORT_PASSWORD)
+        assertEquals("Cancelled overwrite changed the backup file", content, DeviceOpsHelper.readSharedFile(path))
+
+        backupPage.openRestoreDialogAndPick(fileName, path)
+        backupPage.submitExportRestore(EXPORT_PASSWORD)
+        backupPage.expectRestoredWithAccount(account.title)
+        Log.i(TAG, "manualBackup_overwriteRepeatedlyAndCancel PASS")
     }
 
     @Test
