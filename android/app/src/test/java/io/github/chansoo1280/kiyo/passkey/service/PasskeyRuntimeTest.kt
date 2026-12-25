@@ -165,11 +165,37 @@ class PasskeyRuntimeTest {
         assertEquals(listOf(PasskeyFailure.LOCKED), relay.errors)
     }
 
-    @Test fun lockClearsOldOpenChooserAndKeepsNewLockedAction() {
-        publish(true)
-        val oldGet = PasskeyRuntime.issue(candidate(PasskeyGate.Kind.GET))
+    @Test fun lockAfterSelectionKeepsRequestUntilVaultIsUnlockedAgain() {
+        for (kind in listOf(PasskeyGate.Kind.CREATE, PasskeyGate.Kind.GET)) {
+            val relay = Relay()
+            val id = start(kind, relay)
+            publish(false)
+            assertEquals(RequestOutcome.PENDING, PasskeyRuntime.outcome(id))
+            assertEquals(id, PasskeyRuntime.pending()?.id)
+            publish(true)
+            assertTrue(PasskeyRuntime.complete(id, epoch, kind) { Intent() })
+            assertEquals(1, relay.replies)
+            assertTrue(relay.errors.isEmpty())
+        }
+    }
+
+    @Test fun completionWhileLockedIsRejected() {
+        val relay = Relay()
+        val id = start(PasskeyGate.Kind.GET, relay)
         publish(false)
-        assertNull(PasskeyRuntime.claim(oldGet, PasskeyGate.Kind.GET))
+        assertFalse(PasskeyRuntime.complete(id, epoch, PasskeyGate.Kind.GET) { Intent() })
+        assertEquals(0, relay.replies)
+        assertEquals(listOf(PasskeyFailure.LOCKED), relay.errors)
+    }
+
+    @Test fun lockKeepsOpenChooserUntilVaultChanges() {
+        publish(true)
+        val shown = PasskeyRuntime.issue(candidate(PasskeyGate.Kind.GET))
+        publish(false)
+        assertNotNull(PasskeyRuntime.claim(shown, PasskeyGate.Kind.GET))
+        val stale = PasskeyRuntime.issue(candidate(PasskeyGate.Kind.GET))
+        assertTrue(PasskeyRuntime.publish(context, token, VaultIndex(VaultStatus.READY, "other-epoch")))
+        assertNull(PasskeyRuntime.claim(stale, PasskeyGate.Kind.GET))
         val newUnlock = PasskeyRuntime.issue(candidate(PasskeyGate.Kind.UNLOCK))
         assertNotNull(PasskeyRuntime.claim(newUnlock, PasskeyGate.Kind.UNLOCK))
     }

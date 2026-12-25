@@ -72,7 +72,7 @@ internal object WebAuthn {
         return envelope(id, JSONObject().put("clientDataJSON", encode("{}".toByteArray()))
             .put("attestationObject", encode(attestation(auth))).put("authenticatorData", encode(auth))
             .put("publicKeyAlgorithm", -7).put("publicKey", encode(spki(x, y)))
-            .put("transports", JSONArray().put("internal")))
+            .put("transports", JSONArray().put("internal").put("hybrid")))
     }
 
     fun assertionResponse(rpId: String, id: String, userHandle: String, derSignature: String): String {

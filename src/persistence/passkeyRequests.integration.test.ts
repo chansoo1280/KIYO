@@ -246,7 +246,7 @@ describe("018 배포용 패스키 브리지", () => {
   });
 
 
-  it("일반 저장 뒤에 잠금이 줄 서 있으면 그 다음에 도착한 GET은 잠금보다 먼저 응답하지 않는다", async () => {
+  it("일반 저장 뒤에 잠금이 줄 서 있으면 그 다음에 도착한 GET은 잠금을 다시 푼 뒤에만 한 번 응답한다", async () => {
     await seed();
     start();
     await ready();
@@ -277,10 +277,69 @@ describe("018 배포용 패스키 브리지", () => {
       release.open();
       await Promise.all([ordinary, locking]);
     }
-    await finished();
+    await vi.waitFor(() => expect(callbacks.needsAuth).toHaveBeenCalled());
     expect(bridge.api.completeGet).not.toHaveBeenCalled();
     expect(useSessionStore.getState().cryptoKey).toBeNull();
+    await unlockVault(FILE, PIN);
+    await vi.waitFor(() => expect(bridge.api.completeGet).toHaveBeenCalledTimes(1));
+    await finished();
+    expect(bridge.api.failRequest).not.toHaveBeenCalled();
   });
+
+  it("등록을 저장하는 중 자동 잠금이 걸리면 후보를 지우고 잠금을 푼 뒤 한 번만 등록한다", async () => {
+    await seed();
+    start();
+    await ready();
+    const entered = gate();
+    const release = gate();
+    const originalWrite = fileTable.upsertFileRecord.bind(fileTable);
+    vi.spyOn(fileTable, "upsertFileRecord").mockImplementationOnce(async (...args) => {
+      entered.open();
+      await release.promise;
+      return originalWrite(...args);
+    });
+    send(create("auto-locked"));
+    await entered.promise;
+    const locking = lockVault("auto");
+    release.open();
+    await locking;
+    await vi.waitFor(() => expect(callbacks.needsAuth).toHaveBeenCalled());
+    expect(callbacks.progress).toHaveBeenLastCalledWith("waiting");
+    expect(bridge.api.completeCreate).not.toHaveBeenCalled();
+    await unlockVault(FILE, PIN);
+    await vi.waitFor(() => expect(bridge.api.completeCreate).toHaveBeenCalledTimes(1));
+    await finished();
+    expect(bridge.api.failRequest).not.toHaveBeenCalled();
+    expect(passkeys().map((p) => p.id)).toEqual([bridge.api.completeCreate.mock.calls[0][0].credentialId]);
+    expect((await decoded()).accounts.flatMap((a) => a.passkeys ?? []).length).toBe(1);
+  });
+
+  it("자동 잠금으로 멈춘 요청은 취소하면 다시 이어지지 않는다", async () => {
+    await seed();
+    start();
+    await ready();
+    const entered = gate();
+    const release = gate();
+    const originalWrite = fileTable.upsertFileRecord.bind(fileTable);
+    vi.spyOn(fileTable, "upsertFileRecord").mockImplementationOnce(async (...args) => {
+      entered.open();
+      await release.promise;
+      return originalWrite(...args);
+    });
+    send(create("locked-then-cancelled"));
+    await entered.promise;
+    const locking = lockVault("auto");
+    release.open();
+    await locking;
+    await vi.waitFor(() => expect(callbacks.needsAuth).toHaveBeenCalled());
+    worker?.cancel();
+    await finished();
+    await unlockVault(FILE, PIN);
+    await ready();
+    expect(bridge.api.completeCreate).not.toHaveBeenCalled();
+    expect((await decoded()).accounts.flatMap((a) => a.passkeys ?? []).length).toBe(0);
+  });
+
   it("같은 사이트 excludeCredentials 중복, 다른 RP와 없는 ID의 GET은 거절하고 원래 키를 보존한다", async () => {
     await seed();
     start();

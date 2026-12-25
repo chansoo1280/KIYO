@@ -534,21 +534,39 @@ class PasskeyProviderE2ETest {
         observe("DEVICE_AUTH_INPUT_SUBMITTED OBSERVATION")
     }
 
+    private fun cancelAuthentication() {
+        repeat(3) { attempt ->
+            device.pressBack()
+            val deadline = SystemClock.elapsedRealtime() + 3000
+            while (SystemClock.elapsedRealtime() < deadline) {
+                if (!uvVisible()) {
+                    observe("DEVICE_AUTH_CANCELLED OBSERVATION: backPresses=${attempt + 1}")
+                    return
+                }
+                Thread.sleep(200)
+            }
+        }
+        throw AssertionError("Device authentication prompt did not close")
+    }
+
     private fun unlockWhenRequested() {
         AuthPage(helper).waitForScreen(25000)
         waitJs("document.querySelector('#pin')")
         enterFixtureVaultPin("#pin")
         assertTrue(helper.clickByText("확인", "confirm fixture PIN"))
-        assertTrue(helper.waitForElement(AccountsPage.MARKER_XPATH, 20000))
         waitForVaultIndex(VaultStatus.READY, true)
     }
 
     private fun expectHost(message: String) {
-        assertTrue("Missing caller outcome: $message", device.wait(Until.hasObject(By.pkg(host).text(message)), 30000))
+        val shown = device.wait(Until.hasObject(By.pkg(host).text(message)), 30000)
+        if (!shown) observe("FIXTURE_CALLER_OUTCOME_TIMEOUT OBSERVATION: host=${hostStatus()} foreground=${foregroundCategory()} uvVisible=${uvVisible()}")
+        assertTrue("Missing caller outcome: $message", shown)
     }
 
     private fun expectError(prefix: String) {
-        assertTrue("Missing caller failure outcome", device.wait(Until.hasObject(By.pkg(host).textStartsWith(prefix)), 30000))
+        val failed = device.wait(Until.hasObject(By.pkg(host).textStartsWith(prefix)), 30000)
+        if (!failed) observe("FIXTURE_CALLER_ERROR_TIMEOUT OBSERVATION: host=${hostStatus()} foreground=${foregroundCategory()} uvVisible=${uvVisible()}")
+        assertTrue("Missing caller failure outcome", failed)
         assertFalse("Unexpected verifier failure", device.hasObject(By.pkg(host).textContains("VERIFY FAILED")))
         observe("FIXTURE_CALLER_ERROR OBSERVATION: host=${hostStatus()}")
         observeCreateProbe()
@@ -707,7 +725,7 @@ class PasskeyProviderE2ETest {
         hostClick("Create fixture B")
         select("KIYO")
         assertTrue("Expected authentication before cancellation", nativeAuth.waitForNativeAuthPrompt(20000))
-        device.pressBack()
+        cancelAuthentication()
         expectError("CREATE ERROR")
         mark("CANCEL_DEVICE_AUTH")
 
