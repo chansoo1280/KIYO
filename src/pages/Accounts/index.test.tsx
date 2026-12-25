@@ -14,7 +14,6 @@ const mockAccountStoreState = {
   getAccountById: vi.fn(),
   clearAccounts: vi.fn(),
   syncToAutofill: vi.fn(),
-  getAutofillAccounts: vi.fn(),
   syncStatus: "idle" as "idle" | "syncing" | "synced" | "failed",
   syncError: null as string | null,
 };

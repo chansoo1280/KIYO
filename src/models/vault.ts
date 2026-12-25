@@ -15,11 +15,3 @@ export interface KiyoVaultData {
   templates: Template[];
   metadata: FileMetadata[];
 }
-
-export interface EncryptedKiyoVaultData {
-  version: 1;
-  encrypted: true;
-  salt: string;
-  iv: string;
-  ciphertext: string;
-}

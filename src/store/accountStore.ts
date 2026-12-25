@@ -1,7 +1,6 @@
 import { create } from "zustand";
 import { devtools } from "zustand/middleware";
 import type { Account } from "@/models/account";
-import { isAutofillEnabled } from "@/models/account";
 import { selectAutofillSyncAccounts } from "@/models/autofillEligibility";
 import { useSessionStore } from "@/store/sessionStore";
 import { requestSave } from "@/persistence/persistencePort";
@@ -26,14 +25,6 @@ export interface AccountState {
     clear?: boolean;
     promptAuth?: boolean;
   }) => Promise<SyncAccountsResult | null>;
-  getAutofillAccounts(): Promise<{
-    username: string;
-    password: string;
-    domain: string | null;
-    title?: string;
-    packageNames?: string[];
-    packageName?: string | null;
-  }[]>;
   syncStatus: "idle" | "syncing" | "synced" | "failed";
   syncError: string | null;
 }
@@ -150,54 +141,6 @@ export const useAccountStore = create<AccountState>()(
           );
           return null;
         }
-      },
-
-      getAutofillAccounts: async () => {
-        const accounts = get().accounts;
-        const autofillAccounts = [];
-
-        for (const account of accounts) {
-          if (!isAutofillEnabled(account)) continue;
-          let username = "";
-          let password = "";
-
-          for (const field of account.fields) {
-            if (field.type === "email" || field.type === "text") {
-              if (!username || field.type === "email") {
-                username = field.value;
-              }
-            } else if (field.type === "password") {
-              password = field.value;
-            }
-          }
-
-          if (!username || !password) {
-            continue;
-          }
-
-          let domain = account.domain ?? null;
-          if (!domain && account.websiteUrl) {
-            try {
-              const url = new URL(account.websiteUrl);
-              domain = url.hostname;
-            } catch {
-            }
-          }
-
-          const packageNames = account.packageNames ?? [];
-          const packageName = account.packageName ?? null;
-
-          autofillAccounts.push({
-            username,
-            password,
-            domain,
-            title: account.title,
-            packageNames,
-            packageName,
-          });
-        }
-
-        return autofillAccounts;
       },
     }),
     { name: "AccountStore", enabled: false }

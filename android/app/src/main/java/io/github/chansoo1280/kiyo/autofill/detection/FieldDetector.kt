@@ -67,6 +67,13 @@ object FieldDetector {
         return bestCandidate[0]
     }
     
+    data class LoginFields(val username: FieldCandidate?, val password: FieldCandidate?)
+
+    fun findLoginFields(rootNode: AssistStructure.ViewNode): LoginFields {
+        val password = findBestFieldCandidate(rootNode, FieldScorer::calculatePasswordScore)
+        return LoginFields(username = findUsernameCandidate(rootNode, password), password = password)
+    }
+
     const val REASON_BEFORE_PASSWORD = "before-password"
 
     fun findUsernameCandidate(

@@ -396,4 +396,23 @@ class AccountMapperTest {
         assertEquals("test@example.com", result!!.username)
         assertEquals("secret123", result.password)
     }
+
+    @Test
+    fun `hidden text field is never used as the password`() {
+        val json = JSONObject().apply {
+            put("title", "Login")
+            put("domain", "example.com")
+            put("fields", JSONArray().apply {
+                put(JSONObject().apply { put("type", "secret"); put("value", "sk-before") })
+                put(JSONObject().apply { put("type", "email"); put("value", "me@example.com") })
+                put(JSONObject().apply { put("type", "password"); put("value", "pw-1234") })
+                put(JSONObject().apply { put("type", "secret"); put("value", "sk-after") })
+            })
+        }
+
+        val result = mapper.parseReactAccount(json)!!
+
+        assertEquals("me@example.com", result.username)
+        assertEquals("pw-1234", result.password)
+    }
 }

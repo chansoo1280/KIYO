@@ -149,7 +149,6 @@ AccountField는 다음 필드를 가져야 한다.
 | `deleteAccount` | `(id: number) => Promise<void>` | 특정 id의 계정을 삭제한다. 자동 저장(requestSave) 호출. | Store 상태 변경 + 자동 저장 트리거 |
 | `clearAccounts` | `() => Promise<void>` | 모든 계정을 삭제한다. 자동 저장(requestSave) 호출. | Store 상태 변경 + 자동 저장 트리거 |
 | `syncToAutofill` | `() => Promise<void>` | Android 플랫폼에서 계정을 Autofill DB에 동기화한다. | Android Autofill 서비스 연동 |
-| `getAutofillAccounts` | `() => Promise<{username, password, domain, title?, packageName?, packageNames?}[]>` | Autofill용 계정 목록을 반환한다. | 읽기 전용 |
 
 #### persistencePort (Store → Persistence Coordinator 인터페이스)
 
@@ -168,7 +167,7 @@ AccountField는 다음 필드를 가져야 한다.
 이 spec이 완료됐다고 판단할 조건:
 
 1. **AC-1**: 계정 모델(Account)이 `src/models/account.ts`에 정의되고, 헌법 §3에 따라 개별 strict 플래그로 타입 안전성이 보장된다.
-2. **AC-2**: `useAccountStore`가 `init`/`getAll`/`getAccountById`/`addAccount`/`updateAccount`/`deleteAccount`/`clearAccounts`/`syncToAutofill`/`getAutofillAccounts`를 모두 제공한다.
+2. **AC-2**: `useAccountStore`가 `init`/`getAll`/`getAccountById`/`addAccount`/`updateAccount`/`deleteAccount`/`clearAccounts`/`syncToAutofill`을 모두 제공한다.
 3. **AC-3**: 계정 생성·수정·삭제 후 자동 저장(requestSave → Persistence Coordinator → IndexedDB upsert)이 동작한다.
 4. **AC-4**: Store는 FileStorage(`src/database/`)를 직접 import하지 않는다. (Persistence Coordinator 경유)
 5. **AC-5**: 암호화 키는 메모리에만 존재하며, 디스크에 persist되지 않는다.

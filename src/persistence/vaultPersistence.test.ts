@@ -87,7 +87,6 @@ function createMockAccountState(): AccountState {
     getAccountById: vi.fn(() => undefined),
     clearAccounts: vi.fn(),
     syncToAutofill: vi.fn(),
-    getAutofillAccounts: vi.fn(() => Promise.resolve([])),
   } as unknown as AccountState;
 }
 

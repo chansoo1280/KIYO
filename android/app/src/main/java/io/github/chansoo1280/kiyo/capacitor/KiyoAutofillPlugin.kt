@@ -140,9 +140,11 @@ class KiyoAutofillPlugin : Plugin() {
         return JSObject().apply {
             put("enabled", enabled)
             put("hasService", hasEnabledServices)
-            put("servicePackageName", servicePackageName)
+            put("isEnabled", isEnabled)
+            put("hasEnabledServices", hasEnabledServices)
+            put("servicePackageName", servicePackageName ?: JSONObject.NULL)
             put("isOurService", isOurService)
-            put("serviceClassName", serviceClassName)
+            put("serviceClassName", serviceClassName ?: JSONObject.NULL)
             put("saveSupported", SavePromptSettings.isSupported())
         }
     }
@@ -150,16 +152,6 @@ class KiyoAutofillPlugin : Plugin() {
     @PluginMethod
     fun isAutofillEnabled(call: PluginCall) {
         val context = getContext() ?: return call.reject("Context is null")
-
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            call.resolve(JSObject().apply {
-                put("enabled", false)
-                put("hasService", false)
-                put("servicePackageName", null)
-                put("isOurService", false)
-            })
-            return
-        }
 
         try {
             val result = buildAutofillStatus(context)
@@ -398,11 +390,7 @@ class KiyoAutofillPlugin : Plugin() {
                 })
             } catch (e: android.security.keystore.UserNotAuthenticatedException) {
                 Log.d(TAG, "User authentication required for getAccountCount")
-                call.resolve(JSObject().apply {
-                    put("authRequired", true)
-                    put("success", false)
-                    put("message", "Authentication required to access autofill database")
-                })
+                call.resolve(authRequiredResult("count"))
             } catch (e: Exception) {
                 Log.e(TAG, "Error getting account count", e)
                 call.reject("Failed to get account count: ${e.message}")
@@ -424,11 +412,7 @@ class KiyoAutofillPlugin : Plugin() {
                 })
             } catch (e: android.security.keystore.UserNotAuthenticatedException) {
                 Log.d(TAG, "User authentication required for clearAllAccounts")
-                call.resolve(JSObject().apply {
-                    put("authRequired", true)
-                    put("success", false)
-                    put("message", "Authentication required to access autofill database")
-                })
+                call.resolve(authRequiredResult("deletedCount"))
             } catch (e: Exception) {
                 Log.e(TAG, "Error clearing all accounts", e)
                 call.reject("Failed to clear all accounts: ${e.message}")
@@ -514,22 +498,10 @@ class KiyoAutofillPlugin : Plugin() {
                 val accountsJson = call.getString("accountsJson") ?: return@launch call.reject("No accounts JSON provided")
 
                 val result = syncManager.syncAccountsFromReact(context, accountsJson)
-                call.resolve(JSObject().apply {
-                    put("syncedCount", result.syncedCount)
-                    put("errorCount", result.errorCount)
-                    put("success", result.success)
-                    put("failedIds", JSArray(result.failedIds))
-                    if (result.securityUpgrade) {
-                        put("securityUpgrade", true)
-                        put("message", "기기 잠금 화면이 설정되어 자동완성 보안 키를 강화했습니다. 이제 동기화 시 기기 인증을 요구할 수 있습니다.")
-                    }
-                })
+                call.resolve(syncResponse(result))
             } catch (e: android.security.keystore.UserNotAuthenticatedException) {
                 if (call.getBoolean("promptAuth", true) == false) {
-                    call.resolve(JSObject().apply {
-                        put("authRequired", true)
-                        put("success", false)
-                    })
+                    call.resolve(authRequiredResult("syncedCount", "errorCount"))
                     return@launch
                 }
                 Log.d(TAG, "User authentication required for sync - storing pending sync")
@@ -597,6 +569,24 @@ class KiyoAutofillPlugin : Plugin() {
         }
     }
 
+    private fun syncResponse(result: AutofillSyncManager.SyncResult): JSObject = JSObject().apply {
+        put("syncedCount", result.syncedCount)
+        put("errorCount", result.errorCount)
+        put("success", result.success)
+        put("failedIds", JSArray(result.failedIds))
+        if (result.securityUpgrade) {
+            put("securityUpgrade", true)
+            put("message", "기기 잠금 화면이 설정되어 자동완성 보안 키를 강화했습니다. 이제 동기화 시 기기 인증을 요구할 수 있습니다.")
+        }
+    }
+
+    private fun authRequiredResult(vararg countFields: String): JSObject = JSObject().apply {
+        countFields.forEach { put(it, 0) }
+        put("authRequired", true)
+        put("success", false)
+        put("message", "Authentication required to access autofill database")
+    }
+
     private fun handleAuthResult(result: androidx.activity.result.ActivityResult) {
         if (pendingSyncCall == null) {
             Log.d(TAG, "Auth result received but no pending sync call")
@@ -614,29 +604,12 @@ class KiyoAutofillPlugin : Plugin() {
                 context = context,
                 resultCode = result.resultCode,
                 accountsJson = accountsJson,
-                onSuccess = { syncResult ->
-                    call.resolve(JSObject().apply {
-                        put("syncedCount", syncResult.syncedCount)
-                        put("errorCount", syncResult.errorCount)
-                        put("success", syncResult.success)
-                        put("failedIds", JSArray(syncResult.failedIds))
-                    })
-                },
-                onCancel = {
-                    call.resolve(JSObject().apply {
-                        put("authRequired", true)
-                        put("success", false)
-                        put("message", "Authentication required to access autofill database")
-                    })
-                }
+                onSuccess = { syncResult -> call.resolve(syncResponse(syncResult)) },
+                onCancel = { call.resolve(authRequiredResult("syncedCount", "errorCount")) }
             )
         } else {
             Log.d(TAG, "Authentication failed or cancelled - resultCode: ${result.resultCode}")
-            call.resolve(JSObject().apply {
-                put("authRequired", true)
-                put("success", false)
-                put("message", "Authentication cancelled or failed")
-            })
+            call.resolve(authRequiredResult("syncedCount", "errorCount"))
         }
     }
 }

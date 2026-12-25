@@ -26,9 +26,9 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 | AutofillService | Android `AutofillService` 구현, `onFillRequest`(추천)와 `onSaveRequest`(저장 요청, AFR-11) 처리 | `KiyoAutofillService.kt` |
 | 필드 탐지 | WebView/View 노드 탐지, autofillHints·htmlAutocomplete 기반 스코어링, OTP 음성 신호, 신규가입 보너스 | `FieldDetector.kt`, `FieldScorer.kt`, `FieldScoringRules.kt`, `HtmlAttributeExtractor.kt`, `ViewNodeExtractor.kt` |
 | 도메인 매칭 | 와일드카드 서브도메인, 패키지명 정확 일치, 대소문자/포트/www 정규화, `findBestMatch` 통합 점수. 웹 도메인은 알려진 브라우저가 요청할 때만 사용 | `DomainMatcher.kt`, `AutofillCaller.kt` |
-| 인증 | `UserNotAuthenticatedException` → BiometricPrompt/PIN 폴백 → 재요청, auth 캐시 (debug 30s / release 30분) | `KiyoAutofillService.kt` (인증 처리 인라인), `FillResponseBuilder.kt` |
+| 인증 | `UserNotAuthenticatedException` → BiometricPrompt/PIN 폴백 → 재요청, auth 캐시 (debug 300초 / release 30분) | `KiyoAutofillService.kt` (인증 처리 인라인), `FillResponseBuilder.kt` |
 | 계정 동기화 | React 측 볼트 계정 → Android SQLCipher DB 동기화, 보안 다운그레이드 시 리셋 | `AutofillSyncManager.kt`, `AutofillRepository.kt` |
-| Capacitor 브리지 | `KiyoAutofillPlugin` (TS 정의), `AutofillPlatformBridge` (OS 능력 추상화), 웹 폴백 | `kiyoautofill.ts`, `kiyoautofill.web.ts`, `AutofillPlatformBridge.kt` |
+| Capacitor 브리지 | `KiyoAutofillPlugin` (TS 정의), 웹 폴백 | `kiyoautofill.ts`, `kiyoautofill.web.ts`, `KiyoAutofillPlugin.kt` |
 | 키 보호 | `kiyo_master_key[_N]` (Autofill DB_KEY 래핑), `kiyo_index_master_key` (인덱스 키 래핑, 인증 불필요), `DatabaseKeyManager` (DataStore alias 포인터 + 암호화 블롭) | `KeystoreManager.kt`, `DatabaseKeyManager.kt` |
 | 네트워크 | AndroidManifest에 인터넷 권한 미부여, fetch/XHR 금지 | `AndroidManifest.xml` |
 
@@ -52,7 +52,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 
 **Given** 사용자가 Android 시스템 설정에서 Autofill 서비스를 구성한다  
 **When** React 측이 `isAutofillEnabled()`를 호출한다  
-**Then** `AutofillStatus`에 `enabled`, `hasService`, `isOurService`, `isEnabled`, `hasEnabledServices`, `servicePackageName`, `serviceClassName`이 정확히 반영되어야 한다
+**Then** `AutofillStatus`에 `enabled`, `hasService`, `isOurService`, `isEnabled`, `hasEnabledServices`, `servicePackageName`, `serviceClassName`이 정확히 반영되어야 한다. 값이 없는 문자열 필드는 빼지 않고 `null`로 보낸다 (단위 `KiyoAutofillStatusContractTest`)
 
 ### AFR-2: Autofill 설정 화면 열기
 
@@ -125,7 +125,11 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 
 **Given** 성공적인 인증 후 auth 캐시가 유효한 상태  
 **When** 동일한 세션 내 재요청이 발생한다  
-**Then** 추가 프롬프트 없이 캐시된 인증으로 처리되어야 한다 (캐시 유효시간: debug 30초 / release 30분)
+**Then** 추가 프롬프트 없이 캐시된 인증으로 처리되어야 한다 (캐시 유효시간: debug 300초 / release 30분)
+
+**Given** 추천 목록에서 잠금 해제를 눌러 인증했다  
+**When** `AutofillAuthActivity`가 같은 화면의 추천을 다시 만든다  
+**Then** 인증 전과 같은 `FieldDetector.findLoginFields` 결과(`before-password` 규칙 포함)로 두 칸을 채우고, 결과와 관계없이 연 DB를 닫는다 (단위 `AuthenticatedFillResponseTest`)
 
 ### AFR-7: 계정 동기화 (React → Android SQLCipher)
 
@@ -135,7 +139,11 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 
 **Given** 동기화 중 `UserNotAuthenticatedException`이 발생한다  
 **When** 인증이 필요하다  
-**Then** pending sync를 저장하고 인증 액티비티를 실행하며, 인증 결과에 따라 재시도 또는 `authRequired=true` 응답을 반환해야 한다
+**Then** pending sync를 저장하고 인증 액티비티를 실행하며, 인증 결과에 따라 재시도 또는 `authRequired=true` 응답을 반환해야 한다. 인증 필요 응답에도 `syncedCount`, `errorCount`를 0으로 넣는다
+
+**Given** 계정 DB에는 썼지만 매칭용 인덱스 DB를 쓰지 못했다  
+**When** 동기화 결과를 돌려준다  
+**Then** 추천에 쓸 수 없으므로 전체 실패(`success=false`)로 답한다. 인덱스까지 쓴 뒤에만 성공이다 (단위 `AutofillRepositoryTest`)
 
 **Given** 볼트 계정을 자동완성 계정으로 바꾼다  
 **When** `autofillEligibility.ts`와 Android `AccountMapper`가 계정 필드를 읽는다  
@@ -207,7 +215,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 | **보안** | AndroidManifest에 인터넷 권한 없음 | 정적 분석, 빌드 검증 |
 | **보안** | 민감 정보 로그 미출력 | 코드 리뷰, 로그 호출 모킹 테스트 |
 | **성능** | 필드 탐지 스코어링은 WebView 노드 수에 선형 비례, 차단 최소화 | 측정 |
-| **성능** | auth 캐시 유효시간: debug 30초 / release 30분 | `KeystoreManager` 구현 검토 |
+| **성능** | auth 캐시 유효시간: debug 300초 / release 30분 | `KeystoreManager` 구현 검토 |
 | **호환성** | API 26+ AutofillService API 사용 | 기기/에뮬레이터 테스트 |
 | **오프라인** | 네트워크 없이 모든 자동완성 기능 동작 | 네트워크 차단 상태에서 E2E 테스트 |
 | **테스트** | crypto/보안 관련 변경 시 통합 테스트 추가 | `npm run check` + androidTest |
@@ -222,7 +230,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 2. **Android Keystore 키 관리 세부사항**: `docs/specs/security.md` (KeystoreManager, DatabaseKeyManager, SecureKeyManager) 참조.
 3. **생체인증 UI/UX 세부사항**: BiometricPrompt 다이얼로그 디자인, 콜백 타이밍 등은 별도 UI 스펙.
 4. **클라우드 동기화 / 백업 서버**: 모든 데이터는 기기 로컬에만 저장.
-5. **iOS / 데스크톱 / 웹 단독 실행**: 타겟은 Android만. iOS Password AutoFill 확장은 `AutofillPlatformBridge`만 새로 구현하고 정책 계층은 재사용하되, 본 스펙에서는 다루지 않음.
+5. **iOS / 데스크톱 / 웹 단독 실행**: 타겟은 Android만. iOS Password AutoFill은 본 스펙에서 다루지 않음.
 6. **필드 스코어링 상수 값 튜닝 세부사항**: `docs/plans/2026-08-24-autofill-field-detection.md` 등 별도 계획 문서 참조.
 
 ---
@@ -232,12 +240,12 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 본 스펙이 완료됐다고 판단하는 조건. 각 항목은 테스트로 검증 가능해야 한다.
 
 - [ ] **AC-1**: `isAutofillEnabled()`가 정확한 `AutofillStatus` 반환 (JVM 단위 테스트)
-- [ ] **AC-2**: `requestAutofillEnable()`/`openAutofillSettings()`가 시스템 설정 화면 호출 (코드 리뷰 + E2E)
+- [ ] **AC-2**: `requestAutofillEnable()`이 시스템 설정 화면 호출 (코드 리뷰 + E2E)
 - [ ] **AC-3**: OTP 필드(`one-time-code`)가 사용자명 후보에서 제외됨 (JVM 단위 테스트)
 - [ ] **AC-4**: 와일드카드 서브도메인, 패키지명 정확 일치, 도메인 정규화, 브라우저가 아닌 앱의 웹 도메인 무시 (JVM 단위 테스트 `DomainMatcherTest`, `AutofillCallerTest`)
 - [ ] **AC-5**: 인증 필요 시 `createAuthResponse()`로 생체인증/PIN 프롬프트 데이터셋 반환 (JVM 단위 테스트)
 - [ ] **AC-6**: 인증 취소/실패 시 stale auth 상태 미잔류, PIN 폴백 동작 (JVM 단위 테스트 + E2E)
-- [ ] **AC-7**: auth 캐시 유효시간 만료 후 재인증 요구 (debug 30s / release 30분, E2E)
+- [ ] **AC-7**: auth 캐시 유효시간 만료 후 재인증 요구 (debug 300초 / release 30분, E2E)
 - [ ] **AC-8**: React → Android 계정 동기화 정상 수행, 보안 다운그레이드 시 리셋 + fresh re-wrap (JVM + E2E)
 - [ ] **AC-9**: KPInvalidated 시 구 wrapping 복구 없이 새 alias로 fresh 커밋 (JVM 단위 테스트)
 - [ ] **AC-10**: AndroidManifest에 `android.permission.INTERNET` 선언 없음 (정적 분석)
