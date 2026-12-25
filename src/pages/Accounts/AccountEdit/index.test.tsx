@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useParams } from "react-router-dom";
@@ -329,5 +329,149 @@ describe("AccountEdit - 아이콘 선택 (FR-15)", () => {
     await user.type(screen.getByLabelText("제목"), "우리집");
     expect(iconButton.querySelector("svg")).not.toBeInTheDocument();
     expect(iconButton).toHaveTextContent("우");
+  });
+});
+
+describe("AccountEdit - 자동완성 대상", () => {
+  const savedAccount = {
+    id: 1,
+    templateId: "",
+    title: "합성 계정",
+    tags: [],
+    favorite: false,
+    createdAt: 1,
+    updatedAt: 1,
+    fields: [],
+    websiteUrl: "https://nid.naver.com",
+    domain: "naver.com",
+    packageName: "com.nhn.android.search",
+    packageNames: ["com.nhn.android.search"],
+  };
+  const urlInput = () => screen.getByLabelText("웹사이트 URL (자동완성용)");
+  const packageInput = () => screen.getByLabelText("안드로이드 패키지명 (자동완성용)");
+  const save = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(screen.getByRole("button", { name: "저장" }));
+    await waitFor(() => expect(mockUpdateAccount).toHaveBeenCalledTimes(1));
+    return mockUpdateAccount.mock.calls[0][0];
+  };
+
+  beforeEach(() => {
+    mockUpdateAccount.mockReset();
+    mockAccounts = [savedAccount];
+    vi.mocked(useParams).mockReturnValue({ id: "1" });
+  });
+
+  afterEach(() => {
+    vi.mocked(useParams).mockReturnValue({ id: undefined });
+  });
+
+  it("저장한 계정의 URL을 바꾸면 도메인도 새 주소로 저장한다", async () => {
+    const user = userEvent.setup();
+    renderPage("/accounts/1/edit");
+    await user.clear(urlInput());
+    await user.type(urlInput(), "https://new-synthetic.example/login");
+    expect(await save(user)).toMatchObject({
+      websiteUrl: "https://new-synthetic.example/login",
+      domain: "new-synthetic.example",
+      packageNames: ["com.nhn.android.search"],
+    });
+  });
+
+  it("URL을 지우면 도메인도 지운다", async () => {
+    const user = userEvent.setup();
+    renderPage("/accounts/1/edit");
+    await user.clear(urlInput());
+    const saved = await save(user);
+    expect(saved.websiteUrl).toBeUndefined();
+    expect(saved.domain).toBeUndefined();
+  });
+
+  it("URL을 건드리지 않으면 프리셋 도메인을 유지한다", async () => {
+    const user = userEvent.setup();
+    renderPage("/accounts/1/edit");
+    expect((await save(user)).domain).toBe("naver.com");
+  });
+
+  it("패키지명은 고친 값 그대로 저장하고 도메인은 바꾸지 않는다", async () => {
+    const user = userEvent.setup();
+    renderPage("/accounts/1/edit");
+    await user.clear(packageInput());
+    await user.type(packageInput(), "com.example.one, com.example.two");
+    expect(await save(user)).toMatchObject({
+      packageName: "com.example.one",
+      packageNames: ["com.example.one", "com.example.two"],
+      domain: "naver.com",
+    });
+  });
+
+  it("패키지명을 지우면 앱 대상이 남지 않는다", async () => {
+    const user = userEvent.setup();
+    renderPage("/accounts/1/edit");
+    await user.clear(packageInput());
+    const saved = await save(user);
+    expect(saved.packageName).toBeUndefined();
+    expect(saved.packageNames).toBeUndefined();
+  });
+
+  it("프리셋을 고른 뒤 URL을 바꾸면 패키지명이 어디서 왔는지 알린다", async () => {
+    const user = userEvent.setup();
+    renderPage("/accounts/1/edit");
+    await user.click(screen.getByRole("button", { name: /자주 쓰는 사이트에서 선택/ }));
+    const dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getAllByRole("button", { name: /Naver/ })[0]);
+    await user.click(within(dialog).getByRole("button", { name: "선택 완료" }));
+    expect(screen.queryByText(/Naver에서 가져온 앱이에요/)).not.toBeInTheDocument();
+    await user.clear(urlInput());
+    await user.type(urlInput(), "https://other.example");
+    expect(screen.getByText(/Naver에서 가져온 앱이에요/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "선택 취소" })).not.toBeInTheDocument();
+    await user.clear(packageInput());
+    expect(screen.queryByText(/Naver에서 가져온 앱이에요/)).not.toBeInTheDocument();
+  });
+});
+
+describe("AccountEdit - 이름이 빈 항목", () => {
+  const withFields = (fields: unknown[]) => {
+    mockUpdateAccount.mockReset();
+    mockAccounts = [{
+      id: 1, templateId: "", title: "합성 계정", tags: [], favorite: false,
+      createdAt: 1, updatedAt: 1, fields,
+    }];
+    vi.mocked(useParams).mockReturnValue({ id: "1" });
+  };
+
+  afterEach(() => {
+    vi.mocked(useParams).mockReturnValue({ id: undefined });
+  });
+
+  it("값이 있으면 저장하지 않고 이름 칸에서 알린 뒤, 이름을 적으면 저장한다", async () => {
+    withFields([{ id: "a", accountId: 1, label: " ", type: "text", value: "지키기", order: 1 }]);
+    const user = userEvent.setup();
+    renderPage("/accounts/1/edit");
+    await user.click(screen.getByRole("button", { name: "저장" }));
+    const name = screen.getByPlaceholderText("항목 이름");
+    expect(mockUpdateAccount).not.toHaveBeenCalled();
+    expect(name).toHaveFocus();
+    expect(name).toBeInvalid();
+    expect(name).toHaveAccessibleDescription(/항목 이름을 입력해 주세요/);
+    expect(screen.getByDisplayValue("지키기")).toBeInTheDocument();
+
+    await user.type(name, "메모");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "저장" }));
+    await waitFor(() => expect(mockUpdateAccount).toHaveBeenCalledTimes(1));
+    expect(mockUpdateAccount.mock.calls[0][0].fields[0]).toMatchObject({ value: "지키기" });
+  });
+
+  it("이름과 값이 모두 비면 그 항목만 빼고 저장한다", async () => {
+    withFields([
+      { id: "a", accountId: 1, label: "", type: "text", value: "", order: 1 },
+      { id: "b", accountId: 1, label: "메모", type: "text", value: "", order: 2 },
+    ]);
+    const user = userEvent.setup();
+    renderPage("/accounts/1/edit");
+    await user.click(screen.getByRole("button", { name: "저장" }));
+    await waitFor(() => expect(mockUpdateAccount).toHaveBeenCalledTimes(1));
+    expect(mockUpdateAccount.mock.calls[0][0].fields.map((f: { id: string }) => f.id)).toEqual(["b"]);
   });
 });

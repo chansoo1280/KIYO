@@ -9,6 +9,8 @@ import { BLANK_TEMPLATE_FIELDS } from "@/models/template";
 import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
 import { useAutofillAutoSyncActive } from "@/hooks/useAutofillAutoSyncActive";
 import { resolveAccountIconId } from "@/utils/accountIcon";
+import { isSameHost, resolveWebsiteDomain } from "@/utils/websiteDomain";
+import { fieldLabelInputId, hasUnnamedValue } from "./fieldLabel";
 import { mapError } from "@/utils/mapError";
 import { recordError } from "@/errorLog";
 import { BackButton } from "@/components/BackButton";
@@ -102,7 +104,6 @@ const AccountEdit = () => {
   const [title, setTitle] = useState(effectiveAccount.title);
   const [tags, setTags] = useState<string[]>(effectiveAccount.tags);
   const [websiteUrl, setWebsiteUrl] = useState(effectiveAccount.websiteUrl ?? "");
-  const [domain, setDomain] = useState(effectiveAccount.domain ?? "");
   const [packageName, setPackageName] = useState(
     effectiveAccount.packageNames?.join(", ") ?? effectiveAccount.packageName ?? ""
   );
@@ -128,6 +129,15 @@ const AccountEdit = () => {
   const [selectedPreset, setSelectedPreset] = useState<
     import("@/models/websitePreset").WebsitePreset | null
   >(null);
+  const domain = resolveWebsiteDomain(websiteUrl, selectedPreset ?? effectiveAccount);
+  const activePreset =
+    selectedPreset && isSameHost(websiteUrl, selectedPreset.websiteUrl) ? selectedPreset : null;
+  const packageSourceName =
+    selectedPreset && !activePreset && packageName !== "" &&
+    packageName === selectedPreset.packageNames?.join(", ")
+      ? selectedPreset.name
+      : null;
+  const [showFieldErrors, setShowFieldErrors] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -142,7 +152,6 @@ const AccountEdit = () => {
   const handleWebsiteSelect = useCallback(
     (preset: import("@/models/websitePreset").WebsitePreset) => {
       setWebsiteUrl(preset.websiteUrl);
-      setDomain(preset.domain);
       if (preset.packageNames && preset.packageNames.length > 0) {
         setPackageName(preset.packageNames.join(", "));
       } else {
@@ -155,7 +164,6 @@ const AccountEdit = () => {
 
   const handleClearSelection = useCallback(() => {
     setWebsiteUrl("");
-    setDomain("");
     setPackageName("");
     setSelectedPreset(null);
   }, []);
@@ -194,6 +202,13 @@ const AccountEdit = () => {
   }, [passwordGeneratorOpen, updateField]);
 
   const handleSave = useCallback(async () => {
+    const unnamedField = fields.find(hasUnnamedValue);
+    if (unnamedField) {
+      setShowFieldErrors(true);
+      document.getElementById(fieldLabelInputId(unnamedField.id))?.focus();
+      return;
+    }
+
     const cleanedFields = fields
       .filter((field) => {
         const trimmedLabel = field.label.trim();
@@ -307,7 +322,8 @@ const AccountEdit = () => {
           onWebsiteUrlChange={setWebsiteUrl}
           domain={domain}
           onWebsiteSelectorClick={() => setWebsiteSelectorOpen(true)}
-          selectedPreset={selectedPreset}
+          selectedPreset={activePreset}
+          packageSourceName={packageSourceName}
           onClearSelection={handleClearSelection}
           tags={tags}
           onTagsChange={setTags}
@@ -324,7 +340,7 @@ const AccountEdit = () => {
           onClose={() => setWebsiteSelectorOpen(false)}
           onSelect={handleWebsiteSelect}
           onClear={handleClearSelection}
-          currentPreset={selectedPreset}
+          currentPreset={activePreset}
           currentTitle={title}
           currentWebsiteUrl={websiteUrl}
         />
@@ -338,6 +354,7 @@ const AccountEdit = () => {
 
         <AccountFieldsSection
           fields={fields}
+          showErrors={showFieldErrors}
           onUpdateField={updateField}
           onAddField={addField}
           onRemoveField={removeField}

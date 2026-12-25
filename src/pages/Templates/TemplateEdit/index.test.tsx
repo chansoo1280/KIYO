@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { FileStorageError, FileStorageErrorCode } from "@/database/fileStorage.error";
@@ -187,5 +187,38 @@ describe("TemplateEdit (Plan-B-3 + Plan-A1 catch 회귀)", () => {
       const saved = mockUpdateTemplate.mock.calls[0][1];
       expect(saved.autofillEnabled).toBeUndefined();
     });
+  });
+});
+
+describe("TemplateEdit - 항목 편집 유지", () => {
+  beforeEach(() => mockUpdateTemplate.mockReset());
+
+  it("항목 이름을 이어서 입력해도 포커스와 값이 유지된다", async () => {
+    const user = userEvent.setup();
+    renderEdit();
+    const name = screen.getAllByPlaceholderText("항목 이름")[0];
+    await user.clear(name);
+    await user.type(name, "ABCDE");
+    expect(name).toHaveFocus();
+    expect(name).toHaveValue("ABCDE");
+  });
+
+  it("선택 옵션을 적은 항목을 옮겨도 옵션이 따라가고, 저장 값에 화면용 키가 없다", async () => {
+    mockUpdateTemplate.mockResolvedValue(undefined);
+    const user = userEvent.setup();
+    renderEdit();
+    const editors = () => screen.getAllByTestId("template-field-editor");
+    await user.selectOptions(within(editors()[0]).getAllByRole("combobox")[0], "select");
+    await user.type(within(editors()[0]).getByPlaceholderText(/옵션1/), "가{enter}나");
+    await user.click(within(editors()[0]).getByRole("button", { name: "아래로 이동" }));
+    expect(within(editors()[1]).getByPlaceholderText(/옵션1/)).toHaveValue("가\n나");
+    expect(within(editors()[0]).queryByPlaceholderText(/옵션1/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "저장" }));
+    await waitFor(() => expect(mockUpdateTemplate).toHaveBeenCalledTimes(1));
+    expect(mockUpdateTemplate.mock.calls[0][1].fields).toEqual([
+      { label: "비밀번호", type: "password", defaultValue: "", options: [] },
+      { label: "아이디", type: "select", defaultValue: "", options: ["가", "나"] },
+    ]);
   });
 });
