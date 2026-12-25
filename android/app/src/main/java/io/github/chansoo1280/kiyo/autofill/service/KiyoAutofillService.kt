@@ -28,7 +28,6 @@ import io.github.chansoo1280.kiyo.MainActivity
 import io.github.chansoo1280.kiyo.R
 import io.github.chansoo1280.kiyo.autofill.detection.FieldDetector
 import io.github.chansoo1280.kiyo.autofill.detection.FieldCandidate
-import io.github.chansoo1280.kiyo.autofill.detection.FieldScorer
 import io.github.chansoo1280.kiyo.autofill.repository.AutofillRepository
 import io.github.chansoo1280.kiyo.autofill.response.FillResponseBuilder
 import io.github.chansoo1280.kiyo.autofill.save.PendingSave
@@ -119,11 +118,9 @@ class KiyoAutofillService : AutofillService() {
                     Log.d(TAG, "No focused node (pre-emptive request?) - continuing with field detection")
                 }
 
-                passwordCandidate = FieldDetector.findBestFieldCandidate(
-                    rootViewNode,
-                    FieldScorer::calculatePasswordScore
-                )
-                usernameCandidate = FieldDetector.findUsernameCandidate(rootViewNode, passwordCandidate)
+                val fields = FieldDetector.findLoginFields(rootViewNode)
+                passwordCandidate = fields.password
+                usernameCandidate = fields.username
 
                 usernameId = usernameCandidate?.autofillId
                 passwordId = passwordCandidate?.autofillId

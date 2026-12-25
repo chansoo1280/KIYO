@@ -82,12 +82,6 @@ export interface ClearAccountsResult {
   message?: string;
 }
 
-export interface AutofillPlatformBridge {
-  isAutofillEnabled(): Promise<AutofillStatus>;
-  openAutofillSettings(): Promise<void>;
-  deliverAccountsForAutofill(options: { accountsJson: string }): Promise<void>;
-}
-
 const KiyoAutofill = registerPlugin<KiyoAutofillPlugin>("KiyoAutofill", {
   web: () => import("./kiyoautofill.web").then((m) => new m.KiyoAutofillWeb()),
 });
