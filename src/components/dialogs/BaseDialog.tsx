@@ -1,4 +1,6 @@
+import { useId } from "react";
 import type { ReactNode } from "react";
+import { ModalOverlay } from "./ModalOverlay";
 
 interface BaseDialogProps {
   open: boolean;
@@ -19,14 +21,15 @@ export const BaseDialog = ({
   className = "",
   showCloseButton = true,
 }: BaseDialogProps) => {
+  const titleId = useId();
+
   if (!open) return null;
 
   return (
-    <div
+    <ModalOverlay
       className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-overlay)] p-5"
-      role="dialog"
-      aria-modal="true"
-      onClick={onClose}
+      labelledBy={titleId}
+      onClose={onClose}
     >
       <div
             className={`w-full max-w-sm rounded-md bg-[var(--color-bg)] p-6 shadow-sm border border-[var(--color-border)] ${className}`}
@@ -34,7 +37,7 @@ export const BaseDialog = ({
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-xl font-semibold text-[var(--color-text-h)]">{title}</h2>
+            <h2 id={titleId} className="text-xl font-semibold text-[var(--color-text-h)]">{title}</h2>
             {description && (
               <p className="mt-2 text-sm text-[var(--color-text)]">{description}</p>
             )}
@@ -53,7 +56,7 @@ export const BaseDialog = ({
 
         {children}
       </div>
-    </div>
+    </ModalOverlay>
   );
 };
 

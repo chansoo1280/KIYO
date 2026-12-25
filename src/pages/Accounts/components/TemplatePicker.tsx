@@ -2,6 +2,7 @@ import { useTemplateStore } from "@/store/templateStore";
 import type { Template } from "@/models/template";
 import { BLANK_TEMPLATE_FIELDS } from "@/models/template";
 import { useNavigate } from "react-router-dom";
+import { ModalOverlay } from "@/components/dialogs/ModalOverlay";
 
 interface TemplatePickerProps {
   open: boolean;
@@ -34,12 +35,10 @@ const TemplatePicker = ({ open, onClose }: TemplatePickerProps) => {
     };
 
   return (
-    <div
+    <ModalOverlay
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-5 sm:items-center"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="template-picker-title"
-      onClick={onClose}
+      labelledBy="template-picker-title"
+      onClose={onClose}
     >
       <div
         className="w-full max-w-md rounded-3xl bg-[var(--color-bg)] p-6 shadow-xl"
@@ -99,7 +98,7 @@ const TemplatePicker = ({ open, onClose }: TemplatePickerProps) => {
           ))}
         </div>
       </div>
-    </div>
+    </ModalOverlay>
   );
 };
 

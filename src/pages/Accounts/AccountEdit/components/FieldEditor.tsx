@@ -1,7 +1,8 @@
+import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { PasswordField } from "@/components/PasswordField";
 import type { AccountField, FieldType } from "@/models/account";
-import { getFieldTypePlaceholder, getSelectableFieldTypeOptions } from "@/models/fieldTypes";
+import { getFieldTypePlaceholder, getSelectableFieldTypeOptions, valueFitsFieldType } from "@/models/fieldTypes";
 import { Input } from "@/components/inputs";
 import { fieldLabelInputId, hasUnnamedValue } from "../fieldLabel";
 
@@ -22,9 +23,17 @@ export function FieldEditor({
   onGeneratePassword,
   testId,
 }: FieldEditorProps) {
+  const [setAsideValue, setSetAsideValue] = useState("");
+
   const handleTypeChange = (newType: FieldType) => {
-    onUpdate(field.id, { type: newType, value: "" });
+    const value = field.value || setAsideValue;
+    const fits = valueFitsFieldType(newType, value, field.options);
+    setSetAsideValue(fits ? "" : value);
+    onUpdate(field.id, { type: newType, value: fits ? value : "" });
   };
+
+  const fieldName = field.label.trim() || "이름 없는 항목";
+  const valueLabel = `${fieldName} 내용`;
 
   const labelInputId = fieldLabelInputId(field.id);
   const labelErrorId = `${labelInputId}-error`;
@@ -42,6 +51,7 @@ export function FieldEditor({
             className="mt-2"
             rows={4}
             data-field-value="true"
+            aria-label={valueLabel}
           />
         );
 
@@ -49,6 +59,7 @@ export function FieldEditor({
         return (
           <PasswordField
             mode="edit"
+            inputLabel={valueLabel}
             value={field.value}
             onChange={(v) => onUpdate(field.id, { value: v })}
             onGenerate={onGeneratePassword ? () => onGeneratePassword(field.id) : undefined}
@@ -59,6 +70,7 @@ export function FieldEditor({
         return (
           <PasswordField
             mode="edit"
+            inputLabel={valueLabel}
             value={field.value}
             onChange={(v) => onUpdate(field.id, { value: v })}
             valueName="값"
@@ -74,6 +86,7 @@ export function FieldEditor({
             placeholder={getFieldTypePlaceholder(field.type)}
             className="mt-2"
             data-field-value="true"
+            aria-label={valueLabel}
           />
         );
 
@@ -86,6 +99,7 @@ export function FieldEditor({
             placeholder={getFieldTypePlaceholder(field.type)}
             className="mt-2"
             data-field-value="true"
+            aria-label={valueLabel}
           />
         );
 
@@ -98,6 +112,7 @@ export function FieldEditor({
             placeholder={getFieldTypePlaceholder(field.type)}
             className="mt-2"
             data-field-value="true"
+            aria-label={valueLabel}
           />
         );
 
@@ -109,6 +124,7 @@ export function FieldEditor({
             onChange={(e) => onUpdate(field.id, { value: e.target.value })}
             className="mt-2"
             data-field-value="true"
+            aria-label={valueLabel}
           />
         );
 
@@ -122,6 +138,7 @@ export function FieldEditor({
               value={field.value}
               onChange={(e) => onUpdate(field.id, { value: e.target.value })}
               data-field-value="true"
+              aria-label={valueLabel}
             >
               <option value="">선택 안 함</option>
               {hasOrphanValue && <option value={field.value}>{field.value}</option>}
@@ -146,6 +163,7 @@ export function FieldEditor({
             maxLength={6}
             inputMode="numeric"
             data-field-value="true"
+            aria-label={valueLabel}
           />
         );
 
@@ -158,6 +176,7 @@ export function FieldEditor({
             placeholder={getFieldTypePlaceholder(field.type)}
             className="mt-2"
             data-field-value="true"
+            aria-label={valueLabel}
           />
         );
     }
@@ -165,7 +184,7 @@ export function FieldEditor({
 
   return (
     <div key={field.id} data-testid={testId} className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-code-bg)] p-3">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <Input
           id={labelInputId}
           variant={isNameMissing ? "error" : "default"}
@@ -173,13 +192,16 @@ export function FieldEditor({
           value={field.label}
           onChange={(e) => onUpdate(field.id, { label: e.target.value })}
           placeholder="항목 이름"
+          aria-label="항목 이름"
+          className="min-w-40 flex-1"
         />
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2">
           <Input
             as="select"
             value={field.type}
             onChange={(e) => handleTypeChange(e.target.value as FieldType)}
             width="128px"
+            aria-label={`${fieldName} 종류`}
           >
             {getSelectableFieldTypeOptions(field.type).map((t) => (
               <option key={t.value} value={t.value}>
@@ -203,6 +225,11 @@ export function FieldEditor({
         </p>
       )}
       {renderFieldInput()}
+      {setAsideValue && !field.value && (
+        <p role="status" className="mt-2 text-left text-xs text-[var(--color-text-muted)]">
+          이 종류에는 넣을 수 없는 값이라 비웠어요. 종류를 되돌리면 이전 값이 다시 나와요.
+        </p>
+      )}
     </div>
   );
 }

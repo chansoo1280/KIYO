@@ -10,6 +10,7 @@ interface PasswordFieldProps {
   onGenerate?: () => void;
   onCopy?: (value: string) => void;
   valueName?: string;
+  inputLabel?: string;
 }
 
 export function PasswordField({
@@ -19,6 +20,7 @@ export function PasswordField({
   onGenerate,
   onCopy,
   valueName = "비밀번호",
+  inputLabel,
 }: PasswordFieldProps) {
   const [isVisible, setIsVisible] = useState(false);
   const { copy, copied } = useClipboard();
@@ -73,6 +75,7 @@ export function PasswordField({
         onChange={(e) => onChange?.(e.target.value)}
         className="w-full rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-2 pr-12 font-mono slashed-zero text-sm text-[var(--color-text-h)] outline-none focus:border-[var(--color-accent)]"
         data-field-value="true"
+        aria-label={inputLabel}
       />
       <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
         <button
