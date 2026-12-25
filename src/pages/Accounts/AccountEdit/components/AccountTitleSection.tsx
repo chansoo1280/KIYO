@@ -1,4 +1,3 @@
-import { processWebsiteUrl } from "@/utils/urlUtils";
 import type { WebsitePreset } from "@/models/websitePreset";
 import PresetIcon from "@/components/PresetIcon";
 import { Switch } from "@/components/Switch";
@@ -13,6 +12,7 @@ interface AccountTitleSectionProps {
   domain: string;
   onWebsiteSelectorClick: () => void;
   selectedPreset: WebsitePreset | null;
+  packageSourceName: string | null;
   onClearSelection: () => void;
   tags: string[];
   onTagsChange: (tags: string[]) => void;
@@ -32,6 +32,7 @@ export function AccountTitleSection({
   domain,
   onWebsiteSelectorClick,
   selectedPreset,
+  packageSourceName,
   onClearSelection,
   tags,
   onTagsChange,
@@ -117,10 +118,7 @@ export function AccountTitleSection({
               label="웹사이트 URL (자동완성용)"
               id="account-website-url"
               value={websiteUrl}
-              onChange={(e) => {
-                const { websiteUrl: parsedUrl } = processWebsiteUrl(e.target.value);
-                onWebsiteUrlChange(parsedUrl);
-              }}
+              onChange={(e) => onWebsiteUrlChange(e.target.value.trim())}
               placeholder="https://www.example.com/login"
               data-field-value="true"
             />
@@ -130,7 +128,11 @@ export function AccountTitleSection({
               value={packageName}
               onChange={(e) => onPackageNameChange(e.target.value)}
               placeholder="com.example.app, com.example.debug"
-              helperText="쉼표(,)로 구분하여 여러 개 입력 가능"
+              helperText={
+                packageSourceName
+                  ? `${packageSourceName}에서 가져온 앱이에요. 다른 앱이면 고치거나 지워 주세요.`
+                  : "쉼표(,)로 구분하여 여러 개 입력 가능"
+              }
               data-field-value="true"
             />
           </div>

@@ -3,9 +3,11 @@ import { PasswordField } from "@/components/PasswordField";
 import type { AccountField, FieldType } from "@/models/account";
 import { getFieldTypePlaceholder, getSelectableFieldTypeOptions } from "@/models/fieldTypes";
 import { Input } from "@/components/inputs";
+import { fieldLabelInputId, hasUnnamedValue } from "../fieldLabel";
 
 interface FieldEditorProps {
   field: AccountField;
+  showErrors?: boolean;
   onUpdate: (id: string, patch: Partial<AccountField>) => void;
   onRemove: (id: string) => void;
   onGeneratePassword?: (fieldId: string) => void;
@@ -14,6 +16,7 @@ interface FieldEditorProps {
 
 export function FieldEditor({
   field,
+  showErrors = false,
   onUpdate,
   onRemove,
   onGeneratePassword,
@@ -22,6 +25,10 @@ export function FieldEditor({
   const handleTypeChange = (newType: FieldType) => {
     onUpdate(field.id, { type: newType, value: "" });
   };
+
+  const labelInputId = fieldLabelInputId(field.id);
+  const labelErrorId = `${labelInputId}-error`;
+  const isNameMissing = showErrors && hasUnnamedValue(field);
 
   const renderFieldInput = () => {
     switch (field.type) {
@@ -160,6 +167,9 @@ export function FieldEditor({
     <div key={field.id} data-testid={testId} className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-code-bg)] p-3">
       <div className="flex items-center justify-between gap-3">
         <Input
+          id={labelInputId}
+          variant={isNameMissing ? "error" : "default"}
+          errorId={labelErrorId}
           value={field.label}
           onChange={(e) => onUpdate(field.id, { label: e.target.value })}
           placeholder="항목 이름"
@@ -187,6 +197,11 @@ export function FieldEditor({
           </button>
         </div>
       </div>
+      {isNameMissing && (
+        <p id={labelErrorId} role="alert" className="mt-2 text-left text-xs text-[var(--color-error)]">
+          항목 이름을 입력해 주세요. 필요 없는 항목이면 삭제해 주세요.
+        </p>
+      )}
       {renderFieldInput()}
     </div>
   );

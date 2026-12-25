@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 
 interface AccountFieldsSectionProps {
   fields: AccountField[];
+  showErrors: boolean;
   onUpdateField: (id: string, patch: Partial<AccountField>) => void;
   onAddField: () => void;
   onRemoveField: (id: string) => void;
@@ -13,6 +14,7 @@ interface AccountFieldsSectionProps {
 
 export function AccountFieldsSection({
   fields,
+  showErrors,
   onUpdateField,
   onAddField,
   onRemoveField,
@@ -37,6 +39,7 @@ export function AccountFieldsSection({
             key={field.id}
             testId="account-field-editor"
             field={field}
+            showErrors={showErrors}
             onUpdate={onUpdateField}
             onRemove={onRemoveField}
             onGeneratePassword={onOpenPasswordGenerator}

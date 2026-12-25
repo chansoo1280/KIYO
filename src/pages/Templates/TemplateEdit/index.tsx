@@ -20,6 +20,20 @@ import { ConfirmDialog } from "@/components/dialogs/ConfirmDialog";
 import ErrorMessage from "@/components/feedback/ErrorMessage";
 import { devLog } from "@/utils/devLog";
 
+type EditableField = { key: string; field: TemplateField };
+
+type TemplateForm = Omit<Template, "id" | "createdAt" | "updatedAt" | "fields"> & {
+  fields: EditableField[];
+};
+
+let lastFieldKey = 0;
+const nextFieldKey = () => `field-${++lastFieldKey}`;
+
+const toTemplateInput = ({ fields, ...rest }: TemplateForm) => ({
+  ...rest,
+  fields: fields.map(({ field }) => field),
+});
+
 const TemplateEdit = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
@@ -27,9 +41,7 @@ const TemplateEdit = () => {
   const { templates, addTemplate, updateTemplate, deleteTemplate, getTemplate } =
     useTemplateStore();
 
-  const [form, setForm] = useState<
-    Omit<Template, "id" | "createdAt" | "updatedAt">
-  >(() => {
+  const [form, setForm] = useState<TemplateForm>(() => {
     if (isEdit && id) {
       const template = getTemplate(id);
       if (template) {
@@ -39,7 +51,7 @@ const TemplateEdit = () => {
           icon: template.icon,
           sortOrder: template.sortOrder,
           autofillEnabled: toStoredAutofillEnabled(isAutofillEnabled(template)),
-          fields: template.fields.map((f) => ({ ...f })),
+          fields: template.fields.map((f) => ({ key: nextFieldKey(), field: { ...f } })),
         };
       }
     }
@@ -67,13 +79,13 @@ const TemplateEdit = () => {
       newErrors.push("최소 1개 이상의 필드가 필요합니다.");
     }
 
-    const labels = form.fields.map((f) => f.label.trim()).filter(Boolean);
+    const labels = form.fields.map(({ field }) => field.label.trim()).filter(Boolean);
     const uniqueLabels = new Set(labels);
     if (labels.length !== uniqueLabels.size) {
       newErrors.push("필드 이름이 중복되었습니다.");
     }
 
-    if (form.fields.some((f) => !f.label.trim())) {
+    if (form.fields.some(({ field }) => !field.label.trim())) {
       newErrors.push("모든 필드에 이름을 입력해주세요.");
     }
 
@@ -86,9 +98,9 @@ const TemplateEdit = () => {
 
     try {
       if (isEdit && id) {
-        await updateTemplate(id, form);
+        await updateTemplate(id, toTemplateInput(form));
       } else {
-        await addTemplate(form);
+        await addTemplate(toTemplateInput(form));
       }
       navigate("/templates");
     } catch (error) {
@@ -99,19 +111,22 @@ const TemplateEdit = () => {
   };
 
   const addField = () => {
+    const key = nextFieldKey();
     setForm((prev) => ({
       ...prev,
-      fields: [...prev.fields, { label: "", type: "text", defaultValue: "", options: [] }],
+      fields: [...prev.fields, { key, field: { label: "", type: "text", defaultValue: "", options: [] } }],
     }));
   };
 
   const updateField = (index: number, patch: Partial<TemplateField>) => {
     setForm((prev) => {
       const newFields = [...prev.fields];
-      newFields[index] = { ...newFields[index], ...patch };
+      const { key, field: previous } = newFields[index];
+      const field = { ...previous, ...patch };
       if (patch.type && patch.type !== "select") {
-        newFields[index].options = [];
+        field.options = [];
       }
+      newFields[index] = { key, field };
       return { ...prev, fields: newFields };
     });
   };
@@ -269,9 +284,9 @@ const TemplateEdit = () => {
             </div>
 
             <div className="space-y-3" data-testid="template-field-editor-list">
-              {form.fields.map((field, index) => (
+              {form.fields.map(({ key, field }, index) => (
                 <TemplateFieldEditor
-                  key={`${index}-${field.label}`}
+                  key={key}
                   testId="template-field-editor"
                   field={field}
                   index={index}
@@ -279,7 +294,7 @@ const TemplateEdit = () => {
                   onMoveUp={moveFieldUp}
                   onMoveDown={moveFieldDown}
                   onDelete={deleteField}
-                  allLabels={form.fields.map((f) => f.label)}
+                  allLabels={form.fields.map((f) => f.field.label)}
                 />
               ))}
             </div>
