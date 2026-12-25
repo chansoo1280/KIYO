@@ -160,4 +160,14 @@ describe("외부 백업 완료와 취소 표시", () => {
     expect(mocks.writeToUri).toHaveBeenCalledTimes(1);
     expect(useAutoBackupStatusStore.getState().status).toBe("ok");
   });
+
+  it("폴더를 계속 쓸 권한을 받지 못하면 다른 폴더를 고르라고 알리고 자동 백업을 켜지 않는다", async () => {
+    await setup();
+    mocks.pickBackupFolder.mockResolvedValue({ success: false, errorCode: "PERSIST_FAILED" });
+    await selectBackupFolder();
+    expect(await screen.findByText(/다른 폴더를 골라 주세요/)).toBeVisible();
+    expect(screen.getByRole("switch", { name: "자동 백업 꺼짐" })).toBeInTheDocument();
+    expect(mocks.writeToUri).not.toHaveBeenCalled();
+    expect(mocks.secrets.size).toBe(0);
+  });
 });
