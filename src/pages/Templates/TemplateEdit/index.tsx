@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Button from "@/components/Button";
 import { Plus } from "lucide-react";
@@ -38,6 +38,7 @@ const TemplateEdit = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const isEdit = Boolean(id);
+  const addedIdRef = useRef<string | null>(null);
   const { templates, addTemplate, updateTemplate, deleteTemplate, getTemplate } =
     useTemplateStore();
 
@@ -97,10 +98,14 @@ const TemplateEdit = () => {
     if (!validateForm()) return;
 
     try {
-      if (isEdit && id) {
-        await updateTemplate(id, toTemplateInput(form));
+      const addedId = addedIdRef.current;
+      const existingId = addedId && getTemplate(addedId) ? addedId : id;
+      if (existingId) {
+        await updateTemplate(existingId, toTemplateInput(form));
       } else {
-        await addTemplate(toTemplateInput(form));
+        await addTemplate(toTemplateInput(form), (newId) => {
+          addedIdRef.current = newId;
+        });
       }
       navigate("/templates");
     } catch (error) {
@@ -187,6 +192,7 @@ const TemplateEdit = () => {
   const handleDeleteDialogClose = () => {
     setDeleteError(null);
     setShowDeleteConfirm(false);
+    if (deleteError) navigate("/templates");
   };
 
   return (

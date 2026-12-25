@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useRef } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { ImagePlus } from "lucide-react";
 import type { Account, AccountField } from "@/models/account";
@@ -140,6 +140,7 @@ const AccountEdit = () => {
   const [showFieldErrors, setShowFieldErrors] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const addedIdRef = useRef<number | null>(null);
 
   const suggestions = useMemo(() => {
     const tagSet = new Set<string>();
@@ -242,8 +243,14 @@ const AccountEdit = () => {
 
     setIsSaving(true);
     try {
-      if (isNew) {
-        savedAccount = await addAccount(updatedAccount);
+      const addedId = addedIdRef.current;
+      if (addedId !== null && useAccountStore.getState().getAccountById(addedId)) {
+        savedAccount = { ...updatedAccount, id: addedId };
+        await updateAccount(savedAccount);
+      } else if (isNew) {
+        savedAccount = await addAccount(updatedAccount, (newId) => {
+          addedIdRef.current = newId;
+        });
       } else {
         await updateAccount(updatedAccount);
       }

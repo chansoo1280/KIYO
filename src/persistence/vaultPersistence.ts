@@ -766,7 +766,14 @@ const renameInside = async (write: VaultWrite, oldFileName: string | null, newNa
       error instanceof Error ? error.message : String(error)
     );
   }
-  await saveCurrentInside(write);
+  try {
+    await saveCurrentInside(write);
+  } catch (error) {
+    devLog.warn(
+      "[renameVault] save after rename failed:",
+      error instanceof Error ? error.message : String(error)
+    );
+  }
   return newFileName;
 };
 

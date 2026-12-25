@@ -2,7 +2,7 @@ import { usePasskeyStatus } from "@/hooks/usePasskeyStatus";
 import { AccountPasskeys } from "@/pages/Accounts/components/AccountPasskeys";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import type { AccountField } from "@/models/account";
+import type { Account, AccountField } from "@/models/account";
 import { useAccountStore } from "@/store/accountStore";
 import { PasswordField } from "@/components/PasswordField";
 import { FieldCard } from "@/components/FieldCard";
@@ -31,7 +31,8 @@ const AccountDetail = () => {
       ? state.accounts.find((item) => item.id === accountId)
       : undefined,
   );
-  const account = storedAccount;
+  const [deletingAccount, setDeletingAccount] = useState<Account | null>(null);
+  const account = storedAccount ?? (deletingAccount?.id === accountId ? deletingAccount : undefined);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const { deleteAccount, updateAccount } = useAccountStore();
@@ -95,6 +96,7 @@ const AccountDetail = () => {
   );
 
   const handleDelete = async () => {
+    setDeletingAccount(account);
     try {
       await deleteAccount(account.id);
       setDeleteError(null);
@@ -109,6 +111,7 @@ const AccountDetail = () => {
   const handleDeleteDialogClose = () => {
     setDeleteError(null);
     setShowDeleteConfirm(false);
+    if (!storedAccount) navigate("/accounts");
   };
 
   const handleBack = () => {
