@@ -92,16 +92,16 @@ class AuthenticatedFillResponseTest {
 
     @Test
     fun `both fields found before unlocking are filled after unlocking`() {
+        val usernameId = usernameField.autofillId
+        val passwordId = passwordField.autofillId
         val before = FieldDetector.findLoginFields(root)
-        assertSame(usernameField.autofillId, before.username?.autofillId)
-        assertSame(passwordField.autofillId, before.password?.autofillId)
+        assertSame(usernameId, before.username?.autofillId)
+        assertSame(passwordId, before.password?.autofillId)
 
         assertSame(response, load())
 
         verify(exactly = 1) {
-            FillResponseBuilder.createFillResponse(
-                context, listOf(account), usernameField.autofillId, passwordField.autofillId, null,
-            )
+            FillResponseBuilder.createFillResponse(context, listOf(account), usernameId, passwordId, null)
         }
     }
 
