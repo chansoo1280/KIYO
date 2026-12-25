@@ -15,8 +15,16 @@ import { KiyoSecureKey } from "@/plugins/kiyosecurekey";
 import { exportKey } from "@/crypto/encryption";
 import { toBase64 } from "@/crypto/crypto.utils";
 import { devLog } from "@/utils/devLog";
+import { recordError } from "@/errorLog";
 
 const AUTO_LOCK_NEEDS_PIN = "자동잠금은 PIN을 설정한 파일에서만 쓸 수 있어요. 위의 PIN 버튼으로 PIN을 먼저 설정하세요.";
+const BIOMETRIC_RENEWED = "PIN이 변경되었습니다. 생체인증도 새 PIN에 맞게 다시 등록했어요.";
+const BIOMETRIC_TURNED_OFF = "PIN이 변경되었습니다. 생체인증을 확인하지 못해 껐어요. 쓰려면 위에서 다시 켜 주세요.";
+const BIOMETRIC_STALE = "PIN이 변경되었습니다. 생체인증을 다시 등록하지 못했어요. 생체인증 로그인을 껐다가 다시 켜 주세요.";
+
+const storeBiometricKey = async (key: CryptoKey) => {
+  await KiyoSecureKey.storeKey({ key: toBase64(await exportKey(key)) });
+};
 
 export function SecuritySection() {
   const [securityMessage, setSecurityMessage] = useState("");
@@ -64,10 +72,33 @@ export function SecuritySection() {
     return newEncrypted;
   }, [cryptoKey]);
 
+  const renewBiometricKey = async () => {
+    let oldKeyDeleted = true;
+    try {
+      await KiyoSecureKey.deleteKey();
+      setBiometricKeyExists(false);
+    } catch (err) {
+      oldKeyDeleted = false;
+      recordError(err, "biometric");
+    }
+    try {
+      const { cryptoKey: newKey } = useSessionStore.getState();
+      if (!newKey) throw new Error("VAULT_NOT_READY");
+      await storeBiometricKey(newKey);
+      setBiometricKeyExists(true);
+      setSecurityMessage(BIOMETRIC_RENEWED);
+    } catch (err) {
+      devLog.warn("Biometric key renewal failed:", err instanceof Error ? err.message : String(err));
+      setSecurityMessage(oldKeyDeleted ? BIOMETRIC_TURNED_OFF : BIOMETRIC_STALE);
+    }
+  };
+
   const handlePinChangeConfirm = async (newPin: string) => {
+    const hasBiometricKey = isEncrypted && (biometricKeyExists || (await checkBiometricKeyExists()));
     await handlePinChange(newPin);
     setSecurityMessage(isEncrypted ? "PIN이 변경되었습니다." : "PIN이 설정되었습니다. 데이터가 암호화되었습니다.");
     setShowPinChangeDialog(false);
+    if (hasBiometricKey) await renewBiometricKey();
   };
 
   const checkBiometryAvailability = useCallback(async () => {
@@ -144,10 +175,7 @@ export function SecuritySection() {
     }
 
     try {
-      const keyData = await exportKey(cryptoKey);
-      const keyBase64 = toBase64(keyData);
-
-      await KiyoSecureKey.storeKey({ key: keyBase64 });
+      await storeBiometricKey(cryptoKey);
       await setBiometricKeyExists(true);
       setSecurityMessage("생체인증이 활성화되었습니다.");
     } catch (err) {
