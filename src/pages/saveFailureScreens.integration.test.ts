@@ -81,10 +81,13 @@ describe("저장이 실패했을 때의 화면 (vault-persistence.md FR-6)", () 
     await open("/accounts/new");
     const title = screen.getByLabelText(/^제목/);
     fireEvent.change(title, { target: { value: "처음 제목" } });
+    const failuresBefore = useUnsavedChangesStore.getState().failureCount;
     const put = failWrites();
     await clickSave();
     expect(await screen.findByTestId("account-edit-error")).toHaveTextContent(NO_SPACE);
     await clickSave();
+    await waitFor(() => expect(useUnsavedChangesStore.getState().failureCount).toBe(failuresBefore + 2));
+    await screen.findByRole("button", { name: "저장" });
 
     put.mockRestore();
     fireEvent.change(title, { target: { value: "고친 제목" } });
