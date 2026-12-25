@@ -131,6 +131,15 @@ class BiometricUnlockE2ETest {
         }
     }
 
+    private fun restorePin(backupPage: BackupPage, changedPin: String) {
+        try {
+            settingsPage.navigateToSettings()
+            backupPage.changePin(changedPin, testPin)
+        } catch (e: Throwable) {
+            Log.wtf(TAG, "restorePin failed: later tests may not unlock this vault. ${e.message}")
+        }
+    }
+
     private fun disableBiometricViaUi() {
         val ok = settingsPage.disableBiometricBestEffort(device)
         if (!ok) {
@@ -190,13 +199,12 @@ class BiometricUnlockE2ETest {
         val newPin = "975318"
         setupBiometricVault(scenario)
         val backupPage = BackupPage(helper, device)
-        var currentPin = testPin
         try {
-            backupPage.changePin(testPin, newPin)
-            currentPin = newPin
-            assertTrue("BiometricPrompt did not open after PIN change", nativeAuth.waitForNativeAuthPrompt(15000))
-            Thread.sleep(1000)
-            Log.i(MARKER_TAG, "${nextMarker(scenario)} AWAIT_FINGER")
+            backupPage.changePin(testPin, newPin) {
+                assertTrue("BiometricPrompt did not open after PIN change", nativeAuth.waitForNativeAuthPrompt(30000))
+                Thread.sleep(1000)
+                Log.i(MARKER_TAG, "${nextMarker(scenario)} AWAIT_FINGER")
+            }
             assertTrue(
                 "Biometric re-enrollment message not shown after PIN change",
                 helper.waitForTextContains("다시 등록했어요", 30000),
@@ -214,11 +222,9 @@ class BiometricUnlockE2ETest {
             )
             Log.i(TAG, "$scenario: unlocked with the re-enrolled key — PASS")
         } finally {
+            if (nativeAuth.waitForNativeAuthPrompt(1000)) device.pressBack()
             disableBiometricViaUi()
-            if (currentPin != testPin) {
-                settingsPage.navigateToSettings()
-                backupPage.changePin(currentPin, testPin)
-            }
+            restorePin(backupPage, newPin)
         }
     }
 

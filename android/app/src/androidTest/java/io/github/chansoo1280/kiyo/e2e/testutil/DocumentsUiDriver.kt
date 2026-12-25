@@ -19,6 +19,8 @@ class DocumentsUiDriver(private val device: UiDevice) {
         private val SAVE_TEXTS = listOf("SAVE", "Save", "저장")
         private val SEARCH_DESC = listOf("Search", "검색")
         private val USE_FOLDER: Pattern = Pattern.compile("(?i)use this folder|이 폴더 사용|이 폴더선택")
+        private val REPLACE: Pattern = Pattern.compile("(?i)ok|replace|overwrite|확인|바꾸기|교체|대체|덮어쓰기")
+        private val CANCEL: Pattern = Pattern.compile("(?i)cancel|취소")
         private val ALLOW: Pattern = Pattern.compile("(?i)allow|허용")
     }
 
@@ -204,6 +206,39 @@ class DocumentsUiDriver(private val device: UiDevice) {
             logScreen("create-document-retry")
         }
         return false
+    }
+
+    fun replaceDocument(fileName: String, confirm: Boolean): Boolean {
+        if (!waitForOpen()) return false
+        logScreen("replace-initial")
+        val item = waitForFileItem(fileName, 4000) ?: run {
+            if (openRoots()) clickText("Downloads") || clickText("다운로드")
+            waitForFileItem(fileName, 6000)
+        }
+        if (item == null) {
+            logScreen("replace-file-missing")
+            return false
+        }
+        item.click()
+        Thread.sleep(800)
+        val save = SAVE_TEXTS.firstNotNullOfOrNull { device.findObject(inPicker(By.text(it))) }
+        if (save == null || !save.isEnabled) {
+            logScreen("replace-save-missing")
+            return false
+        }
+        save.click()
+        val answer = device.wait(Until.findObject(inPicker(By.text(if (confirm) REPLACE else CANCEL))), 5000)
+        logScreen("replace-confirm")
+        if (answer == null) return false
+        answer.click()
+        Log.i(TAG, "answered replace confirm=$confirm")
+        if (confirm) return waitForClosed()
+        for (attempt in 0 until 4) {
+            Thread.sleep(800)
+            if (!isOpen()) return true
+            device.pressBack()
+        }
+        return waitForClosed()
     }
 
     fun openFile(fileName: String, devicePath: String?): Boolean {
