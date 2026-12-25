@@ -534,6 +534,21 @@ class PasskeyProviderE2ETest {
         observe("DEVICE_AUTH_INPUT_SUBMITTED OBSERVATION")
     }
 
+    private fun cancelAuthentication() {
+        repeat(3) { attempt ->
+            device.pressBack()
+            val deadline = SystemClock.elapsedRealtime() + 3000
+            while (SystemClock.elapsedRealtime() < deadline) {
+                if (!uvVisible()) {
+                    observe("DEVICE_AUTH_CANCELLED OBSERVATION: backPresses=${attempt + 1}")
+                    return
+                }
+                Thread.sleep(200)
+            }
+        }
+        throw AssertionError("Device authentication prompt did not close")
+    }
+
     private fun unlockWhenRequested() {
         AuthPage(helper).waitForScreen(25000)
         waitJs("document.querySelector('#pin')")
@@ -709,7 +724,7 @@ class PasskeyProviderE2ETest {
         hostClick("Create fixture B")
         select("KIYO")
         assertTrue("Expected authentication before cancellation", nativeAuth.waitForNativeAuthPrompt(20000))
-        device.pressBack()
+        cancelAuthentication()
         expectError("CREATE ERROR")
         mark("CANCEL_DEVICE_AUTH")
 
