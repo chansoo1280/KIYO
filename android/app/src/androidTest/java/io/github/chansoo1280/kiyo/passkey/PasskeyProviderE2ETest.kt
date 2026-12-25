@@ -548,7 +548,9 @@ class PasskeyProviderE2ETest {
     }
 
     private fun expectError(prefix: String) {
-        assertTrue("Missing caller failure outcome", device.wait(Until.hasObject(By.pkg(host).textStartsWith(prefix)), 30000))
+        val failed = device.wait(Until.hasObject(By.pkg(host).textStartsWith(prefix)), 30000)
+        if (!failed) observe("FIXTURE_CALLER_ERROR_TIMEOUT OBSERVATION: host=${hostStatus()} foreground=${foregroundCategory()} uvVisible=${uvVisible()}")
+        assertTrue("Missing caller failure outcome", failed)
         assertFalse("Unexpected verifier failure", device.hasObject(By.pkg(host).textContains("VERIFY FAILED")))
         observe("FIXTURE_CALLER_ERROR OBSERVATION: host=${hostStatus()}")
         observeCreateProbe()

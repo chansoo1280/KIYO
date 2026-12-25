@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
 import android.widget.Toast
+import androidx.activity.addCallback
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatActivity
 import androidx.biometric.BiometricManager
@@ -45,6 +46,10 @@ abstract class PasskeyRelayActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        onBackPressedDispatcher.addCallback(this) {
+            requestId?.let { PasskeyRuntime.end(it, PasskeyFailure.CANCELLED) }
+            reject(PasskeyFailure.CANCELLED)
+        }
         if (savedInstanceState != null || !PasskeyProviderFeature.enabled(this)) {
             reject(PasskeyFailure.INVALID)
             return
