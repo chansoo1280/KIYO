@@ -34,6 +34,32 @@ function Test-ProviderConfigured([string]$setting) {
     return $false
 }
 
+function Get-FocusedWindow {
+    $dump = GetText (& $adb -s $Serial shell dumpsys window)
+    return ([regex]::Matches($dump, 'mCurrentFocus=[^\r\n]*') | ForEach-Object { $_.Value.Trim() } | Select-Object -Unique) -join ' | '
+}
+function Wait-SystemSettled {
+    Start-Sleep -Seconds 30
+    $previousPid = ''
+    $stable = 0
+    for ($waited = 0; $waited -lt 120; $waited += 5) {
+        $current = GetText (& $adb -s $Serial shell pidof com.google.android.gms.persistent)
+        if ($current -and $current -eq $previousPid) { $stable += 5 } else { $stable = 0 }
+        if ($stable -ge 20) { break }
+        $previousPid = $current
+        Start-Sleep -Seconds 5
+    }
+    Write-Output "System settle observation: playServicesStable=$($stable -ge 20) waited=${waited}s"
+    for ($attempt = 0; $attempt -lt 5; $attempt++) {
+        $focus = Get-FocusedWindow
+        Write-Output "Focused window observation: $focus"
+        if ($focus -notmatch 'Application Not Responding|Application Error') { return }
+        $null = & $adb -s $Serial shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
+        $null = & $adb -s $Serial shell input keyevent KEYCODE_BACK
+        Start-Sleep -Seconds 5
+    }
+}
+
 $identity = GetText (CallAdb emu avd name)
 if (($identity -split '\s+')[0] -ne $AvdName) { throw 'Unexpected AVD identity' }
 if ((GetText (CallAdb shell getprop ro.kernel.qemu)) -ne '1') { throw 'Emulator required' }
@@ -74,10 +100,14 @@ $previous = GetText (CallAdb shell settings get secure credential_service)
 $previousPrimary = GetText (CallAdb shell settings get secure credential_service_primary)
 $previousTimeout = GetText (CallAdb shell settings get system screen_off_timeout)
 $previousStayOn = GetText (CallAdb shell settings get global stay_on_while_plugged_in)
+$previousHideErrors = GetText (CallAdb shell settings get global hide_error_dialogs)
+$previousAnrBackground = GetText (CallAdb shell settings get secure anr_show_background)
 $installedByUs = @()
 $pinInstalled = $false
 $pin = (Get-Random -Minimum 100000 -Maximum 999999).ToString()
 try {
+    $null = CallAdb shell settings put global hide_error_dialogs 1
+    $null = CallAdb shell settings put secure anr_show_background 0
     foreach ($apk in $apks) {
         $null = CallAdb install -t $apk.file
         $installedByUs += $apk.package
@@ -103,13 +133,14 @@ try {
     $pinInstalled = $true
     $null = CallAdb shell input keyevent KEYCODE_WAKEUP
     $null = CallAdb shell wm dismiss-keyguard
+    Wait-SystemSettled
 
     # 공급자 선택, 잠금 해제, 등록 응답·서명 검증은 실제 기기에서 수행한다.
     $result = & $adb -s $Serial shell am instrument -w -e class $testClass -e isolatedLab true -e devicePin $pin $component
     $result | Set-Content -LiteralPath (Join-Path $OutputDir 'instrumentation.txt') -Encoding utf8
     $result | Write-Output
     $summary = GetText $result
-    if ($summary -notmatch '(?m)^OK \(2 tests\)') { throw 'Passkey Android E2E did not complete successfully' }
+    if ($summary -notmatch '(?m)^OK \(2 tests\)') { Write-Output "Focused window after failure: $(Get-FocusedWindow)"; throw 'Passkey Android E2E did not complete successfully' }
     'PASS: actual Credential Manager registration and assertion harness' | Set-Content -LiteralPath (Join-Path $OutputDir 'summary.txt')
 }
 catch {
@@ -124,7 +155,9 @@ finally {
         @{ scope='secure'; name='credential_service'; value=$previous },
         @{ scope='secure'; name='credential_service_primary'; value=$previousPrimary },
         @{ scope='system'; name='screen_off_timeout'; value=$previousTimeout },
-        @{ scope='global'; name='stay_on_while_plugged_in'; value=$previousStayOn }
+        @{ scope='global'; name='stay_on_while_plugged_in'; value=$previousStayOn },
+        @{ scope='global'; name='hide_error_dialogs'; value=$previousHideErrors },
+        @{ scope='secure'; name='anr_show_background'; value=$previousAnrBackground }
     )) {
         if ($setting.value -eq 'null') {
             $null = & $adb -s $Serial shell settings delete $setting.scope $setting.name

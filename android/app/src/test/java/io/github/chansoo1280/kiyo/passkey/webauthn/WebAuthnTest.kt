@@ -36,6 +36,8 @@ class WebAuthnTest {
         val response = created.getJSONObject("response")
         assertEquals("{}", String(WebAuthn.decode(response.getString("clientDataJSON"), 2)))
         assertEquals(-7, response.getInt("publicKeyAlgorithm"))
+        val transports = response.getJSONArray("transports")
+        assertEquals(listOf("internal", "hybrid"), List(transports.length()) { transports.getString(it) })
         assertArrayEquals(hex(auth), WebAuthn.decode(response.getString("authenticatorData"), 200))
         val pub = KeyFactory.getInstance("EC").generatePublic(X509EncodedKeySpec(WebAuthn.decode(response.getString("publicKey"), 128))) as ECPublicKey
         assertEquals(BigInteger(x, 16), pub.w.affineX)

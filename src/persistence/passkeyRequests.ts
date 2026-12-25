@@ -42,6 +42,8 @@ interface Pending {
   deadline: number;
   timer: number;
   running: boolean;
+  waiting: boolean;
+  paused: boolean;
   delivering: boolean;
   responseResolved: boolean;
   handoffStarted: boolean;
@@ -120,6 +122,18 @@ export function startPasskeyRequests(callbacks: Callbacks): { stop: () => void; 
     });
   }
 
+  function pauseForLock(p: Pending) {
+    if (p.running && !p.handoffStarted) p.paused = true;
+    else if (p.running) cancelPending(p, "locked");
+  }
+
+  function resumeAfterLock(p: Pending) {
+    p.running = false;
+    p.paused = false;
+    p.candidate = undefined;
+    schedule();
+  }
+
   function schedule() {
     if (!live || !supported || !useSessionStore.persist.hasHydrated()) return;
     dirty = true;
@@ -175,18 +189,20 @@ export function startPasskeyRequests(callbacks: Callbacks): { stop: () => void; 
         timer: window.setTimeout(() => {
           if (current === context) cancelPending(context, "timeout");
         }, Math.max(0, deadline - performance.now())),
-        running: false, delivering: false, responseResolved: false, handoffStarted: false, cancelled: false, terminalOutcome, confirmOutcome,
+        running: false, waiting: false, paused: false, delivering: false, responseResolved: false, handoffStarted: false, cancelled: false, terminalOutcome, confirmOutcome,
       };
       current = context;
       callbacks.notice(null);
-      if (!open) {
-        callbacks.progress("waiting");
-        callbacks.needsAuth();
-      }
     }
-    if (open && current && !current.running) {
+    if (!open && !current.waiting) {
+      current.waiting = true;
+      callbacks.progress("waiting");
+      callbacks.needsAuth();
+    }
+    if (open && !current.running) {
       const p = current;
       p.running = true;
+      p.waiting = false;
       void run(p);
     }
   }
@@ -209,10 +225,13 @@ export function startPasskeyRequests(callbacks: Callbacks): { stop: () => void; 
     const request = p.request;
     const key = useSessionStore.getState().cryptoKey;
     const signal = vaultRequestSignal();
-    const valid = () => !p.cancelled && current === p && !signal.aborted &&
+    const valid = () => !p.cancelled && !p.paused && current === p && !signal.aborted &&
       file === p.file && p.epoch === epoch && enabled(p.file) && unlocked() &&
       useSessionStore.getState().cryptoKey === key && performance.now() < p.deadline;
-    const abort = () => cancelPending(p, file === p.file ? "locked" : "vaultChanged");
+    const abort = () => {
+      if (file === p.file) pauseForLock(p);
+      else cancelPending(p, "vaultChanged");
+    };
     signal.addEventListener("abort", abort, { once: true });
     const complete = { id: request.id, epoch: p.epoch };
     const deliver = async (fn: () => Promise<PasskeyResult>) => {
@@ -254,7 +273,7 @@ export function startPasskeyRequests(callbacks: Callbacks): { stop: () => void; 
           },
           isValid: valid,
           deliver: async (writeSignal) => {
-            const onAbort = () => cancelPending(p, "locked");
+            const onAbort = () => pauseForLock(p);
             writeSignal.addEventListener("abort", onAbort, { once: true });
             try {
               if (writeSignal.aborted) return false;
@@ -291,11 +310,13 @@ export function startPasskeyRequests(callbacks: Callbacks): { stop: () => void; 
           }
         }, false);
       }
-    } catch {
-      if (!p.cancelled && !p.responseResolved) await fail(request.id, valid() ? request.kind === "create" ? "saveFailed" : request.kind === "get" ? "signFailed" : "invalidRequest" : "cancelled");
+    } catch (error) {
+      if (error instanceof Error && error.message === "PASSKEY_ROLLBACK_FAILED") p.paused = false;
+      if (!p.cancelled && !p.paused && !p.responseResolved) await fail(request.id, valid() ? request.kind === "create" ? "saveFailed" : request.kind === "get" ? "signFailed" : "invalidRequest" : "cancelled");
     } finally {
       signal.removeEventListener("abort", abort);
-      settle(p);
+      if (live && p.paused && !p.cancelled && current === p) resumeAfterLock(p);
+      else settle(p);
     }
   }
 
@@ -307,7 +328,7 @@ export function startPasskeyRequests(callbacks: Callbacks): { stop: () => void; 
       epoch = crypto.randomUUID();
       if (current) cancelPending(current, "vaultChanged");
     } else if (prev.cryptoKey && !next.cryptoKey && current) {
-      cancelPending(current, "locked");
+      pauseForLock(current);
     }
     if (next.activeFileName !== prev.activeFileName || next.cryptoKey !== prev.cryptoKey || next.initialized !== prev.initialized) schedule();
   });

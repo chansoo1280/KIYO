@@ -96,14 +96,12 @@ internal object PasskeyRuntime {
         index = next
         val changed = previous.epoch != null && previous.epoch != next.epoch
         val locked = previous.open && !next.open
-        if (changed || locked || next.status != VaultStatus.READY) {
-            gate.invalidateSelection()
-            candidates.clear()
-        }
+        val replaced = changed || next.status != VaultStatus.READY
+        if (replaced || locked) gate.invalidateSelection()
+        if (replaced) candidates.clear()
         active?.let {
             when {
                 changed || (it.epoch != null && it.epoch != next.epoch) -> end(it.id, PasskeyFailure.VAULT_CHANGED)
-                locked -> end(it.id, PasskeyFailure.LOCKED)
                 next.status != VaultStatus.READY -> end(it.id, when (next.status) {
                     VaultStatus.NO_PIN -> PasskeyFailure.NO_PIN
                     VaultStatus.NO_VAULT -> PasskeyFailure.NO_VAULT
@@ -202,7 +200,10 @@ internal object PasskeyRuntime {
     }
 
     private fun invalidCompletion(id: String): Boolean {
-        if (active?.id == id) end(id, PasskeyFailure.INVALID)
+        if (active?.id == id) {
+            val locked = index?.status == VaultStatus.READY && index?.open != true
+            end(id, if (locked) PasskeyFailure.LOCKED else PasskeyFailure.INVALID)
+        }
         return false
     }
 
