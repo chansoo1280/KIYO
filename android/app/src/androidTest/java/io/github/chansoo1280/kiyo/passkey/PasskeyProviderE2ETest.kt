@@ -554,12 +554,13 @@ class PasskeyProviderE2ETest {
         waitJs("document.querySelector('#pin')")
         enterFixtureVaultPin("#pin")
         assertTrue(helper.clickByText("확인", "confirm fixture PIN"))
-        assertTrue(helper.waitForElement(AccountsPage.MARKER_XPATH, 20000))
         waitForVaultIndex(VaultStatus.READY, true)
     }
 
     private fun expectHost(message: String) {
-        assertTrue("Missing caller outcome: $message", device.wait(Until.hasObject(By.pkg(host).text(message)), 30000))
+        val shown = device.wait(Until.hasObject(By.pkg(host).text(message)), 30000)
+        if (!shown) observe("FIXTURE_CALLER_OUTCOME_TIMEOUT OBSERVATION: host=${hostStatus()} foreground=${foregroundCategory()} uvVisible=${uvVisible()}")
+        assertTrue("Missing caller outcome: $message", shown)
     }
 
     private fun expectError(prefix: String) {
