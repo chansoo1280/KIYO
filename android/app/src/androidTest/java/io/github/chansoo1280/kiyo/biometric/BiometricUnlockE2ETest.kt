@@ -13,6 +13,7 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import io.github.chansoo1280.kiyo.e2e.pageobjects.AccountsPage
 import io.github.chansoo1280.kiyo.e2e.pageobjects.AuthPage
+import io.github.chansoo1280.kiyo.e2e.pageobjects.BackupPage
 import io.github.chansoo1280.kiyo.e2e.pageobjects.SettingsPage
 import io.github.chansoo1280.kiyo.e2e.testutil.E2EEnv
 import io.github.chansoo1280.kiyo.e2e.testutil.NativeAuthPromptHandler
@@ -180,6 +181,44 @@ class BiometricUnlockE2ETest {
             Log.i(TAG, "$scenario: unlocked after one unrecognized read — PASS")
         } finally {
             disableBiometricViaUi()
+        }
+    }
+
+    @Test
+    fun changePin_reenrollsBiometricAndUnlocks() {
+        val scenario = "pinChangeBio"
+        val newPin = "975318"
+        setupBiometricVault(scenario)
+        val backupPage = BackupPage(helper, device)
+        var currentPin = testPin
+        try {
+            backupPage.changePin(testPin, newPin)
+            currentPin = newPin
+            assertTrue("BiometricPrompt did not open after PIN change", nativeAuth.waitForNativeAuthPrompt(15000))
+            Thread.sleep(1000)
+            Log.i(MARKER_TAG, "${nextMarker(scenario)} AWAIT_FINGER")
+            assertTrue(
+                "Biometric re-enrollment message not shown after PIN change",
+                helper.waitForTextContains("다시 등록했어요", 30000),
+            )
+
+            restartToAuthScreen()
+            unlockWithFingerprint(scenario)
+            assertTrue(
+                "Accounts list did not load after fingerprint unlock with the re-enrolled key",
+                helper.waitForElement(AccountsPage.MARKER_XPATH, 30000),
+            )
+            assertTrue(
+                "Account '${account.title}' not rendered after biometric unlock",
+                helper.waitForText(account.title, 10000),
+            )
+            Log.i(TAG, "$scenario: unlocked with the re-enrolled key — PASS")
+        } finally {
+            disableBiometricViaUi()
+            if (currentPin != testPin) {
+                settingsPage.navigateToSettings()
+                backupPage.changePin(currentPin, testPin)
+            }
         }
     }
 
