@@ -17,7 +17,7 @@ export interface AccountState {
   accounts: Account[];
   init: (accounts: Account[]) => void;
   getAll: () => Account[];
-  addAccount: (account: Omit<Account, "id">) => Promise<Account>;
+  addAccount: (account: Omit<Account, "id">, onAdded?: (id: number) => void) => Promise<Account>;
   updateAccount: (account: Account) => Promise<void>;
   deleteAccount: (id: number) => Promise<void>;
   getAccountById: (id: number) => Account | undefined;
@@ -51,7 +51,7 @@ export const useAccountStore = create<AccountState>()(
 
       getAll: () => get().accounts,
 
-      addAccount: async (account) => {
+      addAccount: async (account, onAdded) => {
         const newAccount = withoutPasskeys({
           ...account,
           id: nextAccountId(get().accounts),
@@ -59,6 +59,7 @@ export const useAccountStore = create<AccountState>()(
         set({ syncStatus: "syncing", syncError: null });
         try {
           set((state) => ({ accounts: [newAccount, ...state.accounts] }));
+          onAdded?.(newAccount.id);
           await requestSave();
           set({ syncStatus: "synced", syncError: null });
           requestAutofillSync("change");
