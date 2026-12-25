@@ -1,9 +1,7 @@
 package io.github.chansoo1280.kiyo.e2e.testutil
 
 import android.content.Context
-import android.graphics.Bitmap
 import android.graphics.Point
-import android.util.Base64
 import android.util.Log
 import android.os.Environment
 import android.view.KeyEvent
@@ -20,7 +18,6 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import org.hamcrest.CoreMatchers.allOf
 import org.hamcrest.CoreMatchers.notNullValue
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -333,16 +330,6 @@ class WebViewTestHelper(private val tag: String = "WebViewTestHelper") {
         Log.e(tag, "SCREENSHOT: $fileName captured (${internalFile.length()} bytes)")
 
         return internalFile.absolutePath
-    }
-
-    fun logScreenThumbnail(step: String) {
-        val full = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
-        val width = 240
-        val small = Bitmap.createScaledBitmap(full, width, full.height * width / full.width, true)
-        val bytes = ByteArrayOutputStream().also { small.compress(Bitmap.CompressFormat.JPEG, 50, it) }.toByteArray()
-        Base64.encodeToString(bytes, Base64.NO_WRAP).chunked(3000).forEachIndexed { index, part ->
-            Log.e(tag, "THUMBNAIL $step $index $part")
-        }
     }
 
     fun screenPointOf(xpath: String): Point? {

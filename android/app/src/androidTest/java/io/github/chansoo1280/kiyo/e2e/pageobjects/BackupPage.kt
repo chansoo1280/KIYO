@@ -120,7 +120,7 @@ class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : Base
         }
         val pageState = helper.evaluateJavascript("document.visibilityState + ' focus=' + document.hasFocus()")
         log("'파일 선택' missing in the accessibility tree (page: $pageState)")
-        helper.logScreenThumbnail("restore_select_button_missing")
+        helper.captureScreen("restore_select_button_missing")
         val point = helper.screenPointOf("//button[normalize-space(.)='파일 선택']")
             ?: throw AssertionError("'파일 선택' button not found on the page (page: $pageState)")
         device.click(point.x, point.y)
