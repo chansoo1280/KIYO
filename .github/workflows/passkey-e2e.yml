@@ -11,6 +11,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
+      - name: Compare trusted callers with the list published by Google
+        run: python3 scripts/ci/check-passkey-trusted-source.py
       - uses: actions/setup-node@v5
         with:
           node-version: 22

@@ -17,10 +17,13 @@ interface AccountAutofillInfoProps {
 export function AccountAutofillInfo({ account }: AccountAutofillInfoProps) {
   const enabled = isAutofillEnabled(account);
   const { domain, packageNames } = getAutofillTargets(account);
-  const notices = enabled
-    ? getAutofillExclusionReasons(account).map((reason) => AUTOFILL_EXCLUSION_MESSAGES[reason])
+  const reasons = getAutofillExclusionReasons(account);
+  const passkeyOnly = !!account.passkeys?.length && reasons.includes("missingPassword");
+  const showNotices = enabled && !passkeyOnly;
+  const notices = showNotices
+    ? reasons.map((reason) => AUTOFILL_EXCLUSION_MESSAGES[reason])
     : [];
-  if (enabled && !domain && packageNames.length === 0) {
+  if (showNotices && !domain && packageNames.length === 0) {
     notices.push("웹사이트나 앱이 없어 추천이 뜨지 않아요. 수정에서 넣어 주세요.");
   }
 

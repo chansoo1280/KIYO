@@ -726,7 +726,12 @@ class PasskeyProviderE2ETest {
         select("KIYO")
         assertTrue("Expected authentication before cancellation", nativeAuth.waitForNativeAuthPrompt(20000))
         cancelAuthentication()
-        expectError("CREATE ERROR")
+        expectHost("CREATE ERROR CreateCredentialCancellationException")
+        hostClick("Get fixture A")
+        select("fixture-a")
+        assertTrue("Expected authentication before cancellation", nativeAuth.waitForNativeAuthPrompt(20000))
+        cancelAuthentication()
+        expectHost("GET ERROR GetCredentialCancellationException")
         mark("CANCEL_DEVICE_AUTH")
 
         launchKiyo()
