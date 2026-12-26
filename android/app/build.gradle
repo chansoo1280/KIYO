@@ -132,6 +132,7 @@ dependencies {
 }
 
 apply from: 'capacitor.build.gradle'
+apply from: rootProject.file('../scripts/licenses/verifyAndroidOssLicenses.gradle')
 
 try {
     def servicesJSON = file('google-services.json')
