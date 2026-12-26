@@ -26,6 +26,7 @@
 | `/error-log` | 오류 기록 | 잠금 전에도 열린다(`useLockRedirect` 예외). 기록 보기, 메일 앱으로 보내기(받는 사람·제목·본문 채움, 메일 앱이 없으면 공유 시트), 기록 지우기([009-error-log](009-error-log/spec.md)) |
 | `/autofill-test` | 자동완성 테스트 로그인 | 개발 빌드에만 있다. 자동완성 동작을 손으로 확인하는 로그인 폼 |
 | `/settings` | 설정 목록 | 잠금·인증, 파일 관리, 백업/복원, 화면 표시, 비밀번호 자동완성(웹 등 Android 밖에서는 "Android에서만 사용 가능" 안내), 사용자 가이드, 앱 정보 행. 각 행은 섹션 상세 페이지로 이동. 행 이름과 섹션별 항목은 [ui.md](ui.md) FR-14. 상세 경로: /settings/security, /settings/file, /settings/data, /settings/display, /settings/autofill(동기화되지 않는 계정 목록은 /settings/autofill/unsynced), /settings/guide, /settings/about |
+| `/settings/about/licenses` | 오픈소스 라이선스 | 앱 자체·웹·Android 라이브러리의 라이선스와 고지 전문. 항목을 눌러 오프라인으로 펼쳐 본다. Android의 간접 의존성인 Okio와 Protocol Buffers도 별도 표시한다([ui.md](ui.md) FR-14) |
 
 첫 실행 소개를 끝낸 사용자는 볼트 선택부터 첫 계정 저장까지 실제 화면 위에 강조와 말풍선을 띄우는 시작 안내를 본다([010-onboarding](010-onboarding/spec.md)).
 

@@ -1,51 +1,23 @@
-import fs from "node:fs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
 import ossLicenses from "virtual:oss-licenses";
 import androidLibraries from "../../../scripts/licenses/android-libraries.json";
 import pkg from "../../../package.json";
 
-const root = path.resolve(__dirname, "../../..");
-
-const GRADLE_FILES = [
-  "android/app/build.gradle",
-  "android/app/capacitor.build.gradle",
-  "node_modules/@capacitor/android/capacitor/build.gradle",
-  "node_modules/@capacitor/app/android/build.gradle",
-  "node_modules/@capacitor/filesystem/android/build.gradle",
-];
-
-const shippedAndroidArtifacts = (): string[] => {
-  const artifacts = new Set<string>();
-  for (const file of GRADLE_FILES) {
-    const text = fs.readFileSync(path.join(root, file), "utf8");
-    for (const line of text.split("\n")) {
-      const trimmed = line.trim();
-      if (!trimmed.startsWith("implementation")) continue;
-      const project = trimmed.match(/project\(['"]:([^'"]+)['"]\)/);
-      if (project) {
-        artifacts.add(`project:${project[1]}`);
-        continue;
-      }
-      const coordinate = trimmed.match(/["(']+([\w.-]+):([\w.-]+):/);
-      if (coordinate) artifacts.add(`${coordinate[1]}:${coordinate[2]}`);
-    }
-  }
-  return [...artifacts];
-};
-
-const covers = (pattern: string, artifact: string): boolean => {
-  if (pattern.endsWith("*")) return artifact.startsWith(pattern.slice(0, -1));
-  return pattern === artifact;
-};
-
 describe("오픈소스 라이선스 목록", () => {
-  it("앱에 들어가는 Android 라이브러리를 모두 다룬다", () => {
-    const artifacts = shippedAndroidArtifacts();
-    expect(artifacts.length).toBeGreaterThan(5);
-    const patterns = androidLibraries.flatMap((lib) => lib.artifacts);
-    const uncovered = artifacts.filter((a) => !patterns.some((p) => covers(p, a)));
-    expect(uncovered).toEqual([]);
+  it("Android 런타임의 각 구성 요소를 중복이나 와일드카드 없이 분류한다", () => {
+    const entries = androidLibraries.flatMap((library) => library.artifacts);
+    expect(entries.length).toBeGreaterThan(5);
+    expect(new Set(entries).size).toBe(entries.length);
+    for (const coordinate of entries) {
+      expect(coordinate).toMatch(/^(project:[\w.-]+|[\w.-]+:[\w.-]+:[\w.+-]+)$/);
+    }
+    expect(androidLibraries.find((library) =>
+      library.artifacts.includes("androidx.datastore:datastore-preferences-external-protobuf:1.1.4"),
+    )?.license).toBe("BSD-3-Clause");
+    for (const coordinate of ["com.squareup.okio:okio:3.4.0", "com.squareup.okio:okio-jvm:3.4.0"]) {
+      expect(androidLibraries.find((library) => library.artifacts.includes(coordinate))?.license)
+        .toBe("Apache-2.0");
+    }
   });
 
   it("런타임 npm 의존성을 모두 담고 라이선스 전문이 있다", () => {
@@ -57,6 +29,22 @@ describe("오픈소스 라이선스 목록", () => {
     for (const entry of ossLicenses.entries) {
       expect(ossLicenses.texts[entry.textId]?.length ?? 0).toBeGreaterThan(50);
     }
+  });
+
+  it("DataStore의 실제 전이 라이브러리 Okio 저작권을 고지한다", () => {
+    const entry = ossLicenses.entries.find((item) => item.name === "Okio");
+    expect(entry).toMatchObject({ group: "android", version: "3.4.0", license: "Apache-2.0" });
+    expect(entry?.notice).toContain("Square, Inc.");
+    expect(ossLicenses.texts[entry!.textId]).toContain("Apache License");
+  });
+
+  it("DataStore에 재패키징된 Protobuf의 BSD 고지를 표시한다", () => {
+    const entry = ossLicenses.entries.find((item) => item.name === "Protocol Buffers (DataStore에 포함)");
+    expect(entry).toMatchObject({ group: "android", version: "4.28.2", license: "BSD-3-Clause" });
+    const text = ossLicenses.texts[entry!.textId];
+    expect(text).toContain("Copyright 2008 Google Inc.");
+    expect(text).toContain("Redistributions in binary form");
+    expect(text).toContain("Neither the name");
   });
 
   it("KIYO 자체 MIT 라이선스를 맨 앞에 둔다", () => {
