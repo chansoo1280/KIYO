@@ -1,6 +1,8 @@
 package io.github.chansoo1280.kiyo.autofill
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Rect
 import android.util.Log
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -10,17 +12,21 @@ import androidx.test.uiautomator.UiDevice
 import io.github.chansoo1280.kiyo.e2e.pageobjects.AutofillLoginPage
 import io.github.chansoo1280.kiyo.e2e.pageobjects.SettingsPage
 import io.github.chansoo1280.kiyo.e2e.pageobjects.TestKeyboard
+import io.github.chansoo1280.kiyo.e2e.pageobjects.WebLoginPage
 import io.github.chansoo1280.kiyo.e2e.testutil.DeviceOpsHelper
 import io.github.chansoo1280.kiyo.e2e.testutil.E2EEnv
 import io.github.chansoo1280.kiyo.e2e.testutil.E2EEnv.BaseEnv
 import io.github.chansoo1280.kiyo.e2e.testutil.NativeAuthPromptHandler
+import io.github.chansoo1280.kiyo.e2e.testutil.ScreenContrast
 import io.github.chansoo1280.kiyo.e2e.testutil.TestDataFactory
 import io.github.chansoo1280.kiyo.e2e.testutil.TestSecurityInitializer
 import io.github.chansoo1280.kiyo.e2e.testutil.WebViewTestHelper
 import io.github.chansoo1280.kiyo.security.KeystoreManager
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -43,6 +49,7 @@ class KeyboardSuggestionE2ETest {
         }
 
         override fun finished(description: Description) {
+            runCatching { DeviceOpsHelper.shell("cmd uimode night no") }
             runCatching { keyboard.restore() }
                 .onFailure { Log.e(TAG, ">>> KEYBOARD RESTORE FAILED: ${it.message}", it) }
         }
@@ -54,6 +61,9 @@ class KeyboardSuggestionE2ETest {
         const val AUTH_VALIDITY_SECONDS = 40
         const val AUTH_EXPIRY_WAIT_MS = (AUTH_VALIDITY_SECONDS + 8) * 1000L
         const val REOPEN_COUNT = 3
+        const val ICON_VAULT = "e2e-vault-keyboard-icon"
+        const val MIN_TEXT_CONTRAST = 4.5
+        const val MIN_ICON_CONTRAST = 3.0
         const val BLOCK_START_FROM_SENDER = "244637991"
     }
 
@@ -93,10 +103,13 @@ class KeyboardSuggestionE2ETest {
         }
     }
 
-    private fun prepare(): BaseEnv {
+    private fun prepare(
+        vault: String = VAULT,
+        account: TestDataFactory.AccountInfo = TestDataFactory.accountForVault(vault),
+    ): BaseEnv {
         val env = E2EEnv.ensureBaseEnvironment(
-            vaultName = VAULT,
-            account = TestDataFactory.accountForVault(VAULT),
+            vaultName = vault,
+            account = account,
             device = device,
             context = context,
             helper = helper,
@@ -130,6 +143,73 @@ class KeyboardSuggestionE2ETest {
 
         keyboard.suggestion().click()
         assertTrue("Password should be filled", env.autofillLogin.verifyPasswordFilled(env.account.password))
+    }
+
+    @Test
+    fun suggestionComesBackOnTheSameWebField() {
+        val env = prepare()
+        keyboard.use(TestKeyboard.Kind.INLINE)
+        val page = WebLoginPage(device).launch(WebLoginPage.Variant.DESKTOP)
+        page.tapIdField()
+        keyboard.suggestion()
+
+        repeat(REOPEN_COUNT) {
+            keyboard.hide()
+            page.tapIdField()
+            keyboard.suggestion()
+        }
+
+        keyboard.suggestion().click()
+        assertEquals(env.account.username, page.waitForIdValue(env.account.username))
+        assertTrue("Password should be filled", page.isPasswordFilled(env.account.password.length))
+    }
+
+    @Test
+    fun gboardShowsReadableSuggestionAgainInLightAndDark() {
+        assumeTrue("Gboard is not installed", keyboard.isInstalled(TestKeyboard.Kind.GBOARD))
+        val env = prepare(
+            ICON_VAULT,
+            TestDataFactory.accountForVault(ICON_VAULT).copy(websiteUrl = "https://github.com"),
+        )
+        val username = env.account.username
+        keyboard.use(TestKeyboard.Kind.GBOARD)
+        for (night in listOf("no", "yes")) {
+            DeviceOpsHelper.shell("cmd uimode night $night")
+            env.autofillLogin.launch(env.account.domain)
+            env.autofillLogin.tapUsernameField()
+            keyboard.gboardSuggestion(username)
+            repeat(REOPEN_COUNT) {
+                keyboard.hideGboard(username)
+                env.autofillLogin.tapUsernameFieldAgain()
+                keyboard.gboardSuggestion(username)
+            }
+            assertReadable(username, night)
+        }
+        keyboard.gboardSuggestion(username).click()
+        assertTrue("Password should be filled", env.autofillLogin.verifyPasswordFilled(env.account.password))
+    }
+
+    private fun assertReadable(username: String, night: String) {
+        Thread.sleep(1000)
+        val title = keyboard.gboardSuggestion(username).visibleBounds
+        val icon = Rect(title.left - title.height() * 3 / 2, title.top, title.left, title.bottom)
+        val screen = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+            .copy(Bitmap.Config.ARGB_8888, false)
+        val textContrast = ScreenContrast.between(screen, title)
+        val iconContrast = ScreenContrast.between(screen, icon)
+        Log.i(TAG, "night=$night title=$title text=$textContrast icon=$iconContrast")
+        dumpTemporarily(screen, title, night)
+        assertTrue("Text contrast $textContrast (night=$night)", textContrast >= MIN_TEXT_CONTRAST)
+        assertTrue("Icon contrast $iconContrast (night=$night)", iconContrast >= MIN_ICON_CONTRAST)
+    }
+
+    private fun dumpTemporarily(screen: Bitmap, title: Rect, night: String) {
+        val top = (title.top - 60).coerceAtLeast(0)
+        val part = Bitmap.createBitmap(screen, 0, top, screen.width, (title.height() + 260).coerceAtMost(screen.height - top))
+        val out = java.io.ByteArrayOutputStream()
+        part.compress(Bitmap.CompressFormat.JPEG, 60, out)
+        android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP).chunked(3000)
+            .forEachIndexed { i, chunk -> Log.e(TAG, "IMG $night $i $chunk") }
     }
 
     @Test

@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.graphics.BlendMode
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
@@ -26,8 +25,7 @@ class InlinePresentationFactory(
 
     fun forAccount(account: AutofillRepository.AutofillAccount, index: Int): InlinePresentation = create(
         index,
-        Icon.createWithResource(context, IconResourceMapper.getSiteIconResource(account))
-            .setTintBlendMode(BlendMode.DST),
+        Icon.createWithResource(context, IconResourceMapper.getSiteIconResource(account)),
         account.username,
         listOfNotNull(account.title?.takeIf(String::isNotBlank), account.username).joinToString(", "),
     )

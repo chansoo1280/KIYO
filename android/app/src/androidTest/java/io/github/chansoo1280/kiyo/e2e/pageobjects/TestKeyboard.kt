@@ -11,9 +11,12 @@ class TestKeyboard(private val device: UiDevice) {
     enum class Kind(val id: String) {
         INLINE("com.kiyo.autofilltest/.InlineSuggestionKeyboard"),
         PLAIN("com.kiyo.autofilltest/.PlainKeyboard"),
+        GBOARD("com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME"),
     }
 
     private val original = DeviceOpsHelper.shell("settings get secure default_input_method").trim()
+
+    fun isInstalled(kind: Kind): Boolean = DeviceOpsHelper.shell("ime list -a -s").lines().any { it.trim() == kind.id }
 
     fun use(kind: Kind) {
         DeviceOpsHelper.shell("ime enable ${kind.id}")
@@ -24,7 +27,7 @@ class TestKeyboard(private val device: UiDevice) {
 
     fun restore() {
         DeviceOpsHelper.shell("ime set $original")
-        Kind.entries.forEach { DeviceOpsHelper.shell("ime disable ${it.id}") }
+        listOf(Kind.INLINE, Kind.PLAIN).forEach { DeviceOpsHelper.shell("ime disable ${it.id}") }
     }
 
     fun isShown(): Boolean = device.wait(Until.hasObject(KEYBOARD), TIMEOUT_MS) == true
@@ -38,6 +41,17 @@ class TestKeyboard(private val device: UiDevice) {
         device.wait(Until.findObject(slot(index)), TIMEOUT_MS)
             ?: throw AssertionError("Suggestion $index did not appear above the keyboard")
 
+    fun gboardSuggestion(text: String): UiObject2 =
+        device.wait(Until.findObject(By.pkg(RENDERER_PACKAGE).text(text)), TIMEOUT_MS)
+            ?: throw AssertionError("'$text' did not appear above Gboard")
+
+    fun hideGboard(text: String) {
+        device.pressBack()
+        if (device.wait(Until.gone(By.pkg(RENDERER_PACKAGE).text(text)), TIMEOUT_MS) != true) {
+            throw AssertionError("Gboard did not close")
+        }
+    }
+
     fun longPressSuggestion(index: Int = 0) {
         val center = suggestion(index).visibleCenter
         device.swipe(center.x, center.y, center.x, center.y, LONG_PRESS_STEPS)
@@ -50,6 +64,7 @@ class TestKeyboard(private val device: UiDevice) {
     private companion object {
         const val TIMEOUT_MS = 10_000L
         const val LONG_PRESS_STEPS = 300
+        const val RENDERER_PACKAGE = "com.google.android.ext.services"
         val KEYBOARD = By.text("KIYO test keyboard")
     }
 }
