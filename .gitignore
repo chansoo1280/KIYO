@@ -46,3 +46,4 @@ coverage
 .stryker-tmp/
 reports/mutation/
 release-sourcemaps/
+/android/.env

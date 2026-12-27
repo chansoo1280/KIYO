@@ -23,6 +23,16 @@ def hasReleaseSigning = [releaseStoreFile, releaseStorePassword, releaseKeyAlias
 def appVersionName = new groovy.json.JsonSlurper().parse(rootProject.file("../package.json")).version
 def appVersionCode = (System.getenv("KIYO_VERSION_CODE") ?: "1").toInteger()
 
+def passkeyAaguid = providers.environmentVariable("KIYO_PASSKEY_AAGUID")
+    .orElse(providers.fileContents(rootProject.layout.projectDirectory.file(".env")).asText.map { contents ->
+        def values = new Properties()
+        values.load(new StringReader(contents))
+        values.getProperty("KIYO_PASSKEY_AAGUID", "")
+    }).getOrElse("").trim() ?: "00000000-0000-0000-0000-000000000000"
+if (!(passkeyAaguid ==~ /(?i)[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/)) {
+    throw new GradleException("KIYO_PASSKEY_AAGUID must be a UUID (8-4-4-4-12 hex digits)")
+}
+
 // e2e를 릴리스와 같은 R8 설정(난독화·축소)으로 돌릴 때 켠다: -Pe2eMinified=true 또는 ORG_GRADLE_PROJECT_e2eMinified=true
 def e2eMinified = (project.findProperty("e2eMinified") ?: "false").toString().toBoolean()
 
@@ -31,6 +41,7 @@ android {
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "io.github.chansoo1280.kiyo"
+        buildConfigField "String", "PASSKEY_AAGUID", "\"${passkeyAaguid}\""
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode appVersionCode

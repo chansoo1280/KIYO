@@ -1,5 +1,8 @@
 package io.github.chansoo1280.kiyo.passkey.webauthn
 
+import io.github.chansoo1280.kiyo.BuildConfig
+import java.nio.ByteBuffer
+import java.util.UUID
 import java.security.AlgorithmParameters
 import java.security.KeyFactory
 import java.security.MessageDigest
@@ -13,6 +16,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal object WebAuthn {
+    private val productId = UUID.fromString(BuildConfig.PASSKEY_AAGUID)
+
     fun encode(value: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(value)
 
     fun decode(value: String, maxBytes: Int): ByteArray {
@@ -33,8 +38,12 @@ internal object WebAuthn {
         return prefix(rpId, false) + clientDataHash
     }
 
-    fun registrationAuthData(rpId: String, credentialId: ByteArray, x: ByteArray, y: ByteArray): ByteArray {
+    fun registrationAuthData(
+        rpId: String, credentialId: ByteArray, x: ByteArray, y: ByteArray, product: UUID = productId
+    ): ByteArray {
         require(credentialId.size == 32 && x.size == 32 && y.size == 32)
+        val aaguid = ByteBuffer.allocate(16)
+            .putLong(product.mostSignificantBits).putLong(product.leastSignificantBits).array()
         val cose = Cbor().apply {
             map(5)
             int(1); int(2)
@@ -43,7 +52,7 @@ internal object WebAuthn {
             int(-2); bytes(x)
             int(-3); bytes(y)
         }.encoded()
-        return prefix(rpId, true) + ByteArray(16) + byteArrayOf(0, 32) + credentialId + cose
+        return prefix(rpId, true) + aaguid + byteArrayOf(0, 32) + credentialId + cose
     }
 
     fun attestation(authData: ByteArray) = Cbor().apply {
