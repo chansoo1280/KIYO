@@ -81,6 +81,7 @@ vi.mock("@/plugins/kiyoautofill", () => ({
     getChromeAutofillStatus: vi.fn().mockResolvedValue({ status: "notInstalled" }),
     openChromeAutofillSettings: vi.fn().mockResolvedValue(undefined),
     setSavePromptAllowed: vi.fn().mockResolvedValue(undefined),
+    setKeyboardSuggestionsAllowed: vi.fn().mockResolvedValue(undefined),
     getSaveRequest: vi.fn().mockResolvedValue({ id: null, expired: false }),
     takeSaveRequest: vi.fn().mockResolvedValue({ request: null, remainingMs: 0 }),
     discardSaveRequest: vi.fn().mockResolvedValue(undefined),

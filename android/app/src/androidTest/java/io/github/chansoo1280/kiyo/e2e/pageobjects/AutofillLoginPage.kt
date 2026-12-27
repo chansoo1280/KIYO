@@ -54,6 +54,12 @@ class AutofillLoginPage(private val device: UiDevice) {
         field.click()
     }
 
+    fun tapUsernameFieldAgain() {
+        val field = device.findObject(By.pkg(PACKAGE).clazz("android.widget.EditText").focused(true))
+            ?: throw AssertionError("The username field lost focus")
+        field.click()
+    }
+
     fun waitForUnlockItem(timeoutMs: Long = 10_000): Boolean =
         device.wait(Until.hasObject(By.textContains(UNLOCK_TEXT)), timeoutMs) == true
 

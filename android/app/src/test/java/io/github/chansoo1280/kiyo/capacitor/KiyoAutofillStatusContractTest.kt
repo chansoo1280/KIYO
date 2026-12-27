@@ -51,6 +51,7 @@ class KiyoAutofillStatusContractTest {
         val required = listOf("enabled", "hasService", "isOurService", "isEnabled", "hasEnabledServices", "servicePackageName", "serviceClassName")
         assertEquals(emptyList<String>(), required.filterNot(result::has))
         assertTrue(result.getBoolean("isEnabled"))
+        assertTrue(result.getBoolean("keyboardSuggestionsSupported"))
         assertTrue(result.getBoolean("hasEnabledServices"))
     }
 

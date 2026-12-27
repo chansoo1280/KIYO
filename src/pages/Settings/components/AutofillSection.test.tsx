@@ -229,6 +229,28 @@ describe("AutofillSection", () => {
     expect(screen.queryByRole("switch", { name: /로그인할 때 저장 물어보기/ })).toBeNull();
   });
 
+  it("키보드 위에 추천 표시 스위치는 Android 11 이상에서 자동완성이 켜져 있을 때만 보인다", async () => {
+    const findSwitch = () => screen.queryByRole("switch", { name: /키보드 위에 추천 표시/ });
+    await renderSection();
+    expect(findSwitch()).toBeNull();
+    cleanup();
+
+    vi.mocked(KiyoAutofill.isAutofillEnabled).mockResolvedValue({
+      enabled: true,
+      isOurService: true,
+      keyboardSuggestionsSupported: true,
+    } as never);
+    await renderSection();
+    expect(findSwitch()).toHaveAccessibleName("키보드 위에 추천 표시 켜짐");
+    fireEvent.click(findSwitch()!);
+    expect(useSettingsStore.getState().keyboardSuggestions).toBe(false);
+    cleanup();
+
+    useSettingsStore.setState({ autofillEnabledFiles: [], keyboardSuggestions: true });
+    await renderSection();
+    expect(findSwitch()).toBeNull();
+  });
+
   describe("동기화 실패 안내", () => {
     const pressSync = () =>
       act(async () => {

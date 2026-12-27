@@ -330,6 +330,7 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
         const val AUTO_BACKUP_SWITCH = "자동 백업"
         const val AUTOFILL_SWITCH = "자동완성 사용"
         const val ASK_TO_SAVE_SWITCH = "로그인할 때 저장 물어보기"
+        const val KEYBOARD_SUGGESTION_SWITCH = "키보드 위에 추천 표시"
         const val BIOMETRIC_SWITCH = "생체인증 로그인"
         const val SECTION_SECURITY = "잠금·인증"
         const val SECTION_FILE = "파일 관리"

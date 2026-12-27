@@ -32,6 +32,7 @@ import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { useAutoLock } from "./hooks/useAutoLock";
 import AndroidBackButtonHandler from "./hooks/useAndroidBackButton";
 import { AppDeepLinkHandler } from "./hooks/useAppDeepLink";
+import { useKeyboardSuggestionSetting } from "./hooks/useKeyboardSuggestionSetting";
 import { LockRedirectHandler } from "./hooks/useLockRedirect";
 import { AutofillSaveHandler } from "@/components/AutofillSaveHandler";
 import { PasskeyRequestHandler } from "@/components/PasskeyRequestHandler";
@@ -42,6 +43,7 @@ const AutofillTestLogin = import.meta.env.DEV
 
 function App() {
   const { remainingSeconds } = useAutoLock();
+  useKeyboardSuggestionSetting();
 
   return (
     <BrowserRouter>

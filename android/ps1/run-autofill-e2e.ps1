@@ -19,6 +19,7 @@
           passwordFieldFirstWeb / phoneShapedUsername / dismissSuggestionWithoutPicking /
           chatScreenShowsNoSuggestion
       - io.github.chansoo1280.kiyo.autofill.SaveRequestE2ETest       : 로그인할 때 계정 저장 요청(스펙 017)
+      - io.github.chansoo1280.kiyo.autofill.KeyboardSuggestionE2ETest : 키보드 위 추천(스펙 019). 스위치를 켜므로 맨 뒤에 돌린다
     Full run invokes all classes (one am-instrument call each),
     because am instrument runs one class per invocation.
 
@@ -42,7 +43,7 @@
 param(
     [string]$Pin = "1234",
     [switch]$Fresh,                    # recreate the vault even if same-name vault is already active
-    [string]$TestClass = "",           # empty = full run (AutofillE2ETest, UsernameFieldAutofillE2ETest, SaveRequestE2ETest)
+    [string]$TestClass = "",           # empty = full run (AutofillE2ETest, UsernameFieldAutofillE2ETest, SaveRequestE2ETest, KeyboardSuggestionE2ETest)
     [string]$TestMethod = "",
     [string]$VaultName = "",
     [string]$AppPackage = "io.github.chansoo1280.kiyo",
@@ -62,10 +63,11 @@ Assert-EmulatorConnected
 $ScenarioClass = "io.github.chansoo1280.kiyo.autofill.AutofillE2ETest"
 $UsernameFieldClass = "io.github.chansoo1280.kiyo.autofill.UsernameFieldAutofillE2ETest"
 $SaveRequestClass = "io.github.chansoo1280.kiyo.autofill.SaveRequestE2ETest"
+$KeyboardSuggestionClass = "io.github.chansoo1280.kiyo.autofill.KeyboardSuggestionE2ETest"
 $targets = @()
 if ($TestClass -ne "" ) { $targets += $TestClass }
 elseif ($TestMethod -ne "") { $targets += $ScenarioClass }   # method only → AutofillE2ETest
-else { $targets += $ScenarioClass; $targets += $UsernameFieldClass; $targets += $SaveRequestClass }   # full run
+else { $targets += $ScenarioClass; $targets += $UsernameFieldClass; $targets += $SaveRequestClass; $targets += $KeyboardSuggestionClass }   # full run
 
 if (-not $SkipSetup) {
     # Safety net: clear any existing PIN (tests manage PIN themselves now)

@@ -46,6 +46,8 @@ export const AutofillSection: React.FC = () => {
   );
   const askToSaveLogins = useSettingsStore((state) => state.askToSaveLogins);
   const setAskToSaveLogins = useSettingsStore((state) => state.setAskToSaveLogins);
+  const keyboardSuggestions = useSettingsStore((state) => state.keyboardSuggestions);
+  const setKeyboardSuggestions = useSettingsStore((state) => state.setKeyboardSuggestions);
   const setAutofillEnabled = useSettingsStore((state) => state.setAutofillEnabled);
 
   const checkStatus = useCallback(async () => {
@@ -228,6 +230,24 @@ export const AutofillSection: React.FC = () => {
                 checked={askToSaveLogins}
                 onChange={() => setAskToSaveLogins(!askToSaveLogins)}
                 label="로그인할 때 저장 물어보기"
+              />
+            </SettingsRow>
+          )}
+          {status?.keyboardSuggestionsSupported && (
+            <SettingsRow
+              label={
+                <div className="flex flex-col gap-1 text-left">
+                  <span className="font-medium">키보드 위에 추천 표시</span>
+                  <span className="text-xs text-[var(--color-text-muted)]">
+                    키보드가 지원하면 추천을 키보드 위에 보여줘요. 추천이 안 보이면 꺼 주세요.
+                  </span>
+                </div>
+              }
+            >
+              <Switch
+                checked={keyboardSuggestions}
+                onChange={() => setKeyboardSuggestions(!keyboardSuggestions)}
+                label="키보드 위에 추천 표시"
               />
             </SettingsRow>
           )}
