@@ -363,32 +363,6 @@ class WebViewTestHelper(private val tag: String = "WebViewTestHelper") {
         }
     }
 
-    fun clickWebButtonByText(text: String, description: String): Boolean {
-        try {
-            val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-            val buttons = device.findObjects(By.clazz("android.widget.Button"))
-            for (button in buttons) {
-                if (button.text == text || button.contentDescription == text) {
-                    button.click()
-                    Thread.sleep(500)
-                    Log.e(tag, "UIAutomator clicked button: $text")
-                    return true
-                }
-            }
-            val descButton = device.findObject(By.desc(text).clickable(true))
-            if (descButton != null) {
-                descButton.click()
-                Thread.sleep(500)
-                Log.e(tag, "UIAutomator clicked button by desc: $text")
-                return true
-            }
-            return false
-        } catch (e: Exception) {
-            Log.w(tag, "clickWebButtonByText failed for $description: ${e.message}")
-            return false
-        }
-    }
-
     fun clickByTextUiAutomator(text: String, description: String): Boolean {
         try {
             val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
