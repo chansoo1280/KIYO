@@ -26,15 +26,9 @@ disable-model-invocation: false
 | `android/autofill-test-host/` | 자동완성 대상 앱(앱 화면, 웹 화면, 채팅 화면) |
 | `android/e2e/passkey-test-caller/` | 패스키 호출자. 실행 조건은 그 폴더의 `README.md` |
 
-## 2. 어떤 도구로 조작할지
+## 2. 찾고, 누르고, 읽기
 
-| 대상 | 방법 |
-|------|------|
-| KIYO 화면(WebView)의 클릭과 존재 확인 | `helper.clickByXPath`, `waitForElement`, `waitForText` |
-| KIYO 화면의 값·상태 읽기 | `helper.getTextByXPath`, `evaluateJavascript` |
-| 파일 입력처럼 진짜 사용자 터치가 필요한 버튼 | UiAutomator 클릭. JS 클릭으로는 파일 선택 창이 열리지 않는다. 예: `BackupPage.tapSelectFileButton` |
-| 시스템 창, 파일 선택, 다른 앱 | UiAutomator(`device.wait(Until.findObject(...))`) |
-| 메일·공유처럼 다른 앱을 여는 동작 | Espresso-Intents로 가로채 Intent 내용을 확인. 예: `ErrorLogReportE2ETest` |
+### 찾기
 
 셀렉터는 실제 사용자가 화면에서 알아보는 것으로 고른다. 위에서부터 되는 것을 쓴다.
 
@@ -46,6 +40,33 @@ disable-model-invocation: false
 - 문구가 바뀌어 테스트가 깨지면 `data-testid`로 바꾸지 말고 페이지 객체의 문구를 고친다.
 
 스위치는 `SettingsPage.switchXPath(이름, 켜짐 여부)`, 설정 화면은 `SettingsPage.openSection(...)`을 쓴다.
+
+### 누르기
+
+무엇을 누르는지에 따라 방법이 정해진다. 위에서부터 해당하는 것을 쓴다.
+
+| 순서 | 누를 대상 | 방법 |
+|------|-----------|------|
+| 1 | KIYO 화면의 버튼·링크·스위치 | `helper.clickByText`, `clickByAriaLabel`, `clickByXPath`. WebView 안의 요소를 찾아 누른다 |
+| 2 | KIYO 밖의 화면: 지문·PIN 창, 파일 선택, 저장 창, 자동완성 추천, 다른 앱 | UiAutomator. `device.wait(Until.findObject(By.text("...")), 5000)`로 찾아 `click()` |
+| 3 | KIYO 화면이지만 실제 터치가 있어야 동작하는 버튼(파일 선택 창을 여는 버튼) | 2번과 같이 UiAutomator로 누른다. 1번으로 누르면 파일 선택 창이 열리지 않는다 |
+| 4 | 3번인데 UiAutomator가 버튼을 못 찾을 때 | `helper.screenPointOf(XPath)`로 그 버튼의 위치를 구해 `device.click(x, y)` |
+
+- 3번과 4번의 예는 `BackupPage.tapSelectFileButton` 하나다. 새로 쓰려면 1번으로 안 되는 것을 먼저 확인하고 이유를 PR에 적는다.
+- 좌표를 숫자로 적지 않는다. 기기 크기나 화면 배치가 바뀌면 다른 것을 누른다. 스크롤처럼 미는 동작만 화면 크기의 비율로 적는다.
+- `evaluateJavascript`로 `element.click()`을 부르지 않는다. 사용자가 할 수 없는 동작이다.
+- 한 방법이 실패했을 때 다른 방법으로 몰래 넘어가게 만들지 않는다. 버튼이 실제로 고장 나도 통과할 수 있다. 4번처럼 넘어가야 하면 로그를 남긴다.
+- 1번은 요소에 직접 이벤트를 보내므로, 다른 요소에 가려진 버튼도 눌릴 수 있다. 가려짐이 검사 대상이면 화면 캡처나 UiAutomator 터치로 확인한다.
+- 누른 뒤에는 다음 화면이나 바뀐 상태를 기다려 확인한다. 클릭 함수가 `true`인 것은 눌렀다는 뜻일 뿐이다.
+
+### 읽기와 확인
+
+| 대상 | 방법 |
+|------|------|
+| KIYO 화면에 있는지 | `helper.waitForText`, `waitForElement` |
+| KIYO 화면의 글자와 값 | `helper.getTextByXPath`, `evaluateJavascript` |
+| KIYO 밖의 화면 | UiAutomator(`device.wait(Until.hasObject(...))`) |
+| 메일·공유로 보낸 내용 | Espresso-Intents로 가로채 Intent를 확인. 예: `ErrorLogReportE2ETest` |
 
 ## 3. 새 테스트 쓰기
 
@@ -143,7 +164,7 @@ adb exec-out run-as io.github.chansoo1280.kiyo cat cache/<파일 이름> > failu
 | 증상 | 실제 원인이었던 것 | 해결 |
 |------|--------------------|------|
 | 여러 테스트가 한꺼번에 버튼·글자를 못 찾음 | UI 문구, `aria-label`, 설정 구조 변경 | 페이지 객체를 새 화면에 맞춘다 |
-| WebView에 보이는데 `By.text`로 못 찾음 | 접근성 트리에 아직 없음(시스템 창이 닫힌 직후 등) | XPath로 찾고, 진짜 터치가 필요하면 `screenPointOf`로 좌표를 구해 `device.click` |
+| WebView에 보이는데 `By.text`로 못 찾음 | 접근성 트리에 아직 없음(시스템 창이 닫힌 직후 등) | XPath로 찾는다. 실제 터치가 필요한 버튼이면 2장 "누르기"의 4번 |
 | 입력한 글자가 일부 빠짐 | 추천 목록이 열리는 동안 `input text`를 보냄 | 추천이 뜬 뒤 입력하고, 값을 읽어 빠진 만큼 이어 쓴다(`WebLoginPage.typeFully`) |
 | 비밀번호 칸 길이 확인이 가끔 틀림 | 마지막 글자가 잠깐 그대로 보임 | `•` 개수가 아니라 전체 길이를 본다 |
 | 지문 창을 못 찾음 | 문구가 기기·버전마다 다름, 인증 화면에서 창이 자동으로 뜸 | `NativeAuthPromptHandler.waitForNativeAuthPrompt`, `AuthPage.awaitFingerprintPrompt` |
