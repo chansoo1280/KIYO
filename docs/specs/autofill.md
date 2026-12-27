@@ -206,6 +206,10 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 
 계정을 바꾸거나 볼트를 열면 자동완성을 열린 볼트의 계정으로 자동으로 맞춘다. "자동완성 사용"은 볼트마다 따로 두고 기본은 꺼짐이다. 꺼진 볼트를 열면 자동완성 목록을 비운다. 기기 인증이 필요하면 인증 창을 띄우고, 취소하면 반영 대기로 표시한다. 볼트를 잠가도 목록은 그대로 둔다. 요구사항은 [016-autofill-auto-sync](016-autofill-auto-sync/spec.md)에 있다.
 
+### AFR-15: 키보드 위 추천 (미구현)
+
+Android 11 이상에서 키보드가 지원하면 추천을 칸 아래 목록 대신 키보드 위에 띄운다. 요구사항은 [019-keyboard-suggestions](019-keyboard-suggestions/spec.md)에 있다.
+
 ---
 
 ## Non-Functional Requirements (비기능적 요구사항)
