@@ -9,7 +9,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
+import io.github.chansoo1280.kiyo.e2e.pageobjects.AccountEditPage
 import io.github.chansoo1280.kiyo.e2e.pageobjects.AutofillLoginPage
+import io.github.chansoo1280.kiyo.e2e.pageobjects.AutofillPicker
 import io.github.chansoo1280.kiyo.e2e.pageobjects.SettingsPage
 import io.github.chansoo1280.kiyo.e2e.pageobjects.TestKeyboard
 import io.github.chansoo1280.kiyo.e2e.pageobjects.WebLoginPage
@@ -62,6 +64,9 @@ class KeyboardSuggestionE2ETest {
         const val AUTH_EXPIRY_WAIT_MS = (AUTH_VALIDITY_SECONDS + 8) * 1000L
         const val REOPEN_COUNT = 3
         const val ICON_VAULT = "e2e-vault-keyboard-icon"
+        const val MANY_VAULT = "e2e-vault-keyboard-many"
+        const val SHOW_ALL = "모두 보기"
+        const val SYNC_COUNT = 5
         const val MIN_TEXT_CONTRAST = 4.5
         const val MIN_ICON_CONTRAST = 3.0
         const val BLOCK_START_FROM_SENDER = "244637991"
@@ -230,13 +235,7 @@ class KeyboardSuggestionE2ETest {
         val pin = TestDataFactory.TEST_PIN
         KeystoreManager.debugAuthValiditySecondsOverride = AUTH_VALIDITY_SECONDS
         val env = prepare()
-        DeviceOpsHelper.setPin(context, pin)
-        DeviceOpsHelper.bringAppToForeground(device)
-        helper.waitForWebViewReady()
-        Thread.sleep(AUTH_EXPIRY_WAIT_MS)
-        env.settingsPage.navigateToSettings()
-        env.settingsPage.clickSyncAccountsWithPinAuth(pin)
-        E2EEnv.markRewrapped()
+        requireDeviceAuth(env, pin)
 
         keyboard.use(TestKeyboard.Kind.INLINE)
         Thread.sleep(AUTH_EXPIRY_WAIT_MS)
@@ -261,5 +260,115 @@ class KeyboardSuggestionE2ETest {
         if (!keyboard.isShown()) env.autofillLogin.tapUsernameFieldAgain()
         keyboard.suggestion().click()
         assertTrue("Password should be filled", env.autofillLogin.verifyPasswordFilled(env.account.password))
+    }
+
+    private fun requireDeviceAuth(env: BaseEnv, pin: String) {
+        DeviceOpsHelper.setPin(context, pin)
+        DeviceOpsHelper.bringAppToForeground(device)
+        helper.waitForWebViewReady()
+        Thread.sleep(AUTH_EXPIRY_WAIT_MS)
+        env.settingsPage.navigateToSettings()
+        env.settingsPage.clickSyncAccountsWithPinAuth(pin)
+        E2EEnv.markRewrapped()
+    }
+
+    private data class Login(val username: String, val password: String)
+
+    private fun prepareManyAccounts(): Pair<BaseEnv, List<Login>> {
+        val env = prepare(MANY_VAULT)
+        val extra = listOf(Login("second@many.test", "second-pw-22"), Login("third@many.test", "third-password-333"))
+        env.accountsPage.navigateToAccounts()
+        extra.forEach { login ->
+            if (helper.isTextPresent(login.username)) return@forEach
+            env.accountsPage.clickAddAccount().selectLoginTemplate().fillAccount(
+                AccountEditPage.AccountData(
+                    title = login.username,
+                    websiteUrl = env.account.websiteUrl,
+                    username = login.username,
+                    password = login.password,
+                    packageName = env.account.packageName,
+                )
+            ).save()
+            env.accountsPage.waitForLoad()
+        }
+        sync(env)
+        return env to listOf(Login(env.account.username, env.account.password)) + extra
+    }
+
+    private fun sync(env: BaseEnv) {
+        env.settingsPage.navigateToSettings()
+        assertTrue("Sync should succeed", env.settingsPage.clickSyncAccounts())
+    }
+
+    private fun openPicker(): AutofillPicker {
+        keyboard.suggestionWithText(SHOW_ALL).click()
+        return AutofillPicker(device).waitForOpen()
+    }
+
+    @Test
+    fun recentlyUsedAccountComesFirstAndTheRestAreInShowAll() {
+        val (env, logins) = prepareManyAccounts()
+
+        keyboard.use(TestKeyboard.Kind.WIDE_INLINE)
+        openLogin(env)
+        keyboard.suggestion(2)
+        assertFalse("All accounts fit", device.hasObject(By.text(SHOW_ALL)))
+        val last = logins.first { keyboard.isAt(it.username, 2) }
+        keyboard.suggestionWithText(last.username).click()
+        assertTrue("Password should be filled", env.autofillLogin.waitForPasswordFilled(last.password))
+
+        openLogin(env)
+        keyboard.suggestion(2)
+        assertTrue("The account just used comes first", keyboard.isAt(last.username, 0))
+
+        keyboard.use(TestKeyboard.Kind.INLINE)
+        openLogin(env)
+        assertTrue("The account just used comes first", keyboard.isAt(last.username, 0))
+        assertTrue("The last place is for the rest", keyboard.isAt(SHOW_ALL, 1))
+        assertFalse(keyboard.hasSuggestion(2))
+
+        val picker = openPicker()
+        val names = picker.usernames(logins.size)
+        assertEquals(last.username, names.first())
+        assertEquals(logins.map { it.username }.toSet(), names.toSet())
+        picker.close()
+        assertTrue("Login screen should be back", env.autofillLogin.waitForScreen())
+        if (!keyboard.isShown()) env.autofillLogin.tapUsernameFieldAgain()
+        assertTrue("Closing the picker keeps the suggestions", keyboard.isAt(SHOW_ALL, 1))
+
+        val picked = logins.first { it.username == names.last() }
+        openPicker().pick(picked.username)
+        assertTrue("Password should be filled", env.autofillLogin.waitForPasswordFilled(picked.password))
+
+        DeviceOpsHelper.bringAppToForeground(device)
+        helper.waitForWebViewReady()
+        repeat(SYNC_COUNT) { sync(env) }
+        openLogin(env)
+        assertTrue("The order survives syncing", keyboard.isAt(picked.username, 0))
+    }
+
+    @Test
+    fun showAllAsksToUnlockFirstWhenTheAuthHasExpired() {
+        val pin = TestDataFactory.TEST_PIN
+        KeystoreManager.debugAuthValiditySecondsOverride = AUTH_VALIDITY_SECONDS
+        val (env, logins) = prepareManyAccounts()
+        requireDeviceAuth(env, pin)
+
+        keyboard.use(TestKeyboard.Kind.INLINE)
+        openLogin(env)
+        keyboard.suggestionWithText(SHOW_ALL)
+        Thread.sleep(AUTH_EXPIRY_WAIT_MS)
+        keyboard.suggestionWithText(SHOW_ALL).click()
+        assertTrue("Auth prompt should open", env.nativeAuth.waitForNativeAuthPrompt())
+        assertFalse(
+            "Accounts must not be listed before unlocking",
+            device.hasObject(By.res(context.packageName, "tv_picker_username")),
+        )
+        Thread.sleep(1500)
+        assertTrue("PIN should be entered", env.nativeAuth.inputPinViaKeyEvents(pin))
+        val picker = AutofillPicker(device).waitForOpen()
+        val picked = logins.first { it.username == picker.usernames(logins.size).last() }
+        picker.pick(picked.username)
+        assertTrue("Password should be filled", env.autofillLogin.waitForPasswordFilled(picked.password))
     }
 }

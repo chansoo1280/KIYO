@@ -10,13 +10,12 @@ object InlineSuggestionPolicy {
     fun presentationsFor(
         context: Context,
         request: InlineSuggestionsRequest?,
-        suggestionCount: Int,
     ): InlinePresentationFactory? {
         if (request == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
         if (!KeyboardSuggestionSettings(context).isActive()) return null
-        if (suggestionCount > request.maxSuggestionCount) return null
+        if (request.maxSuggestionCount < 1) return null
         val specs = request.inlinePresentationSpecs
         if (specs.isEmpty() || !specs.all { InlinePresentationFactory.supports(it) }) return null
-        return InlinePresentationFactory(context, specs)
+        return InlinePresentationFactory(context, specs, request.maxSuggestionCount)
     }
 }

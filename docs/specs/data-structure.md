@@ -85,10 +85,13 @@ Android의 SharedPreferences `kiyo_autofill_save`에는 저장 창을 띄워도 
 ### Autofill DB `kiyo_autofill.db` (SQLCipher, DB_KEY, `user_version` 6)
 테이블 `accounts`: `_id`(PK), `username`, `password`, `title`, `package_names`(JSON 배열 문자열), `app_name`, `domain`, `created_at`, `updated_at`, `favorite`. 인덱스: `package_names`, `domain`, `username`, `app_name`.
 
-### 인덱스 DB `kiyo_autofill_index.db` (SQLCipher, INDEX_KEY, `user_version` 1)
-`_id`, `account_id`, `domain`, `package_names`, `updated_at`. 자격증명은 두지 않는다.
+### 인덱스 DB `kiyo_autofill_index.db` (SQLCipher, INDEX_KEY, `user_version` 2)
+- 테이블 `autofill_index`: `_id`, `account_id`, `domain`, `package_names`, `updated_at`, `account_key`. `account_key`는 `"<볼트 계정 id>:<createdAt>"`이고 둘 중 하나가 없으면 비운다. 동기화할 때마다 `account_id`가 바뀌므로 같은 계정인지는 이 값으로 안다.
+- 테이블 `autofill_usage`: `account_key`(PK), `used_at`. 추천에서 마지막으로 고른 시각 하나만 둔다([019](019-keyboard-suggestions/spec.md) FR-015).
 
-두 DB 모두 React 볼트에서 파생되며 동기화로 다시 만들 수 있다.
+자격증명은 두지 않는다. 버전 1에서 올릴 때 `autofill_index`의 행은 그대로 두고, `account_key`는 다음 동기화 때 채운다.
+
+두 DB 모두 React 볼트에서 파생되며 동기화로 다시 만들 수 있다. `autofill_usage`만 예외로, 지워지면 처음부터 다시 쌓인다.
 
 ### 키·비밀 저장소
 | 이름 | 종류 | 항목 |

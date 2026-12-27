@@ -68,7 +68,10 @@ open class PlainKeyboard : InputMethodService() {
 }
 
 @RequiresApi(Build.VERSION_CODES.R)
-class InlineSuggestionKeyboard : PlainKeyboard() {
+open class InlineSuggestionKeyboard : PlainKeyboard() {
+
+    protected open val maxSuggestions = 2
+    protected open val slotWidthDp = 180
 
     override fun onCreateInlineSuggestionsRequest(uiExtras: Bundle): InlineSuggestionsRequest {
         val style = UiVersions.newStylesBuilder()
@@ -79,7 +82,7 @@ class InlineSuggestionKeyboard : PlainKeyboard() {
             Size(dp(200), dp(STRIP_HEIGHT_DP)),
         ).setStyle(style).build()
         return InlineSuggestionsRequest.Builder(listOf(spec))
-            .setMaxSuggestionCount(MAX_SUGGESTIONS)
+            .setMaxSuggestionCount(maxSuggestions)
             .build()
     }
 
@@ -89,7 +92,7 @@ class InlineSuggestionKeyboard : PlainKeyboard() {
         response.inlineSuggestions.forEachIndexed { index, suggestion ->
             val slot = FrameLayout(this)
             strip.addView(slot, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT)
-            suggestion.inflate(this, Size(dp(180), dp(STRIP_HEIGHT_DP)), mainExecutor) { view ->
+            suggestion.inflate(this, Size(dp(slotWidthDp), dp(STRIP_HEIGHT_DP)), mainExecutor) { view ->
                 if (view == null) return@inflate
                 slot.addView(view)
                 slot.contentDescription = "$SLOT_DESCRIPTION$index"
@@ -99,8 +102,13 @@ class InlineSuggestionKeyboard : PlainKeyboard() {
     }
 
     companion object {
-        const val MAX_SUGGESTIONS = 2
         const val SLOT_DESCRIPTION = "inline-suggestion-"
         private const val TAG = "InlineTestKeyboard"
     }
+}
+
+@RequiresApi(Build.VERSION_CODES.R)
+class WideInlineSuggestionKeyboard : InlineSuggestionKeyboard() {
+    override val maxSuggestions = 3
+    override val slotWidthDp = 120
 }

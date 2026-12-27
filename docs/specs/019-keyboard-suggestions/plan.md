@@ -13,13 +13,13 @@
 | A | 키보드 위 표시, 잠금 해제, 스위치, 길게 누르기 | 에뮬레이터 E2E 통과. 갤럭시 A35 확인은 병합 뒤에 한다(FR-001, [device-checks.md](../device-checks.md)) |
 | B | 최근 사용 순서, "모두 보기" | US4 E2E 통과 |
 
-A와 B는 PR을 나눈다. A만으로 병합할 때는 키보드가 받는 개수보다 계정이 많으면 임시로 칸 아래 목록을 쓴다.
+A와 B는 PR을 나눈다. A만 있을 때는 키보드가 받는 개수보다 계정이 많으면 임시로 칸 아래 목록을 썼다.
 
 ## Technical Context
 
 - Android 11(API 30) 이상에서만 새 코드를 쓴다. 최소 버전은 API 26 그대로다.
 - 라이브러리: 이미 있는 `androidx.autofill:autofill:1.3.0`. 새 의존성과 권한은 없다.
-- 저장: 이미 있는 SQLCipher DB 두 개에 칸과 표를 더한다. 새 키는 없다.
+- 저장: 이미 있는 SQLCipher 인덱스 DB에 칸과 표를 더한다. 새 키는 없다.
 
 ## 단계 A
 
@@ -71,15 +71,17 @@ A와 B는 PR을 나눈다. A만으로 병합할 때는 키보드가 받는 개�
 
 동기화는 `autofill_accounts`를 지우고 다시 넣어서 `_id`가 매번 바뀐다. 볼트의 계정 `id`는 볼트마다 1부터 시작해 겹친다. 그래서 `"<계정 id>:<createdAt>"`를 계정 키로 쓴다. `createdAt`이 없으면 키를 만들지 않고, 그 계정은 순서 기록 없이 뒤에 둔다.
 
-| DB | 바꾸는 것 | 올릴 때 주의 |
+인덱스 DB만 바꾼다(`kiyo_autofill_index.db` 1 → 2). 비밀번호가 든 메인 DB는 그대로다.
+
+| 표 | 바꾸는 것 | 올릴 때 주의 |
 |------|------|------|
-| `kiyo_autofill.db` 6 → 7 | `autofill_accounts`에 `account_key TEXT` | `ALTER TABLE`로 더한다. 값은 다음 동기화 때 찬다 |
-| `kiyo_autofill_index.db` 1 → 2 | 새 표 `autofill_usage(account_key TEXT PRIMARY KEY, used_at INTEGER NOT NULL)` | 지금 `onUpgrade`는 매칭 표를 지운다. 그대로 두면 업데이트 뒤 다음 동기화까지 추천이 사라지므로 1 → 2에서는 새 표만 만든다 |
+| `autofill_index` | `account_key TEXT` | `ALTER TABLE`로 더해 매칭 행을 남긴다. 지우면 업데이트 뒤 다음 동기화까지 추천이 사라진다. 값은 다음 동기화 때 찬다 |
+| `autofill_usage`(새 표) | `account_key TEXT PRIMARY KEY, used_at INTEGER NOT NULL` | |
 
 기록을 인증이 필요 없는 인덱스 DB에 두는 이유: 고른 기록은 다음 추천 요청 때 읽는데, 그때 인증이 만료돼 있으면 메인 DB를 열 수 없다. 인덱스 DB도 암호화돼 있고, 계정 키에는 아이디나 제목이 들어 있지 않다.
 
-- 동기화(`syncAndRebuildIndex`): 새 목록에 없는 키의 기록을 지운다.
-- `clearAllAccounts`와 빈 목록 동기화: 기록을 모두 지운다.
+- 매칭 표를 새로 쓸 때마다 같은 트랜잭션에서, 매칭 표에 없는 키의 기록을 지운다. 동기화, 빈 목록 동기화, `clearAllAccounts`가 모두 이 길을 지난다.
+- 기록은 매칭 표에 있는 키일 때만 적는다. 볼트를 바꾼 뒤 늦게 읽은 이전 볼트의 기록이 남지 않는다.
 
 ### 고른 기록 읽기 (`autofill/usage/SuggestionUsageRecorder.kt`)
 
@@ -114,10 +116,10 @@ Android는 추천을 골라도 바로 알려 주지 않는다. `AutofillService.
 
 ## 검증
 
-- Android 단위: `InlineSuggestionPolicyTest`(API·요청 없음·스위치·버전), `SuggestionOrderTest`(기록 없음, 같은 시각, `max` 1·2·정확히 같음·넘음), `SuggestionUsageRecorderTest`(같은 기록 두 번, 늦은 시각 유지, 실패해도 응답), DB 올리기 2종(1 → 2에서 매칭 표가 남는지), 동기화 뒤 기록 유지와 지우기, 볼트가 바뀌어 `id`가 같은 계정에 기록이 붙지 않는지, 인증 전 응답에 제목·아이디·개수가 없는지.
+- Android 단위: `InlineSuggestionPolicyTest`(API·요청 없음·스위치·버전), `SuggestionOrderTest`(기록 없음, 같은 시각, `max` 1·2·정확히 같음·넘음), `SuggestionUsageRecorderTest`(같은 기록 두 번, 늦은 시각 유지, 실패해도 응답), 인덱스 DB 올리기(매칭 행이 남는지), 동기화 뒤 기록 유지와 지우기, 볼트가 바뀌어 `id`가 같은 계정에 기록이 붙지 않는지, 인증 전 응답에 제목·아이디·개수가 없는지.
 - 앱 단위: `pendingRoute.test.ts`에 `kiyo://settings/autofill`, 잠긴 상태에서 푼 뒤 `/settings/autofill`로 가는지, 설정 기본값과 스위치 표시 조건.
 - Android E2E: `KeyboardSuggestionE2ETest`를 새로 만들고 a 잡에 등록한다.
-  - 에뮬레이터 키보드에 기대지 않도록 `autofill-test-host`에 테스트용 키보드를 넣는다. 추천을 받는 개수(2개)와 지원 여부를 바꿀 수 있다. `ime enable`, `ime set`으로 고르고 끝나면 되돌린다.
+  - 에뮬레이터 키보드에 기대지 않도록 `autofill-test-host`에 테스트용 키보드를 넣는다. 추천을 받는 개수(2개, 3개)와 지원 여부가 다른 키보드 셋이다. `ime enable`, `ime set`으로 고르고 끝나면 되돌린다.
   - 확인: 키보드 위에 뜸, 뒤로 가기 뒤 같은 칸, 채우기, 잠금 해제와 취소, 계정 3개에서 순서와 "모두 보기", 지원하지 않는 키보드에서 칸 아래, 길게 누르기.
   - 키보드 위 추천은 다른 프로세스가 그린다. UiAutomator가 글자를 못 찾으면 테스트용 키보드가 받은 항목의 위치를 알려 주게 하고 그 위치를 누른다. A의 첫 작업으로 확인한다.
   - 기존 자동완성 E2E는 `E2EEnv`에서 스위치를 끄고 돌린다. 칸 아래 목록이 그대로인지와 스위치 꺼짐(SC-003)을 함께 확인한다.

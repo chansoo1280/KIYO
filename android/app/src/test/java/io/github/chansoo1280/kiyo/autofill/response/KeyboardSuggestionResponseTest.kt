@@ -46,12 +46,19 @@ class KeyboardSuggestionResponseTest {
         AutofillRepository.AutofillAccount(id = it, title = "제목$it", username = "user$it", password = "marker-pw$it")
     }
 
-    private fun fill(count: Int, request: InlineSuggestionsRequest?): List<InlinePresentation?> {
+    private fun datasets(response: FillResponse): List<*> =
+        FillResponse::class.java.getMethod("getDatasets").invoke(response) as List<*>
+
+    private fun fill(
+        count: Int,
+        request: InlineSuggestionsRequest?,
+        extraDatasets: Int = 0,
+    ): List<InlinePresentation?> {
         val response = FillResponseBuilder.createFillResponse(
             context, accounts(count), usernameId, passwordId, null, request,
         )
-        val datasets = FillResponse::class.java.getMethod("getDatasets").invoke(response) as List<*>
-        assertEquals(count, datasets.size)
+        val datasets = datasets(response)
+        assertEquals(count + extraDatasets, datasets.size)
         return datasets.map { dataset ->
             assertNotNull(
                 "the dropdown must stay available",
@@ -85,8 +92,44 @@ class KeyboardSuggestionResponseTest {
     }
 
     @Test
-    fun `more accounts than the keyboard takes use the dropdown`() {
-        assertTrue(fill(3, request(max = 2)).all { it == null })
+    fun `more accounts than the keyboard takes leave the last place for show all`() {
+        val chips = fill(3, request(max = 2), extraDatasets = 1)
+
+        assertEquals(listOf("user1", "제목1, user1"), texts(chips[0]!!))
+        assertNull(chips[1])
+        assertNull(chips[2])
+        assertEquals(listOf("모두 보기", "KIYO 계정 모두 보기"), texts(chips[3]!!))
+    }
+
+    @Test
+    fun `a keyboard that takes one suggestion only shows show all`() {
+        val chips = fill(2, request(max = 1), extraDatasets = 1)
+
+        assertEquals(listOf(null, null), chips.take(2))
+        assertEquals("모두 보기", texts(chips[2]!!).first())
+    }
+
+    @Test
+    fun `show all holds no value and needs the picker`() {
+        val response = FillResponseBuilder.createFillResponse(
+            context, accounts(3), usernameId, passwordId, null, request(max = 2),
+        )
+        val showAll = datasets(response).last()
+
+        assertEquals(listOf(null, null), Dataset::class.java.getMethod("getFieldValues").invoke(showAll))
+        assertNotNull(Dataset::class.java.getMethod("getAuthentication").invoke(showAll))
+        assertNull(Dataset::class.java.getMethod("getId").invoke(showAll))
+    }
+
+    @Test
+    fun `recent use only changes the order above the keyboard`() {
+        val accounts = accounts(3).mapIndexed { i, a -> a.copy(accountKey = "$i:1", lastUsedAt = i.toLong() + 1) }
+        fun ids(request: InlineSuggestionsRequest?) = datasets(
+            FillResponseBuilder.createFillResponse(context, accounts, usernameId, passwordId, null, request)
+        ).map { Dataset::class.java.getMethod("getId").invoke(it) }
+
+        assertEquals(listOf("2:1", "1:1", "0:1"), ids(request(max = 3)))
+        assertEquals(listOf("0:1", "1:1", "2:1"), ids(null))
     }
 
     @Test

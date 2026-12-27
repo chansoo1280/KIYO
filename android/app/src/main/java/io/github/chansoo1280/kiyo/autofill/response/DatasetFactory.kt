@@ -1,5 +1,6 @@
 package io.github.chansoo1280.kiyo.autofill.response
 
+import android.app.PendingIntent
 import android.content.Context
 import android.os.Build
 import android.service.autofill.Dataset
@@ -8,13 +9,21 @@ import android.util.Log
 import android.view.autofill.AutofillId
 import android.view.autofill.AutofillValue
 import android.widget.RemoteViews
+import androidx.annotation.RequiresApi
 import io.github.chansoo1280.kiyo.R
 import io.github.chansoo1280.kiyo.autofill.icon.IconResourceMapper
+import io.github.chansoo1280.kiyo.autofill.picker.AutofillPickerActivity
 import io.github.chansoo1280.kiyo.autofill.repository.AutofillRepository
+import java.util.regex.Pattern
 
 class DatasetFactory(private val context: Context) {
 
     private val TAG = "DatasetFactory"
+
+    private companion object {
+        const val PICKER_REQUEST_CODE = 1003
+        val ANY_TEXT: Pattern = Pattern.compile(".*")
+    }
 
     fun createDataset(
         account: AutofillRepository.AutofillAccount,
@@ -47,11 +56,37 @@ class DatasetFactory(private val context: Context) {
         }
 
         if (hasValue) {
+            datasetBuilder.setId(account.accountKey)
             return datasetBuilder.build()
         } else {
             Log.d(TAG, "Skipping dataset: no field IDs available")
             return null
         }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.R)
+    fun createShowAllDataset(
+        usernameId: AutofillId?,
+        passwordId: AutofillId?,
+        inlinePresentation: InlinePresentation,
+    ): Dataset {
+        val presentation = RemoteViews(context.packageName, R.layout.autofill_auth_item)
+        presentation.setTextViewText(R.id.tv_message, InlinePresentationFactory.SHOW_ALL_DESCRIPTION)
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            PICKER_REQUEST_CODE,
+            AutofillPickerActivity.intent(context),
+            // 결정: docs/decisions/0004-android-platform-workarounds.md
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+        )
+        return Dataset.Builder(presentation)
+            .apply {
+                listOfNotNull(usernameId, passwordId).forEach {
+                    setValue(it, null, ANY_TEXT, presentation, inlinePresentation)
+                }
+            }
+            .setAuthentication(pendingIntent.intentSender)
+            .build()
     }
 
     private fun Dataset.Builder.setFieldValue(

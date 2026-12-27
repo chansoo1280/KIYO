@@ -10,6 +10,7 @@ class TestKeyboard(private val device: UiDevice) {
 
     enum class Kind(val id: String) {
         INLINE("com.kiyo.autofilltest/.InlineSuggestionKeyboard"),
+        WIDE_INLINE("com.kiyo.autofilltest/.WideInlineSuggestionKeyboard"),
         PLAIN("com.kiyo.autofilltest/.PlainKeyboard"),
         GBOARD("com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME"),
     }
@@ -27,7 +28,7 @@ class TestKeyboard(private val device: UiDevice) {
 
     fun restore() {
         DeviceOpsHelper.shell("ime set $original")
-        listOf(Kind.INLINE, Kind.PLAIN).forEach { DeviceOpsHelper.shell("ime disable ${it.id}") }
+        listOf(Kind.INLINE, Kind.WIDE_INLINE, Kind.PLAIN).forEach { DeviceOpsHelper.shell("ime disable ${it.id}") }
     }
 
     fun isShown(): Boolean = device.wait(Until.hasObject(KEYBOARD), TIMEOUT_MS) == true
@@ -55,6 +56,15 @@ class TestKeyboard(private val device: UiDevice) {
     fun longPressSuggestion(index: Int = 0) {
         val center = suggestion(index).visibleCenter
         device.swipe(center.x, center.y, center.x, center.y, LONG_PRESS_STEPS)
+    }
+
+    fun suggestionWithText(text: String): UiObject2 =
+        device.wait(Until.findObject(By.pkg(RENDERER_PACKAGE).text(text)), TIMEOUT_MS)
+            ?: throw AssertionError("'$text' did not appear above the keyboard")
+
+    fun isAt(text: String, index: Int): Boolean {
+        val center = suggestionWithText(text).visibleCenter
+        return suggestion(index).visibleBounds.contains(center.x, center.y)
     }
 
     fun hasSuggestion(index: Int = 0): Boolean = device.hasObject(slot(index))
