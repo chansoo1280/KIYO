@@ -198,18 +198,8 @@ class KeyboardSuggestionE2ETest {
         val textContrast = ScreenContrast.between(screen, title)
         val iconContrast = ScreenContrast.between(screen, icon)
         Log.i(TAG, "night=$night title=$title text=$textContrast icon=$iconContrast")
-        dumpTemporarily(screen, title, night)
         assertTrue("Text contrast $textContrast (night=$night)", textContrast >= MIN_TEXT_CONTRAST)
         assertTrue("Icon contrast $iconContrast (night=$night)", iconContrast >= MIN_ICON_CONTRAST)
-    }
-
-    private fun dumpTemporarily(screen: Bitmap, title: Rect, night: String) {
-        val top = (title.top - 60).coerceAtLeast(0)
-        val part = Bitmap.createBitmap(screen, 0, top, screen.width, (title.height() + 260).coerceAtMost(screen.height - top))
-        val out = java.io.ByteArrayOutputStream()
-        part.compress(Bitmap.CompressFormat.JPEG, 60, out)
-        android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP).chunked(3000)
-            .forEachIndexed { i, chunk -> Log.e(TAG, "IMG $night $i $chunk") }
     }
 
     @Test

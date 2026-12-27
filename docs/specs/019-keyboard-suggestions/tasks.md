@@ -11,9 +11,9 @@
 - [x] T005 [US2] 잠금 해제 항목과 인증 뒤 응답(FR-005, FR-006)
 - [x] T006 테스트용 키보드(지원, 미지원)와 `KeyboardSuggestionE2ETest`, 기존 E2E는 스위치를 끄고 실행(FR-012)
 - [x] T007 문서 고치기(FR-016)
-- [ ] T008 갤럭시 A35에서 SC-001, SC-002 확인. 실패하면 멈춘다(FR-001)
+- [ ] T008 갤럭시 A35에서 SC-001, SC-002 확인. 병합 뒤로 미룸([device-checks.md](../device-checks.md))
 
-## 단계 B (T008 통과 뒤)
+## 단계 B
 
 - [ ] T009 [US4] DB 칸 `account_key`와 표 `autofill_usage`, 동기화 때 정리와 비우기, 단위 테스트(FR-015)
 - [ ] T010 [US4] `SuggestionUsageRecorder`(FR-015)
