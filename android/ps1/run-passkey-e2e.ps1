@@ -7,7 +7,7 @@ param(
 )
 $ErrorActionPreference = "Stop"
 $adb = (Get-Command adb -ErrorAction Stop).Source
-$root = $PSScriptRoot
+$root = Split-Path -Parent $PSScriptRoot
 $app = 'io.github.chansoo1280.kiyo'
 $test = "$app.test"
 $hostApp = "$app.passkeytest"

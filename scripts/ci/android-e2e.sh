@@ -127,22 +127,22 @@ GROUP="${E2E_GROUP:-all}"
 echo "E2E group: $GROUP"
 if [ "$GROUP" = "a" ] || [ "$GROUP" = "all" ]; then
   if [ -n "${E2E_AUTOFILL_CLASS:-}" ]; then
-    run "autofill" android/run-autofill-e2e.ps1 -SkipBuild -TestClass "io.github.chansoo1280.kiyo.autofill.$E2E_AUTOFILL_CLASS"
+    run "autofill" android/ps1/run-autofill-e2e.ps1 -SkipBuild -TestClass "io.github.chansoo1280.kiyo.autofill.$E2E_AUTOFILL_CLASS"
   elif [ -n "${E2E_DEBUG_AUTOFILL_METHOD:-}" ]; then
-    run "autofill" android/run-autofill-e2e.ps1 -SkipBuild -TestMethod "$E2E_DEBUG_AUTOFILL_METHOD"
+    run "autofill" android/ps1/run-autofill-e2e.ps1 -SkipBuild -TestMethod "$E2E_DEBUG_AUTOFILL_METHOD"
   else
-    run "autofill" android/run-autofill-e2e.ps1 -SkipBuild
-    run "biometric" android/run-biometric-e2e.ps1 -SkipBuild
+    run "autofill" android/ps1/run-autofill-e2e.ps1 -SkipBuild
+    run "biometric" android/ps1/run-biometric-e2e.ps1 -SkipBuild
   fi
 fi
 if [ "$GROUP" = "b" ] || [ "$GROUP" = "all" ]; then
-  run "autosave" android/run-autosave-e2e.ps1 -SkipBuild
-  run "backup" android/run-autosave-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.backup.BackupRestoreE2ETest
-  run "auto-backup-pin-hint" android/run-autosave-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.backup.AutoBackupPinHintE2ETest
-  run "clipboard" android/run-autosave-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.clipboard.ClipboardE2ETest
-  run "navigation" android/run-autosave-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.navigation.NavigationE2ETest
-  run "error-log" android/run-autosave-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.errorlog.ErrorLogReportE2ETest
-  run "onboarding" android/run-autosave-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.onboarding.OnboardingIntroE2ETest
+  run "autosave" android/ps1/run-app-e2e.ps1 -SkipBuild
+  run "backup" android/ps1/run-app-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.backup.BackupRestoreE2ETest
+  run "auto-backup-pin-hint" android/ps1/run-app-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.backup.AutoBackupPinHintE2ETest
+  run "clipboard" android/ps1/run-app-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.clipboard.ClipboardE2ETest
+  run "navigation" android/ps1/run-app-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.navigation.NavigationE2ETest
+  run "error-log" android/ps1/run-app-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.errorlog.ErrorLogReportE2ETest
+  run "onboarding" android/ps1/run-app-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.onboarding.OnboardingIntroE2ETest
   run_cmd "flag-secure" ./scripts/ci/check-flag-secure.sh
 fi
 
