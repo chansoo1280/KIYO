@@ -79,6 +79,8 @@ CI가 통과해도 테스트가 실제로 아무것도 확인하지 않으면 �
 
 ## 패스키 요청 연결 (018)
 
+`scripts/ci/check-passkey-trusted-source.py`로 릴리스와 디버그의 브라우저 배포 서명을 Google 공개 목록과 비교한다. 합성 RP 전용 호출자는 비교에서 제외한다. `scripts/ci/check-passkey-release.py`로 디버그 전용 브라우저와 시험 호출자가 릴리스 신뢰 목록에 들어가지 않았는지 확인한다. 추가 브라우저는 실기기 등록과 로그인을 구분해 기록한다.
+
 `src/persistence/passkeyRequests.integration.test.ts`에서 네이티브 브리지의 요청·종료 응답만 합성하고 실제 Store, 저장 Coordinator, Web Crypto, fake-indexeddb 파일을 연결한다. 앱 시작·재개·이벤트 중복, 잠금 해제 대기와 별도 로그인, 내보내지 않는 비밀 키, 인증기 서명의 공개키 검증, 잘못된 RP·식별자·중복, 사용자 취소·브라우저 취소·잠금·파일 전환·시간 초과·저장 실패의 실제 저장 상태를 확인한다. 생체 키로 실제 합성 볼트를 열고 다른 볼트 선택 뒤 도착한 이전 인증 응답은 거절되는지도 본다.
 
 이 통합 테스트는 Android의 실제 인증 UI, Credential Manager 선택 창, 사이트와의 통신을 시험하지 않는다. 이는 Android JVM 테스트 및 에뮬레이터 E2E, 마지막에 갤럭시 실기기의 수동 확인으로 구분한다. 실제 사이트 또는 실제 계정의 키·요청 값은 시험 기록에 넣지 않는다.

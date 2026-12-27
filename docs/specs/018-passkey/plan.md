@@ -155,7 +155,7 @@ Android 15의 한 번에 만들기(`BiometricPromptData`)는 이번에 쓰지 �
 
 ## 브라우저 확인
 
-- 목록은 Google이 공개한 목록과 같은 형식의 JSON 파일로 앱에 넣는다. Chrome 안정판과, 실기기에서 QR 로그인을 확인한 뒤 더한 Google Play 서비스만 넣는다. 비교는 `androidx.credentials`의 `getOrigin`이 한다.
+- 목록은 Google이 공개한 목록과 같은 형식의 JSON 파일로 앱에 넣는다. 릴리스에는 Chrome 안정판과 Google Play 서비스만 넣는다. FR-003의 추가 브라우저 8개는 디버그 리소스에서만 배포 서명을 허용한다. 비교는 `androidx.credentials`의 `getOrigin`이 한다. 기존 HTTPS·RP 검증, 권한, 키 보관 정책은 유지한다.
 - 주소는 `https`여야 하고, 사이트(`rpId`)와 같거나 그 하위여야 한다.
 - 디버그 빌드에만 시험용 앱을 더한다. 시험용 앱은 저장소에 둔 시험 전용 키로 서명한다. CI에서 릴리스 APK의 목록에 시험용 앱이 없는지 확인한다.
 - `docs/specs/workflow.md`의 릴리스 절차에 "공개 목록과 비교해 갱신"을 더한다.

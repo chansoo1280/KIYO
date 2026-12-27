@@ -48,11 +48,30 @@ apks = list((root / "android/app/build/outputs/apk/release").glob("*.apk"))
 if len(apks) != 1:
     sys.exit("Expected one assembled release APK")
 debug = json.loads((root / "android/app/src/debug/res/raw/passkey_trusted_callers.json").read_text(encoding="utf-8"))
-fixtures = [a["info"] for a in debug["apps"] if a["info"]["package_name"] not in trusted]
-if [a["package_name"] for a in fixtures] != ["io.github.chansoo1280.kiyo.passkeytest"] or not fixtures[0]["signatures"]:
-    sys.exit("Expected one public test caller in debug")
-forbidden = [fixtures[0]["package_name"].encode()] + [
-    sig["cert_fingerprint_sha256"].encode() for sig in fixtures[0]["signatures"]
+trial_browsers = [
+    "com.sec.android.app.sbrowser",
+    "com.naver.whale",
+    "com.microsoft.emmx",
+    "org.mozilla.firefox",
+    "com.brave.browser",
+    "com.opera.browser",
+    "com.vivaldi.browser",
+    "com.duckduckgo.mobile.android",
+]
+debug_packages = [a["info"]["package_name"] for a in debug["apps"]]
+if debug_packages != trusted + trial_browsers + ["io.github.chansoo1280.kiyo.passkeytest"]:
+    sys.exit("Unexpected debug caller list")
+if debug["apps"][:len(apps)] != apps:
+    sys.exit("Debug and release shared callers differ")
+for app in debug["apps"][len(apps):-1]:
+    sigs = app["info"]["signatures"]
+    if not sigs or any(s["build"] != "release" for s in sigs):
+        sys.exit("Trial browsers require release certificates")
+fixture = debug["apps"][-1]["info"]
+if not fixture["signatures"]:
+    sys.exit("Expected public test caller signature in debug")
+forbidden = [fixture["package_name"].encode()] + [
+    sig["cert_fingerprint_sha256"].encode() for sig in fixture["signatures"]
 ]
 matches = []
 with zipfile.ZipFile(apks[0]) as apk:
