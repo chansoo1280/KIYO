@@ -80,7 +80,9 @@ class AutofillRepository internal constructor(
         @JvmField val domain: String? = null,
         @JvmField val createdAt: Long = System.currentTimeMillis(),
         @JvmField val updatedAt: Long = System.currentTimeMillis(),
-        @JvmField val favorite: Boolean = false
+        @JvmField val favorite: Boolean = false,
+        @JvmField val accountKey: String? = null,
+        @JvmField val lastUsedAt: Long? = null,
     ) {
         fun hasPackageName(packageName: String): Boolean {
             return packageNames.contains(packageName)
@@ -395,20 +397,20 @@ class AutofillRepository internal constructor(
         return executor.submit<List<Long>> {
             val indexDb = helper.getReadableDatabase()
             val cursor = indexDb.query(
-                AutofillIndexDatabaseHelper.TABLE_INDEX,
+                AutofillIndexSchema.TABLE_INDEX,
                 arrayOf(
-                    AutofillIndexDatabaseHelper.COLUMN_ACCOUNT_ID,
-                    AutofillIndexDatabaseHelper.COLUMN_DOMAIN,
-                    AutofillIndexDatabaseHelper.COLUMN_PACKAGE_NAMES
+                    AutofillIndexSchema.COLUMN_ACCOUNT_ID,
+                    AutofillIndexSchema.COLUMN_DOMAIN,
+                    AutofillIndexSchema.COLUMN_PACKAGE_NAMES
                 ),
                 null, null, null, null, null
             )
             val matchingIds = mutableListOf<Long>()
             cursor.use { c ->
                 while (c.moveToNext()) {
-                    val accountId = c.getLong(c.getColumnIndexOrThrow(AutofillIndexDatabaseHelper.COLUMN_ACCOUNT_ID))
-                    val storedDomain = c.getString(c.getColumnIndexOrThrow(AutofillIndexDatabaseHelper.COLUMN_DOMAIN)) ?: ""
-                    val storedPkgJson = c.getString(c.getColumnIndexOrThrow(AutofillIndexDatabaseHelper.COLUMN_PACKAGE_NAMES)) ?: "[]"
+                    val accountId = c.getLong(c.getColumnIndexOrThrow(AutofillIndexSchema.COLUMN_ACCOUNT_ID))
+                    val storedDomain = c.getString(c.getColumnIndexOrThrow(AutofillIndexSchema.COLUMN_DOMAIN)) ?: ""
+                    val storedPkgJson = c.getString(c.getColumnIndexOrThrow(AutofillIndexSchema.COLUMN_PACKAGE_NAMES)) ?: "[]"
 
                     if (domainMatcher.matchesDomain(storedDomain, domain) ||
                         domainMatcher.matchesPackage(storedPkgJson, packageNames)) {
@@ -437,8 +439,26 @@ class AutofillRepository internal constructor(
                 }
             }
             Log.d(TAG, "getAccountsByIds: requested=${ids.size}, returned=${results.size}")
-            results
+            withUsage(results)
         }.get()
+    }
+
+    private fun withUsage(accounts: List<AutofillAccount>): List<AutofillAccount> {
+        val helper = indexDbHelper ?: return accounts
+        val usages = try {
+            AutofillUsageTable(helper.getReadableDatabase()).findByAccountIds(accounts.map { it.id })
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to read suggestion usage", e)
+            return accounts
+        }
+        return accounts.map { account ->
+            usages[account.id]?.let { account.copy(accountKey = it.accountKey, lastUsedAt = it.usedAt) } ?: account
+        }
+    }
+
+    fun markUsed(accountKey: String, usedAt: Long) {
+        val helper = indexDbHelper ?: return
+        executor.submit { AutofillUsageTable(helper.getWritableDatabase()).markUsed(accountKey, usedAt) }.get()
     }
 
     fun syncIndexTable(accountId: Long, account: AutofillAccount) {
@@ -446,13 +466,14 @@ class AutofillRepository internal constructor(
         executor.submit {
             val indexDb = helper.getWritableDatabase()
             val values = android.content.ContentValues().apply {
-                put(AutofillIndexDatabaseHelper.COLUMN_ACCOUNT_ID, accountId)
-                put(AutofillIndexDatabaseHelper.COLUMN_DOMAIN, account.domain ?: "")
-                put(AutofillIndexDatabaseHelper.COLUMN_PACKAGE_NAMES, account.packageNamesToJson() ?: "[]")
-                put(AutofillIndexDatabaseHelper.COLUMN_UPDATED_AT, System.currentTimeMillis())
+                put(AutofillIndexSchema.COLUMN_ACCOUNT_ID, accountId)
+                put(AutofillIndexSchema.COLUMN_DOMAIN, account.domain ?: "")
+                put(AutofillIndexSchema.COLUMN_PACKAGE_NAMES, account.packageNamesToJson() ?: "[]")
+                put(AutofillIndexSchema.COLUMN_ACCOUNT_KEY, account.accountKey)
+                put(AutofillIndexSchema.COLUMN_UPDATED_AT, System.currentTimeMillis())
             }
             indexDb.insertWithOnConflict(
-                AutofillIndexDatabaseHelper.TABLE_INDEX,
+                AutofillIndexSchema.TABLE_INDEX,
                 null,
                 values,
                 SQLiteDatabase.CONFLICT_REPLACE
@@ -464,8 +485,8 @@ class AutofillRepository internal constructor(
         val helper = indexDbHelper ?: return
         executor.submit {
             helper.getWritableDatabase().delete(
-                AutofillIndexDatabaseHelper.TABLE_INDEX,
-                "${AutofillIndexDatabaseHelper.COLUMN_ACCOUNT_ID} = ?",
+                AutofillIndexSchema.TABLE_INDEX,
+                "${AutofillIndexSchema.COLUMN_ACCOUNT_ID} = ?",
                 arrayOf(accountId.toString())
             )
         }.get()
@@ -484,16 +505,18 @@ class AutofillRepository internal constructor(
         val indexDb = helper.getWritableDatabase()
         indexDb.beginTransaction()
         try {
-            indexDb.delete(AutofillIndexDatabaseHelper.TABLE_INDEX, null, null)
+            indexDb.delete(AutofillIndexSchema.TABLE_INDEX, null, null)
             for (account in accounts) {
                 val values = android.content.ContentValues().apply {
-                    put(AutofillIndexDatabaseHelper.COLUMN_ACCOUNT_ID, account.id)
-                    put(AutofillIndexDatabaseHelper.COLUMN_DOMAIN, account.domain ?: "")
-                    put(AutofillIndexDatabaseHelper.COLUMN_PACKAGE_NAMES, account.packageNamesToJson() ?: "[]")
-                    put(AutofillIndexDatabaseHelper.COLUMN_UPDATED_AT, System.currentTimeMillis())
+                    put(AutofillIndexSchema.COLUMN_ACCOUNT_ID, account.id)
+                    put(AutofillIndexSchema.COLUMN_DOMAIN, account.domain ?: "")
+                    put(AutofillIndexSchema.COLUMN_PACKAGE_NAMES, account.packageNamesToJson() ?: "[]")
+                    put(AutofillIndexSchema.COLUMN_ACCOUNT_KEY, account.accountKey)
+                    put(AutofillIndexSchema.COLUMN_UPDATED_AT, System.currentTimeMillis())
                 }
-                indexDb.insertOrThrow(AutofillIndexDatabaseHelper.TABLE_INDEX, null, values)
+                indexDb.insertOrThrow(AutofillIndexSchema.TABLE_INDEX, null, values)
             }
+            AutofillUsageTable(indexDb).removeUnknownAccounts()
             indexDb.setTransactionSuccessful()
             Log.d(TAG, "Index table rebuilt with ${accounts.size} entries")
         } finally {

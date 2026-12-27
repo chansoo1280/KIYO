@@ -415,4 +415,17 @@ class AccountMapperTest {
         assertEquals("me@example.com", result.username)
         assertEquals("pw-1234", result.password)
     }
+
+    @Test
+    fun `the account key needs both the id and the creation time`() {
+        fun key(extra: String) = mapper.parseReactAccount(
+            JSONObject(
+                """{$extra "fields":[{"type":"email","value":"u"},{"type":"password","value":"p"}]}"""
+            )
+        )!!.accountKey
+
+        assertEquals("3:100", key(""""id":3,"createdAt":100,"""))
+        assertNull(key(""""id":3,"""))
+        assertNull(key(""""createdAt":100,"""))
+    }
 }

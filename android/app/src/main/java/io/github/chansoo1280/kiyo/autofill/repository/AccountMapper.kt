@@ -32,6 +32,11 @@ class AccountMapper {
         }
     }
 
+    private fun accountKey(json: JSONObject): String? {
+        if (json.isNull("id") || json.isNull("createdAt")) return null
+        return "${json.get("id")}:${json.get("createdAt")}"
+    }
+
     fun parseReactAccount(json: JSONObject): AutofillAccount? {
         try {
             if (json.has("autofillEnabled") && !json.optBoolean("autofillEnabled", true)) return null
@@ -110,7 +115,8 @@ class AccountMapper {
                 domain = finalDomain,
                 createdAt = createdAt,
                 updatedAt = updatedAt,
-                favorite = favorite
+                favorite = favorite,
+                accountKey = accountKey(json),
             )
         } catch (e: Exception) {
             Log.e(TAG, "Error parsing React account", e)

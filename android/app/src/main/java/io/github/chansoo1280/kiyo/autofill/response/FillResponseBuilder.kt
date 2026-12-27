@@ -16,6 +16,7 @@ import io.github.chansoo1280.kiyo.autofill.auth.AutofillAuthActivity
 import io.github.chansoo1280.kiyo.autofill.repository.AutofillRepository
 import io.github.chansoo1280.kiyo.autofill.save.SavePromptSettings
 import io.github.chansoo1280.kiyo.autofill.save.SystemScreens
+import io.github.chansoo1280.kiyo.autofill.usage.SuggestionUsageRecorder
 
 object FillResponseBuilder {
 
@@ -56,7 +57,7 @@ object FillResponseBuilder {
                 )
             }
 
-            val inline = InlineSuggestionPolicy.presentationsFor(context, inlineRequest, 1)
+            val inline = InlineSuggestionPolicy.presentationsFor(context, inlineRequest)
 
             Log.d(
                 TAG,
@@ -117,9 +118,15 @@ object FillResponseBuilder {
         Log.d(TAG, "createFillResponse: usernameId=${usernameId != null}, passwordId=${passwordId != null}, accounts=${accounts.size}")
 
         val datasetFactory = DatasetFactory(context)
-        val inline = InlineSuggestionPolicy.presentationsFor(context, inlineRequest, accounts.size)
-        accounts.forEachIndexed { index, account ->
-            val inlinePresentation = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        val inline = InlineSuggestionPolicy.presentationsFor(context, inlineRequest)
+        val slots = if (inline != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            SuggestionOrder.accountSlots(accounts.size, inline.maxSuggestions)
+        } else {
+            0
+        }
+        val ordered = if (inline != null) SuggestionOrder.byRecentUse(accounts) else accounts
+        ordered.forEachIndexed { index, account ->
+            val inlinePresentation = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && index < slots) {
                 inline?.forAccount(account, index)
             } else {
                 null
@@ -130,10 +137,16 @@ object FillResponseBuilder {
                 responseBuilder.addDataset(dataset)
             }
         }
+        if (inline != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && slots < datasets.size) {
+            responseBuilder.addDataset(
+                datasetFactory.createShowAllDataset(usernameId, passwordId, inline.forShowAll(slots))
+            )
+        }
+        responseBuilder.setClientState(SuggestionUsageRecorder.clientState())
 
         saveInfo?.let { responseBuilder.setSaveInfo(it) }
         val response = responseBuilder.build()
-        Log.d(TAG, "FillResponse built with ${datasets.size} datasets (accounts: ${accounts.size}, usernameId: ${usernameId != null}, passwordId: ${passwordId != null}, inline: ${inline != null})")
+        Log.d(TAG, "FillResponse built with ${datasets.size} datasets (accounts: ${accounts.size}, usernameId: ${usernameId != null}, passwordId: ${passwordId != null}, inline: ${inline != null}, inlineAccounts: $slots)")
         return response
     }
 }

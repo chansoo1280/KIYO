@@ -22,6 +22,7 @@ import io.github.chansoo1280.kiyo.autofill.repository.AutofillRepository
 class InlinePresentationFactory(
     private val context: Context,
     private val specs: List<InlinePresentationSpec>,
+    val maxSuggestions: Int,
 ) {
 
     fun forAccount(account: AutofillRepository.AutofillAccount, index: Int): InlinePresentation = create(
@@ -36,6 +37,13 @@ class InlinePresentationFactory(
         Icon.createWithResource(context, R.drawable.ic_autofill_lock),
         UNLOCK_TITLE,
         UNLOCK_DESCRIPTION,
+    )
+
+    fun forShowAll(index: Int): InlinePresentation = create(
+        index,
+        Icon.createWithResource(context, R.mipmap.ic_launcher),
+        SHOW_ALL_TITLE,
+        SHOW_ALL_DESCRIPTION,
     )
 
     @SuppressLint("RestrictedApi")
@@ -59,6 +67,8 @@ class InlinePresentationFactory(
     companion object {
         const val UNLOCK_TITLE = "잠금 해제"
         const val UNLOCK_DESCRIPTION = "KIYO 잠금 해제"
+        const val SHOW_ALL_TITLE = "모두 보기"
+        const val SHOW_ALL_DESCRIPTION = "KIYO 계정 모두 보기"
         const val SETTINGS_LINK = "kiyo://settings/autofill"
         private const val SETTINGS_REQUEST_CODE = 1002
 

@@ -127,6 +127,15 @@ class AutofillLoginPage(private val device: UiDevice) {
         return appeared
     }
 
+    fun waitForPasswordFilled(expectedPassword: String, timeoutMs: Long = 10_000): Boolean {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            if (verifyPasswordFilled(expectedPassword)) return true
+            Thread.sleep(300)
+        }
+        return false
+    }
+
     fun verifyPasswordFilled(expectedPassword: String): Boolean {
         val passwordField = getPasswordField()
         val text = passwordField.text ?: ""
