@@ -6,6 +6,11 @@ param(
     [string]$OutputDir
 )
 $ErrorActionPreference = "Stop"
+$requestedSerial = $Serial
+. (Join-Path $PSScriptRoot "common.ps1")
+. (Join-Path $PSScriptRoot "fingerprint.ps1")
+$Serial = $requestedSerial
+$FingerId = "1"
 $adb = (Get-Command adb -ErrorAction Stop).Source
 $root = Split-Path -Parent $PSScriptRoot
 $app = 'io.github.chansoo1280.kiyo'
@@ -60,6 +65,49 @@ function Wait-SystemSettled {
     }
 }
 
+function Set-PasskeyProvider {
+    try {
+        $null = CallAdb shell settings put secure credential_service $provider
+        $null = CallAdb shell settings put secure credential_service_primary $provider
+        $enabledEntry = Test-ProviderConfigured 'credential_service'
+        $primaryEntry = Test-ProviderConfigured 'credential_service_primary'
+        Write-Output "Provider settings observation: enabled=$enabledEntry primary=$primaryEntry"
+        if (!$enabledEntry) {
+            Write-Output 'Provider setting unconfirmed; use official Settings UI fallback'
+        }
+    } catch {
+        Write-Output 'Provider shell setup unavailable; use official Settings UI fallback'
+    }
+}
+function Invoke-PasskeyTests([string[]]$Methods, [string]$Expected) {
+    $target = ($Methods | ForEach-Object { "$testClass#$_" }) -join ','
+    $result = & $adb -s $Serial shell am instrument -w -e class $target -e isolatedLab true -e devicePin $pin $component
+    $result | Add-Content -LiteralPath (Join-Path $OutputDir 'instrumentation.txt') -Encoding utf8
+    $result | Write-Output
+    if ((GetText $result) -notmatch "(?m)^OK \($Expected\)") {
+        Write-Output "Focused window after failure: $(Get-FocusedWindow)"
+        throw "Passkey Android E2E did not complete successfully ($Methods)"
+    }
+}
+function Start-SingleTouchWatcher {
+    return Start-Job -ScriptBlock {
+        param($adb, $serial, $fingerId)
+        $seen = @{}
+        while ($true) {
+            $lines = (& $adb -s $serial logcat -d -s 'PASSKEY_FINGER:I' 2>$null) | Out-String
+            foreach ($match in [regex]::Matches($lines, 'PASSKEY_FINGER\s*:\s+(\S+)')) {
+                $marker = $match.Groups[1].Value
+                if ($seen.ContainsKey($marker)) { continue }
+                $seen[$marker] = $true
+                & $adb -s $serial emu "finger touch $fingerId" 2>$null | Out-Null
+                Start-Sleep -Milliseconds 300
+                & $adb -s $serial emu "finger remove" 2>$null | Out-Null
+            }
+            Start-Sleep -Milliseconds 300
+        }
+    } -ArgumentList $adb, $Serial, $FingerId
+}
+
 $identity = GetText (CallAdb emu avd name)
 if (($identity -split '\s+')[0] -ne $AvdName) { throw 'Unexpected AVD identity' }
 if ((GetText (CallAdb shell getprop ro.kernel.qemu)) -ne '1') { throw 'Emulator required' }
@@ -112,18 +160,7 @@ try {
         $null = CallAdb install -t $apk.file
         $installedByUs += $apk.package
     }
-    try {
-        $null = CallAdb shell settings put secure credential_service $provider
-        $null = CallAdb shell settings put secure credential_service_primary $provider
-        $enabledEntry = Test-ProviderConfigured 'credential_service'
-        $primaryEntry = Test-ProviderConfigured 'credential_service_primary'
-        Write-Output "Provider settings observation: enabled=$enabledEntry primary=$primaryEntry"
-        if (!$enabledEntry) {
-            Write-Output 'Provider setting unconfirmed; use official Settings UI fallback'
-        }
-    } catch {
-        Write-Output 'Provider shell setup unavailable; use official Settings UI fallback'
-    }
+    Set-PasskeyProvider
     $null = CallAdb shell settings put system screen_off_timeout 1800000
     $null = CallAdb shell svc power stayon true
     $null = CallAdb shell input keyevent KEYCODE_WAKEUP
@@ -136,11 +173,19 @@ try {
     Wait-SystemSettled
 
     # 공급자 선택, 잠금 해제, 등록 응답·서명 검증은 실제 기기에서 수행한다.
-    $result = & $adb -s $Serial shell am instrument -w -e class $testClass -e isolatedLab true -e devicePin $pin $component
-    $result | Set-Content -LiteralPath (Join-Path $OutputDir 'instrumentation.txt') -Encoding utf8
-    $result | Write-Output
-    $summary = GetText $result
-    if ($summary -notmatch '(?m)^OK \(2 tests\)') { Write-Output "Focused window after failure: $(Get-FocusedWindow)"; throw 'Passkey Android E2E did not complete successfully' }
+    Invoke-PasskeyTests @('aBridgeLoggingOff', 'productProviderEndToEnd') '2 tests'
+
+    $null = CallAdb shell am force-stop $app
+    $null = CallAdb shell pm clear $app
+    Set-PasskeyProvider
+    Invoke-FingerprintEnrollment
+    $null = CallAdb shell input keyevent KEYCODE_HOME
+    $watcher = Start-SingleTouchWatcher
+    try { Invoke-PasskeyTests 'zBiometricUnlockNeedsOneTouch' '1 test' }
+    finally {
+        Stop-Job $watcher -ErrorAction SilentlyContinue
+        Remove-Job $watcher -Force -ErrorAction SilentlyContinue
+    }
     'PASS: actual Credential Manager registration and assertion harness' | Set-Content -LiteralPath (Join-Path $OutputDir 'summary.txt')
 }
 catch {
