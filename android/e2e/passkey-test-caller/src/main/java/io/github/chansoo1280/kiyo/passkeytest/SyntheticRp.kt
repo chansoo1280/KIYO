@@ -1,6 +1,7 @@
 package io.github.chansoo1280.kiyo.passkeytest
 
 import java.math.BigInteger
+import java.nio.ByteBuffer
 import java.security.AlgorithmParameters
 import java.security.KeyFactory
 import java.security.MessageDigest
@@ -12,12 +13,14 @@ import java.security.spec.ECParameterSpec
 import java.security.spec.ECPoint
 import java.security.spec.ECPublicKeySpec
 import java.util.Base64
+import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
 
 internal object SyntheticRp {
     const val RP_ID = "kiyo.test"
     const val ORIGIN = "https://login.kiyo.test"
+    private val KIYO_AAGUID = UUID.fromString("3a662a79-e250-47d2-bfc5-6c27cfbc3956")
     fun b64(bytes: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
     fun decode(value: String): ByteArray = Base64.getUrlDecoder().decode(value).also { require(b64(it) == value) }
     fun hash(bytes: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").digest(bytes)
@@ -73,7 +76,7 @@ internal object SyntheticRp {
         require((attestation["attStmt"] as Map<*, *>).isEmpty())
         val auth = attestation["authData"] as ByteArray
         checkPrefix(auth, 0x4d)
-        require(auth.size > 87 && auth.copyOfRange(37, 53).all { it == 0.toByte() })
+        require(auth.size > 87 && ByteBuffer.wrap(auth, 37, 16).let { UUID(it.long, it.long) } == KIYO_AAGUID)
         val length = ((auth[53].toInt() and 0xff) shl 8) or (auth[54].toInt() and 0xff)
         require(length == 32 && auth.copyOfRange(55, 55 + length).contentEquals(idBytes))
         val cose = CborReader(auth.copyOfRange(55 + length, auth.size)).readFullMap()
