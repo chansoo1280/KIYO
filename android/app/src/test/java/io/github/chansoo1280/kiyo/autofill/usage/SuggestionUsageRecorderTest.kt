@@ -19,14 +19,21 @@ import org.robolectric.annotation.Config
 @Config(manifest = Config.NONE, sdk = [34])
 class SuggestionUsageRecorderTest {
 
-    private fun event(type: Int, id: String?, state: Bundle?) = mockk<FillEventHistory.Event> {
-        every { getType() } returns type
-        every { datasetId } returns id
-        every { clientState } returns state
+    private fun event(type: Int, id: String?, state: Bundle?): FillEventHistory.Event {
+        val constructor = FillEventHistory.Event::class.java.declaredConstructors.maxBy { it.parameterCount }
+        val rest = constructor.parameterTypes.drop(3).map { if (it == Int::class.javaPrimitiveType) 0 else null }
+        constructor.isAccessible = true
+        return constructor.newInstance(type, id, state, *rest.toTypedArray()) as FillEventHistory.Event
     }
 
-    private fun history(vararg items: FillEventHistory.Event) = mockk<FillEventHistory> {
-        every { events } returns items.toList()
+    private fun history(vararg items: FillEventHistory.Event): FillEventHistory {
+        val history = FillEventHistory::class.java
+            .getDeclaredConstructor(Int::class.javaPrimitiveType, Bundle::class.java)
+            .apply { isAccessible = true }
+            .newInstance(1, null)
+        val addEvent = FillEventHistory::class.java.getDeclaredMethod("addEvent", FillEventHistory.Event::class.java)
+        items.forEach { addEvent.invoke(history, it) }
+        return history
     }
 
     @Test
