@@ -1,6 +1,5 @@
 package io.github.chansoo1280.kiyo.passkey.webauthn
 
-import io.github.chansoo1280.kiyo.BuildConfig
 import java.nio.ByteBuffer
 import java.util.UUID
 import java.security.AlgorithmParameters
@@ -16,7 +15,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal object WebAuthn {
-    private val productId = UUID.fromString(BuildConfig.PASSKEY_AAGUID)
+    private val productId = UUID.fromString("3a662a79-e250-47d2-bfc5-6c27cfbc3956")
 
     fun encode(value: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(value)
 

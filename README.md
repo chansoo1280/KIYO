@@ -70,8 +70,6 @@ npm run check      # 타입 체크 + 단위/통합 테스트
 
 ## 빌드
 
-패스키 등록에 사용할 공개 제품 식별자는 `android/.env.example`을 `android/.env`로 복사한 뒤 `KIYO_PASSKEY_AAGUID`에 따옴표 없이 UUID를 적는다. Android Studio에서는 Gradle 동기화 후 다시 빌드한다. 같은 이름의 환경변수가 파일보다 우선하며, 미설정 또는 빈 값이면 0으로 채운 16바이트를 사용한다. 로컬 파일은 Git에서 제외되므로 CI에는 같은 제품 UUID를 환경변수로 지정한다. 설치나 빌드마다 새로 만들지 않는다.
-
 ```bash
 npm run android:build         # 웹 빌드 + Capacitor 동기화 + 디버그 APK
 npm run android:run           # 디버그 APK를 기기에 설치·실행

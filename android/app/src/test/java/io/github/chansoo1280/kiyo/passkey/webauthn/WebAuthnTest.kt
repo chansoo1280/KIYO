@@ -1,6 +1,5 @@
 package io.github.chansoo1280.kiyo.passkey.webauthn
 
-import io.github.chansoo1280.kiyo.BuildConfig
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,7 +38,7 @@ class WebAuthnTest {
     }
 
     @Test fun registrationAndAssertionExposeOnlyExpectedPublicDataAndPlaceholder() {
-        val auth = expectedAuth(BuildConfig.PASSKEY_AAGUID.replace("-", ""))
+        val auth = expectedAuth("3a662a79e25047d2bfc56c27cfbc3956")
         val credentialId = WebAuthn.encode(hex(id))
         val created = JSONObject(WebAuthn.registrationResponse("example.com", credentialId, WebAuthn.encode(hex(x)), WebAuthn.encode(hex(y))))
         assertEquals(credentialId, created.getString("rawId"))
