@@ -9,6 +9,7 @@ import android.os.Parcelable
 import android.service.autofill.FillResponse
 import android.util.Log
 import android.view.autofill.AutofillManager
+import android.view.inputmethod.InlineSuggestionsRequest
 import androidx.appcompat.app.AppCompatActivity
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
@@ -81,7 +82,7 @@ class AutofillAuthActivity : AppCompatActivity() {
         CoroutineScope(Dispatchers.IO).launch {
             val result = runCatching {
                 assistStructure()?.let { structure ->
-                    AuthenticatedFillResponse.load(this@AutofillAuthActivity, structure) {
+                    AuthenticatedFillResponse.load(this@AutofillAuthActivity, structure, inlineRequest()) {
                         AutofillRepository.create(
                             this@AutofillAuthActivity,
                             DatabaseKeyManager.getKey(this@AutofillAuthActivity).encoded,
@@ -101,6 +102,19 @@ class AutofillAuthActivity : AppCompatActivity() {
             @Suppress("DEPRECATION")
             intent.getParcelableExtra(AutofillManager.EXTRA_ASSIST_STRUCTURE)
         }
+
+    private fun inlineRequest(): InlineSuggestionsRequest? = when {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
+            intent.getParcelableExtra(
+                AutofillManager.EXTRA_INLINE_SUGGESTIONS_REQUEST,
+                InlineSuggestionsRequest::class.java,
+            )
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> {
+            @Suppress("DEPRECATION")
+            intent.getParcelableExtra(AutofillManager.EXTRA_INLINE_SUGGESTIONS_REQUEST)
+        }
+        else -> null
+    }
 
     // 결정: docs/decisions/0004-android-platform-workarounds.md 7장
     private fun cancel() {

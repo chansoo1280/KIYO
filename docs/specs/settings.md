@@ -40,6 +40,7 @@ KIYO 앱의 앱 설정(테마, 폰트, 자동 잠금, 자동백업, Autofill 활
 | `autoLockTimeout` | `AutoLockTimeout` | Y | 자동 잠금 시간 (none/1m/10m/30m). 저장된 값이 없으면 `30m` |
 | `autofillEnabledFiles` | string[] | Y | "자동완성 사용"을 켠 볼트 이름 목록. 없는 볼트는 꺼짐이다([016](016-autofill-auto-sync/spec.md)) |
 | `askToSaveLogins` | boolean | Y | "로그인할 때 저장 물어보기". 저장된 값이 없으면 켜짐([017](017-autofill-save-request/spec.md)) |
+| `keyboardSuggestions` | boolean | Y | "키보드 위에 추천 표시". 저장된 값이 없으면 켜짐. Android 11 이상에서만 보인다([019](019-keyboard-suggestions/spec.md)) |
 | `autoBackupEnabled` | boolean | Y | 자동백업 활성화 여부 |
 | `autoBackupUri` | string \| null | N | 자동백업 대상 SAF URI |
 

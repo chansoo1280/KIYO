@@ -68,6 +68,11 @@ class KiyoAutofillService : AutofillService() {
         callback: FillCallback
     ) {
         Log.d(TAG, "onFillRequest called")
+        val inlineRequest = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            request.inlineSuggestionsRequest
+        } else {
+            null
+        }
 
         CoroutineScope(Dispatchers.IO).launch {
             var usernameId: AutofillId? = null
@@ -170,7 +175,8 @@ class KiyoAutofillService : AutofillService() {
                             this@KiyoAutofillService,
                             usernameId,
                             passwordId,
-                            saveInfo
+                            saveInfo,
+                            inlineRequest
                         )
                         logFillRequest(focusedId, usernameCandidate, passwordCandidate, callerLabel, "unlock")
                         handler.post { callback.onSuccess(response) }
@@ -194,7 +200,8 @@ class KiyoAutofillService : AutofillService() {
                     accounts,
                     usernameId,
                     passwordId,
-                    saveInfo
+                    saveInfo,
+                    inlineRequest
                 )
                 logFillRequest(focusedId, usernameCandidate, passwordCandidate, callerLabel, "accounts:${accounts.size}")
                 handler.post { callback.onSuccess(response) }
@@ -209,7 +216,8 @@ class KiyoAutofillService : AutofillService() {
                         this@KiyoAutofillService,
                         usernameId,
                         passwordId,
-                        saveInfo
+                        saveInfo,
+                        inlineRequest
                     )
                     logFillRequest(focusedId, usernameCandidate, passwordCandidate, callerLabel, "unlock")
                     handler.post { callback.onSuccess(response) }

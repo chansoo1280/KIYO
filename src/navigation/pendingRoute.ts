@@ -22,10 +22,12 @@ export function routeFromDeepLink(url: string): string | null {
     return null;
   }
   if (parsed.protocol !== "kiyo:") return null;
-  const target = parsed.host || parsed.pathname.replace(/^\/+/, "");
+  const target = `${parsed.host}${parsed.pathname}`.replace(/^\/+|\/+$/g, "");
   switch (target) {
     case "settings":
       return "/settings";
+    case "settings/autofill":
+      return "/settings/autofill";
     default:
       return null;
   }

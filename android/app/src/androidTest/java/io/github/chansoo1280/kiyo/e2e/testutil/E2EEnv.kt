@@ -266,6 +266,7 @@ object E2EEnv {
         val settings = SettingsPage(helper, nativeAuth).navigateToSettings()
         settings.enableAutofillToggle()
         settings.activateAutofillService()
+        settings.setSwitch(SettingsPage.KEYBOARD_SUGGESTION_SWITCH, false)
 
         return bind(bound)
     }

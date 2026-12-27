@@ -1,8 +1,9 @@
 package io.github.chansoo1280.kiyo.autofill.response
 
 import android.content.Context
+import android.os.Build
 import android.service.autofill.Dataset
-import android.service.autofill.FillResponse
+import android.service.autofill.InlinePresentation
 import android.util.Log
 import android.view.autofill.AutofillId
 import android.view.autofill.AutofillValue
@@ -18,7 +19,8 @@ class DatasetFactory(private val context: Context) {
     fun createDataset(
         account: AutofillRepository.AutofillAccount,
         usernameId: AutofillId?,
-        passwordId: AutofillId?
+        passwordId: AutofillId?,
+        inlinePresentation: InlinePresentation? = null,
     ): Dataset? {
         val siteName = account.title ?: account.appName ?: account.packageNames.firstOrNull() ?: "Unknown Site"
         val domain = account.domain ?: account.packageNames.firstOrNull() ?: ""
@@ -34,12 +36,12 @@ class DatasetFactory(private val context: Context) {
         val datasetBuilder = Dataset.Builder(presentation)
         var hasValue = false
         usernameId?.let { id ->
-            datasetBuilder.setValue(id, AutofillValue.forText(account.username))
+            datasetBuilder.setFieldValue(id, account.username, presentation, inlinePresentation)
             Log.d(TAG, "Set username value for id=$id")
             hasValue = true
         }
         passwordId?.let { id ->
-            datasetBuilder.setValue(id, AutofillValue.forText(account.password))
+            datasetBuilder.setFieldValue(id, account.password, presentation, inlinePresentation)
             Log.d(TAG, "Set password value for id=$id")
             hasValue = true
         }
@@ -49,6 +51,19 @@ class DatasetFactory(private val context: Context) {
         } else {
             Log.d(TAG, "Skipping dataset: no field IDs available")
             return null
+        }
+    }
+
+    private fun Dataset.Builder.setFieldValue(
+        id: AutofillId,
+        text: String,
+        presentation: RemoteViews,
+        inlinePresentation: InlinePresentation?,
+    ) {
+        if (inlinePresentation != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            setValue(id, AutofillValue.forText(text), presentation, inlinePresentation)
+        } else {
+            setValue(id, AutofillValue.forText(text))
         }
     }
 }

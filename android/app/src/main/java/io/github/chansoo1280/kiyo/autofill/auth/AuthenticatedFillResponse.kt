@@ -4,6 +4,7 @@ import android.app.assist.AssistStructure
 import android.content.Context
 import android.service.autofill.FillResponse
 import android.util.Log
+import android.view.inputmethod.InlineSuggestionsRequest
 import io.github.chansoo1280.kiyo.autofill.caller.AutofillCaller
 import io.github.chansoo1280.kiyo.autofill.detection.FieldDetector
 import io.github.chansoo1280.kiyo.autofill.repository.AutofillRepository
@@ -16,6 +17,7 @@ object AuthenticatedFillResponse {
     suspend fun load(
         context: Context,
         structure: AssistStructure,
+        inlineRequest: InlineSuggestionsRequest? = null,
         openRepository: suspend () -> AutofillRepository,
     ): FillResponse? {
         val caller = AutofillCaller.fromStructure(structure)
@@ -45,6 +47,7 @@ object AuthenticatedFillResponse {
             usernameId,
             passwordId,
             FillResponseBuilder.createSaveInfo(context, caller.packageName, usernameId, passwordId),
+            inlineRequest,
         )
     }
 }
