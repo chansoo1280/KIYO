@@ -65,12 +65,7 @@ class AutofillAuthActivity : AppCompatActivity() {
                     errString: CharSequence
                 ) {
                     Log.d(TAG, "Authentication error: $errorCode - $errString")
-                    if (isSyncAuth) {
-                        setResult(Activity.RESULT_CANCELED)
-                        finish()
-                    } else {
-                        returnResponse(null)
-                    }
+                    cancel()
                 }
 
                 override fun onAuthenticationFailed() {
@@ -84,7 +79,7 @@ class AutofillAuthActivity : AppCompatActivity() {
 
     private fun loadAuthenticatedResponse() {
         CoroutineScope(Dispatchers.IO).launch {
-            val response = try {
+            val result = runCatching {
                 assistStructure()?.let { structure ->
                     AuthenticatedFillResponse.load(this@AutofillAuthActivity, structure) {
                         AutofillRepository.create(
@@ -94,11 +89,8 @@ class AutofillAuthActivity : AppCompatActivity() {
                         )
                     }
                 }
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to create authenticated response", e)
-                null
-            }
-            withContext(Dispatchers.Main) { returnResponse(response) }
+            }.onFailure { Log.e(TAG, "Failed to create authenticated response", it) }
+            withContext(Dispatchers.Main) { result.fold(::returnResponse) { cancel() } }
         }
     }
 
@@ -109,6 +101,12 @@ class AutofillAuthActivity : AppCompatActivity() {
             @Suppress("DEPRECATION")
             intent.getParcelableExtra(AutofillManager.EXTRA_ASSIST_STRUCTURE)
         }
+
+    // 결정: docs/decisions/0004-android-platform-workarounds.md 7장
+    private fun cancel() {
+        setResult(Activity.RESULT_CANCELED)
+        finish()
+    }
 
     private fun returnResponse(response: FillResponse?) {
         Log.d(TAG, "Returning authenticated response: ${response != null}")

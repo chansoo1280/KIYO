@@ -130,7 +130,7 @@ class AutofillE2ETest {
         }
 
         env.autofillLogin.launch(env.account.domain)
-        env.autofillLogin.clickUsernameField(env.account.username)
+        env.autofillLogin.tapUsernameField()
         env.autofillLogin.selectAutofillSuggestion(env.account.username)
         assertTrue(
             "Password should be autofilled",
@@ -180,7 +180,7 @@ class AutofillE2ETest {
 
             Log.e("DEBUG", "=== authResync: verifying immediate fill (auth still valid) ===")
             env.autofillLogin.launch(env.account.domain)
-            env.autofillLogin.clickUsernameField(env.account.username)
+            env.autofillLogin.tapUsernameField()
             env.autofillLogin.selectAutofillSuggestion(env.account.username)
             assertTrue(
                 "Password should be autofilled immediately after re-wrap (auth still valid)",
@@ -191,20 +191,27 @@ class AutofillE2ETest {
             Thread.sleep(AUTH_EXPIRY_WAIT_MS)
             val fillMarker = DeviceOpsHelper.logcatMarker("authResync-authfill")
             env.autofillLogin.launch(env.account.domain)
-            env.autofillLogin.clickUsernameField(env.account.username)
-            val authDatasetText = "잠금 해제하여 자동완성을 사용하세요"
-            val authTapped = env.helper.clickByTextContains(authDatasetText, "auth dataset") ||
-                run {
-                    Log.w("AUTOFILL_E2E", "Auth dataset not found, retrying after 3s")
-                    Thread.sleep(3000)
-                    env.helper.clickByTextContains(authDatasetText, "auth dataset retry")
-                }
-            assertTrue("Auth dataset should appear after the auth validity expired", authTapped)
+            env.autofillLogin.tapUsernameField()
+            assertTrue(
+                "Unlock item should appear after the auth validity expired",
+                env.autofillLogin.waitForUnlockItem(),
+            )
             assertTrue(
                 "Autofill service should have hit UserNotAuthenticated after expiry",
                 DeviceOpsHelper.logcatSince(fillMarker).contains("User authentication required for DB_KEY access"),
             )
 
+            env.autofillLogin.tapUnlockItem()
+            assertTrue("Auth prompt should open", env.nativeAuth.waitForNativeAuthPrompt())
+            Thread.sleep(1000)
+            repeat(2) { if (!env.autofillLogin.waitForScreen()) device.pressBack() }
+            assertTrue("Login screen should be back after cancelling", env.autofillLogin.waitForScreen())
+            assertTrue(
+                "Unlock item should still be offered on the same field after cancelling",
+                env.autofillLogin.waitForUnlockItem(),
+            )
+
+            env.autofillLogin.tapUnlockItem()
             Thread.sleep(2500)
             val pinEntered = env.nativeAuth.inputPinViaKeyEvents(testPin)
             assertTrue("Failed to input PIN via key events", pinEntered)
@@ -269,7 +276,7 @@ class AutofillE2ETest {
             )
 
             env.autofillLogin.launch(env.account.domain)
-            env.autofillLogin.clickUsernameField(env.account.username)
+            env.autofillLogin.tapUsernameField()
             env.autofillLogin.selectAutofillSuggestion(env.account.username)
             assertTrue(
                 "Password should be autofilled after downgrade rebuild",
@@ -309,7 +316,7 @@ class AutofillE2ETest {
         }
 
         env.autofillLogin.launch(env.account.domain)
-        env.autofillLogin.clickUsernameField(env.account.username)
+        env.autofillLogin.tapUsernameField()
         assertTrue(
             "Enabled account should appear in autofill dropdown",
             env.autofillLogin.waitForDropdown(env.account.username)

@@ -17,11 +17,15 @@ class AutofillLoginPage(private val device: UiDevice) {
         const val ACTIVITY = NativeAuthPromptHandler.ACTIVITY
         const val EXTRA_DOMAIN_HINT = "domain_hint"
         private const val TAG = "AutofillLoginPage"
+        private const val UNLOCK_TEXT = "잠금 해제하여 자동완성을 사용하세요"
         private val LOGIN_BUTTON = java.util.regex.Pattern.compile("login", java.util.regex.Pattern.CASE_INSENSITIVE)
     }
 
     fun launch(domainHint: String = "example.com"): androidx.test.uiautomator.UiObject2 {
-        val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        // 결정: docs/decisions/0004-android-platform-workarounds.md 7장
+        instrumentation.setInTouchMode(true)
+        val context: Context = instrumentation.targetContext
         val intent = Intent().apply {
             setClassName(PACKAGE, ACTIVITY)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
@@ -39,30 +43,28 @@ class AutofillLoginPage(private val device: UiDevice) {
         return appWindow
     }
 
-    fun clickUsernameField(username: String): androidx.test.uiautomator.UiObject2 {
+    fun tapUsernameField() {
         val field = device.wait(
             Until.findObject(By.clazz("android.widget.EditText")
                 .hint("example@email.com")
                 .enabled(true)),
             10000
         ) ?: throw AssertionError("Username field not found")
+        if (field.isFocused) throw AssertionError("Username field was focused before the tap, so the tap would close the suggestion")
         field.click()
-        val dropdownVisible = isDropdownVisible(username)
-
-        if(!dropdownVisible) {
-            Log.w(TAG, "Autofill dropdown not visible, clicking username field to trigger autofill")
-            field.click()
-            val dropdownVisibleAfterClick = isDropdownVisible(username)
-            if (!dropdownVisibleAfterClick) {
-                Log.e(TAG, "Autofill dropdown still not visible after clicking username field")
-                Log.w(TAG, "FALLBACK: tapping the password field because no suggestion appeared under the username field")
-                val passwordField = getPasswordField()
-                passwordField.click()
-            }
-        }
-
-        return field
     }
+
+    fun waitForUnlockItem(timeoutMs: Long = 10_000): Boolean =
+        device.wait(Until.hasObject(By.textContains(UNLOCK_TEXT)), timeoutMs) == true
+
+    fun tapUnlockItem() {
+        val item = device.wait(Until.findObject(By.textContains(UNLOCK_TEXT)), 10_000)
+            ?: throw AssertionError("Unlock item not found")
+        item.click()
+    }
+
+    fun waitForScreen(): Boolean =
+        device.wait(Until.hasObject(By.pkg(PACKAGE).clazz("android.widget.EditText")), 3_000) == true
 
     fun logIn(username: String, password: String) {
         val usernameField = device.wait(

@@ -131,6 +131,10 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 **When** `AutofillAuthActivity`가 같은 화면의 추천을 다시 만든다  
 **Then** 인증 전과 같은 `FieldDetector.findLoginFields` 결과(`before-password` 규칙 포함)로 두 칸을 채우고, 결과와 관계없이 연 DB를 닫는다 (단위 `AuthenticatedFillResponseTest`)
 
+**Given** 추천 목록에서 잠금 해제를 눌러 인증 창이 떴다  
+**When** 사용자가 인증을 취소한다  
+**Then** 같은 칸에 잠금 해제 항목이 남아 있어 다시 눌러 인증하고 채울 수 있어야 한다 (E2E `AutofillE2ETest.authResync`, 이유는 [0004](../decisions/0004-android-platform-workarounds.md) 7장)
+
 ### AFR-7: 계정 동기화 (React → Android SQLCipher)
 
 **Given** React 측 볼트 계정 데이터가 변경된다  
