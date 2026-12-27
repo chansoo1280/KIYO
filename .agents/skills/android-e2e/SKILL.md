@@ -143,7 +143,7 @@ adb exec-out run-as io.github.chansoo1280.kiyo cat cache/<파일 이름> > failu
 | 허용 버튼 대신 앞 버튼을 다시 누름 | 두 화면의 버튼 id가 모두 `android:id/button1` | 글자로 구분한다 |
 | `find`, `grep` 셸 명령이 이상하게 동작 | `executeShellCommand`는 셸을 거치지 않아 따옴표·파이프가 통하지 않음 | 명령 하나만 보내고 결과는 Kotlin에서 거른다. `DeviceOpsHelper.shell` 사용 |
 | `InterruptedIOException: read interrupted` | 셸 출력의 fd가 GC로 닫힘 | `DeviceOpsHelper.shell`(`AutoCloseInputStream`) 사용 |
-| 앱이 도중에 종료됨, 로그에 `in dying proc com.google.android.gms` | 부팅 뒤 Play 서비스가 재시작하며 앱도 종료 | 앱 문제가 아니다. 실패한 잡만 다시 돌린다 |
+| 앱이 도중에 종료됨, 로그에 `in dying proc com.google.android.gms` | 부팅 뒤 Play 서비스가 재시작하며 앱도 종료 | 앱 문제가 아니다. CI 스크립트가 이 로그를 보면 한 번 더 돌린다. 그래도 실패하면 실패한 잡만 다시 돌린다 |
 | 첫 테스트에서 "isn't responding" 창 | 느린 에뮬레이터의 런처 ANR | CI 스크립트가 닫는다. 새 스크립트에도 같은 준비를 넣는다 |
 | 난독화 빌드에서만 시작하자마자 죽음 | R8이 테스트가 빌려 쓰는 클래스를 지움 | `proguard-e2e.pro` 확인. 앱 기능이 깨졌다면 `proguard-rules.pro` |
 | 클립보드 값의 라벨이 `host clipboard` | 에뮬레이터의 PC 클립보드 공유 | 에뮬레이터 설정에서 끈다 |
