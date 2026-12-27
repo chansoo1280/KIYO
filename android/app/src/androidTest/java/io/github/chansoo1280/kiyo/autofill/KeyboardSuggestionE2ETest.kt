@@ -53,6 +53,7 @@ class KeyboardSuggestionE2ETest {
         const val AUTH_VALIDITY_SECONDS = 40
         const val AUTH_EXPIRY_WAIT_MS = (AUTH_VALIDITY_SECONDS + 8) * 1000L
         const val REOPEN_COUNT = 3
+        val LONG_PRESS_LOG_TAGS = listOf("ActivityTaskManager", "Autofill", "InlineSuggestion", "kiyo://", "Capacitor")
     }
 
     private lateinit var device: UiDevice
@@ -143,11 +144,16 @@ class KeyboardSuggestionE2ETest {
         val env = prepare()
         keyboard.use(TestKeyboard.Kind.INLINE)
         openLogin(env)
-        keyboard.suggestion().longClick()
-        assertTrue(
-            "Autofill settings should open",
-            helper.waitForText(SettingsPage.KEYBOARD_SUGGESTION_SWITCH, 20_000),
-        )
+        val marker = DeviceOpsHelper.logcatMarker("longPress")
+        keyboard.longPressSuggestion()
+        val opened = helper.waitForText(SettingsPage.KEYBOARD_SUGGESTION_SWITCH, 20_000)
+        if (!opened) {
+            DeviceOpsHelper.logcatSince(marker).lines()
+                .filter { line -> LONG_PRESS_LOG_TAGS.any { it in line } }
+                .take(80)
+                .forEach { Log.e(TAG, "since long press: $it") }
+        }
+        assertTrue("Autofill settings should open", opened)
     }
 
     @Test

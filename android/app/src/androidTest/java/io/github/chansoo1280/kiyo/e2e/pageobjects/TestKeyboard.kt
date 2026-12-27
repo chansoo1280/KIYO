@@ -38,12 +38,18 @@ class TestKeyboard(private val device: UiDevice) {
         device.wait(Until.findObject(slot(index)), TIMEOUT_MS)
             ?: throw AssertionError("Suggestion $index did not appear above the keyboard")
 
+    fun longPressSuggestion(index: Int = 0) {
+        val center = suggestion(index).visibleCenter
+        device.swipe(center.x, center.y, center.x, center.y, LONG_PRESS_STEPS)
+    }
+
     fun hasSuggestion(index: Int = 0): Boolean = device.hasObject(slot(index))
 
     private fun slot(index: Int) = By.desc("inline-suggestion-$index")
 
     private companion object {
         const val TIMEOUT_MS = 10_000L
+        const val LONG_PRESS_STEPS = 300
         val KEYBOARD = By.text("KIYO test keyboard")
     }
 }
