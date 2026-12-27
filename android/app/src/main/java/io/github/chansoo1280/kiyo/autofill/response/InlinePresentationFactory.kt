@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.BlendMode
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
@@ -40,7 +41,7 @@ class InlinePresentationFactory(
     @SuppressLint("RestrictedApi")
     private fun create(index: Int, icon: Icon, title: String, description: String): InlinePresentation {
         val content = InlineSuggestionUi.newContentBuilder(settingsIntent())
-            .setStartIcon(icon)
+            .setStartIcon(icon.setTintBlendMode(BlendMode.DST))
             .setTitle(title)
             .setContentDescription(description)
             .build()
