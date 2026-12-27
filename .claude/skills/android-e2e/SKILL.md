@@ -167,6 +167,7 @@ adb exec-out run-as io.github.chansoo1280.kiyo cat cache/<파일 이름> > failu
 | 여러 테스트가 한꺼번에 버튼·글자를 못 찾음 | UI 문구, `aria-label`, 설정 구조 변경 | 페이지 객체를 새 화면에 맞춘다 |
 | WebView에 보이는데 `By.text`로 못 찾음 | 접근성 트리에 아직 없음(시스템 창이 닫힌 직후 등) | XPath로 찾는다. 실제 터치가 필요한 버튼이면 2장 "누르기"의 4번 |
 | 입력한 글자가 일부 빠짐 | 추천 목록이 열리는 동안 `input text`를 보냄 | 추천이 뜬 뒤 입력하고, 값을 읽어 빠진 만큼 이어 쓴다(`WebLoginPage.typeFully`) |
+| 아이디 칸을 눌렀는데 추천이 안 뜸(앱 로그에는 `response=accounts:1`) | 화면이 열릴 때 이미 그 칸에 포커스가 있어 추천이 떠 있었고, 누르면서 닫힘. 닫힌 뒤 같은 칸을 다시 눌러도 안 뜬다 | 화면을 열기 전에 `setInTouchMode(true)`. 다른 칸을 눌러 넘어가지 않는다. `docs/decisions/0004` 7장 |
 | 비밀번호 칸 길이 확인이 가끔 틀림 | 마지막 글자가 잠깐 그대로 보임 | `•` 개수가 아니라 전체 길이를 본다 |
 | 지문 창을 못 찾음 | 문구가 기기·버전마다 다름, 인증 화면에서 창이 자동으로 뜸 | `NativeAuthPromptHandler.waitForNativeAuthPrompt`, `AuthPage.awaitFingerprintPrompt` |
 | 지문을 넣어도 반응 없음 | 화면이 꺼짐, 마커 이름이 겹침 | 화면을 켜 두고 `nextMarker()`를 쓴다 |

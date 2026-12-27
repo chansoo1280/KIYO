@@ -117,7 +117,7 @@ class SaveRequestE2ETest {
 
     private fun assertSuggested(env: BaseEnv, username: String) {
         env.autofillLogin.launch(env.account.domain)
-        env.autofillLogin.clickUsernameField(username)
+        env.autofillLogin.tapUsernameField()
         assertTrue("'$username' should be suggested", env.autofillLogin.waitForDropdown(username))
     }
 
@@ -184,7 +184,7 @@ class SaveRequestE2ETest {
         assertTrue("Sync should succeed", env.settingsPage.clickSyncAccounts())
         assertEquals(before, env.settingsPage.readKiyoAccountCount())
         env.autofillLogin.launch(env.account.domain)
-        env.autofillLogin.clickUsernameField(env.account.username)
+        env.autofillLogin.tapUsernameField()
         env.autofillLogin.selectAutofillSuggestion(env.account.username)
         assertTrue("The new password should be filled", env.autofillLogin.verifyPasswordFilled(newPassword))
     }
