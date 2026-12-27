@@ -13,6 +13,7 @@
 | Android 단위 | JUnit, Robolectric, mockk | `android/app/src/test/java/io/github/chansoo1280/kiyo/` | `./gradlew testDebugUnitTest` | 모든 PR (`android` 잡) |
 | Android E2E | UI Automator, 에뮬레이터 | `android/app/src/androidTest/java/io/github/chansoo1280/kiyo/` (`<영역>/*E2ETest.kt`, 페이지 객체 `e2e/pageobjects/`, 도구 `e2e/testutil/`) | CI: `scripts/ci/android-e2e.sh`, 로컬: `npm run test:e2e:android`, `test:e2e:biometric`, `test:e2e:autosave`. 아이디 칸 추천은 `UsernameFieldAutofillE2ETest`가 테스트 앱(`autofill-test-host`)의 앱 화면(`ComposeLoginActivity`)과 웹 화면(`WebLoginActivity`, `assets/login-*.html`)으로 본다. 로그인이 아닌 칸에 추천이 안 뜨는지는 같은 클래스가 채팅창 모양 화면(`ChatScreenActivity`)으로 본다. 테스트 앱 아이디 칸은 값을 받는 입력칸이라, 값을 받지 않는 네이버 앱 아이디 칸과는 다르다. 진단 기록은 디버그 빌드에서 `adb logcat -d -s ViewNodeTraversal KiyoAutofillService FieldDetector FieldScorer`로 받는다 | `master` 대상 PR, 수동 실행 (`android-e2e` 워크플로, 잡 a: 자동완성·생체인증, 잡 b: 그 밖). 릴리스와 같은 R8 난독화 빌드로 돈다([workflow.md](workflow.md) "난독화 빌드 e2e") |
 
+- Android E2E를 쓰고 디버깅하는 방법은 `.claude/skills/android-e2e/SKILL.md`에 있다(`.agents/skills/`에도 같은 내용을 둔다. 고칠 때 둘 다 고친다).
 - 공통 설정은 `src/test/`(`unit.setup.ts`, `integration.setup.ts`, `common.setup.ts`, `fixtures/`)에 둔다. Vitest는 `globals: true`.
 - `npm run check`(= typecheck + test)는 커밋 전에 돌린다.
 - 웹 E2E는 사용자 중심 셀렉터(`getByRole`, `getByLabel`, `data-testid`)만 쓴다. 클래스 조합 셀렉터는 lint로 막는다.
