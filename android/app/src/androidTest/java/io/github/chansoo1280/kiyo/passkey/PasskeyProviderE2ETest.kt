@@ -10,10 +10,16 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Process
 import android.os.SystemClock
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.security.keystore.UserNotAuthenticatedException
 import android.os.ParcelFileDescriptor
 import android.util.Log
 import java.util.UUID
 import java.util.regex.Pattern
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
 import org.json.JSONObject
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -26,6 +32,7 @@ import androidx.test.uiautomator.Until
 import io.github.chansoo1280.kiyo.e2e.pageobjects.AccountsPage
 import io.github.chansoo1280.kiyo.e2e.pageobjects.AuthPage
 import io.github.chansoo1280.kiyo.e2e.pageobjects.HomePage
+import io.github.chansoo1280.kiyo.e2e.pageobjects.SettingsPage
 import io.github.chansoo1280.kiyo.e2e.testutil.NativeAuthPromptHandler
 import io.github.chansoo1280.kiyo.e2e.testutil.TestDataFactory
 import io.github.chansoo1280.kiyo.e2e.testutil.WebViewTestHelper
@@ -43,7 +50,15 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class PasskeyProviderE2ETest {
-    private companion object { const val REPEAT_COUNT = 10 }
+    private companion object {
+        const val REPEAT_COUNT = 10
+        const val FINGER_TAG = "PASSKEY_FINGER"
+        const val PASSKEY_PROMPT = "KIYO 패스키"
+        const val UNLOCK_PROMPT = "생체인증으로 로그인"
+        const val ENROLL_PROMPT = "생체인증 등록"
+        const val PROBE_KEY = "passkey_e2e_auth_probe"
+        const val PROBE_SECONDS = 30
+    }
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
@@ -614,6 +629,70 @@ class PasskeyProviderE2ETest {
         expectHost("GET VERIFIED")
     }
 
+    private var touches = 0
+
+    private fun prompt(title: String) = By.pkg("com.android.systemui").text(title)
+
+    private fun touchFinger(title: String) {
+        assertTrue("Fingerprint prompt missing: $title", device.wait(Until.hasObject(prompt(title)), 20000))
+        Thread.sleep(1000)
+        repeat(3) { attempt ->
+            Log.i(FINGER_TAG, "touch-${++touches}")
+            if (device.wait(Until.gone(prompt(title)), 6000)) {
+                observe("FINGERPRINT_ACCEPTED OBSERVATION: prompt=$title attempts=${attempt + 1}")
+                return
+            }
+        }
+        throw AssertionError("Fingerprint was not accepted: $title")
+    }
+
+    private fun expectHostWithoutPrompt(message: String, title: String) {
+        val deadline = SystemClock.elapsedRealtime() + 30000
+        while (SystemClock.elapsedRealtime() < deadline) {
+            assertFalse("Second authentication requested: $title", device.hasObject(prompt(title)))
+            if (device.hasObject(By.pkg(host).text(message))) return
+            Thread.sleep(100)
+        }
+        observe("FIXTURE_CALLER_OUTCOME_TIMEOUT OBSERVATION: host=${hostStatus()} foreground=${foregroundCategory()} uvVisible=${uvVisible()}")
+        throw AssertionError("Missing caller outcome: $message")
+    }
+
+    private fun lockInBackground() {
+        launchKiyo()
+        assertTrue(helper.waitForWebViewReady())
+        assertTrue(helper.runJavascript("setTimeout(() => location.replace('/'), 3000)"))
+        launchHost()
+        waitForVaultIndex(VaultStatus.READY, false)
+    }
+
+    private fun createAuthProbe(): SecretKey =
+        KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply {
+            init(KeyGenParameterSpec.Builder(PROBE_KEY, KeyProperties.PURPOSE_ENCRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setUserAuthenticationRequired(true)
+                .setUserAuthenticationParameters(PROBE_SECONDS, KeyProperties.AUTH_BIOMETRIC_STRONG)
+                .build())
+        }.generateKey()
+
+    private fun authProbeUsable(key: SecretKey): Boolean = try {
+        Cipher.getInstance("AES/GCM/NoPadding").run {
+            init(Cipher.ENCRYPT_MODE, key)
+            doFinal(ByteArray(1))
+        }
+        true
+    } catch (_: UserNotAuthenticatedException) {
+        false
+    }
+
+    private fun waitForAuthProbeExpiry(key: SecretKey) {
+        val deadline = SystemClock.elapsedRealtime() + (PROBE_SECONDS + 15) * 1000L
+        while (authProbeUsable(key)) {
+            assertTrue("Earlier fingerprint did not expire", SystemClock.elapsedRealtime() < deadline)
+            Thread.sleep(1000)
+        }
+    }
+
     private fun confirmInstalledProvider() {
         val pm = context.packageManager
         val info = pm.getServiceInfo(service, PackageManager.ComponentInfoFlags.of(0))
@@ -817,5 +896,40 @@ class PasskeyProviderE2ETest {
         hostClick("Create fixture A")
         expectError("CREATE ERROR")
         mark("DISABLED_CREATE")
+    }
+
+    @Test
+    fun zBiometricUnlockNeedsOneTouch() {
+        assertIsolatedFixture()
+        enableProviderIfNeeded(context.getSystemService(CredentialManager::class.java))
+        createVault()
+        SettingsPage(helper, nativeAuth).navigateToSettings().enableBiometric("passkey") { touchFinger(ENROLL_PROMPT) }
+        val probe = createAuthProbe()
+
+        repeat(REPEAT_COUNT) { round ->
+            lockInBackground()
+            if (round == 0) waitForAuthProbeExpiry(probe)
+            hostClick("Create fixture A")
+            select("KIYO")
+            touchFinger(PASSKEY_PROMPT)
+            if (round == 0) assertTrue("Passkey prompt did not authorize a biometric key", authProbeUsable(probe))
+            expectHostWithoutPrompt("CREATE VERIFIED", UNLOCK_PROMPT)
+            waitForVaultIndex(VaultStatus.READY, true)
+
+            lockInBackground()
+            hostClick("Get fixture A")
+            select("KIYO 잠금 해제")
+            touchFinger(UNLOCK_PROMPT)
+            select("fixture-a")
+            expectHostWithoutPrompt("GET VERIFIED", PASSKEY_PROMPT)
+            waitForVaultIndex(VaultStatus.READY, true)
+            mark("BIOMETRIC_ONE_TOUCH_${round + 1}_OF_$REPEAT_COUNT")
+        }
+
+        hostClick("Get fixture A")
+        select("fixture-a")
+        touchFinger(PASSKEY_PROMPT)
+        expectHost("GET VERIFIED")
+        mark("BIOMETRIC_NEXT_REQUEST_ASKS_AGAIN")
     }
 }
