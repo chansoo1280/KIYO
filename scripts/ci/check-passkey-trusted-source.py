@@ -22,6 +22,18 @@ bundled = release_certificates(
 )
 with urllib.request.urlopen(source, timeout=30) as response:
     published = release_certificates(json.load(response))
+debug = json.loads((root / "android/app/src/debug/res/raw/passkey_trusted_callers.json").read_text(encoding="utf-8"))
+for app in debug["apps"]:
+    info = app["info"]
+    package = info["package_name"]
+    if package == "io.github.chansoo1280.kiyo.passkeytest":
+        continue
+    if not info["signatures"] or any(s["build"] != "release" for s in info["signatures"]):
+        sys.exit(f"{package}: expected release certificates")
+    certificates = {s["cert_fingerprint_sha256"] for s in info["signatures"]}
+    if package in bundled and certificates != bundled[package]:
+        sys.exit(f"{package}: debug and release certificates differ")
+    bundled[package] = certificates
 for package, certificates in bundled.items():
     unknown = certificates - published.get(package, set())
     if unknown:

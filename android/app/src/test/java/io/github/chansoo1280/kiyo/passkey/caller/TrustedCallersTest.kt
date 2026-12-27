@@ -41,6 +41,17 @@ class TrustedCallersTest {
         assertNull(list("debug").verify(valid, "other.test"))
     }
 
+    @Test fun trialBrowsersRequireTheirOwnReleaseSignature() {
+        val debug = list("debug")
+        val signature = fixture
+        for (pkg in listOf(
+            "com.sec.android.app.sbrowser", "com.naver.whale", "com.microsoft.emmx", "org.mozilla.firefox",
+            "com.brave.browser", "com.opera.browser", "com.vivaldi.browser", "com.duckduckgo.mobile.android"
+        )) {
+            assertNull(pkg, debug.verify(caller(pkg, signature), "example.test"))
+        }
+    }
+
     @Test fun playServicesPackageWithAnotherSignatureIsRejected() {
         for (variant in listOf("main", "debug")) {
             for (signature in listOf(fixture, Signature(byteArrayOf(1, 2, 3)))) {
