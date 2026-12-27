@@ -82,7 +82,7 @@ run() {
     fi
     # 앱 문제가 아니라 Play 서비스 재시작에 앱이 같이 종료된 경우에만 한 번 더 돌린다.
     if [ "$attempt" -eq 1 ] && tail -n +"$((from + 1))" "$OUT/logcat.txt" \
-        | grep -E "Killing [0-9]+:com\.kiyo\.app/.*in dying proc com\.google\.android\.gms"; then
+        | grep -E "Killing [0-9]+:io\.github\.chansoo1280\.kiyo/.*in dying proc com\.google\.android\.gms"; then
       echo "::warning::$name: app was killed because Play services restarted; retrying once"
       wait_for_gms_settled
       continue
