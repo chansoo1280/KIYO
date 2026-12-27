@@ -23,6 +23,7 @@ disable-model-invocation: false
 | `kiyo/e2e/testutil/DeviceOpsHelper.kt` | 기기 PIN, 셸, 공유 파일, logcat |
 | `kiyo/e2e/testutil/DocumentsUiDriver.kt` | 시스템 파일·폴더 선택 화면 |
 | `kiyo/e2e/testutil/NativeAuthPromptHandler.kt` | 지문·PIN 시스템 창 |
+| `android/ps1/` | 실행 스크립트. 자동완성·지문·그 밖의 앱 테스트(`run-app-e2e.ps1`)가 함께 쓰는 코드는 `common.ps1`에 둔다. 패스키는 새 에뮬레이터에서만 돌아서 따로 둔다 |
 | `android/autofill-test-host/` | 자동완성 대상 앱(앱 화면, 웹 화면, 채팅 화면) |
 | `android/e2e/passkey-test-caller/` | 패스키 호출자. 실행 조건은 그 폴더의 `README.md` |
 
@@ -74,9 +75,9 @@ disable-model-invocation: false
 2. `@Before`에서 `E2EEnv.ensureBaseEnvironment()`로 시작한다. 같은 이름의 볼트는 다시 쓰이므로, 볼트를 바꾸는 테스트(PIN 변경, 백업 등)는 실행마다 새 이름을 쓴다. 이때 `@BeforeClass`에서 `DeviceOpsHelper.deleteSharedFiles("e2e-<이름>-*")`로 지난 파일을 지운다.
 3. 실패 시 화면을 남기는 `TestWatcher` 규칙(`failureWatcher`)을 넣는다.
 4. **CI에 등록한다. 클래스만 만들면 CI에서 돌지 않는다.**
-   - 자동완성: `android/run-autofill-e2e.ps1`의 전체 실행 `$targets`에 추가(a 잡)
+   - 자동완성: `android/ps1/run-autofill-e2e.ps1`의 전체 실행 `$targets`에 추가(a 잡)
    - 지문·기기 PIN: `BiometricUnlockE2ETest`에 메서드로 추가(a 잡)
-   - 그 밖: `scripts/ci/android-e2e.sh`의 b 묶음에 `run "<이름>" android/run-autosave-e2e.ps1 -SkipBuild -TestClass <전체 클래스 이름>` 한 줄 추가
+   - 그 밖: `scripts/ci/android-e2e.sh`의 b 묶음에 `run "<이름>" android/ps1/run-app-e2e.ps1 -SkipBuild -TestClass <전체 클래스 이름>` 한 줄 추가
    - 패스키: `run-passkey-e2e.ps1`이 `OK (2 tests)`를 확인하므로 메서드 수를 바꾸면 함께 고친다
 5. 앱 클래스를 테스트에서 직접 부르면 난독화 빌드에서 깨질 수 있다. 테스트 전용 훅은 `android/app/proguard-e2e.pro`에 남기고, 앱 동작에 필요한 규칙은 `proguard-rules.pro`에 둔다.
 6. 대상 코드를 일부러 틀리게 해서 테스트가 실패하는지 한 번 본다(`testing.md` "깨뜨려 보기").

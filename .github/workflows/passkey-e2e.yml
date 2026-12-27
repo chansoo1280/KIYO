@@ -43,7 +43,7 @@ jobs:
           force-avd-creation: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-snapshot -no-boot-anim -camera-back none
           disable-animations: true
-          script: pwsh -NoProfile -File android/run-passkey-e2e.ps1 -Serial emulator-5554 -AvdName KIYO018PasskeyCI
+          script: pwsh -NoProfile -File android/ps1/run-passkey-e2e.ps1 -Serial emulator-5554 -AvdName KIYO018PasskeyCI
       - uses: actions/upload-artifact@v4
         if: always()
         with:
