@@ -13,10 +13,6 @@ import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.credentials.CreatePublicKeyCredentialRequest
 import androidx.credentials.GetPublicKeyCredentialOption
-import androidx.credentials.exceptions.domerrors.InvalidStateError
-import androidx.credentials.exceptions.domerrors.NotAllowedError
-import androidx.credentials.exceptions.publickeycredential.CreatePublicKeyCredentialDomException
-import androidx.credentials.exceptions.publickeycredential.GetPublicKeyCredentialDomException
 import androidx.credentials.provider.BeginGetPublicKeyCredentialOption
 import androidx.credentials.provider.CallingAppInfo
 import androidx.credentials.provider.PendingIntentHandler
@@ -186,10 +182,9 @@ abstract class PasskeyRelayActivity : AppCompatActivity() {
         val result = Intent()
         try {
             if (kind == PasskeyGate.Kind.CREATE) {
-                val error = if (reason == PasskeyFailure.DUPLICATE) InvalidStateError() else NotAllowedError()
-                PendingIntentHandler.setCreateCredentialException(result, CreatePublicKeyCredentialDomException(error, reason.message))
+                PendingIntentHandler.setCreateCredentialException(result, PasskeyExceptions.create(reason))
             } else {
-                PendingIntentHandler.setGetCredentialException(result, GetPublicKeyCredentialDomException(NotAllowedError(), reason.message))
+                PendingIntentHandler.setGetCredentialException(result, PasskeyExceptions.get(reason))
             }
             if (!finishWithResult(Activity.RESULT_OK, result)) runCatching { finish() }
         } catch (_: RuntimeException) {

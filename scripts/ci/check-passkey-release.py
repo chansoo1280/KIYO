@@ -11,11 +11,13 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[2]
 expected = json.loads((root / "android/app/src/main/res/raw/passkey_trusted_callers.json").read_text(encoding="utf-8"))
 apps = expected["apps"]
-if len(apps) != 1 or apps[0]["info"]["package_name"] != "com.android.chrome":
-    sys.exit("Release source must contain exactly stable Chrome")
-sigs = apps[0]["info"]["signatures"]
-if not sigs or any(s["build"] != "release" for s in sigs):
-    sys.exit("Release source must not trust development certificates")
+trusted = ["com.android.chrome", "com.google.android.gms"]
+if [a["info"]["package_name"] for a in apps] != trusted:
+    sys.exit("Release source must contain exactly stable Chrome and Google Play services")
+for app in apps:
+    sigs = app["info"]["signatures"]
+    if not sigs or any(s["build"] != "release" for s in sigs):
+        sys.exit("Release source must not trust development certificates")
 manifests = list((root / "android/app/build/intermediates/merged_manifests/release").rglob("AndroidManifest.xml"))
 if len(manifests) != 1:
     sys.exit("Expected exactly one merged release manifest")
@@ -46,7 +48,7 @@ apks = list((root / "android/app/build/outputs/apk/release").glob("*.apk"))
 if len(apks) != 1:
     sys.exit("Expected one assembled release APK")
 debug = json.loads((root / "android/app/src/debug/res/raw/passkey_trusted_callers.json").read_text(encoding="utf-8"))
-fixtures = [a["info"] for a in debug["apps"] if a["info"]["package_name"] != "com.android.chrome"]
+fixtures = [a["info"] for a in debug["apps"] if a["info"]["package_name"] not in trusted]
 if [a["package_name"] for a in fixtures] != ["io.github.chansoo1280.kiyo.passkeytest"] or not fixtures[0]["signatures"]:
     sys.exit("Expected one public test caller in debug")
 forbidden = [fixtures[0]["package_name"].encode()] + [
@@ -93,4 +95,4 @@ for name in ["passkey_provider_enabled", "passkey_biometric_reuse_enabled"]:
     values = re.findall(r"^\s*\([^)]*\)\s+([^\r\n]+)", resource.group(1), re.MULTILINE)
     if not values or any(value.strip() != "false" for value in values):
         sys.exit("Enabled or unreadable release APK gate resource: " + name)
-print("Release verified: provider and biometric reuse disabled; stable Chrome only; no INTERNET")
+print("Release verified: provider and biometric reuse disabled; stable Chrome and Google Play services only; no INTERNET")

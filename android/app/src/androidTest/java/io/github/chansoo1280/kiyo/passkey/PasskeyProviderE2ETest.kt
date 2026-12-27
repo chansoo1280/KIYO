@@ -43,6 +43,8 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class PasskeyProviderE2ETest {
+    private companion object { const val REPEAT_COUNT = 10 }
+
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private val device = UiDevice.getInstance(instrumentation)
@@ -594,6 +596,24 @@ class PasskeyProviderE2ETest {
         expectHost("CREATE VERIFIED")
     }
 
+    private fun openGet(label: String, userName: String) {
+        waitForVaultIndex(VaultStatus.READY, true)
+        hostClick(label)
+        select(userName)
+        authenticate()
+        expectHost("GET VERIFIED")
+    }
+
+    private fun lockedGet(label: String, userName: String) {
+        locked()
+        hostClick(label)
+        select("KIYO 잠금 해제")
+        unlockWhenRequested()
+        select(userName)
+        authenticate()
+        expectHost("GET VERIFIED")
+    }
+
     private fun confirmInstalledProvider() {
         val pm = context.packageManager
         val info = pm.getServiceInfo(service, PackageManager.ComponentInfoFlags.of(0))
@@ -706,10 +726,7 @@ class PasskeyProviderE2ETest {
 
         create(true, "Create fixture A")
         mark("OPEN_CREATE")
-        hostClick("Get fixture A")
-        select("fixture-a")
-        authenticate()
-        expectHost("GET VERIFIED")
+        openGet("Get fixture A", "fixture-a")
         // Require actual verified registration AND the KIYO-restricted assertion, not just
         // a provider name or an ambiguous Android 14 framework enablement probe.
         mark("PROVIDER_CONFIRMED_BY_FRAMEWORK")
@@ -726,7 +743,12 @@ class PasskeyProviderE2ETest {
         select("KIYO")
         assertTrue("Expected authentication before cancellation", nativeAuth.waitForNativeAuthPrompt(20000))
         cancelAuthentication()
-        expectError("CREATE ERROR")
+        expectHost("CREATE ERROR CreateCredentialCancellationException")
+        hostClick("Get fixture A")
+        select("fixture-a")
+        assertTrue("Expected authentication before cancellation", nativeAuth.waitForNativeAuthPrompt(20000))
+        cancelAuthentication()
+        expectHost("GET ERROR GetCredentialCancellationException")
         mark("CANCEL_DEVICE_AUTH")
 
         launchKiyo()
@@ -764,14 +786,17 @@ class PasskeyProviderE2ETest {
         locked()
         create(false, "Create fixture B")
         mark("LOCKED_CREATE")
-        locked()
-        hostClick("Get fixture A")
-        select("KIYO 잠금 해제")
-        unlockWhenRequested()
-        select("fixture-a")
-        authenticate()
-        expectHost("GET VERIFIED")
+        lockedGet("Get fixture A", "fixture-a")
         mark("LOCKED_GET_AUTH_ACTION_CHOOSER")
+
+        repeat(REPEAT_COUNT) { round ->
+            create(true, "Create fixture A")
+            openGet("Get fixture A", "fixture-a")
+            locked()
+            create(false, "Create fixture B")
+            lockedGet("Get fixture B", "fixture-b")
+            mark("REPEAT_${round + 1}_OF_$REPEAT_COUNT")
+        }
 
         launchKiyo()
         assertEquals("true", helper.evaluateJavascript("""

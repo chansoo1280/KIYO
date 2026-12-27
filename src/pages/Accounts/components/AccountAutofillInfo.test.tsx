@@ -46,4 +46,16 @@ describe("AccountAutofillInfo", () => {
     expect(screen.getByText(/웹사이트나 앱이 없어 추천이 뜨지 않아요/)).toBeInTheDocument();
     expect(screen.getByText(/비밀번호가 없어요/)).toBeInTheDocument();
   });
+
+  it("패스키만 있는 계정에는 비밀번호를 넣으라고 안내하지 않는다", () => {
+    const passkeys = [{
+      id: "synthetic", privateKey: "synthetic", rpId: "example.test", rpName: "Example",
+      userHandle: "dGVzdA", userName: "user", createdAt: 0,
+    }];
+    const { rerender } = render(<AccountAutofillInfo account={account({ fields: [], domain: "example.test", passkeys })} />);
+    expect(screen.getByText("example.test")).toBeInTheDocument();
+    expect(screen.queryByText(/없어요/)).not.toBeInTheDocument();
+    rerender(<AccountAutofillInfo account={account({ passkeys })} />);
+    expect(screen.getByText(/웹사이트나 앱이 없어 추천이 뜨지 않아요/)).toBeInTheDocument();
+  });
 });

@@ -41,6 +41,14 @@ class TrustedCallersTest {
         assertNull(list("debug").verify(valid, "other.test"))
     }
 
+    @Test fun playServicesPackageWithAnotherSignatureIsRejected() {
+        for (variant in listOf("main", "debug")) {
+            for (signature in listOf(fixture, Signature(byteArrayOf(1, 2, 3)))) {
+                assertNull(list(variant).verify(caller("com.google.android.gms", signature), "example.test"))
+            }
+        }
+    }
+
     @Test fun publicTestCertificateCannotRequestRealAccountsEvenOnDebug() {
         val debug = list("debug")
         for (rp in listOf("example.com", "kiyo.test.example", "notkiyo.test")) {
