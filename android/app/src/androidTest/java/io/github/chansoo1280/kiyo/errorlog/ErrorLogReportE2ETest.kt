@@ -41,7 +41,7 @@ class ErrorLogReportE2ETest {
         private const val OPERATION = "vault-save"
         private const val ERROR_CODE = "FILE_READ_FAILED"
         private const val SECTION_APP_INFO = "앱 정보"
-        private const val SEND_BUTTON = "메일로 보내기"
+        private const val SEND_BUTTON = "//button[normalize-space(.)='메일로 보내기']"
         private const val INTENT_WAIT_MS = 10000L
         private const val REPORT_XPATH =
             "//pre[@data-testid='error-log-report' and contains(., '$ERROR_CODE ($OPERATION)')]"
@@ -175,8 +175,8 @@ class ErrorLogReportE2ETest {
         seedErrorAndOpenLog()
         startIntentCapture(Intent.ACTION_SENDTO)
 
-        if (!helper.clickWebButtonByText(SEND_BUTTON, "send report")) {
-            throw AssertionError("Could not click '$SEND_BUTTON'")
+        if (!helper.clickByXPath(SEND_BUTTON, "send report")) {
+            throw AssertionError("Could not click '메일로 보내기'")
         }
 
         val intent = waitForIntent(Intent.ACTION_SENDTO)
@@ -190,8 +190,8 @@ class ErrorLogReportE2ETest {
         KiyoSupportPlugin.debugForceShareFallback = true
         startIntentCapture(Intent.ACTION_CHOOSER)
 
-        if (!helper.clickWebButtonByText(SEND_BUTTON, "send report")) {
-            throw AssertionError("Could not click '$SEND_BUTTON'")
+        if (!helper.clickByXPath(SEND_BUTTON, "send report")) {
+            throw AssertionError("Could not click '메일로 보내기'")
         }
 
         val chooser = waitForIntent(Intent.ACTION_CHOOSER)
