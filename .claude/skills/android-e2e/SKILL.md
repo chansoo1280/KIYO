@@ -36,7 +36,16 @@ disable-model-invocation: false
 | 시스템 창, 파일 선택, 다른 앱 | UiAutomator(`device.wait(Until.findObject(...))`) |
 | 메일·공유처럼 다른 앱을 여는 동작 | Espresso-Intents로 가로채 Intent 내용을 확인. 예: `ErrorLogReportE2ETest` |
 
-셀렉터는 `data-testid`, `aria-label`, `role` 순으로 고른다. 스위치는 `SettingsPage.switchXPath(이름, 켜짐 여부)`, 설정 화면은 `SettingsPage.openSection(...)`을 쓴다.
+셀렉터는 실제 사용자가 화면에서 알아보는 것으로 고른다. 위에서부터 되는 것을 쓴다.
+
+1. 화면에 보이는 문구. 버튼·링크는 역할과 함께 찾는다. 예: `//button[normalize-space(.)='파일 선택']`
+2. 문구가 없는 아이콘 버튼·스위치·입력칸은 `aria-label`(역할과 함께)이나 라벨 문구
+3. 둘 다로 구분할 수 없을 때만 `data-testid`나 `id`
+
+- 문구는 되도록 전체가 같은지 본다. `contains`는 비슷한 문구를 가진 다른 요소를 누를 수 있다.
+- 문구가 바뀌어 테스트가 깨지면 `data-testid`로 바꾸지 말고 페이지 객체의 문구를 고친다.
+
+스위치는 `SettingsPage.switchXPath(이름, 켜짐 여부)`, 설정 화면은 `SettingsPage.openSection(...)`을 쓴다.
 
 ## 3. 새 테스트 쓰기
 
