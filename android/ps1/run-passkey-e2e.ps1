@@ -79,8 +79,9 @@ function Set-PasskeyProvider {
         Write-Output 'Provider shell setup unavailable; use official Settings UI fallback'
     }
 }
-function Invoke-PasskeyTests([string]$Methods, [string]$Expected) {
-    $result = & $adb -s $Serial shell am instrument -w -e class "$testClass#$Methods" -e isolatedLab true -e devicePin $pin $component
+function Invoke-PasskeyTests([string[]]$Methods, [string]$Expected) {
+    $target = ($Methods | ForEach-Object { "$testClass#$_" }) -join ','
+    $result = & $adb -s $Serial shell am instrument -w -e class $target -e isolatedLab true -e devicePin $pin $component
     $result | Add-Content -LiteralPath (Join-Path $OutputDir 'instrumentation.txt') -Encoding utf8
     $result | Write-Output
     if ((GetText $result) -notmatch "(?m)^OK \($Expected\)") {
@@ -172,7 +173,7 @@ try {
     Wait-SystemSettled
 
     # 공급자 선택, 잠금 해제, 등록 응답·서명 검증은 실제 기기에서 수행한다.
-    Invoke-PasskeyTests 'aBridgeLoggingOff,productProviderEndToEnd' '2 tests'
+    Invoke-PasskeyTests @('aBridgeLoggingOff', 'productProviderEndToEnd') '2 tests'
 
     $null = CallAdb shell am force-stop $app
     $null = CallAdb shell pm clear $app
