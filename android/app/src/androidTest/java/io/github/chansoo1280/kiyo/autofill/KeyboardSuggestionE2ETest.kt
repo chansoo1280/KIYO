@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
+import io.github.chansoo1280.kiyo.e2e.pageobjects.AutofillLoginPage
 import io.github.chansoo1280.kiyo.e2e.pageobjects.SettingsPage
 import io.github.chansoo1280.kiyo.e2e.pageobjects.TestKeyboard
 import io.github.chansoo1280.kiyo.e2e.testutil.DeviceOpsHelper
@@ -53,7 +54,7 @@ class KeyboardSuggestionE2ETest {
         const val AUTH_VALIDITY_SECONDS = 40
         const val AUTH_EXPIRY_WAIT_MS = (AUTH_VALIDITY_SECONDS + 8) * 1000L
         const val REOPEN_COUNT = 3
-        val LONG_PRESS_LOG_TAGS = listOf("ActivityTaskManager", "Autofill", "InlineSuggestion", "kiyo://", "Capacitor")
+        const val BLOCK_START_FROM_SENDER = "244637991"
     }
 
     private lateinit var device: UiDevice
@@ -75,6 +76,7 @@ class KeyboardSuggestionE2ETest {
     @After
     fun tearDown() {
         KeystoreManager.debugAuthValiditySecondsOverride = null
+        DeviceOpsHelper.shell("am compat reset $BLOCK_START_FROM_SENDER ${AutofillLoginPage.PACKAGE}")
         DeviceOpsHelper.clearIfSet(context, TestDataFactory.TEST_PIN)
     }
 
@@ -142,18 +144,15 @@ class KeyboardSuggestionE2ETest {
     @Test
     fun longPressOpensAutofillSettings() {
         val env = prepare()
+        // 결정: docs/decisions/0004-android-platform-workarounds.md 8장
+        DeviceOpsHelper.shell("am compat disable $BLOCK_START_FROM_SENDER ${AutofillLoginPage.PACKAGE}")
         keyboard.use(TestKeyboard.Kind.INLINE)
         openLogin(env)
-        val marker = DeviceOpsHelper.logcatMarker("longPress")
         keyboard.longPressSuggestion()
-        val opened = helper.waitForText(SettingsPage.KEYBOARD_SUGGESTION_SWITCH, 20_000)
-        if (!opened) {
-            DeviceOpsHelper.logcatSince(marker).lines()
-                .filter { line -> LONG_PRESS_LOG_TAGS.any { it in line } }
-                .take(80)
-                .forEach { Log.e(TAG, "since long press: $it") }
-        }
-        assertTrue("Autofill settings should open", opened)
+        assertTrue(
+            "Autofill settings should open",
+            helper.waitForText(SettingsPage.KEYBOARD_SUGGESTION_SWITCH, 20_000),
+        )
     }
 
     @Test
