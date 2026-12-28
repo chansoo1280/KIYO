@@ -25,6 +25,7 @@ disable-model-invocation: false
 | `kiyo/e2e/testutil/NativeAuthPromptHandler.kt` | 지문·PIN 시스템 창 |
 | `android/ps1/` | 실행 스크립트. 자동완성·지문·그 밖의 앱 테스트(`run-app-e2e.ps1`)가 함께 쓰는 코드는 `common.ps1`에 둔다. 패스키는 새 에뮬레이터에서만 돌아서 따로 둔다 |
 | `android/autofill-test-host/` | 자동완성 대상 앱(앱 화면, 웹 화면, 채팅 화면) |
+| `android/e2e/chrome-autofill-stub/` | Chrome 자동완성 설정 상태의 대역. `run-autofill-e2e.ps1`이 `ChromeAutofillGuideE2ETest`를 돌릴 때만 설치한다. 실제 Chrome 135 이상이 있는 기기에는 설치되지 않는다 |
 | `android/e2e/passkey-test-caller/` | 패스키 호출자. 실행 조건은 그 폴더의 `README.md` |
 
 ## 2. 찾고, 누르고, 읽기

@@ -84,7 +84,7 @@ jobs:
       # 에뮬레이터를 띄우기 전에 APK를 모두 빌드해 둔다(에뮬레이터 시간 절약).
       - name: Build debug, androidTest and autofill test host APKs
         working-directory: android
-        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :autofill-test-host:assembleDebug --console=plain
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :autofill-test-host:assembleDebug :chrome-autofill-stub:assembleDebug --console=plain
 
       - name: Enable KVM
         run: |
