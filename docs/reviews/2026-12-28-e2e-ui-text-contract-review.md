@@ -124,3 +124,9 @@ await expect(page.getByRole("button", { name: "템플릿", exact: true })).toBeV
 ## 결론
 
 프로젝트 변수로 텍스트를 관리하는 것은 공통 제품 용어와 상태 안내를 안정적으로 유지하기 위한 좋은 개선이다. 다만 지금 CI 실패의 핵심은 텍스트를 한 곳에 모으는 것만으로 해결되지 않는 **화면 식별 계약과 사용자 문구의 과도한 결합, 결과 피드백 관측 누락**이다. 먼저 실패 경로의 안정된 식별자를 정하고 독립적인 사용자 문구 검증을 유지한 뒤, 반복되는 사용자 텍스트 자원만 단계적으로 통합하는 것이 가장 비용 대비 효과가 큰 방향이다.
+
+## 7. 후속 회귀 실행 (2026-12-28)
+
+- [기본 PR CI 52271603848](https://github.com/chansoo1280/KIYO/actions/runs/52271603848) (289bd5ac): TypeScript/린트/단위/빌드, Web E2E, Android 단위/릴리스 빌드 모두 통과.
+- [Android E2E 52271598318](https://github.com/chansoo1280/KIYO/actions/runs/52271598318) (289bd5ac, minified): a 그룹 29/29 통과, b 그룹 17/18 통과. 기존 잠금 화면 식별 및 자동완성 성공 메시지 검증 실패는 재현되지 않았다.
+- 남은 b 그룹 실패: `NavigationE2ETest.backButton_detailToList_thenDoubleBackExits`. 실패 당시 실제 상세 시트에는 선택된 계정 제목과 수정/삭제/닫기 버튼이 보였으나, 기존 테스트는 별도 상세 페이지의 '뒤로 가기' 버튼을 기다렸다. 새 테스트는 `role=dialog` 및 `aria-labelledby=account-sheet-title`로 선택된 상세 시트를 구별하고, 사용자 가시 닫기 버튼 및 Android Back으로 시트가 사라진 뒤 계정 목록이 표시되는지 확인한다. 그 다음의 단일 Back 안내 및 연속 Back 앱 종료 계약도 유지한다. 로컬 Android test Kotlin 컴파일 통과; 실제 에뮬레이터 재검증은 별도 b 그룹에서 실행한다.
