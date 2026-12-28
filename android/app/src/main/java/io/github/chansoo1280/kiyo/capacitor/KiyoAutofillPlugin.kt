@@ -35,7 +35,6 @@ class KiyoAutofillPlugin : Plugin() {
 
     companion object {
         private const val TAG = "KiyoAutofillPlugin"
-        private const val KIYO_PACKAGE_NAME = "io.github.chansoo1280.kiyo"
     }
 
     private var autofillRepository: AutofillRepository? = null
@@ -122,7 +121,7 @@ class KiyoAutofillPlugin : Plugin() {
     }
 
     private fun isKiyoAutofillServiceActive(context: Context): Boolean {
-        return KIYO_PACKAGE_NAME == getActiveAutofillServicePackageName(context)
+        return context.packageName == getActiveAutofillServicePackageName(context)
     }
 
     private fun buildAutofillStatus(context: Context): JSObject {
@@ -131,7 +130,7 @@ class KiyoAutofillPlugin : Plugin() {
         val hasEnabledServices = autofillManager?.hasEnabledAutofillServices() == true
 
         val servicePackageName = getActiveAutofillServicePackageName(context)
-        val isOurService = KIYO_PACKAGE_NAME == servicePackageName
+        val isOurService = isKiyoAutofillServiceActive(context)
 
         val enabled = isOurService && isEnabled
 

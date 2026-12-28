@@ -103,6 +103,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 **Given** 자동완성을 요청한 화면이 있다  
 **When** 매칭할 계정을 찾는다  
 **Then** 다음 규칙에 따라 계정을 매칭해야 한다:
+- KIYO 자기 화면과 `isOurService`는 실행 중인 빌드의 앱 ID로 판단한다. 앱 ID에 접미사를 붙인 테스트용 빌드도 자기 서비스를 알아본다
 - 요청한 앱은 시스템이 알려 준 실행 중 액티비티의 패키지 이름 하나로 정한다. 화면 노드가 보고한 패키지(`idPackage`)는 쓰지 않는다
 - 패키지 이름은 정확히 같을 때만 맞는다(`com.example.app` ≠ `com.example.app.beta`)
 - 웹 도메인은 요청한 앱이 알려진 브라우저(Chrome, 삼성 인터넷, 웨일, Firefox, Edge, Brave, Opera, Vivaldi, DuckDuckGo)일 때만 쓴다. 다른 앱이 보고한 웹 도메인은 무시한다(앱이 마음대로 넣을 수 있는 값이라 피싱에 쓰일 수 있음, [보안 점검 H-1](../reviews/2026-12-04-security-audit.md))

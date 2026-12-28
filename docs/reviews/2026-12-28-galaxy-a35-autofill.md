@@ -16,7 +16,9 @@
 
 [KiyoAutofillPlugin.kt](../../android/app/src/main/java/io/github/chansoo1280/kiyo/capacitor/KiyoAutofillPlugin.kt#L125)의 두 서비스 판정 경로가 활성 서비스 패키지를 정식 앱 ID 상수와 비교한다. 별도 빌드에서는 `isOurService`가 거짓이 된다. [자동 동기화 조건](../../src/persistence/autofillSync.ts#L114)은 이때 수동 요청만 허용하고, [설정 화면](../../src/pages/Settings/components/AutofillSection.tsx#L292)은 크롬 안내를 숨긴다.
 
-두 경로 모두 실행 중인 앱의 `context.packageName`과 비교하도록 판정을 통일할 것을 제안한다. 아직 수정하지 않았다.
+두 경로 모두 실행 중인 앱의 `context.packageName`과 비교하도록 판정을 통일할 것을 제안한다.
+
+**코드 확인 결과 (2026-12-28)**: 원인 분석이 맞다. 정식 앱은 앱 ID가 상수와 같아 이 원인으로 같은 증상이 생기지 않는다. 제안대로 고쳤고, KIYO 자기 화면을 자동완성에서 빼는 검사(`AutofillCaller.kt`)의 고정 앱 ID도 함께 고쳤다. 첫 항목은 단위 테스트(`KiyoAutofillStatusContractTest`)로 확인했고, 실제 기기에서는 아직 확인하지 않았다.
 
 ### 수정 후 확인
 

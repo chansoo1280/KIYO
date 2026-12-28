@@ -1,12 +1,11 @@
 package io.github.chansoo1280.kiyo.autofill.caller
 
 import android.app.assist.AssistStructure
+import io.github.chansoo1280.kiyo.BuildConfig
 import io.github.chansoo1280.kiyo.autofill.viewnode.ViewNodeExtractor
 
 // 참고: docs/specs/security.md 5장 자동완성 매칭
 object AutofillCaller {
-
-    private const val SELF_PACKAGE = "io.github.chansoo1280.kiyo"
 
     val TRUSTED_BROWSERS: Set<String> = setOf(
         "com.android.chrome",
@@ -31,9 +30,13 @@ object AutofillCaller {
 
     fun isTrustedBrowser(packageName: String): Boolean = packageName in TRUSTED_BROWSERS
 
-    fun resolve(activityPackage: String?, reportedWebDomain: String?): Caller? {
+    fun resolve(
+        activityPackage: String?,
+        reportedWebDomain: String?,
+        selfPackage: String = BuildConfig.APPLICATION_ID,
+    ): Caller? {
         val pkg = activityPackage?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        if (pkg.equals(SELF_PACKAGE, ignoreCase = true) || pkg.startsWith("android")) return null
+        if (pkg.equals(selfPackage, ignoreCase = true) || pkg.startsWith("android")) return null
         val domain = reportedWebDomain?.trim()?.takeIf { it.isNotEmpty() && isTrustedBrowser(pkg) }
         return Caller(pkg, domain)
     }
