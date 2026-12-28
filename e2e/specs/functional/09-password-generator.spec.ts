@@ -27,9 +27,10 @@ test.describe('비밀번호 생성기 (Password Generator)', () => {
     await page.getByRole('button', { name: '로그인' }).click();
     await page.waitForURL('**/accounts/new**', { timeout: 10000 });
     await page.waitForLoadState('networkidle');
-    await page.waitForSelector('input[placeholder="항목 이름"]', { timeout: 15000 });
+    await page.waitForSelector('[data-testid="account-field-editor"]', { timeout: 15000 });
 
     await page.getByLabel('제목').fill('Test Password Gen');
+    await page.getByRole('button', { name: /자동완성 설정/ }).click();
     await page.fill('input[placeholder="https://www.example.com/login"]', 'https://test.com');
 
     const passwordField = page.locator('input[type="password"]').first();
@@ -85,7 +86,7 @@ test.describe('비밀번호 생성기 (Password Generator)', () => {
     await page.waitForURL(/\/accounts\/\d+$/, { timeout: 10000 });
     await page.waitForLoadState('networkidle');
 
-    await expect(page.getByRole('button', { name: '수정' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '수정', exact: true })).toBeVisible();
     await page.getByRole('button', { name: '뒤로 가기' }).click();
     await page.waitForURL(/\/accounts$/, { timeout: 5000 });
     await page.waitForLoadState('networkidle');
@@ -101,7 +102,7 @@ test.describe('비밀번호 생성기 (Password Generator)', () => {
     await page.getByRole('button', { name: '로그인' }).click();
     await page.waitForURL('**/accounts/new**', { timeout: 10000 });
     await page.waitForLoadState('networkidle');
-    await page.waitForSelector('input[placeholder="항목 이름"]', { timeout: 15000 });
+    await page.waitForSelector('[data-testid="account-field-editor"]', { timeout: 15000 });
 
     const generateButton = page.getByRole('button', { name: '생성' }).first();
     await generateButton.click();
@@ -147,7 +148,7 @@ test.describe('비밀번호 생성기 (Password Generator)', () => {
     await page.getByRole('button', { name: '로그인' }).click();
     await page.waitForURL('**/accounts/new**', { timeout: 10000 });
     await page.waitForLoadState('networkidle');
-    await page.waitForSelector('input[placeholder="항목 이름"]', { timeout: 15000 });
+    await page.waitForSelector('[data-testid="account-field-editor"]', { timeout: 15000 });
 
     const generateButton = page.getByRole('button', { name: '생성' }).first();
     await generateButton.click();
@@ -189,7 +190,7 @@ test.describe('비밀번호 생성기 (Password Generator)', () => {
     await page.getByRole('button', { name: '로그인' }).click();
     await page.waitForURL('**/accounts/new**', { timeout: 10000 });
     await page.waitForLoadState('networkidle');
-    await page.waitForSelector('input[placeholder="항목 이름"]', { timeout: 15000 });
+    await page.waitForSelector('[data-testid="account-field-editor"]', { timeout: 15000 });
 
     const generateButton = page.getByRole('button', { name: '생성' }).first();
     await generateButton.click();

@@ -32,7 +32,7 @@ test.describe('closeDataFile (multi-vault: 이전 vault 행 보존)', () => {
       await page.waitForURL(HOME_URL, { timeout: 5000 });
       await page.waitForLoadState('networkidle');
 
-      await expect(page.getByText('파일을 선택하세요', { exact: true })).toBeVisible({ timeout: 5000 });
+      await expect(page.getByText('내 볼트', { exact: true })).toBeVisible({ timeout: 5000 });
 
       await expectDbFilesContain(page, ['test-back-to-home.json']);
 
@@ -64,7 +64,7 @@ test.describe('closeDataFile (multi-vault: 이전 vault 행 보존)', () => {
       await moveToOtherFile(page);
 
       await page.waitForLoadState('networkidle');
-      await expect(page.getByText('파일을 선택하세요', { exact: true })).toBeVisible({ timeout: 5000 });
+      await expect(page.getByText('내 볼트', { exact: true })).toBeVisible({ timeout: 5000 });
 
       await expectDbFilesContain(page, ['test-settings-file-change.json']);
       await expect(page.getByTestId('file-list-item')).toHaveCount(1);
@@ -84,7 +84,7 @@ test.describe('closeDataFile (multi-vault: 이전 vault 행 보존)', () => {
       await page.waitForURL(HOME_URL, { timeout: 5000 });
       await page.waitForLoadState('networkidle');
 
-      await expect(page.getByText('파일을 선택하세요', { exact: true })).toBeVisible({ timeout: 5000 });
+      await expect(page.getByText('내 볼트', { exact: true })).toBeVisible({ timeout: 5000 });
 
       await expectDbFilesContain(page, ['test-unencrypted-file-change.json']);
       await expect(page.getByTestId('file-list-item')).toHaveCount(1);
@@ -119,7 +119,7 @@ test.describe('closeDataFile (multi-vault: 이전 vault 행 보존)', () => {
       await page.getByRole('button', { name: '첫 화면으로 돌아가기' }).click();
       await confirmMoveToOtherFile(page);
       await page.waitForURL(HOME_URL, { timeout: 5000 });
-      await expect(page.getByText('파일을 선택하세요')).toBeVisible({ timeout: 5000 });
+      await expect(page.getByText('내 볼트')).toBeVisible({ timeout: 5000 });
 
       await expectDbFilesContain(page, ['vault-one.json']);
       await expect(page.getByTestId('file-list-item')).toHaveCount(1);
@@ -139,7 +139,7 @@ test.describe('closeDataFile (multi-vault: 이전 vault 행 보존)', () => {
       await moveToOtherFile(page);
 
       await page.waitForLoadState('networkidle');
-      await expect(page.getByText('파일을 선택하세요')).toBeVisible({ timeout: 5000 });
+      await expect(page.getByText('내 볼트')).toBeVisible({ timeout: 5000 });
 
       await expectDbFilesContain(page, ['vault-settings-one.json']);
       await expect(page.getByTestId('file-list-item')).toHaveCount(1);

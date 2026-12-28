@@ -84,7 +84,7 @@ class AccountEditPage(helper: WebViewTestHelper) : BasePage(helper) {
             log("VERIFY $name: '$value' (expected contains '${if (name == "title") data.title else data.websiteUrl}')")
         }
                 val usernameValue = helper.readInputValue(
-                    "//input[@placeholder='항목 이름' and @value='아이디/이메일']/ancestor::*[@data-testid='account-field-editor'][1]//*[@data-field-value='true']"
+                    "//*[@data-testid='account-field-editor' and @data-field-label='아이디/이메일']//*[@data-field-value='true']"
                 )
         log("VERIFY username: '$usernameValue' (expected '${data.username}')")
     }
@@ -139,6 +139,7 @@ class AccountEditPage(helper: WebViewTestHelper) : BasePage(helper) {
 
     fun setAutofillEnabled(enabled: Boolean): AccountEditPage {
         log("Setting autofill enabled to $enabled")
+        helper.openAutofillSettings()
         val currentState = if (enabled) "켜짐" else "꺼짐"
         val targetAriaLabel = "자동완성 사용 $currentState"
         

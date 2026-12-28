@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { Search, ArrowUp, ArrowDown, ArrowUpDown, Plus } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import type { Account } from "@/models/account";
 import { useAccountStore } from "@/store/accountStore";
 import BottomTabs from "@/components/BottomTabs";
@@ -13,7 +13,6 @@ import { CLIPBOARD_CLEAR_SECONDS, useClipboard } from "@/hooks/useClipboard";
 import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
 import { Spinner } from "@/components/feedback/Spinner";
 import Button from "@/components/Button";
-import { TagChip } from "@/components/TagChip";
 import { useSettingsStore } from "@/store/settingsStore";
 import { AutoBackupNotice } from "@/components/AutoBackupNotice";
 import { useAutoBackupStatusStore } from "@/store/autoBackupStatusStore";
@@ -22,17 +21,19 @@ import { VirtualizedAccountList, VIRTUALIZATION_THRESHOLD } from "./components/V
 import { findEmailField } from "./findEmailField";
 import { useVirtualizedListFlag } from "@/hooks/useVirtualizedListFlag";
 import { BOTTOM_TABS_OCCLUSION_PX } from "@/constants/layout";
+import { createAccountSheetState } from "./accountSheetNavigation";
 
 const FULLY_VISIBLE_RATIO = 0.99;
 
 const AccountList = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const accounts = useAccountStore((state) => state.accounts);
   const syncStatus = useAccountStore((state) => state.syncStatus);
   const autoBackupStatus = useAutoBackupStatusStore((state) => state.status);
   const initialized = useSessionStore((state) => state.initialized);
   const activeFileName = useSessionStore((state) => state.activeFileName);
-  const headerTitle = activeFileName ? activeFileName.replace(/\.json$/i, "") : "My accounts";
+  const headerTitle = "계정";
   const autoBackupEnabled = useSettingsStore(
     (state) => state.autoBackupEnabled,
   );
@@ -61,7 +62,7 @@ const AccountList = () => {
   };
 
   const handleAccountClick = (account: Account) => {
-    navigate(`/accounts/${account.id}`);
+    navigate(`/accounts/${account.id}`, { state: createAccountSheetState(location, activeFileName) });
   };
 
   const availableTags = useMemo(() => {
@@ -155,7 +156,7 @@ const AccountList = () => {
 
   if (!initialized) {
     return (
-      <PageShell maxWidth="xl" withBottomTabs>
+      <PageShell maxWidth="lg" withBottomTabs>
         <PageHeader title={headerTitle} titleTestId="accounts-header-title" />
         <div
           className="flex flex-col items-center justify-center gap-3 py-16"
@@ -172,12 +173,10 @@ const AccountList = () => {
   }
 
   return (
-    <PageShell maxWidth="xl" withBottomTabs>
+    <PageShell maxWidth="lg" withBottomTabs>
       <PageHeader
         title={headerTitle}
         titleTestId="accounts-header-title"
-        titleVariant="tag"
-        leftActions={<AppLogo />}
         actions={
           <>
             <span className="relative">
@@ -196,9 +195,10 @@ const AccountList = () => {
                   }
                   setShowSearch(!showSearch);
                 }}
-                className={`!h-11 !w-11 !rounded-full !p-0 !text-lg !text-[var(--color-accent-second)] hover:!bg-[var(--color-accent-second-bg)] ${showSearch ? "!bg-[var(--color-accent-second-bg)]" : ""}`}
+                className={`!h-[44px] !w-[44px] !rounded-lg !p-0 !text-lg !text-[var(--color-text)] hover:!bg-[var(--color-code-bg)] ${showSearch ? "!bg-[var(--color-code-bg)]" : ""}`}
                 label={<Search className="h-5 w-5" />}
                 aria-label="Search"
+                aria-expanded={showSearch}
               />
             </span>
             <Button
@@ -212,15 +212,15 @@ const AccountList = () => {
                   return null;
                 });
               }}
-              className={`!h-11 !w-11 !rounded-full !p-0 !text-lg !text-[var(--color-accent-second)] hover:!bg-[var(--color-accent-second-bg)] ${sortOrder ? "!bg-[var(--color-accent-second-bg)]" : ""}`}
+              className={`!min-h-[44px] !rounded-lg !border !border-[var(--color-border)] !px-2 !text-[var(--color-text)] hover:!bg-[var(--color-code-bg)] ${sortOrder ? "!bg-[var(--color-code-bg)]" : ""}`}
               label={
-                sortOrder === "asc" ? (
+                <>{sortOrder === "asc" ? (
                   <ArrowUp className="h-5 w-5" />
                 ) : sortOrder === "desc" ? (
                   <ArrowDown className="h-5 w-5" />
                 ) : (
                   <ArrowUpDown className="h-5 w-5" />
-                )
+                )}<span className="whitespace-nowrap text-xs">{sortOrder === "asc" ? "제목 오름차순" : sortOrder === "desc" ? "제목 내림차순" : "기본순"}</span></>
               }
               aria-label="Sort"
             />
@@ -263,13 +263,15 @@ const AccountList = () => {
       {availableTags.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {availableTags.map((tag) => (
-            <TagChip
+            <button
               key={tag}
-              label={tag}
+              type="button"
               onClick={() => toggleTag(tag)}
-              selected={selectedTags.includes(tag)}
-              testId={`tag-filter-${tag}`}
-            />
+              aria-pressed={selectedTags.includes(tag)}
+              aria-label={`태그 필터: ${tag}`}
+              data-testid={`tag-filter-${tag}`}
+              className={`min-h-10 rounded-md border px-3 py-1 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-[var(--color-accent-second)] ${selectedTags.includes(tag) ? "border-[var(--color-accent-second)] bg-[var(--color-accent-second)] text-[var(--color-bg)]" : "border-[var(--color-accent-second)]/50 text-[var(--color-accent-second)]"}`}
+            >{tag}</button>
           ))}
         </div>
       )}
@@ -279,7 +281,8 @@ const AccountList = () => {
       </span>
 
       {filteredAccounts.length > 0 ? (
-        <div className="grid gap-3">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-0">
+          <p className="mb-1 text-left text-xs text-[var(--color-text)]">계정 {filteredAccounts.length}개</p>
           {virtualizationEnabled && filteredAccounts.length > VIRTUALIZATION_THRESHOLD ? (
             <VirtualizedAccountList
               accounts={filteredAccounts}
@@ -288,10 +291,11 @@ const AccountList = () => {
               isCopied={isCopied}
             />
           ) : (
-            filteredAccounts.map((account) => (
+            filteredAccounts.map((account, index) => (
               <AccountRow
                 key={account.id}
                 account={account}
+                className={index === filteredAccounts.length - 1 ? "!border-b-0" : ""}
                 onOpen={handleAccountClick}
                 onCopy={(target, value) => void copyField(target, value)}
                 isCopied={isCopied}
@@ -302,7 +306,7 @@ const AccountList = () => {
             ref={addButtonRef}
             type="button"
             onClick={() => setShowTemplatePicker(true)}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[var(--color-accent-border)] bg-[var(--color-accent-bg)] py-5 text-sm font-semibold text-[var(--color-accent)] transition hover:bg-[var(--color-accent-bg)]/70"
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--color-accent-border)] bg-[var(--color-accent-bg)] py-4 text-sm font-semibold text-[var(--color-accent)] transition hover:bg-[var(--color-accent-bg)]/70"
             data-testid="add-account-inline"
           >
             <Plus className="h-5 w-5" aria-hidden="true" />
@@ -339,12 +343,12 @@ const AccountList = () => {
       )}
 
       <div className="fixed right-5 bottom-32 z-20 flex flex-col gap-3">
-        {accounts.length > 0 && !addButtonVisible && (
+        {filteredAccounts.length > 0 && !addButtonVisible && (
           <Button
             type="button"
             variant="primary"
             onClick={() => setShowTemplatePicker(true)}
-            className="!h-14 !w-14 !rounded-full !bg-[var(--color-accent)] !text-white !shadow-md hover:!bg-[var(--color-accent)]/80"
+            className="!h-14 !w-14 !rounded-full !bg-[var(--color-action)] !text-white !shadow-md hover:!bg-[var(--color-action)]/80"
             label={<Plus className="h-6 w-6" />}
             aria-label="Add account"
           />

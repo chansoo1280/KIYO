@@ -81,6 +81,7 @@ test.describe('작은 화면, 종류 변경, 평문 안내, 접근성 회귀', (
     await createVault(page, { fileName: 'ux-label-width' });
     await editSavedLogin(page);
     await page.setViewportSize({ width: 320, height: 640 });
+    await fieldRow(page, 0).getByRole('button', { name: /항목 수정/ }).click();
     const name = fieldRow(page, 0).getByPlaceholder('항목 이름');
     await expect(name).toBeVisible();
     await expect(name).toHaveValue('아이디/이메일');
@@ -102,14 +103,19 @@ test.describe('작은 화면, 종류 변경, 평문 안내, 접근성 회귀', (
     await createVault(page, { fileName: 'ux-compatible-type' });
     await editSavedLogin(page);
     const row = fieldRow(page, 0);
+    const editType = row.getByRole('button', { name: /항목 수정/ });
+    await editType.click();
     const kind = row.locator('select');
     await expect(kind).toHaveValue('email');
     await expect(row.locator('input[type="email"]')).toHaveValue(username);
     await kind.selectOption('text');
+    await row.getByRole('button', { name: '항목 변경 완료' }).click();
     const textValue = row.locator('input[type="text"]').last();
     await expect(textValue).toBeVisible();
     const converted = await textValue.inputValue();
+    await editType.click();
     await kind.selectOption('email');
+    await row.getByRole('button', { name: '항목 변경 완료' }).click();
     const emailValue = row.locator('input[type="email"]');
     await expect(emailValue).toBeVisible();
     const reverted = await emailValue.inputValue();
@@ -154,6 +160,7 @@ test.describe('작은 화면, 종류 변경, 평문 안내, 접근성 회귀', (
     await editSavedLogin(page);
     const rows = page.getByTestId('account-field-editor');
     await expect(rows).toHaveCount(3);
+    for (let i = 0; i < 3; i += 1) await rows.nth(i).getByRole('button', { name: /항목 수정/ }).click();
     const controls = await rows.locator('input:not([type="hidden"]),select,textarea').evaluateAll(
       (elements) =>
         elements.map((el) => {

@@ -7,9 +7,9 @@ interface SettingsRowProps {
 
 export function SettingsRow({ label, children }: SettingsRowProps) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] px-4 py-4 text-sm text-[var(--color-text)]">
-      <div className="break-words min-w-0 max-w-full">{label}</div>
-      <div className="flex-shrink-0">{children}</div>
+    <div className="flex min-h-[56px] items-center justify-between gap-3 px-1 py-2.5 text-sm text-[var(--color-text)]">
+      <div className="min-w-0 flex-1 break-words text-base font-medium text-[var(--color-text-h)]">{label}</div>
+      <div className="min-w-0 max-w-[60%] shrink-0">{children}</div>
     </div>
   );
 }

@@ -198,7 +198,7 @@ const TemplateEditForm = () => {
 
   return (
     <>
-      <PageShell maxWidth="lg">
+      <PageShell maxWidth="md">
         <PageHeader
           title={isEdit ? "템플릿 수정" : "새 템플릿"}
           leftActions={
@@ -218,8 +218,8 @@ const TemplateEditForm = () => {
 
           <ErrorMessage items={errors} testId="template-edit-error" />
 
-          <section className="space-y-4 rounded-2xl text-left border border-[var(--color-border)] bg-[var(--color-bg)] p-5">
-            <h2 className="text-2xl font-bold text-[var(--color-text-h)]">기본 정보</h2>
+          <section className="space-y-3 text-left">
+            <h2 className="text-base font-semibold text-[var(--color-text-h)]">기본 정보</h2>
 
             <div className="space-y-4">
               <div>
@@ -245,8 +245,8 @@ const TemplateEditForm = () => {
                 />
               </div>
 
-              <div className="flex items-center justify-between mt-2">
-                <div>
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-[var(--color-border)] px-3 py-2">
+                <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-[var(--color-text)]">
                     자동완성 사용 기본값
                   </p>
@@ -267,9 +267,6 @@ const TemplateEditForm = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[var(--color-text-muted)] mb-1">
-                  아이콘
-                </label>
                 <IconPicker
                   value={form.icon}
                   onChange={handleIconSelect}
@@ -280,13 +277,14 @@ const TemplateEditForm = () => {
 
           <section className="space-y-4 text-left">
             <div className="flex items-center justify-between">
-              <h2 className="text-2xl font-bold text-[var(--color-text-h)]">필드 정의</h2>
+              <h2 className="text-base font-semibold text-[var(--color-text-h)]">필드 정의</h2>
               <Button
                 variant="secondary"
                 size="sm"
                 onClick={addField}
-                label={<Plus className="h-5 w-5" />}
+                label={<Plus size={18} aria-hidden="true" />}
                 aria-label="필드 추가"
+                className="!size-[44px] !p-0 !border-0 !bg-[var(--color-accent-bg)] !text-[var(--color-accent)]"
               />
             </div>
 

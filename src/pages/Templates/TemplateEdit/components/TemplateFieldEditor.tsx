@@ -4,7 +4,7 @@ import type { FieldType } from "@/models/fieldTypes";
 import { getSelectableFieldTypeOptions } from "@/models/fieldTypes";
 import { Input } from "@/components/inputs";
 import { FieldCard } from "@/components/FieldCard";
-import { ArrowUp, ArrowDown, Trash2 } from "lucide-react";
+import { ChevronUp, ChevronDown, Trash2 } from "lucide-react";
 
 interface TemplateFieldEditorProps {
   field: TemplateField;
@@ -47,47 +47,49 @@ export const TemplateFieldEditor = ({
 
   return (
     <FieldCard density="comfy" testId={testId}>
-      <div className="flex items-start justify-between gap-3 mb-3">
-        <div className="flex items-center gap-2 flex-1">
+      <div className="mb-3 grid grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-2">
+        <div className="flex h-[44px] w-[40px] flex-col">
           <button
             type="button"
             onClick={() => onMoveUp(index)}
             disabled={index === 0}
-            className="p-2 rounded-xl bg-[var(--color-bg)] text-[var(--color-text)] hover:bg-[var(--color-border)] disabled:opacity-30 disabled:cursor-not-allowed"
+            className="flex h-1/2 items-center justify-center rounded-sm text-[var(--color-text)] hover:bg-[var(--color-border)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-30 disabled:cursor-not-allowed"
             aria-label="위로 이동"
           >
-            <ArrowUp className="h-4 w-4" />
+            <ChevronUp size={14} aria-hidden="true" />
           </button>
           <button
             type="button"
             onClick={() => onMoveDown(index)}
-            className="p-2 rounded-xl bg-[var(--color-bg)] text-[var(--color-text)] hover:bg-[var(--color-border)]"
+            disabled={index >= allLabels.length - 1}
+            className="flex h-1/2 items-center justify-center rounded-sm text-[var(--color-text)] hover:bg-[var(--color-border)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-30 disabled:cursor-not-allowed"
             aria-label="아래로 이동"
           >
-            <ArrowDown className="h-4 w-4" />
+            <ChevronDown size={14} aria-hidden="true" />
           </button>
-          <Input
-            value={field.label}
-            onChange={(e) => onChange(index, { label: e.target.value })}
-            placeholder="항목 이름"
-            aria-label="항목 이름"
-            className="flex-1"
-            variant={isDuplicateLabel ? "error" : "default"}
-            errorId={isDuplicateLabel ? `field-${index}-label-error` : undefined}
-          />
         </div>
+        <Input
+          value={field.label}
+          onChange={(e) => onChange(index, { label: e.target.value })}
+          placeholder="항목 이름"
+          aria-label="항목 이름"
+          className="min-w-0 min-h-[44px]"
+          variant={isDuplicateLabel ? "error" : "default"}
+          errorId={isDuplicateLabel ? `field-${index}-label-error` : undefined}
+        />
         <button
           type="button"
           onClick={() => onDelete(index)}
-          className="p-2 rounded-xl bg-[var(--color-error)]/10 text-[var(--color-error)] hover:bg-[var(--color-error)]/20 dark:bg-[var(--color-error)]/20 dark:hover:bg-[var(--color-error)]/30"
+          disabled={allLabels.length <= 1}
+          className="grid size-[40px] place-items-center rounded-md text-[var(--color-error)] hover:bg-[var(--color-error-bg)] disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
           aria-label="필드 삭제"
         >
-          <Trash2 size={16} strokeWidth={2} />
+          <Trash2 size={16} strokeWidth={2} aria-hidden="true" />
         </button>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="flex flex-col items-start">
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <div className="flex min-w-0 flex-col">
           <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
             타입
           </label>
@@ -105,7 +107,7 @@ export const TemplateFieldEditor = ({
           </Input>
         </div>
 
-        <div className="sm:col-span-2 flex flex-col items-start">
+        <div className="flex min-w-0 flex-col">
           <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
             기본값
           </label>
@@ -165,7 +167,7 @@ export const TemplateFieldEditor = ({
                   setShowOptions(false);
                   onChange(index, { options: [], defaultValue: "" });
                 }}
-                className="text-xs text-[var(--color-accent)] hover:underline"
+                className="min-h-[44px] text-xs text-[var(--color-text)] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
               >
                 옵션 제거
               </button>
@@ -183,7 +185,7 @@ export const TemplateFieldEditor = ({
         )}
 
         {isDuplicateLabel && (
-          <p className="text-xs text-[var(--color-error)]">중복된 항목 이름입니다</p>
+          <p id={`field-${index}-label-error`} className="text-xs text-[var(--color-error)]">중복된 항목 이름입니다</p>
         )}
       </div>
     </FieldCard>

@@ -26,32 +26,36 @@ export function UISection() {
   };
 
   return (
-    <SettingsSection>
+    <>
+      <SettingsSection>
       <SettingsRow label="다크모드">
-        <Switch
-          checked={theme === "dark"}
-          onChange={handleThemeToggle}
-          label="다크모드"
-        />
-      </SettingsRow>
-      <SettingsRow label="글자크기">
-        <Input
-          as="select"
-          size="sm"
-          value={fontSize}
-          onChange={(e) => handleFontSizeChange(e.target.value as FontSize)}
-          aria-label="글자 크기 선택"
-        >
-          <option value="small">작게</option>
-          <option value="medium">보통</option>
-          <option value="large">크게</option>
-        </Input>
-      </SettingsRow>
+          <Switch
+            checked={theme === "dark"}
+            onChange={handleThemeToggle}
+            label="다크모드"
+          />
+        </SettingsRow>
+        <SettingsRow label="글자크기">
+          <Input
+            as="select"
+            size="sm"
+            width="108px"
+            className="min-h-[44px]"
+            value={fontSize}
+            onChange={(e) => handleFontSizeChange(e.target.value as FontSize)}
+            aria-label="글자 크기 선택"
+          >
+            <option value="small">작게</option>
+            <option value="medium">보통</option>
+            <option value="large">크게</option>
+          </Input>
+        </SettingsRow>
+      </SettingsSection>
       {uiMessage && (
-        <p className="text-sm font-medium text-[var(--color-accent)]">
+        <p role="status" className="text-sm font-medium text-[var(--color-text)]">
           {uiMessage}
         </p>
       )}
-    </SettingsSection>
+    </>
   );
 }

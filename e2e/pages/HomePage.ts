@@ -55,7 +55,7 @@ export class AccountListPage {
       return;
     }
     await leaveSettingsDetail(this.page);
-    const listTab = this.page.locator('button[aria-label="List"]').first();
+    const listTab = this.page.locator('button[aria-label="계정"]').first();
     if (await listTab.count() > 0 && await listTab.isVisible()) {
       await listTab.click();
       await Promise.race([
@@ -86,7 +86,7 @@ export class AccountListPage {
     await this.templatePickerDialog.getByRole('button', { name: templateName }).click();
     await this.page.waitForURL('**/accounts/new**', { timeout: 10000 });
     await this.page.waitForLoadState('networkidle');
-    await this.page.waitForSelector('input[placeholder="항목 이름"]', { timeout: 15000 });
+    await this.page.waitForSelector('[data-testid="account-field-editor"]', { timeout: 15000 });
   }
 
   async search(query: string): Promise<void> {
@@ -121,7 +121,7 @@ export class AccountListPage {
 
   async clickSettings(): Promise<void> {
     await leaveSettingsDetail(this.page);
-    const settingsTab = this.page.locator('button[aria-label="Settings"]').first();
+    const settingsTab = this.page.locator('button[aria-label="설정"]').first();
     await settingsTab.waitFor({ state: 'visible', timeout: 10000 });
     await settingsTab.click();
     await this.page.waitForLoadState('networkidle');

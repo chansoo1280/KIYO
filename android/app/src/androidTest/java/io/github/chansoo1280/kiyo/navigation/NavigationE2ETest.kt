@@ -75,7 +75,7 @@ class NavigationE2ETest {
 
     private fun goToAccountsList() {
         if (!AccountsPage(helper).isCurrent()) {
-            helper.clickByAriaLabel("List", "bottom tabs list tab")
+            helper.clickByAriaLabel("계정", "bottom tabs list tab")
         }
         AccountsPage(helper).waitForLoad()
         if (!helper.waitForText(account.title, 10000)) {

@@ -46,13 +46,14 @@ export const ConfirmDialog = ({
         </p>
       )}
 
-      <div className="mt-6 flex justify-end gap-2">
+      <div className="mt-5 flex flex-wrap justify-end gap-2">
         <Button
           type="button"
           variant="ghost"
           onClick={onClose}
           disabled={isLoading}
           label={cancelLabel}
+          className="min-h-[44px]"
         />
         <Button
           type="button"
@@ -61,6 +62,7 @@ export const ConfirmDialog = ({
           onClick={onConfirm}
           disabled={isLoading}
           label={isLoading ? "처리 중..." : confirmLabel}
+          className="min-h-[44px]"
         />
       </div>
     </BaseDialog>

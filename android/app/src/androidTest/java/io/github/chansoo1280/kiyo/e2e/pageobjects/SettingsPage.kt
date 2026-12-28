@@ -51,7 +51,7 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
 
     fun navigateToSettings(): SettingsPage {
         log("Navigating to Settings tab")
-        val clicked = helper.clickByAriaLabel("Settings", "settings tab")
+        val clicked = helper.clickByAriaLabel("설정", "settings tab")
         if (!clicked) throw AssertionError("Could not find Settings tab")
         if (!helper.waitForElement(SETTINGS_LIST, 10000)) throw AssertionError("Settings list did not load")
         log("Settings list loaded")
@@ -346,7 +346,7 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
 
         fun openSettingsSection(helper: WebViewTestHelper, section: String) {
             if (helper.waitForElement(sectionHeaderXPath(section), 500)) return
-            if (!helper.clickByAriaLabel("Settings", "settings tab")) {
+            if (!helper.clickByAriaLabel("설정", "settings tab")) {
                 throw AssertionError("Could not find Settings tab")
             }
             if (!helper.waitForElement(SETTINGS_LIST, 10000)) {

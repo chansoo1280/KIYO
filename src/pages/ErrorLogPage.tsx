@@ -97,19 +97,19 @@ export function ErrorLogPage() {
     <PageShell maxWidth="lg">
       <PageHeader title="오류 기록" leftActions={<BackButton onClick={handleBack} />} />
 
-      <section className="space-y-4">
-        <p className="text-sm text-[var(--color-text-muted)]">
+      <section className="space-y-4 text-left">
+        <p className="text-sm text-[var(--color-text)]">
           이 기록에는 계정이나 파일 내용이 들어 있지 않아요. 앱에서 난 오류의 종류와 위치만 남아요.
         </p>
 
         {isEmpty ? (
-          <p className="rounded-2xl border border-[var(--color-border)] p-6 text-center text-sm text-[var(--color-text)]">
+          <p className="py-8 text-center text-sm text-[var(--color-text)]">
             기록된 오류가 없어요.
           </p>
         ) : (
           <pre
             data-testid="error-log-report"
-            className="max-h-[50vh] overflow-auto whitespace-pre-wrap break-all rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-4 font-mono text-xs text-[var(--color-text)]"
+            className="max-h-[50vh] overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg bg-[var(--color-utility-bg)] p-4 text-left font-mono text-xs leading-relaxed text-[var(--color-text)]"
           >
             {report}
           </pre>
@@ -121,16 +121,18 @@ export function ErrorLogPage() {
           </p>
         )}
 
-        <div className="flex flex-col gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <Button
             label="메일로 보내기"
             variant="primary"
             disabled={isEmpty || isSending}
+            className="!min-h-[44px]"
             onClick={() => void handleSend()}
           />
           <Button
             label="기록 지우기"
-            variant="secondary"
+            variant="ghost"
+            className="!min-h-[44px] !text-[var(--color-error)]"
             disabled={isEmpty}
             onClick={() => setConfirmClear(true)}
           />

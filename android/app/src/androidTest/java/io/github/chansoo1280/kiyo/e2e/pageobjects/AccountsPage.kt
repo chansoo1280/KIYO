@@ -27,7 +27,7 @@ class AccountsPage(helper: WebViewTestHelper) : BasePage(helper) {
 
     fun navigateToAccounts(): AccountsPage {
         log("Navigating to accounts tab")
-        if (!helper.clickByAriaLabel("List", "accounts tab")) {
+        if (!helper.clickByAriaLabel("계정", "accounts tab")) {
             throw AssertionError("Could not find accounts tab")
         }
         return waitForLoad()

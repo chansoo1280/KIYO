@@ -9,8 +9,8 @@ class AuthPage(helper: WebViewTestHelper) : BasePage(helper) {
 
     companion object {
         const val MARKER_TEXT = "KIYO 잠금 해제"
-        const val FILE_SELECT_MARKER = "파일을 선택하세요"
-        const val CREATE_FILE_MARKER = "파일 생성"
+        const val FILE_SELECT_MARKER = "내 볼트"
+        const val CREATE_FILE_MARKER = "파일 만들기"
         private const val AUTO_PROMPT_TIMEOUT_MS = 8000L
         private const val MOVE_CONFIRM_BUTTON = "//div[@role='dialog']//button[normalize-space(.)='이동']"
 

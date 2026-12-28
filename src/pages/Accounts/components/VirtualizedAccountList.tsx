@@ -3,8 +3,8 @@ import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import type { Account } from "@/models/account";
 import { AccountRow } from "./AccountRow";
 
-const ESTIMATED_ROW_HEIGHT = 76;
-const ROW_GAP = 12;
+const ESTIMATED_ROW_HEIGHT = 64;
+const ROW_GAP = 0;
 const OVERSCAN = 5;
 
 export const VIRTUALIZATION_THRESHOLD = 100;
@@ -100,6 +100,7 @@ export function VirtualizedAccountList({
           >
             <AccountRow
               account={account}
+              className={virtualRow.index === accounts.length - 1 ? "!border-b-0" : ""}
               role="listitem"
               aria-setsize={accounts.length}
               aria-posinset={virtualRow.index + 1}

@@ -40,7 +40,7 @@ type InputProps =
 export const Input = forwardRef<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement, InputProps>(
   ({ as = "input", size = "md", variant = "default", width, label, errorId, helperText, className = "", ...rest }, ref) => {
     const isSelect = as === "select";
-    const cn = `${baseStyles} ${sizeStyles[size]} ${variantStyles[variant]} w-full${isSelect ? " appearance-none pr-9" : ""} ${className}`;
+    const cn = `${baseStyles} ${sizeStyles[size]} ${variantStyles[variant]} w-full${as !== "textarea" ? " min-h-[44px]" : ""}${isSelect ? " appearance-none pr-9" : ""} ${className}`;
     const widthStyle = width ? { width } : undefined;
 
     const ariaProps: Record<string, unknown> = {};
@@ -62,7 +62,7 @@ export const Input = forwardRef<HTMLInputElement | HTMLSelectElement | HTMLTextA
     });
 
     const inputEl = isSelect ? (
-      <div className={`relative${width ? " shrink-0" : ""}`} style={widthStyle}>
+      <div className={`relative${width ? " shrink-0" : " w-full min-w-0"}`} style={widthStyle}>
         {control}
         <ChevronDown
           aria-hidden="true"

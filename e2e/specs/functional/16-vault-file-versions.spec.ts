@@ -172,15 +172,17 @@ test.describe('복원: 파일 형식 버전별 샘플', () => {
     await list.clickAccount('V1 Autofill Disabled Account');
     await page.waitForURL(/\/accounts\/\d+$/, { timeout: 5000 });
 
-    await page.getByRole('button', { name: '수정' }).click();
+    await page.getByRole('button', { name: '수정', exact: true }).click();
     await page.waitForURL(/\/accounts\/\d+\/edit$/, { timeout: 5000 });
+
+    await page.getByRole('button', { name: /자동완성 설정/ }).click();
 
     await expect(page.getByRole('switch', { name: /^자동완성 사용 (켜짐|꺼짐)$/ })).toHaveAttribute('aria-checked', 'false');
     await expect(page.getByLabel('웹사이트 URL (자동완성용)')).toBeHidden();
 
     await page.getByRole('button', { name: '뒤로 가기' }).click();
     await page.waitForURL(/\/accounts\/\d+$/, { timeout: 5000 });
-    await page.getByRole('button', { name: '뒤로 가기' }).click();
+    await page.getByRole('dialog', { name: 'V1 Autofill Disabled Account' }).getByRole('button', { name: '닫기', exact: true }).click();
     await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 5000 });
   });
 
@@ -196,8 +198,10 @@ test.describe('복원: 파일 형식 버전별 샘플', () => {
     await list.clickAccount('V1 Plain Account');
     await page.waitForURL(/\/accounts\/\d+$/, { timeout: 5000 });
 
-    await page.getByRole('button', { name: '수정' }).click();
+    await page.getByRole('button', { name: '수정', exact: true }).click();
     await page.waitForURL(/\/accounts\/\d+\/edit$/, { timeout: 5000 });
+
+    await page.getByRole('button', { name: /자동완성 설정/ }).click();
 
     await expect(page.getByRole('switch', { name: /^자동완성 사용 (켜짐|꺼짐)$/ })).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByLabel('웹사이트 URL (자동완성용)')).toBeVisible();

@@ -29,7 +29,7 @@ test.describe('AccountList add button and FAB', () => {
   test('FAB stays visible while the inline button is behind the bottom navigation', async ({
     page,
   }) => {
-    const nav = page.getByRole('navigation', { name: 'Bottom navigation' });
+    const nav = page.getByRole('navigation', { name: '하단 탐색' });
     const navBox = await nav.boundingBox();
     if (!navBox) throw new Error('bottom navigation not rendered');
     const viewportHeight = page.viewportSize()!.height;

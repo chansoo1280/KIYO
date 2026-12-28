@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, useRef } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
-import { ImagePlus } from "lucide-react";
+import { ChevronRight, ImagePlus, Trash2 } from "lucide-react";
 import type { Account, AccountField } from "@/models/account";
 import { isAutofillEnabled, toStoredAutofillEnabled } from "@/models/account";
 import { useAccountStore } from "@/store/accountStore";
@@ -14,6 +14,7 @@ import { mapError } from "@/utils/mapError";
 import { recordError } from "@/errorLog";
 import { EditGate } from "@/components/EditGate";
 import { BackButton } from "@/components/BackButton";
+import { ConfirmDialog } from "@/components/dialogs/ConfirmDialog";
 import { SaveButton } from "@/components/SaveButton";
 import { PageShell } from "@/components/PageShell";
 import { PageHeader } from "@/components/PageHeader";
@@ -33,6 +34,7 @@ const AccountEditForm = () => {
   const accounts = useAccountStore((state) => state.accounts);
   const updateAccount = useAccountStore((state) => state.updateAccount);
   const addAccount = useAccountStore((state) => state.addAccount);
+  const deleteAccount = useAccountStore((state) => state.deleteAccount);
   const templates = useTemplateStore((state) => state.templates);
 
   const templateIdFromState = location.state?.templateId as string | undefined;
@@ -46,7 +48,8 @@ const AccountEditForm = () => {
       : undefined,
   );
 
-  const account = storedAccount;
+  const [deletingAccount, setDeletingAccount] = useState<Account | null>(null);
+  const account = storedAccount ?? (deletingAccount?.id === accountId ? deletingAccount : undefined);
 
   const effectiveAccount = useMemo(
     () =>
@@ -139,6 +142,34 @@ const AccountEditForm = () => {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const addedIdRef = useRef<number | null>(null);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [moveAnnouncement, setMoveAnnouncement] = useState("");
+
+  const handleDelete = async () => {
+    if (!account || isSaving || isDeleting) return;
+    setDeletingAccount(account);
+    setIsDeleting(true);
+    try {
+      await deleteAccount(account.id);
+      setDeleteError(null);
+      setShowDeleteConfirm(false);
+      navigate("/accounts");
+    } catch (err) {
+      recordError(err, "account-delete");
+      setDeleteError(mapError(err));
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleDeleteDialogClose = () => {
+    if (isDeleting) return;
+    setDeleteError(null);
+    setShowDeleteConfirm(false);
+    if (!storedAccount) navigate("/accounts");
+  };
 
   const suggestions = useMemo(() => {
     const tagSet = new Set<string>();
@@ -189,6 +220,15 @@ const AccountEditForm = () => {
     setFields((current) => current.filter((field) => field.id !== id));
   }, []);
 
+  const moveFieldTo = (id: string, targetIndex: number) => {
+    const index = fields.findIndex((field) => field.id === id);
+    if (index < 0 || targetIndex < 0 || targetIndex >= fields.length || index === targetIndex) return;
+    const reordered = [...fields];
+    const [moved] = reordered.splice(index, 1);
+    reordered.splice(targetIndex, 0, moved);
+    setFields(reordered);
+    setMoveAnnouncement(`${moved.label || "이름 없는 항목"}: ${targetIndex + 1}번째 항목으로 이동했습니다.`);
+  };
   const openPasswordGenerator = useCallback((fieldId: string) => {
     setPasswordGeneratorOpen(fieldId);
   }, []);
@@ -201,10 +241,17 @@ const AccountEditForm = () => {
   }, [passwordGeneratorOpen, updateField]);
 
   const handleSave = useCallback(async () => {
+    const pendingField = document.querySelector<HTMLInputElement>('[data-metadata-dirty="true"]');
+    if (pendingField) {
+      setSaveError("항목 이름과 종류 변경을 완료하거나 취소한 뒤 저장해 주세요.");
+      pendingField.focus();
+      return;
+    }
+    setSaveError(null);
     const unnamedField = fields.find(hasUnnamedValue);
     if (unnamedField) {
       setShowFieldErrors(true);
-      document.getElementById(fieldLabelInputId(unnamedField.id))?.focus();
+      requestAnimationFrame(() => document.getElementById(fieldLabelInputId(unnamedField.id))?.focus());
       return;
     }
 
@@ -285,32 +332,27 @@ const AccountEditForm = () => {
   const isAvatarEmpty = !title.trim() && !resolveAccountIconId(iconSource);
 
   return (
-    <PageShell>
+    <PageShell maxWidth="md">
       <PageHeader
         title={isNew ? "새 계정" : "계정 수정"}
         leftActions={
           <BackButton
             onClick={() => navigate(-1)}
-            disabled={isSaving}
+            disabled={isSaving || isDeleting}
           />
         }
         actions={
           <>
-            <button
-              type="button"
-              aria-label="아이콘 변경"
-              onClick={() => setIconPickerOpen(true)}
-              disabled={isSaving}
-              className="rounded-xl transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
-            >
-              <AccountAvatar account={iconSource}>
-                {isAvatarEmpty && <ImagePlus size={20} aria-hidden />}
-              </AccountAvatar>
-            </button>
+            {!isNew && account && (
+              <button type="button" aria-label="계정 삭제" onClick={() => setShowDeleteConfirm(true)}
+                disabled={isSaving || isDeleting} className="flex size-[44px] items-center justify-center rounded-lg text-[var(--color-error)] hover:bg-[var(--color-error)]/10">
+                <Trash2 size={18} aria-hidden="true" />
+              </button>
+            )}
             <span data-guide="account-save">
               <SaveButton
                 onClick={handleSave}
-                loading={isSaving}
+                loading={isSaving || isDeleting}
               />
             </span>
           </>
@@ -319,7 +361,15 @@ const AccountEditForm = () => {
 
       <ErrorMessage items={saveError} testId="account-edit-error" />
 
-      <article data-guide="account-fields" className="mt-6 rounded-3xl text-left border border-[var(--color-border)] bg-[var(--color-bg)] p-6 shadow-sm">
+      <article data-guide="account-fields" className="space-y-2 text-left">
+        <button type="button" aria-label="아이콘 변경" onClick={() => setIconPickerOpen(true)} disabled={isSaving || isDeleting}
+          className="flex min-h-12 w-full items-center gap-3 rounded-lg text-left hover:bg-[var(--color-code-bg)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]">
+          <AccountAvatar account={iconSource}>
+            {isAvatarEmpty && <ImagePlus size={20} aria-hidden />}
+          </AccountAvatar>
+          <span className="flex-1 font-semibold text-[var(--color-text-h)]">아이콘 변경</span>
+          <ChevronRight size={17} aria-hidden="true" className="text-[var(--color-text-muted)]" />
+        </button>
         <AccountTitleSection
           title={title}
           onTitleChange={setTitle}
@@ -364,9 +414,23 @@ const AccountEditForm = () => {
           onAddField={addField}
           onRemoveField={removeField}
           onOpenPasswordGenerator={openPasswordGenerator}
+          onMoveField={(id, delta) => moveFieldTo(id, fields.findIndex((field) => field.id === id) + delta)}
+          onDropField={(id, targetId) => moveFieldTo(id, fields.findIndex((field) => field.id === targetId))}
+          moveAnnouncement={moveAnnouncement}
         />
       </article>
 
+      <ConfirmDialog
+        open={showDeleteConfirm}
+        title="계정 삭제"
+        message={account && ('"' + account.title + '" 계정을 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.' + (account.passkeys?.length ? " 이 계정의 패스키도 함께 삭제돼요." : ""))}
+        onClose={handleDeleteDialogClose}
+        onConfirm={handleDelete}
+        confirmLabel="삭제"
+        variant="danger"
+        isLoading={isDeleting}
+        error={deleteError}
+      />
       <PasswordGenerator
         open={passwordGeneratorOpen !== null}
         onClose={() => setPasswordGeneratorOpen(null)}

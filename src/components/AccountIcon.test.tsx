@@ -29,7 +29,8 @@ describe("AccountIcon", () => {
   it("github → 'GitHub 아이콘' 접근성 이름으로 렌더된다 (lazy Suspense)", async () => {
     render(<AccountIcon iconId="github" />);
     await waitFor(() => {
-      expect(screen.getByRole("img", { name: "GitHub 아이콘" })).toBeInTheDocument();
+      const wrapper = screen.getByRole("img", { name: "GitHub 아이콘" });
+      expect(wrapper.querySelector("svg")).toHaveAttribute("fill", "currentColor");
     });
   });
 

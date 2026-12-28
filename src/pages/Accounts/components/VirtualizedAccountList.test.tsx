@@ -71,9 +71,9 @@ describe("VirtualizedAccountList", () => {
     expect(items[4]).toHaveAttribute("aria-posinset", "5");
   });
 
-  it("sizes the list to the virtual total without the trailing gap", () => {
+  it("sizes the flat list to the virtual total without subtracting an absent gap", () => {
     renderList();
-    expect(screen.getByRole("list")).toHaveStyle({ height: `${300 * ROW_SIZE - 12}px` });
+    expect(screen.getByRole("list")).toHaveStyle({ height: `${300 * ROW_SIZE}px` });
   });
 
   it("opens an account on click, Enter, and Space", () => {

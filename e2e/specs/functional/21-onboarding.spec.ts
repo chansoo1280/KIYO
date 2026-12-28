@@ -153,7 +153,7 @@ test.describe('온보딩 소개와 시작 안내', () => {
       localStorage.getItem('kiyo_onboarding'),
     );
 
-    await page.locator('button[aria-label="Settings"]').click();
+    await page.locator('button[aria-label="설정"]').click();
     await page.getByRole('link', { name: '사용자 가이드' }).click();
     await page.getByRole('button', { name: '앱 소개 보기' }).click();
     await expect(

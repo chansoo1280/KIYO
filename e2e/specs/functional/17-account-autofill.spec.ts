@@ -33,8 +33,10 @@ test.describe('계정별 자동완성 사용 여부 (FR-12)', () => {
 
     await accountListPage.clickAccount('Autofill Test Account');
 
-    await page.getByRole('button', { name: '수정' }).click();
+    await page.getByRole('button', { name: '수정', exact: true }).click();
     await page.waitForURL(/\/accounts\/\d+\/edit$/, { timeout: 5000 });
+
+    await page.getByRole('button', { name: /자동완성 설정/ }).click();
 
     const switchEl = page.getByRole('switch', { name: /^자동완성 사용 (켜짐|꺼짐)$/ });
     await expect(switchEl).toHaveAttribute('aria-checked', 'true');
@@ -48,8 +50,10 @@ test.describe('계정별 자동완성 사용 여부 (FR-12)', () => {
     await page.waitForURL(ACCOUNT_DETAIL_URL, { timeout: 10000 });
     await expect(page.getByTestId('account-autofill-info')).toContainText('꺼짐');
 
-    await page.getByRole('button', { name: '수정' }).click();
+    await page.getByRole('button', { name: '수정', exact: true }).click();
     await page.waitForURL(/\/accounts\/\d+\/edit$/, { timeout: 5000 });
+
+    await page.getByRole('button', { name: /자동완성 설정/ }).click();
 
     await expect(page.getByRole('switch', { name: /^자동완성 사용 (켜짐|꺼짐)$/ })).toHaveAttribute('aria-checked', 'false');
 
@@ -60,8 +64,9 @@ test.describe('계정별 자동완성 사용 여부 (FR-12)', () => {
     await page.getByLabel('안드로이드 패키지명 (자동완성용)').fill('com.example.app');
     await page.getByRole('button', { name: '저장' }).click();
     await page.waitForURL(ACCOUNT_DETAIL_URL, { timeout: 10000 });
-    await page.getByRole('button', { name: '수정' }).click();
+    await page.getByRole('button', { name: '수정', exact: true }).click();
     await page.waitForURL(/\/accounts\/\d+\/edit$/, { timeout: 5000 });
+    await page.getByRole('button', { name: /자동완성 설정/ }).click();
     await expect(page.getByLabel('안드로이드 패키지명 (자동완성용)')).toHaveValue('com.example.app');
     await page.getByRole('button', { name: '뒤로 가기' }).click();
     await page.waitForURL(ACCOUNT_DETAIL_URL, { timeout: 10000 });
@@ -78,7 +83,7 @@ test.describe('계정별 자동완성 사용 여부 (FR-12)', () => {
     const templateListPage = new TemplateListPage(page);
     const templateEditPage = new TemplateEditPage(page);
 
-    const settingsTab = page.locator('button[aria-label="Settings"]').first();
+    const settingsTab = page.locator('button[aria-label="설정"]').first();
     await settingsTab.waitFor({ state: 'visible', timeout: 10000 });
     await settingsTab.click();
     await page.waitForLoadState('networkidle');
@@ -95,6 +100,8 @@ test.describe('계정별 자동완성 사용 여부 (FR-12)', () => {
 
     await accountListPage.addAccount();
     await accountListPage.selectTemplate('테스트 템플릿');
+
+    await page.getByRole('button', { name: /자동완성 설정/ }).click();
 
     await expect(page.getByRole('switch', { name: /^자동완성 사용 (켜짐|꺼짐)$/ })).toHaveAttribute('aria-checked', 'false');
   });

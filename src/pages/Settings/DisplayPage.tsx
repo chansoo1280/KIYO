@@ -10,7 +10,7 @@ export function DisplayPage() {
   useFileAuthGuard();
 
   return (
-    <PageShell maxWidth="lg">
+    <PageShell maxWidth="md">
       <PageHeader
         title="화면 표시"
         leftActions={<BackButton onClick={() => navigate("/settings")} />}

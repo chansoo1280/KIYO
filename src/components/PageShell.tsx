@@ -17,12 +17,12 @@ export function PageShell({ children, maxWidth, withBottomTabs }: PageShellProps
   const maxWidthClass = maxWidth ? MAX_WIDTH_MAP[maxWidth] : "";
   return (
     <main
-      className={`min-h-svh bg-[var(--color-bg)] px-5 py-8${
-        withBottomTabs ? " pb-28" : ""
+      className={`min-h-svh bg-[var(--color-bg)] px-[18px] pt-3 text-left${
+        withBottomTabs ? " pb-[calc(104px+env(safe-area-inset-bottom))]" : " pb-[calc(48px+env(safe-area-inset-bottom))]"
       }`}
     >
       <div
-        className={`mx-auto flex w-full flex-col gap-6${
+        className={`mx-auto flex w-full flex-col gap-4${
           maxWidthClass ? ` ${maxWidthClass}` : ""
         }`}
       >

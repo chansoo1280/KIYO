@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { App } from "@capacitor/app";
-import { Fingerprint } from "lucide-react";
+import { Fingerprint, Lock } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useSessionStore } from "@/store/sessionStore";
 import {
@@ -248,19 +248,13 @@ const Auth = () => {
 
   return (
     <PageShell maxWidth="sm">
-    <PageHeader title="KIYO" leftActions={<BackButton onClick={handleBackToHome} ariaLabel="첫 화면으로 돌아가기" />} />
+    <PageHeader title="잠금 해제" leftActions={<BackButton onClick={handleBackToHome} ariaLabel="첫 화면으로 돌아가기" />} />
 
-        <section className="rounded-4xl border border-[var(--color-border)] bg-[var(--color-bg)] p-7 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-eyebrow text-[var(--color-accent)]">
-            KIYO 잠금 해제
-          </p>
-          <h2 className="mt-2 text-2xl font-semibold text-[var(--color-text-h)]">
-            {fileName}
-          </h2>
-          <p className="mt-3 text-sm leading-6 text-[var(--color-text)]">
-            PIN 번호로 파일을 잠금 해제하세요.
-          </p>
-
+        <section className="mx-auto flex min-h-[min(65svh,540px)] w-full flex-col justify-center">
+          <div className="mx-auto mb-5 grid size-20 place-items-center rounded-3xl bg-[var(--color-accent-bg)] text-[var(--color-accent)]">
+            <Lock size={38} aria-hidden="true" />
+          </div>
+          <h2 className="mb-3 break-words text-center text-2xl font-bold text-[var(--color-text-h)]" title={fileName ?? ""}>{fileName}</h2>
           {lockReason === "auto" && (
             <div
               className="mt-4 p-3 rounded-lg border border-[var(--color-accent-border)] bg-[var(--color-accent-bg)] text-sm text-[var(--color-text-h)]"
@@ -271,11 +265,11 @@ const Auth = () => {
             </div>
           )}
 
-          <div className="mt-4 p-3 rounded-lg bg-[var(--color-code-bg)] border border-[var(--color-border)]">
+          <div className="mt-2 text-center">
             <p className="text-xs font-medium text-[var(--color-text)]">
               파일 정보
             </p>
-            <p className="mt-1 text-sm text-[var(--color-text-h)] truncate" title={fileName ?? ""}>
+            <p className="sr-only" title={fileName ?? ""}>
               {fileName}
             </p>
             <p className="mt-1 text-xs text-[var(--color-text)]">
@@ -302,7 +296,7 @@ const Auth = () => {
             </div>
           )}
 
-          <div className="mt-6 space-y-4">
+          <div className="mt-4 space-y-4">
             {showBiometricButton && (
               <Button
                 type="button"
@@ -324,7 +318,7 @@ const Auth = () => {
             <div>
               <label
                 htmlFor="pin"
-                className="block text-sm font-medium text-[var(--color-text)]"
+                className="mb-1 block text-left text-sm font-medium text-[var(--color-text)]"
               >
                 PIN 번호
               </label>
@@ -346,7 +340,7 @@ const Auth = () => {
               onClick={handleVerifyPin}
               loading={isVerifying}
               disabled={isPinLocked}
-              className="!w-full !rounded-full !bg-[var(--color-accent)] !px-5 !py-3 !text-sm !font-semibold !text-white"
+              className="!w-full !min-h-[44px] !rounded-lg !bg-[var(--color-action)] !px-5 !py-3 !text-sm !font-semibold !text-white"
               label={isVerifying ? "확인 중..." : "확인"}
             />
           </div>

@@ -57,7 +57,7 @@ export function ModalOverlay({
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.nativeEvent.isComposing) return;
+    if (event.nativeEvent.isComposing || (event.target instanceof HTMLElement && event.target.closest('[role="dialog"]') !== event.currentTarget)) return;
     if (event.key === "Tab") keepFocusInside(event);
     if (event.key === "Escape") {
       event.stopPropagation();

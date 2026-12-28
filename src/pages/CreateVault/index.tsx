@@ -76,13 +76,13 @@ const CreateVaultPage = () => {
   };
 
   return (
-    <PageShell maxWidth="md" data-testid="create-vault-page">
+    <PageShell maxWidth="sm" data-testid="create-vault-page">
     <PageHeader
       title="새 파일 생성"
       leftActions={<BackButton onClick={() => navigate("/")} ariaLabel="홈으로" />}
     />
 
-        <section className="rounded-4xl border border-[var(--color-border)] bg-[var(--color-bg)] shadow-sm">
+        <section className="border-b border-[var(--color-border)]">
           <Stepper step={step} />
         </section>
 

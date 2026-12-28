@@ -1,6 +1,6 @@
 import { usePasskeyStatus } from "@/hooks/usePasskeyStatus";
-import { useId } from "react";
-import { ChevronRight } from "lucide-react";
+import { useId, type ReactNode } from "react";
+import { ChevronRight, Lock, FolderOpen, Copy, Settings2, KeyRound, FileText, ShieldCheck, Fingerprint, type LucideIcon } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
 import { Link } from "react-router-dom";
 import BottomTabs from "@/components/BottomTabs";
@@ -12,9 +12,10 @@ interface SettingsRowLinkProps {
   label: string;
   href: string;
   hint?: string;
+  icon: LucideIcon;
 }
 
-const SettingsRowLink = ({ label, href, hint }: SettingsRowLinkProps) => {
+const SettingsRowLink = ({ label, href, hint, icon: Icon }: SettingsRowLinkProps) => {
   const id = useId();
   const labelId = `${id}-label`;
   const hintId = `${id}-hint`;
@@ -23,19 +24,23 @@ const SettingsRowLink = ({ label, href, hint }: SettingsRowLinkProps) => {
       to={href}
       aria-labelledby={labelId}
       aria-describedby={hint ? hintId : undefined}
-      className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] px-4 py-4 text-left text-sm font-semibold text-[var(--color-text-h)] transition hover:bg-[var(--color-code-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-offset-2"
+      className="flex w-full items-center justify-between gap-3 px-1 py-3 min-h-[53px] text-left text-sm font-semibold text-[var(--color-text-h)] transition hover:bg-[var(--color-code-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-inset"
     >
-      <span id={labelId} className="flex-1">{label}</span>
-      {hint && (
-        <span id={hintId} className="text-xs font-normal text-[var(--color-text-muted)]">
-          {hint}
-        </span>
-      )}
+      <Icon size={19} className="shrink-0 text-[var(--color-text)]" aria-hidden="true" /><span className="min-w-0 flex-1"><span id={labelId} className="block">{label}</span>
+      {hint && <span id={hintId} className="mt-1 block text-xs font-normal text-[var(--color-text)]">{hint}</span>}</span>
       <ChevronRight className="h-4 w-4 text-[var(--color-text-muted)]" aria-hidden="true" />
     </Link>
   );
 };
 
+const SettingsGroup = ({ title, children }: { title: string; children: ReactNode }) => (
+  <section className="space-y-2">
+    <h2 className="text-sm font-semibold text-[var(--color-text)]">{title}</h2>
+    <div className="divide-y divide-[var(--color-border)] rounded-xl border border-[var(--color-border)] px-3">
+      {children}
+    </div>
+  </section>
+);
 const Settings = () => {
   useFileAuthGuard();
   const passkeyStatus = usePasskeyStatus();
@@ -45,15 +50,21 @@ const Settings = () => {
     <PageShell maxWidth="lg" withBottomTabs>
       <PageHeader title="설정" />
 
-      <nav aria-label="설정 목록" className="space-y-3">
-        <SettingsRowLink label="잠금·인증" href="/settings/security" />
-        <SettingsRowLink label="파일 관리" href="/settings/file" />
-        <SettingsRowLink label="백업/복원" href="/settings/data" />
-        <SettingsRowLink label="화면 표시" href="/settings/display" />
-        <SettingsRowLink label="비밀번호 자동완성" href="/settings/autofill" hint={autofillHint} />
-        {passkeyStatus?.supported && <SettingsRowLink label="패스키" href="/settings/passkey" />}
-        <SettingsRowLink label="사용자 가이드" href="/settings/guide" />
-        <SettingsRowLink label="앱 정보" href="/settings/about" />
+      <nav aria-label="설정 목록" className="space-y-4">
+        <SettingsGroup title="볼트와 보안">
+          <SettingsRowLink label="잠금·인증" href="/settings/security" icon={Lock} />
+          <SettingsRowLink label="파일 관리" href="/settings/file" icon={FolderOpen} />
+          <SettingsRowLink label="백업/복원" href="/settings/data" icon={Copy} />
+        </SettingsGroup>
+        <SettingsGroup title="사용 환경">
+          <SettingsRowLink label="화면 표시" href="/settings/display" icon={Settings2} />
+          <SettingsRowLink label="비밀번호 자동완성" href="/settings/autofill" hint={autofillHint} icon={KeyRound} />
+          {passkeyStatus?.supported && <SettingsRowLink label="패스키" href="/settings/passkey" icon={Fingerprint} />}
+        </SettingsGroup>
+        <SettingsGroup title="도움말">
+          <SettingsRowLink label="사용자 가이드" href="/settings/guide" icon={FileText} />
+          <SettingsRowLink label="앱 정보" href="/settings/about" icon={ShieldCheck} />
+        </SettingsGroup>
       </nav>
 
       <BottomTabs />

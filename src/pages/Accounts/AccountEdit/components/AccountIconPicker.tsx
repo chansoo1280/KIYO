@@ -3,7 +3,7 @@ import { BaseDialog } from "@/components/dialogs/BaseDialog";
 import Button from "@/components/Button";
 import { AccountIcon } from "@/components/AccountIcon";
 import { ACCOUNT_ICON_OPTIONS } from "@/constants/accountIcons";
-import { Sparkles } from "lucide-react";
+import { Scan } from "lucide-react";
 
 interface AccountIconPickerProps {
   open: boolean;
@@ -42,22 +42,22 @@ const AccountIconPicker = ({
       onClick={() => handleSelect(option.id === "auto" ? undefined : option.id)}
       aria-label={option.name}
       aria-pressed={isSelected(option.id)}
-      className={`w-full aspect-square flex flex-col items-center justify-center gap-1 rounded-2xl border transition-colors ${
+      className={`flex min-h-[68px] min-w-0 w-full flex-col items-center justify-center gap-1 rounded-lg border px-1 py-2 text-center transition-colors focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] ${
         isSelected(option.id)
           ? "border-[var(--color-accent)] bg-[var(--color-accent-bg)]"
-          : "border-[var(--color-border)] bg-[var(--color-code-bg)] hover:bg-[var(--color-border)]"
+          : "border-transparent bg-transparent hover:bg-[var(--color-utility-bg)]"
       }`}
     >
       {option.id === "auto" ? (
         <>
           <span role="img" aria-label="자동 아이콘" className="inline-flex items-center justify-center">
-            <Sparkles width={24} height={24} aria-hidden="true" />
+            <Scan width={24} height={24} aria-hidden="true" />
           </span>
         </>
       ) : (
         <AccountIcon iconId={option.id} size={24} />
       )}
-      <span className="text-xs truncate w-full text-center">{option.name}</span>
+      <span className="w-full [overflow-wrap:anywhere] text-center text-xs text-[var(--color-text)]">{option.name}</span>
     </button>
   );
 
@@ -69,21 +69,21 @@ const AccountIconPicker = ({
       onClose={onClose}
       showCloseButton={false}
     >
-      <div className="space-y-6 max-h-[70vh] overflow-y-auto">
-        <div className="grid grid-cols-4 gap-2">
+      <div className="mt-3 max-h-[56svh] space-y-4 overflow-y-auto overscroll-contain text-left">
+        <div className="grid grid-cols-3 gap-1 min-[390px]:grid-cols-4">
           {renderOption(options.autoOption, "auto")}
           {options.serviceOptions.map((option) => renderOption(option, "service"))}
         </div>
 
-        <div className="pt-4 border-t border-[var(--color-border)]">
-          <p className="mb-3 text-sm font-semibold text-[var(--color-text-muted)] text-left">일반</p>
-          <div className="grid grid-cols-4 gap-2">
+        <div>
+          <p className="!mb-2 text-sm font-semibold text-[var(--color-text)] text-left">일반</p>
+          <div className="grid grid-cols-3 gap-1 min-[390px]:grid-cols-4">
             {options.genericOptions.map((option) => renderOption(option, "generic"))}
           </div>
         </div>
       </div>
 
-      <div className="mt-6 flex justify-end">
+      <div className="mt-3 flex justify-end">
         <Button type="button" variant="ghost" onClick={onClose} label="닫기" />
       </div>
     </BaseDialog>

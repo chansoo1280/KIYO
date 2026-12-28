@@ -15,16 +15,16 @@ class HomePage(helper: WebViewTestHelper) : BasePage(helper) {
     override val markers = listOf(FILE_SELECT_MARKER, CREATE_FILE_MARKER)
 
     companion object {
-        const val FILE_SELECT_MARKER = "파일을 선택하세요"
-        const val CREATE_FILE_MARKER = "파일 생성"
+        const val FILE_SELECT_MARKER = "내 볼트"
+        const val CREATE_FILE_MARKER = "파일 만들기"
     }
 
     fun clickCreateVaultButton(): CreateVaultPage {
-        log("Clicking '파일 생성' button")
-        val clicked = helper.clickByText("파일 생성", "create vault button") ||
-            helper.clickByAriaLabel("파일 생성", "create vault button")
-        if (!clicked) throw AssertionError("Could not find '파일 생성' button")
-        log("'파일 생성' button clicked, returning CreateVaultPage")
+        log("Clicking '파일 만들기' button")
+        val clicked = helper.clickByText("파일 만들기", "create vault button") ||
+            helper.clickByAriaLabel("파일 만들기", "create vault button")
+        if (!clicked) throw AssertionError("Could not find '파일 만들기' button")
+        log("'파일 만들기' button clicked, returning CreateVaultPage")
         return CreateVaultPage(helper)
     }
 

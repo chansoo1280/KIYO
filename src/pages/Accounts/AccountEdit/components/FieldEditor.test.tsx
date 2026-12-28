@@ -41,6 +41,7 @@ describe("FieldEditor - 종류 선택", () => {
 
   it("새 필드에는 TOTP 종류를 보여 주지 않는다", () => {
     render(<FieldEditor field={{ ...baseField, type: "text" }} onUpdate={vi.fn()} onRemove={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "필드 항목 수정" }));
     expect(optionValues()).toContain("secret");
     expect(optionValues()).not.toContain("totp");
   });
@@ -49,6 +50,7 @@ describe("FieldEditor - 종류 선택", () => {
     render(
       <FieldEditor field={{ ...baseField, type: "totp", value: "123456" }} onUpdate={vi.fn()} onRemove={vi.fn()} />,
     );
+    fireEvent.click(screen.getByRole("button", { name: "필드 항목 수정" }));
     expect(optionValues()).toContain("totp");
     expect(screen.getByDisplayValue("123456")).toBeInTheDocument();
   });
@@ -94,8 +96,11 @@ describe("FieldEditor - 종류 변경", () => {
     );
   }
   const value = () => screen.getByLabelText<HTMLInputElement>("연락처 내용").value;
-  const changeType = (type: string) =>
+  const changeType = (type: string) => {
+    fireEvent.click(screen.getByRole("button", { name: "연락처 항목 수정" }));
     fireEvent.change(screen.getByLabelText("연락처 종류"), { target: { value: type } });
+    fireEvent.click(screen.getByRole("button", { name: "항목 변경 완료" }));
+  };
 
   it("글자를 담는 종류끼리는 값을 그대로 둔다", () => {
     render(<Editor initial={{ type: "email", value: "me@example.test" }} />);
@@ -132,5 +137,20 @@ describe("FieldEditor - 종류 변경", () => {
     expect(value()).toBe("");
     changeType("textarea");
     expect(value()).toBe("첫 줄\n둘째 줄");
+  });
+});
+
+describe("FieldEditor metadata", () => {
+  it("기본 표시에서 이름과 종류가 읽기 전용이며 취소하면 원래 값 유지", () => {
+    const onUpdate = vi.fn();
+    render(<FieldEditor field={baseField} onUpdate={onUpdate} onRemove={vi.fn()} />);
+    expect(screen.queryByLabelText("항목 이름")).not.toBeInTheDocument();
+    expect(screen.getByText("숨김 텍스트")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "필드 항목 수정" }));
+    fireEvent.change(screen.getByLabelText("항목 이름"), { target: { value: "새 이름" } });
+    fireEvent.change(screen.getByLabelText("필드 종류"), { target: { value: "text" } });
+    fireEvent.click(screen.getByRole("button", { name: "항목 변경 취소" }));
+    expect(onUpdate).not.toHaveBeenCalled();
+    expect(screen.getByText("숨김 텍스트")).toBeInTheDocument();
   });
 });

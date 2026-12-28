@@ -121,13 +121,13 @@ describe("Home (Plan-D PR 1)", () => {
     });
   });
 
-  it("③ 파일 리스트가 비어있으면 '기존 파일' 섹션 미표시", async () => {
+  it("③ 파일 리스트가 비어있으면 '저장된 볼트' 섹션 미표시", async () => {
     mockFileTable.getAllFiles.mockResolvedValue([]);
     renderWithRouter(<Home />);
     await waitFor(() => {
       expect(mockFileTable.getAllFiles).toHaveBeenCalled();
     });
-    expect(screen.queryByText("기존 파일")).not.toBeInTheDocument();
+    expect(screen.queryByText("저장된 볼트")).not.toBeInTheDocument();
   });
 
   it("④ 암호화된 파일은 잠금 아이콘 표시", async () => {

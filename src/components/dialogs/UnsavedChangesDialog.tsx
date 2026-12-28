@@ -40,16 +40,16 @@ export function UnsavedChangesDialog({ open, onClose, onContinue }: UnsavedChang
           {error}
         </p>
       )}
-      <div className="mt-6 flex flex-wrap justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={onClose} disabled={saving} label="취소" />
-        <Button type="button" variant="danger" onClick={onContinue} disabled={saving} label="버리고 계속" />
+      <div className="mt-5 flex flex-wrap justify-end gap-2">
+        <Button type="button" variant="ghost" onClick={onClose} disabled={saving} label="취소" className="min-h-[44px]" />
+        <Button type="button" variant="danger" onClick={onContinue} disabled={saving} label="버리고 계속" className="min-h-[44px]" />
         <Button
           type="button"
           variant="primary"
           onClick={() => void handleRetry()}
           loading={saving}
           disabled={saving}
-          label={saving ? "저장 중…" : "다시 저장"}
+          label={saving ? "저장 중…" : "다시 저장"} className="min-h-[44px]"
         />
       </div>
     </BaseDialog>

@@ -1,4 +1,3 @@
-import { FieldCard } from "@/components/FieldCard";
 import { websitePresets } from "@/constants/websitePresets";
 import { isAutofillEnabled, type Account } from "@/models/account";
 import {
@@ -28,10 +27,13 @@ export function AccountAutofillInfo({ account }: AccountAutofillInfoProps) {
   }
 
   return (
-    <FieldCard label="자동완성" testId="account-autofill-info">
-      <p className="text-sm font-semibold text-[var(--color-text-h)]">{enabled ? "켜짐" : "꺼짐"}</p>
+    <section data-testid="account-autofill-info" aria-label="자동완성" className="text-left">
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="text-xs font-medium text-[var(--color-text)]">자동완성</p>
+        <p className="text-sm font-semibold text-[var(--color-text-h)]">{enabled ? "켜짐" : "꺼짐"}</p>
+      </div>
       {enabled && (domain || packageNames.length > 0) && (
-        <dl className="mt-2 space-y-2 text-sm text-[var(--color-text-h)]">
+        <dl className="mt-2 space-y-1.5 text-sm text-[var(--color-text-h)]">
           {domain && (
             <div>
               <dt className="text-xs text-[var(--color-text-muted)]">웹사이트</dt>
@@ -58,7 +60,7 @@ export function AccountAutofillInfo({ account }: AccountAutofillInfoProps) {
           {notice}
         </p>
       ))}
-    </FieldCard>
+    </section>
   );
 }
 
