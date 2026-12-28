@@ -24,7 +24,7 @@ const titleInput = (page: Page) => page.getByLabel('제목', { exact: true });
 const templateName = (page: Page) => page.getByLabel('템플릿 이름', { exact: true });
 
 async function openFirstTemplate(page: Page) {
-  await page.getByRole('button', { name: 'Templates' }).click();
+  await page.getByRole('button', { name: '템플릿', exact: true }).click();
   await page.getByRole('button', { name: /로그인/ }).first().click();
   await expect(templateName(page)).toHaveValue('로그인');
 }
