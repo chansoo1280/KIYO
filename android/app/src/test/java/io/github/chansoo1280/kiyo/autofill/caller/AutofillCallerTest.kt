@@ -41,6 +41,14 @@ class AutofillCallerTest {
     }
 
     @Test
+    fun `KIYO build with a suffixed app id gives no caller for its own screens`() {
+        val suffixed = "io.github.chansoo1280.kiyo.devicechecks"
+
+        assertNull(AutofillCaller.resolve(suffixed, null, selfPackage = suffixed))
+        assertEquals("com.example.app", AutofillCaller.resolve("com.example.app", null, selfPackage = suffixed)?.packageName)
+    }
+
+    @Test
     fun `browser look-alike package is not trusted`() {
         assertNull(AutofillCaller.resolve("com.android.chrome.fake", "mybank.com")?.webDomain)
     }
