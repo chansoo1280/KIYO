@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Button from "@/components/Button";
 import { Plus } from "lucide-react";
+import { EditGate } from "@/components/EditGate";
 import { BackButton } from "@/components/BackButton";
 import { DeleteButton } from "@/components/DeleteButton";
 import { SaveButton } from "@/components/SaveButton";
@@ -34,7 +35,7 @@ const toTemplateInput = ({ fields, ...rest }: TemplateForm) => ({
   fields: fields.map(({ field }) => field),
 });
 
-const TemplateEdit = () => {
+const TemplateEditForm = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const isEdit = Boolean(id);
@@ -318,6 +319,26 @@ const TemplateEdit = () => {
         error={deleteError}
       />
     </>
+  );
+};
+
+const TemplateEdit = () => {
+  const navigate = useNavigate();
+  const { id } = useParams<{ id: string }>();
+  const templateExists = useTemplateStore((state) =>
+    state.templates.some((template) => template.id === id),
+  );
+
+  return (
+    <EditGate
+      key={id}
+      title={id ? "템플릿 수정" : "새 템플릿"}
+      targetExists={!id || templateExists}
+      notFoundMessage="템플릿을 찾을 수 없습니다."
+      onBack={() => navigate("/templates")}
+    >
+      <TemplateEditForm />
+    </EditGate>
   );
 };
 

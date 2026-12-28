@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useParams } from "react-router-dom";
+import { useSessionStore } from "@/store/sessionStore";
 import AccountEdit from "./index";
 import { KiyoAutofill } from "@/plugins/kiyoautofill";
 
@@ -46,6 +47,10 @@ const renderPage = (path: string = "/accounts/new") =>
       <AccountEdit />
     </MemoryRouter>,
   );
+
+beforeEach(() => {
+  useSessionStore.setState({ initialized: true });
+});
 
 describe("AccountEdit (Plan-A1)", () => {
   beforeEach(() => {
@@ -295,6 +300,7 @@ describe("AccountEdit - 자동완성 사용 스위치 (FR-12)", () => {
 describe("AccountEdit - 아이콘 선택 (FR-15)", () => {
   beforeEach(() => {
     mockAccounts = [];
+    vi.mocked(useParams).mockReturnValue({ id: undefined });
   });
 
   it("헤더의 아이콘을 누르면 선택 창이 열리고 별도 '변경' 버튼은 없다", async () => {
