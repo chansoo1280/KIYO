@@ -5,21 +5,20 @@ import io.github.chansoo1280.kiyo.e2e.testutil.WebViewTestHelper
 
 class AuthPage(helper: WebViewTestHelper) : BasePage(helper) {
 
-    override val markers = listOf(MARKER_TEXT)
+    override val markers: List<String> = emptyList()
+    override val markerXPaths = listOf(MARKER_XPATH)
 
     companion object {
-        const val MARKER_TEXT = "KIYO 잠금 해제"
-        const val FILE_SELECT_MARKER = "내 볼트"
-        const val CREATE_FILE_MARKER = "파일 만들기"
+        const val MARKER_XPATH = "//*[@data-testid='auth-header-title']"
         private const val AUTO_PROMPT_TIMEOUT_MS = 8000L
         private const val MOVE_CONFIRM_BUTTON = "//div[@role='dialog']//button[normalize-space(.)='이동']"
 
         fun isCurrentVia(helper: WebViewTestHelper, timeoutMs: Long = 500): Boolean =
-            runCatching { helper.waitForText(MARKER_TEXT, timeoutMs) }.getOrDefault(false)
+            runCatching { helper.waitForElement(MARKER_XPATH, timeoutMs) }.getOrDefault(false)
     }
 
     fun waitForScreen(timeoutMs: Long = 15000) {
-        if (!helper.waitForText(MARKER_TEXT, timeoutMs)) {
+        if (!helper.waitForElement(MARKER_XPATH, timeoutMs)) {
             throw AssertionError("Auth screen not shown after lock")
         }
         log("Auth screen visible")
@@ -87,8 +86,7 @@ class AuthPage(helper: WebViewTestHelper) : BasePage(helper) {
             if (helper.waitForElement(MOVE_CONFIRM_BUTTON, 3000)) {
                 helper.clickByXPath(MOVE_CONFIRM_BUTTON, "move confirm button")
             }
-            val loaded = helper.waitForText(FILE_SELECT_MARKER, 10000) ||
-                helper.waitForText(CREATE_FILE_MARKER, 10000)
+            val loaded = helper.waitForElement(HomePage.MARKER_XPATH, 10000)
             if (loaded) {
                 helper.log("Reached file selection screen from auth")
             } else {

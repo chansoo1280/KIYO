@@ -522,6 +522,71 @@ describe("AccountEdit - 새 순서와 삭제", () => {
     expect(mockUpdateAccount.mock.calls[0][0].fields.map(({ id, value, order }: { id: string; value: string; order: number }) => [id, value, order])).toEqual([["f2", "B", 1], ["f1", "A", 2]]);
   });
 
+  it("새 항목을 추가하면 이름 편집이 바로 열리고 체크 없이 상단 저장 시 이름과 ID·값이 반영된다", async () => {
+    const user = userEvent.setup();
+    renderPage("/accounts/1/edit");
+    await user.click(screen.getByRole("button", { name: "항목 추가" }));
+    const added = screen.getByTestId("account-field-editor-list").lastElementChild as HTMLElement;
+    const name = within(added).getByLabelText("항목 이름");
+    expect(name).toHaveFocus();
+    await user.type(name, "추가 이름");
+    await user.type(within(added).getByLabelText("이름 없는 항목 내용"), "C");
+    await user.click(screen.getByRole("button", { name: "첫 항목 항목 수정" }));
+    await user.clear(screen.getAllByLabelText("항목 이름")[0]);
+    await user.type(screen.getAllByLabelText("항목 이름")[0], "변경 이름");
+    await user.click(screen.getByRole("button", { name: "저장" }));
+    await waitFor(() => expect(mockUpdateAccount).toHaveBeenCalledTimes(1));
+    expect(mockUpdateAccount.mock.calls[0][0].fields).toMatchObject([
+      { id: "f1", label: "변경 이름", value: "A", order: 1 },
+      { id: "f2", label: "둘째 항목", value: "B", order: 2 },
+      { label: "추가 이름", value: "C", order: 3 },
+    ]);
+  });
+
+  it("기존 이름을 비운 미완료 초안은 저장을 막고 해당 이름 입력에 오류를 표시한다", async () => {
+    const user = userEvent.setup();
+    renderPage("/accounts/1/edit");
+    await user.click(screen.getByRole("button", { name: "첫 항목 항목 수정" }));
+    const name = screen.getByLabelText("항목 이름");
+    await user.clear(name);
+    await user.click(screen.getByRole("button", { name: "저장" }));
+    expect(mockUpdateAccount).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent("항목 이름을 입력해 주세요");
+    await waitFor(() => expect(name).toHaveFocus());
+    expect(screen.getByLabelText("첫 항목 내용")).toHaveValue("A");
+  });
+
+  it("비운 기존 이름에서 체크를 눌러도 필드가 제거되지 않고 이름 오류를 표시한다", async () => {
+    const user = userEvent.setup();
+    renderPage("/accounts/1/edit");
+    await user.click(screen.getByRole("button", { name: "첫 항목 항목 수정" }));
+    const name = screen.getByLabelText("항목 이름");
+    await user.clear(name);
+    await user.click(screen.getByRole("button", { name: "항목 변경 완료" }));
+    expect(name).toHaveFocus();
+    expect(screen.getByRole("alert")).toHaveTextContent("항목 이름을 입력해 주세요");
+    expect(screen.getByLabelText("첫 항목 내용")).toHaveValue("A");
+    expect(mockUpdateAccount).not.toHaveBeenCalled();
+  });
+
+  it("호환 불가 종류의 미완료 초안은 삭제 확인 전 저장하지 않고 취소 시 원래 값을 유지한다", async () => {
+    const user = userEvent.setup();
+    renderPage("/accounts/1/edit");
+    await user.click(screen.getByRole("button", { name: "첫 항목 항목 수정" }));
+    await user.selectOptions(screen.getByLabelText("첫 항목 종류"), "number");
+    await user.click(screen.getByRole("button", { name: "저장" }));
+    expect(mockUpdateAccount).not.toHaveBeenCalled();
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "취소" }));
+    expect(screen.getByLabelText("첫 항목 내용")).toHaveValue("A");
+    await user.click(screen.getByRole("button", { name: "저장" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "값을 비우고 저장" }));
+    await waitFor(() => expect(mockUpdateAccount).toHaveBeenCalledTimes(1));
+    expect(mockUpdateAccount.mock.calls[0][0].fields).toMatchObject([
+      { id: "f1", type: "number", value: "", order: 1 },
+      { id: "f2", type: "text", value: "B", order: 2 },
+    ]);
+  });
+
   it("삭제는 확인과 패스키 경고, 취소 후 유지, 실패 후 재시도", async () => {
     mockDeleteAccount.mockRejectedValueOnce(new Error("저장 공간이 부족합니다")).mockResolvedValueOnce(undefined);
     const user = userEvent.setup();

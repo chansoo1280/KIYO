@@ -26,7 +26,7 @@ export function GuidePage() {
           <Button variant="ghost" label="보기" aria-label="앱 소개 보기" onClick={() => navigate("/onboarding?from=settings")} />
         </SettingsRow>
       </SettingsSection>
-      <section aria-labelledby="guide-faq-title" className="space-y-2 text-left">
+      <section aria-labelledby="guide-faq-title" className="flex flex-col gap-2 text-left">
         <h2 id="guide-faq-title" className="!m-0 !text-sm !font-semibold text-[var(--color-text)]">
           자주 묻는 질문
         </h2>

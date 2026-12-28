@@ -30,8 +30,7 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
             helper.log("Move confirm button not clickable")
             false
         } else {
-            val loaded = helper.waitForText(AuthPage.FILE_SELECT_MARKER, 10000) ||
-                helper.waitForText(AuthPage.CREATE_FILE_MARKER, 10000)
+            val loaded = helper.waitForElement(HomePage.MARKER_XPATH, 10000)
             if (loaded) {
                 helper.log("Reached file selection screen via Settings > 파일 > '이동'")
             } else {
@@ -151,7 +150,7 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
         val startTime = System.currentTimeMillis()
 
         while (System.currentTimeMillis() - startTime < timeoutMs) {
-            if (helper.waitForTextContains("동기화 완료", 500)) {
+            if (helper.waitForElement("//*[@data-testid='autofill-sync-message' and @role='status' and contains(normalize-space(.), '동기화 완료')]", 500) || helper.waitForTextContains("동기화 완료", 500)) {
                 log("Sync completed - success message displayed")
                 return true
             }

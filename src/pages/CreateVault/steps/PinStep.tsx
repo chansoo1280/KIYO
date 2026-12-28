@@ -73,18 +73,18 @@ export const PinStep = ({
         </p>
       )}
 
-      <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-code-bg)] px-3 py-2 text-left">
+      <div className="space-y-2 text-left">
         <Button
           type="button"
-          variant="ghost"
+          variant="secondary"
           onClick={onSkip}
           disabled={isSubmitting}
           data-testid="create-vault-skip-pin"
-          className="min-h-[44px] !px-0 !text-sm !text-[var(--color-text)]"
+          className="w-full min-h-[44px]"
           label={<><LockOpen className="h-4 w-4" aria-hidden="true" />비밀번호 없이 만들기</>}
           aria-describedby="skip-pin-warning"
         />
-        <p id="skip-pin-warning" className="text-xs leading-5 text-[var(--color-text-muted)]">
+        <p id="skip-pin-warning" className="px-1 text-xs leading-5 text-[var(--color-text-muted)]">
           PIN 없이 만들면 파일이 암호화되지 않아요. 중요한 정보를 넣을 파일이면 PIN을 설정하세요.
         </p>
       </div>

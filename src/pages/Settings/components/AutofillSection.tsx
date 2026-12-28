@@ -184,8 +184,19 @@ export const AutofillSection: React.FC = () => {
   const showPending = !autofillSyncing && !syncing && autofillPending !== null;
   const showLeftover = !autofillEnabled && showPending && autofillSource !== null;
 
-  return (
+  const feedback = (
     <>
+      {error && (
+        <div role="alert" className="rounded-lg bg-[var(--color-error-bg)] px-2 py-2 text-left text-sm text-[var(--color-error)]">
+          {error}
+        </div>
+      )}
+      {message && (
+        <p role="status" data-testid="autofill-sync-message" className="text-left text-sm font-medium break-words text-[var(--color-text)]">{message}</p>
+      )}
+    </>
+  );
+  return (
     <SettingsSection>
       <SettingsRow
         label={
@@ -214,6 +225,7 @@ export const AutofillSection: React.FC = () => {
           <Button variant="ghost" onClick={() => void runSync("manual")} label="지우기" />
         </SettingsRow>
       )}
+      {!autofillEnabled && (error || message) && <div className="px-3 py-2">{feedback}</div>}
       {autofillEnabled && (
         <>
           {status?.saveSupported && (
@@ -337,6 +349,7 @@ export const AutofillSection: React.FC = () => {
                 <span className="text-xs text-[var(--color-text-muted)]">
                   {formatTime(lastSyncTime)}
                 </span>
+                {feedback}
                 {showPending && (
                   <span className="text-xs text-[var(--color-error)]">
                     {autofillPending === "failed"
@@ -359,16 +372,6 @@ export const AutofillSection: React.FC = () => {
       )}
 
     </SettingsSection>
-      {error && (
-        <div role="alert" className="rounded-lg bg-[var(--color-error-bg)] px-3 py-3 text-left text-sm text-[var(--color-error)]">
-          {error}
-        </div>
-      )}
-
-      {message && (
-        <p role="status" className="text-left text-sm font-medium text-[var(--color-text)]">{message}</p>
-      )}
-    </>
   );
 };
 

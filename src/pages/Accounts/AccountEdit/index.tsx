@@ -20,6 +20,7 @@ import { PageShell } from "@/components/PageShell";
 import { PageHeader } from "@/components/PageHeader";
 import { AccountTitleSection } from "./components/AccountTitleSection";
 import { AccountFieldsSection } from "./components/AccountFieldsSection";
+import type { FieldEditorMetadataHandle, FieldMetadataIssue, FieldMetadataSnapshot } from "./components/FieldEditor";
 import WebsiteSelector from "./components/WebsiteSelector";
 import { PasswordGenerator } from "./components/PasswordGenerator";
 import { AccountAvatar } from "@/components/AccountAvatar";
@@ -146,6 +147,14 @@ const AccountEditForm = () => {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [moveAnnouncement, setMoveAnnouncement] = useState("");
+  const [autoEditFieldId, setAutoEditFieldId] = useState<string | null>(null);
+  const [metadataIssue, setMetadataIssue] = useState<FieldMetadataIssue | null>(null);
+  const [showTypeLossConfirm, setShowTypeLossConfirm] = useState(false);
+  const metadataEditors = useRef(new Map<string, FieldEditorMetadataHandle>());
+  const registerMetadataEditor = useCallback((id: string, editor: FieldEditorMetadataHandle | null) => {
+    if (editor) metadataEditors.current.set(id, editor);
+    else metadataEditors.current.delete(id);
+  }, []);
 
   const handleDelete = async () => {
     if (!account || isSaving || isDeleting) return;
@@ -206,7 +215,7 @@ const AccountEditForm = () => {
 
   const addField = useCallback(() => {
     const newField: AccountField = {
-      id: `field-${Date.now()}`,
+      id: `field-${crypto.randomUUID()}`,
       accountId: effectiveAccount.id,
       label: "",
       type: "text",
@@ -214,6 +223,7 @@ const AccountEditForm = () => {
       order: fields.length + 1,
     };
     setFields((current) => [...current, newField]);
+    setAutoEditFieldId(newField.id);
   }, [effectiveAccount.id, fields.length]);
 
   const removeField = useCallback((id: string) => {
@@ -240,31 +250,37 @@ const AccountEditForm = () => {
     }
   }, [passwordGeneratorOpen, updateField]);
 
-  const handleSave = useCallback(async () => {
-    const pendingField = document.querySelector<HTMLInputElement>('[data-metadata-dirty="true"]');
-    if (pendingField) {
-      setSaveError("항목 이름과 종류 변경을 완료하거나 취소한 뒤 저장해 주세요.");
-      pendingField.focus();
-      return;
-    }
+  const handleSave = useCallback(async (confirmTypeLoss = false) => {
     setSaveError(null);
-    const unnamedField = fields.find(hasUnnamedValue);
-    if (unnamedField) {
+    const snapshots: FieldMetadataSnapshot[] = [];
+    for (const field of fields) {
+      const snapshot = metadataEditors.current.get(field.id)?.snapshot();
+      if (!snapshot) {
+        setSaveError("항목 편집 상태를 확인하지 못했어요. 다시 저장해 주세요.");
+        return;
+      }
+      snapshots.push(snapshot);
+    }
+    const issue = snapshots.find((snapshot) => snapshot.issue)?.issue;
+    const pendingFields = snapshots.map((snapshot) => snapshot.field);
+    const unnamedField = pendingFields.find(hasUnnamedValue);
+    if (issue || unnamedField) {
+      const nextIssue = issue ?? { id: unnamedField!.id, kind: "name" as const, message: "항목 이름을 입력해 주세요. 필요 없는 항목이면 삭제해 주세요." };
+      setMetadataIssue(nextIssue);
       setShowFieldErrors(true);
-      requestAnimationFrame(() => document.getElementById(fieldLabelInputId(unnamedField.id))?.focus());
+      const inputId = fieldLabelInputId(nextIssue.id) + (nextIssue.kind === "type" ? "-type" : "");
+      requestAnimationFrame(() => document.getElementById(inputId)?.focus());
       return;
     }
-
-    const cleanedFields = fields
-      .filter((field) => {
-        const trimmedLabel = field.label.trim();
-        return trimmedLabel.length > 0;
-      })
-      .map((field, index) => ({
-        ...field,
-        order: index + 1,
-      }));
-
+    setMetadataIssue(null);
+    if (!confirmTypeLoss && snapshots.some((snapshot) => snapshot.discardsValue)) {
+      setShowTypeLossConfirm(true);
+      return;
+    }
+    setShowTypeLossConfirm(false);
+    const cleanedFields = pendingFields
+      .filter((field) => field.label.trim().length > 0)
+      .map((field, index) => ({ ...field, order: index + 1 }));
     const packageNames = packageName
       .split(",")
       .map((p) => p.trim())
@@ -351,7 +367,7 @@ const AccountEditForm = () => {
             )}
             <span data-guide="account-save">
               <SaveButton
-                onClick={handleSave}
+                onClick={() => void handleSave()}
                 loading={isSaving || isDeleting}
               />
             </span>
@@ -410,16 +426,28 @@ const AccountEditForm = () => {
         <AccountFieldsSection
           fields={fields}
           showErrors={showFieldErrors}
+          autoEditFieldId={autoEditFieldId}
+          metadataIssue={metadataIssue}
+          registerMetadataEditor={registerMetadataEditor}
           onUpdateField={updateField}
           onAddField={addField}
           onRemoveField={removeField}
           onOpenPasswordGenerator={openPasswordGenerator}
           onMoveField={(id, delta) => moveFieldTo(id, fields.findIndex((field) => field.id === id) + delta)}
-          onDropField={(id, targetId) => moveFieldTo(id, fields.findIndex((field) => field.id === targetId))}
+          onDropField={moveFieldTo}
           moveAnnouncement={moveAnnouncement}
         />
       </article>
 
+      <ConfirmDialog
+        open={showTypeLossConfirm}
+        title="항목 종류 변경 확인"
+        message="새 종류로 저장하면 넣을 수 없는 기존 값이 삭제됩니다. 값을 유지하려면 취소하고 항목 종류를 되돌리세요."
+        onClose={() => setShowTypeLossConfirm(false)}
+        onConfirm={() => void handleSave(true)}
+        confirmLabel="값을 비우고 저장"
+        variant="danger"
+      />
       <ConfirmDialog
         open={showDeleteConfirm}
         title="계정 삭제"

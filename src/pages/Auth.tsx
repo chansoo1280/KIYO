@@ -248,7 +248,7 @@ const Auth = () => {
 
   return (
     <PageShell maxWidth="sm">
-    <PageHeader title="잠금 해제" leftActions={<BackButton onClick={handleBackToHome} ariaLabel="첫 화면으로 돌아가기" />} />
+    <PageHeader title="잠금 해제" titleTestId="auth-header-title" leftActions={<BackButton onClick={handleBackToHome} ariaLabel="첫 화면으로 돌아가기" />} />
 
         <section className="mx-auto flex min-h-[min(65svh,540px)] w-full flex-col justify-center">
           <div className="mx-auto mb-5 grid size-20 place-items-center rounded-3xl bg-[var(--color-accent-bg)] text-[var(--color-accent)]">

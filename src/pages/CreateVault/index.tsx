@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { createDataFile } from "@/persistence/vaultPersistence";
 import { mapError } from "@/utils/mapError";
 import { recordError } from "@/errorLog";
@@ -10,16 +10,47 @@ import { Stepper } from "./components/Stepper";
 import { NameStep } from "./steps/NameStep";
 import { validateName } from "@/constants/fileName";
 import { PinStep } from "./steps/PinStep";
+import { setBackButtonOverride } from "@/navigation/backButtonOverride";
 
 const DEFAULT_FILE_NAME = "my-accounts";
 
 const CreateVaultPage = () => {
   const navigate = useNavigate();
-  const [step, setStep] = useState<1 | 2>(1);
+  const location = useLocation();
+  const [pinStepToken] = useState(() => crypto.randomUUID());
+  const step = location.state?.pinStepToken === pinStepToken ? 2 : 1;
+  const [previousStep, setPreviousStep] = useState(step);
   const [fileName, setFileName] = useState("");
   const [pin, setPin] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [created, setCreated] = useState(false);
+
+  if (previousStep !== step) {
+    setPreviousStep(step);
+    if (step === 1 && !isSubmitting) {
+      setPin("");
+      setError(null);
+    }
+  }
+
+  useLayoutEffect(() => {
+    if (created) {
+      if (step === 2) navigate(-1);
+      else navigate("/accounts", { replace: true });
+    } else if (step === 1 && isSubmitting) {
+      navigate(1);
+    }
+  }, [created, step, isSubmitting, navigate]);
+
+  useEffect(() => {
+    if (step !== 2) return;
+    setBackButtonOverride(() => {
+      if (!isSubmitting && !created) navigate(-1);
+      return true;
+    });
+    return () => setBackButtonOverride(null);
+  }, [step, isSubmitting, created, navigate]);
 
   const handleFileNameChange = (value: string) => {
     setFileName(value);
@@ -38,13 +69,11 @@ const CreateVaultPage = () => {
       return;
     }
     setError(null);
-    setStep(2);
+    navigate("/create-vault", { state: { pinStepToken } });
   };
 
   const handleBack = () => {
-    setPin("");
-    setError(null);
-    setStep(1);
+    if (!isSubmitting && !created) navigate(-1);
   };
 
   const handleSkip = async () => {
@@ -52,7 +81,7 @@ const CreateVaultPage = () => {
     setError(null);
     try {
       await createDataFile(`${fileName.trim()}.json`);
-      navigate("/accounts", { replace: true });
+      setCreated(true);
     } catch (err) {
       recordError(err, "vault-create");
       setError(mapError(err));
@@ -66,7 +95,7 @@ const CreateVaultPage = () => {
     setError(null);
     try {
       await createDataFile(`${fileName.trim()}.json`, pin);
-      navigate("/accounts", { replace: true });
+      setCreated(true);
     } catch (err) {
       recordError(err, "vault-create");
       setError(mapError(err));
@@ -79,7 +108,7 @@ const CreateVaultPage = () => {
     <PageShell maxWidth="sm" data-testid="create-vault-page">
     <PageHeader
       title="새 파일 생성"
-      leftActions={<BackButton onClick={() => navigate("/")} ariaLabel="홈으로" />}
+      leftActions={<BackButton onClick={step === 2 ? handleBack : () => navigate("/")} disabled={isSubmitting || created} ariaLabel={step === 2 ? "뒤로 가기" : "홈으로"} />}
     />
 
         <section className="border-b border-[var(--color-border)]">

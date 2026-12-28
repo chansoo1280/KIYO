@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState } from "react";
+import type { Ref } from "react";
 import { ChevronDown, ChevronUp, Check, GripVertical, Pencil, Trash2, X } from "lucide-react";
 import { PasswordField } from "@/components/PasswordField";
 import type { AccountField, FieldType } from "@/models/account";
@@ -6,7 +7,23 @@ import { getFieldTypeLabel, getFieldTypePlaceholder, getSelectableFieldTypeOptio
 import { Input } from "@/components/inputs";
 import { fieldLabelInputId, hasUnnamedValue } from "../fieldLabel";
 
-interface FieldEditorProps {
+export interface FieldMetadataIssue {
+  id: string;
+  kind: "name" | "type";
+  message: string;
+}
+
+export interface FieldMetadataSnapshot {
+  field: AccountField;
+  issue?: FieldMetadataIssue;
+  discardsValue: boolean;
+}
+
+export interface FieldEditorMetadataHandle {
+  snapshot: () => FieldMetadataSnapshot;
+}
+
+export interface FieldEditorProps {
   field: AccountField;
   showErrors?: boolean;
   onUpdate: (id: string, patch: Partial<AccountField>) => void;
@@ -16,7 +33,12 @@ interface FieldEditorProps {
   canMoveUp?: boolean;
   canMoveDown?: boolean;
   onMove?: (id: string, delta: -1 | 1) => void;
-  onDropAt?: (id: string, targetId: string) => void;
+  rootRef?: Ref<HTMLDivElement>;
+  handleRef?: Ref<HTMLButtonElement>;
+  dragging?: boolean;
+  autoEdit?: boolean;
+  metadataIssue?: FieldMetadataIssue | null;
+  metadataRef?: Ref<FieldEditorMetadataHandle>;
 }
 
 export function FieldEditor({
@@ -29,23 +51,40 @@ export function FieldEditor({
   canMoveUp = false,
   canMoveDown = false,
   onMove,
-  onDropAt,
+  rootRef,
+  handleRef,
+  dragging = false,
+  autoEdit = false,
+  metadataIssue,
+  metadataRef,
 }: FieldEditorProps) {
   const [setAsideValue, setSetAsideValue] = useState("");
 
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(autoEdit);
   const [draftLabel, setDraftLabel] = useState(field.label);
   const [draftType, setDraftType] = useState(field.type);
+  const [localIssue, setLocalIssue] = useState<FieldMetadataIssue | null>(null);
   const editButtonRef = useRef<HTMLButtonElement>(null);
-  const previousPointer = useRef<number | null>(null);
 
   const startEditing = () => {
+    setLocalIssue(null);
     setDraftLabel(field.label);
     setDraftType(field.type);
     setEditing(true);
   };
   const finishEditing = () => {
     const value = field.value || setAsideValue;
+    if (!draftLabel.trim() && (field.label.trim() || value)) {
+      setLocalIssue({ id: field.id, kind: "name", message: "항목 이름을 입력해 주세요. 필요 없는 항목이면 삭제해 주세요." });
+      document.getElementById(labelInputId)?.focus();
+      return;
+    }
+    if (!getSelectableFieldTypeOptions(field.type).some((option) => option.value === draftType)) {
+      setLocalIssue({ id: field.id, kind: "type", message: "사용할 수 있는 항목 종류를 선택해 주세요." });
+      document.getElementById(`${labelInputId}-type`)?.focus();
+      return;
+    }
+    setLocalIssue(null);
     const fits = valueFitsFieldType(draftType, value, field.options);
     if (draftType !== field.type) {
       setSetAsideValue(fits ? "" : value);
@@ -57,6 +96,7 @@ export function FieldEditor({
     requestAnimationFrame(() => editButtonRef.current?.focus());
   };
   const cancelEditing = () => {
+    setLocalIssue(null);
     setDraftLabel(field.label);
     setDraftType(field.type);
     setEditing(false);
@@ -67,13 +107,30 @@ export function FieldEditor({
 
   const labelInputId = fieldLabelInputId(field.id);
   const labelErrorId = `${labelInputId}-error`;
-  const isNameMissing = showErrors && hasUnnamedValue(field);
+  const activeIssue = localIssue ?? metadataIssue;
+  const isNameMissing = Boolean(activeIssue?.kind === "name" && !draftLabel.trim()) || (showErrors && hasUnnamedValue(field));
   const showMetadata = editing || isNameMissing;
   useEffect(() => {
     if (showMetadata) document.getElementById(labelInputId)?.focus();
   }, [showMetadata, labelInputId]);
 
-  const fieldButtonClass = "flex size-[40px] shrink-0 items-center justify-center rounded-md text-[var(--color-text-muted)] hover:bg-[var(--color-border)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-30";
+  useImperativeHandle(metadataRef, () => ({
+    snapshot: () => {
+      const name = showMetadata ? draftLabel : field.label;
+      const type = showMetadata ? draftType : field.type;
+      const originalValue = field.value || setAsideValue;
+      const nextValue = type === field.type ? field.value : valueFitsFieldType(type, originalValue, field.options) ? originalValue : "";
+      let issue: FieldMetadataIssue | undefined;
+      if (!name.trim() && (field.label.trim() || originalValue)) {
+        issue = { id: field.id, kind: "name", message: "항목 이름을 입력해 주세요. 필요 없는 항목이면 삭제해 주세요." };
+      } else if (!getSelectableFieldTypeOptions(field.type).some((option) => option.value === type)) {
+        issue = { id: field.id, kind: "type", message: "사용할 수 있는 항목 종류를 선택해 주세요." };
+      }
+      return { field: { ...field, label: name, type, value: nextValue }, issue, discardsValue: Boolean(originalValue && !nextValue) };
+    },
+  }), [showMetadata, draftLabel, draftType, field, setAsideValue]);
+
+  const fieldButtonClass = "flex min-h-[44px] w-[44px] shrink-0 items-center justify-center rounded-md text-[var(--color-text-muted)] hover:bg-[var(--color-border)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-30";
 
   const renderFieldInput = () => {
     switch (field.type) {
@@ -219,23 +276,15 @@ export function FieldEditor({
   };
 
   return (
-    <div data-testid={testId} data-account-field-id={field.id} data-field-label={field.label} className="grid grid-cols-[40px_minmax(0,1fr)] gap-x-2 gap-y-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-code-bg)] p-2">
+    <div ref={rootRef} data-testid={testId} data-account-field-id={field.id} data-field-label={field.label} data-dragging={dragging || undefined} className={`grid grid-cols-[44px_minmax(0,1fr)] gap-x-2 gap-y-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-code-bg)] p-2 ${dragging ? "shadow-lg ring-1 ring-[var(--color-accent)]" : ""}`}>
       <button
         type="button"
         aria-label={`${fieldName} 순서 드래그`}
         className={`${fieldButtonClass} touch-none cursor-grab active:cursor-grabbing`}
-        onPointerDown={(event) => {
-          previousPointer.current = event.pointerId;
-          event.currentTarget.setPointerCapture?.(event.pointerId);
-        }}
-        onPointerUp={(event) => {
-          if (previousPointer.current !== event.pointerId) return;
-          previousPointer.current = null;
-          const target = document.elementFromPoint?.(event.clientX, event.clientY)?.closest<HTMLElement>("[data-account-field-id]");
-          if (target?.dataset.accountFieldId) onDropAt?.(field.id, target.dataset.accountFieldId);
-        }}
-        onPointerCancel={() => { previousPointer.current = null; }}
+        ref={handleRef}
+        aria-keyshortcuts="ArrowUp ArrowDown"
         onKeyDown={(event) => {
+          if (dragging) return;
           if (event.key === "ArrowUp" && canMoveUp) { event.preventDefault(); onMove?.(field.id, -1); }
           if (event.key === "ArrowDown" && canMoveDown) { event.preventDefault(); onMove?.(field.id, 1); }
         }}
@@ -247,12 +296,11 @@ export function FieldEditor({
         {showMetadata ? (
           <>
             <Input id={labelInputId} variant={isNameMissing && !draftLabel.trim() ? "error" : "default"} errorId={labelErrorId}
-              size="sm" value={draftLabel} onChange={(e) => setDraftLabel(e.target.value)} placeholder="항목 이름"
+              size="sm" value={draftLabel} onChange={(e) => { setDraftLabel(e.target.value); setLocalIssue(null); }} placeholder="항목 이름"
               aria-label="항목 이름" className="min-w-[112px] flex-1 min-h-[44px]"
-              data-metadata-dirty={draftLabel !== field.label || draftType !== field.type ? "true" : undefined}
             />
-            <Input as="select" size="sm" value={draftType} onChange={(e) => setDraftType(e.target.value as FieldType)}
-              width="88px" aria-label={`${fieldName} 종류`} className="min-h-[44px] !pl-2 !pr-6">
+            <Input as="select" size="sm" value={draftType} onChange={(e) => { setDraftType(e.target.value as FieldType); setLocalIssue(null); }}
+              id={`${labelInputId}-type`} width="88px" aria-label={`${fieldName} 종류`} className="min-h-[44px] !pl-2 !pr-6">
               {getSelectableFieldTypeOptions(field.type).map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
             </Input>
             <div className="ml-auto flex shrink-0 items-center">
@@ -266,16 +314,17 @@ export function FieldEditor({
               <p className="text-sm font-semibold leading-snug text-[var(--color-text-h)] break-words">{fieldName}</p>
               <p className="text-xs text-[var(--color-text-muted)]">{getFieldTypeLabel(field.type)}</p>
             </div>
-            <button type="button" ref={editButtonRef} className={fieldButtonClass} onClick={startEditing} aria-label={`${fieldName} 항목 수정`}><Pencil size={16} aria-hidden="true" /></button>
+            <button type="button" ref={editButtonRef} className={`${fieldButtonClass} bg-[var(--color-utility-bg)]`} onClick={startEditing} aria-label={`${fieldName} 항목 수정`}><Pencil size={16} aria-hidden="true" /></button>
             <button type="button" className={`${fieldButtonClass} !text-[var(--color-error)]`} onClick={() => onRemove(field.id)} aria-label="필드 삭제"><Trash2 size={16} aria-hidden="true" /></button>
           </>
         )}
       </div>
 
+      {activeIssue?.kind === "type" && <p role="alert" className="col-start-2 text-xs text-[var(--color-error)]">{activeIssue.message}</p>}
       {isNameMissing && <div className="col-start-2"><p id={labelErrorId} role="alert" className="text-left text-xs text-[var(--color-error)]">항목 이름을 입력해 주세요. 필요 없는 항목이면 삭제해 주세요.</p><button type="button" className="text-xs text-[var(--color-error)] underline" aria-label="필드 삭제" onClick={() => onRemove(field.id)}>필드 삭제</button></div>}
-      <div className="col-start-1 flex h-[44px] w-[40px] flex-col self-start">
-        <button type="button" className="flex h-1/2 items-center justify-center rounded-sm text-[var(--color-text-muted)] hover:bg-[var(--color-border)] disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]" disabled={!canMoveUp} onClick={() => onMove?.(field.id, -1)} aria-label={`${fieldName} 위로 이동`}><ChevronUp size={14} aria-hidden="true" /></button>
-        <button type="button" className="flex h-1/2 items-center justify-center rounded-sm text-[var(--color-text-muted)] hover:bg-[var(--color-border)] disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]" disabled={!canMoveDown} onClick={() => onMove?.(field.id, 1)} aria-label={`${fieldName} 아래로 이동`}><ChevronDown size={14} aria-hidden="true" /></button>
+      <div className="col-start-1 flex h-[44px] w-[44px] flex-col self-start">
+        <button type="button" className="flex h-1/2 items-center justify-center rounded-sm bg-[var(--color-utility-bg)] text-[var(--color-text-h)] hover:bg-[var(--color-border)] disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]" disabled={!canMoveUp} onClick={() => onMove?.(field.id, -1)} aria-label={`${fieldName} 위로 이동`}><ChevronUp size={15} aria-hidden="true" /></button>
+        <button type="button" className="flex h-1/2 items-center justify-center rounded-sm bg-[var(--color-utility-bg)] text-[var(--color-text-h)] hover:bg-[var(--color-border)] disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]" disabled={!canMoveDown} onClick={() => onMove?.(field.id, 1)} aria-label={`${fieldName} 아래로 이동`}><ChevronDown size={15} aria-hidden="true" /></button>
       </div>
       <div className="col-start-2 min-w-0 [&>div]:!mt-0 [&_input]:min-h-[44px] [&_select]:min-h-[44px]">{renderFieldInput()}</div>
       {setAsideValue && !field.value && (

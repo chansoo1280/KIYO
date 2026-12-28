@@ -12,16 +12,16 @@ import java.io.File
 
 class HomePage(helper: WebViewTestHelper) : BasePage(helper) {
 
-    override val markers = listOf(FILE_SELECT_MARKER, CREATE_FILE_MARKER)
+    override val markers: List<String> = emptyList()
+    override val markerXPaths = listOf(MARKER_XPATH)
 
     companion object {
-        const val FILE_SELECT_MARKER = "내 볼트"
-        const val CREATE_FILE_MARKER = "파일 만들기"
+        const val MARKER_XPATH = "//*[@data-testid='create-vault-link']"
     }
 
     fun clickCreateVaultButton(): CreateVaultPage {
         log("Clicking '파일 만들기' button")
-        val clicked = helper.clickByText("파일 만들기", "create vault button") ||
+        val clicked = helper.clickByXPath(MARKER_XPATH, "create vault button") ||
             helper.clickByAriaLabel("파일 만들기", "create vault button")
         if (!clicked) throw AssertionError("Could not find '파일 만들기' button")
         log("'파일 만들기' button clicked, returning CreateVaultPage")
@@ -30,7 +30,7 @@ class HomePage(helper: WebViewTestHelper) : BasePage(helper) {
 
     fun waitForLoad(): HomePage {
         helper.waitForWebViewReady()
-        helper.waitForText(CREATE_FILE_MARKER)
+        check(helper.waitForElement(MARKER_XPATH, 15000)) { "Home screen did not appear" }
         log("HomePage loaded")
         return this
     }
@@ -43,8 +43,8 @@ class HomePage(helper: WebViewTestHelper) : BasePage(helper) {
         )
         for (candidate in candidates) {
             log("Trying to click vault file: $candidate")
-            val clicked = helper.clickByText(candidate, "existing vault file '$candidate'")
-                || helper.clickByAriaLabel(candidate, "existing vault file aria-label '$candidate'")
+            val clicked = helper.clickByAriaLabel("$candidate 선택", "existing vault file aria-label '$candidate'")
+                || helper.clickByText(candidate, "existing vault file '$candidate'")
             if (clicked) {
                 log("Clicked vault file: $candidate, waiting for page navigation...")
                 val accountsPage = AccountsPage(helper)

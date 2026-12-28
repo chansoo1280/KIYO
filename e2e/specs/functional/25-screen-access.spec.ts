@@ -155,6 +155,33 @@ test.describe('작은 화면, 종류 변경, 평문 안내, 접근성 회귀', (
     await expect.soft(dialog).toHaveCount(0);
   });
 
+  test('UX-08: 사용자 가이드 FAQ 제목과 목록 사이의 여백은 설정 그룹과 동일하다', async ({ page }) => {
+    await createVault(page, { fileName: 'ux-faq-spacing', encrypted: false });
+    await button(page, '설정').click();
+    const referenceHeading = page.getByRole('heading', { name: '도움말', exact: true });
+    const settingsGaps = new Map<number, number>();
+    for (const width of [320, 390, 1280]) {
+      await page.setViewportSize({ width, height: 640 });
+      const gap = await referenceHeading.evaluate((heading) =>
+        heading.nextElementSibling!.getBoundingClientRect().top - heading.getBoundingClientRect().bottom,
+      );
+      expect(gap).toBeGreaterThan(0);
+      settingsGaps.set(width, gap);
+    }
+    await page.getByRole('link', { name: '사용자 가이드' }).click();
+    const faq = page.getByRole('region', { name: '자주 묻는 질문' });
+    await expect(faq).toBeVisible();
+    for (const width of [320, 390, 1280]) {
+      await page.setViewportSize({ width, height: 640 });
+      const gap = await faq.evaluate((region) => {
+        const heading = region.querySelector('h2')!.getBoundingClientRect();
+        const list = region.querySelector('ul')!.getBoundingClientRect();
+        return list.top - heading.bottom;
+      });
+      expect(gap, `FAQ title gap at ${width}px`).toBeCloseTo(settingsGaps.get(width)!, 0);
+    }
+  });
+
   test('UX-07b: 로그인 편집의 동적 이름·종류·내용 입력에 구체적인 접근 이름이 연결된다', async ({ page }) => {
     await createVault(page, { fileName: 'ux-dynamic-labels' });
     await editSavedLogin(page);

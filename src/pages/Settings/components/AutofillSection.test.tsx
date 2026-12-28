@@ -97,7 +97,12 @@ describe("AutofillSection", () => {
     const parsed = JSON.parse(syncMock.mock.calls[0][0].accountsJson);
     expect(parsed).toHaveLength(1);
     expect(parsed[0].id).toBe(1);
-    expect(screen.getByText("자동완성 계정 1개 동기화 완료")).toBeInTheDocument();
+    const result = screen.getByTestId("autofill-sync-message");
+    expect(result).toHaveAttribute("role", "status");
+    expect(result).toHaveTextContent("자동완성 계정 1개 동기화 완료");
+    const lastSyncRow = screen.getByText("마지막 동기화").parentElement?.parentElement?.parentElement;
+    expect(lastSyncRow).toContainElement(result);
+    expect(lastSyncRow).toContainElement(screen.getByRole("button", { name: "동기화" }));
   });
 
   it("동기화되지 않는 계정 수를 보이고, 없으면 누를 수 없다", async () => {
