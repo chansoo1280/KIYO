@@ -6,13 +6,13 @@ import { isAutofillEnabled, toStoredAutofillEnabled } from "@/models/account";
 import { useAccountStore } from "@/store/accountStore";
 import { useTemplateStore } from "@/store/templateStore";
 import { BLANK_TEMPLATE_FIELDS } from "@/models/template";
-import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
 import { useAutofillAutoSyncActive } from "@/hooks/useAutofillAutoSyncActive";
 import { resolveAccountIconId } from "@/utils/accountIcon";
 import { isSameHost, resolveWebsiteDomain } from "@/utils/websiteDomain";
 import { fieldLabelInputId, hasUnnamedValue } from "./fieldLabel";
 import { mapError } from "@/utils/mapError";
 import { recordError } from "@/errorLog";
+import { EditGate } from "@/components/EditGate";
 import { BackButton } from "@/components/BackButton";
 import { SaveButton } from "@/components/SaveButton";
 import { PageShell } from "@/components/PageShell";
@@ -25,7 +25,7 @@ import { AccountAvatar } from "@/components/AccountAvatar";
 import AccountIconPicker from "./components/AccountIconPicker";
 import ErrorMessage from "@/components/feedback/ErrorMessage";
 
-const AccountEdit = () => {
+const AccountEditForm = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { id } = useParams();
@@ -39,8 +39,6 @@ const AccountEdit = () => {
   const returnToPrevious = location.state?.returnToPrevious === true;
   const isNew = !accountId;
   const autoSyncActive = useAutofillAutoSyncActive();
-
-  useFileAuthGuard();
 
   const storedAccount = useAccountStore((state) =>
     Number.isInteger(accountId)
@@ -375,6 +373,28 @@ const AccountEdit = () => {
         onApply={handlePasswordGenerated}
       />
     </PageShell>
+  );
+};
+
+const AccountEdit = () => {
+  const navigate = useNavigate();
+  const { id } = useParams();
+  const accountId = Number(id);
+  const isNew = !accountId;
+  const accountExists = useAccountStore((state) =>
+    state.accounts.some((item) => item.id === accountId),
+  );
+
+  return (
+    <EditGate
+      key={id}
+      title={isNew ? "새 계정" : "계정 수정"}
+      targetExists={isNew || accountExists}
+      notFoundMessage="계정 정보를 찾을 수 없습니다."
+      onBack={() => navigate(-1)}
+    >
+      <AccountEditForm />
+    </EditGate>
   );
 };
 

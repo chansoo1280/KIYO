@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
+import { useSessionStore } from "@/store/sessionStore";
 import { FileStorageError, FileStorageErrorCode } from "@/database/fileStorage.error";
 import TemplateEdit from "./index";
 
@@ -69,6 +70,10 @@ const renderEdit = (path = "/templates/tmpl-1/edit") =>
       </Routes>
     </MemoryRouter>,
   );
+
+beforeEach(() => {
+  useSessionStore.setState({ initialized: true });
+});
 
 describe("TemplateEdit (Plan-B-3 + Plan-A1 catch 회귀)", () => {
   beforeEach(() => {
