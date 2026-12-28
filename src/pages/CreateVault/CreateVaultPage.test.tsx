@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import CreateVaultPage from "./index";
+import { runBackButtonOverride } from "@/navigation/backButtonOverride";
 
 vi.mock("@/persistence/vaultPersistence", () => ({
   createDataFile: vi.fn(),
@@ -87,6 +88,22 @@ describe("CreateVaultPage", () => {
 
     const pinInputAgain = await screen.findByTestId("create-vault-pin-input");
     expect(pinInputAgain).toHaveValue("");
+  });
+
+  it("PIN 단계에서 Android 뒤로 가기 덮어쓰기는 파일명 단계로 복귀하고 PIN을 지운다", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.type(screen.getByTestId("create-vault-name-input"), "android-back");
+    await user.click(screen.getByTestId("create-vault-next"));
+    await user.type(screen.getByTestId("create-vault-pin-input"), "1234");
+    act(() => {
+      expect(runBackButtonOverride()).toBe(true);
+    });
+    expect(screen.getByTestId("create-vault-name-input")).toHaveValue("android-back");
+    expect(runBackButtonOverride()).toBe(false);
+    await user.click(screen.getByTestId("create-vault-next"));
+    expect(screen.getByTestId("create-vault-pin-input")).toHaveValue("");
+    expect(mockedCreateDataFile).not.toHaveBeenCalled();
   });
 
   it("submit 성공 시 createDataFile 호출 + /accounts navigate", async () => {

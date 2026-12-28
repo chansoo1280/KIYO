@@ -1,13 +1,13 @@
 import { usePasskeyStatus } from "@/hooks/usePasskeyStatus";
 import { AccountPasskeys } from "@/pages/Accounts/components/AccountPasskeys";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import type { Account, AccountField } from "@/models/account";
 import { useAccountStore } from "@/store/accountStore";
 import { PasswordField } from "@/components/PasswordField";
-import { FieldCard } from "@/components/FieldCard";
 import { CopyValueButton } from "@/components/CopyValueButton";
 import { ConfirmDialog } from "@/components/dialogs/ConfirmDialog";
+import { ModalOverlay } from "@/components/dialogs/ModalOverlay";
 import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
 import { mapError } from "@/utils/mapError";
 import { recordError } from "@/errorLog";
@@ -21,7 +21,12 @@ import { PageHeader } from "@/components/PageHeader";
 import { AccountAvatar } from "@/components/AccountAvatar";
 import { AccountAutofillInfo } from "@/pages/Accounts/components/AccountAutofillInfo";
 
-const AccountDetail = () => {
+function AccountDetailGuard() {
+  useFileAuthGuard();
+  return null;
+}
+
+const AccountDetailContent = ({ sheet = false }: { sheet?: boolean }) => {
   const passkeyStatus = usePasskeyStatus();
   const navigate = useNavigate();
   const { id } = useParams();
@@ -34,10 +39,27 @@ const AccountDetail = () => {
   const [deletingAccount, setDeletingAccount] = useState<Account | null>(null);
   const account = storedAccount ?? (deletingAccount?.id === accountId ? deletingAccount : undefined);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [passkeyDialogOpen, setPasskeyDialogOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const { deleteAccount, updateAccount } = useAccountStore();
 
-  useFileAuthGuard();
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!sheet) return;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = overflow; };
+  }, [sheet]);
+
+  const handleBack = () => {
+    if (sheet) navigate(-1);
+    else navigate("/accounts");
+  };
 
   const renderFieldValue = (field: AccountField) => {
     if (field.type === "password") {
@@ -61,7 +83,7 @@ const AccountDetail = () => {
 
     if (field.type === "textarea") {
       return (
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center justify-between gap-3">
           <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-sm font-semibold text-[var(--color-text-h)]">
             {field.value}
           </p>
@@ -82,7 +104,12 @@ const AccountDetail = () => {
 
   if (!account) {
     return (
-      <PageShell>
+      sheet ? <ModalOverlay className="fixed inset-x-0 top-0 bottom-[calc(28px+env(safe-area-inset-bottom))] z-50 flex items-end justify-center overflow-hidden bg-[var(--color-overlay)]" labelledBy="account-sheet-missing" onClose={handleBack}>
+        <div className="w-full max-w-lg rounded-t-3xl bg-[var(--color-bg)] p-5 text-left" onClick={(event) => event.stopPropagation()}>
+          <p id="account-sheet-missing">계정 정보를 찾을 수 없습니다.</p>
+          <Button onClick={handleBack} label="닫기" variant="secondary" />
+        </div>
+      </ModalOverlay> : <PageShell>
         <div className="flex justify-start">
           <BackButton onClick={() => navigate(-1)} />
         </div>
@@ -99,11 +126,13 @@ const AccountDetail = () => {
     setDeletingAccount(account);
     try {
       await deleteAccount(account.id);
+      if (!mountedRef.current) return;
       setDeleteError(null);
       setShowDeleteConfirm(false);
-      navigate("/accounts");
+      handleBack();
     } catch (err) {
       recordError(err, "account-delete");
+      if (!mountedRef.current) return;
       setDeleteError(mapError(err));
     }
   };
@@ -111,16 +140,52 @@ const AccountDetail = () => {
   const handleDeleteDialogClose = () => {
     setDeleteError(null);
     setShowDeleteConfirm(false);
-    if (!storedAccount) navigate("/accounts");
+    if (!storedAccount) handleBack();
   };
 
-  const handleBack = () => {
-    navigate("/accounts");
-  };
+  const favoriteButton = <button
+    type="button"
+    onClick={() => void updateAccount({ ...account, favorite: !account.favorite })}
+    aria-pressed={account.favorite}
+    aria-label="즐겨찾기"
+    className={`inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-[var(--color-code-bg)] ${account.favorite ? "text-[var(--color-warning)]" : "text-[var(--color-text)]"}`}
+  ><Star size={18} fill={account.favorite ? "currentColor" : "none"} /></button>;
+  const editButton = <Button
+    type="button"
+    variant="ghost"
+    onClick={() => navigate(`/accounts/${account.id}/edit`)}
+    label={<Pencil size={18} />}
+    aria-label="수정"
+    className="!h-[44px] !w-[44px] !p-0 !rounded-lg !bg-[var(--color-utility-bg)] !text-[var(--color-text)]"
+  />;
+  const fields = <>
+    {account.tags.length > 0 && <div className="flex flex-wrap gap-2 pb-2">{account.tags.map((tag) => (<TagChip key={tag} label={tag} testId={`tag-chip-${tag}`} />))}</div>}
+    <div className="divide-y divide-[var(--color-border)]">
+      {sortedFields.map((field) => <div key={field.id} className="py-3 text-left">
+        <p className="!mb-1 text-xs font-medium text-[var(--color-text)]">{field.label}</p>
+        {renderFieldValue(field)}
+      </div>)}
+      <div className="py-3"><AccountAutofillInfo account={account} /></div>
+      {passkeyStatus?.supported && Boolean(account.passkeys?.length) && <div className="py-3"><AccountPasskeys key={account.id} account={account} onDialogOpenChange={sheet ? setPasskeyDialogOpen : undefined} /></div>}
+    </div>
+  </>;
 
   return (
     <>
-      <PageShell>
+      {sheet ? <div inert={showDeleteConfirm || passkeyDialogOpen} aria-hidden={showDeleteConfirm || passkeyDialogOpen || undefined}><ModalOverlay className="fixed inset-x-0 top-0 bottom-[calc(28px+env(safe-area-inset-bottom))] z-50 flex items-end justify-center overflow-hidden bg-[var(--color-overlay)]" labelledBy="account-sheet-title" onClose={handleBack}>
+        <div className="flex max-h-[min(86svh,100%)] w-full max-w-lg flex-col rounded-t-3xl bg-[var(--color-bg)] px-5 pt-3 pb-3 text-left shadow-xl" onClick={(event) => event.stopPropagation()}>
+          <div aria-hidden="true" className="mx-auto mb-3 h-1 w-10 shrink-0 rounded-full bg-[var(--color-border)]" />
+          <header className="flex shrink-0 items-center justify-between gap-2 pb-3">
+            <div className="flex min-w-0 items-center gap-3"><AccountAvatar account={account} /><h1 id="account-sheet-title" className="!m-0 !text-xl !font-semibold min-w-0 text-left [overflow-wrap:anywhere] text-[var(--color-text-h)]">{account.title}</h1></div>
+            <div className="flex shrink-0 items-center gap-1">{favoriteButton}{editButton}</div>
+          </header>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{fields}</div>
+          <footer className="flex shrink-0 items-center justify-between border-t border-[var(--color-border)] pt-3">
+            <button type="button" onClick={() => setShowDeleteConfirm(true)} aria-label="삭제" className="min-h-[44px] px-2 text-sm font-semibold text-[var(--color-error)]">계정 삭제</button>
+            <Button onClick={handleBack} variant="ghost" label="닫기" className="!min-h-[44px] !border !border-[var(--color-border)]" />
+          </footer>
+        </div>
+      </ModalOverlay></div> : <PageShell>
         <PageHeader
           title={account.title}
           titleVariant="full"
@@ -130,58 +195,14 @@ const AccountDetail = () => {
           titleIcon={<AccountAvatar account={account} size="sm" />}
           actions={
             <div className="flex items-center gap-1">
-              <Button
-                type="button"
-                variant="primary"
-                onClick={() => navigate(`/accounts/${account.id}/edit`)}
-                label={<Pencil className="h-5 w-5" />}
-                aria-label="수정"
-                className="min-w-[60px]"
-              />
+              {editButton}
               <DeleteButton onClick={() => setShowDeleteConfirm(true)} />
             </div>
           }
         />
 
-        <article className="mt-6 rounded-3xl border border-[var(--color-border)] bg-[var(--color-bg)] p-6 shadow-sm">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {account.tags.map((tag) => (
-                  <TagChip key={tag} label={tag} testId={`tag-chip-${tag}`} />
-                ))}
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => void updateAccount({ ...account, favorite: !account.favorite })}
-              aria-pressed={account.favorite}
-              aria-label="즐겨찾기"
-              className={`inline-flex items-center justify-center rounded-full border px-3 py-1 text-sm transition-colors ${
-                account.favorite
-                  ? "!border !border-[var(--color-accent)] !bg-[var(--color-accent-bg)] !text-[var(--color-accent)]"
-                  : "!border !border-[var(--color-border)] !bg-[var(--color-bg)] !text-[var(--color-text-h)]"
-              }`}
-            >
-              <Star
-                fill={account.favorite ? "currentColor" : "none"}
-                stroke={account.favorite ? "none" : "currentColor"}
-                className="w-4 h-4"
-              />
-            </button>
-          </div>
-
-          <div className="mt-6 space-y-3">
-            {sortedFields.map((field) => (
-              <FieldCard key={field.id} label={field.label}>
-                {renderFieldValue(field)}
-              </FieldCard>
-            ))}
-            <AccountAutofillInfo account={account} />
-            {passkeyStatus?.supported && <AccountPasskeys key={account.id} account={account} />}
-          </div>
-        </article>
-      </PageShell>
+        <article><div className="flex justify-end">{favoriteButton}</div>{fields}</article>
+      </PageShell>}
 
       <ConfirmDialog
         open={showDeleteConfirm}
@@ -197,4 +218,6 @@ const AccountDetail = () => {
   );
 };
 
-export default AccountDetail;
+export default function AccountDetail({ sheet = false }: { sheet?: boolean }) {
+  return <>{!sheet && <AccountDetailGuard />}<AccountDetailContent sheet={sheet} /></>;
+}

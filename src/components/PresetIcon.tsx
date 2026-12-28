@@ -14,7 +14,7 @@ const PresetIcon: FC<PresetIconProps> = ({ preset, size = 24, className }) => {
 
   return (
     <Suspense fallback={<DefaultIcon size={size} className={className} />}>
-      <Icon width={size} height={size} className={className} />
+      <Icon width={size} height={size} fill="currentColor" className={`text-[var(--color-text-h)] ${className ?? ""}`} />
     </Suspense>
   );
 };

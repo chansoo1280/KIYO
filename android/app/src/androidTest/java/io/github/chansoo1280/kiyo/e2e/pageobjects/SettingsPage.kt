@@ -30,8 +30,7 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
             helper.log("Move confirm button not clickable")
             false
         } else {
-            val loaded = helper.waitForText(AuthPage.FILE_SELECT_MARKER, 10000) ||
-                helper.waitForText(AuthPage.CREATE_FILE_MARKER, 10000)
+            val loaded = helper.waitForElement(HomePage.MARKER_XPATH, 10000)
             if (loaded) {
                 helper.log("Reached file selection screen via Settings > 파일 > '이동'")
             } else {
@@ -51,7 +50,7 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
 
     fun navigateToSettings(): SettingsPage {
         log("Navigating to Settings tab")
-        val clicked = helper.clickByAriaLabel("Settings", "settings tab")
+        val clicked = helper.clickByAriaLabel("설정", "settings tab")
         if (!clicked) throw AssertionError("Could not find Settings tab")
         if (!helper.waitForElement(SETTINGS_LIST, 10000)) throw AssertionError("Settings list did not load")
         log("Settings list loaded")
@@ -151,7 +150,7 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
         val startTime = System.currentTimeMillis()
 
         while (System.currentTimeMillis() - startTime < timeoutMs) {
-            if (helper.waitForTextContains("동기화 완료", 500)) {
+            if (helper.waitForElement("//*[@role='status' and contains(normalize-space(.), '동기화 완료')]", 500) || helper.waitForTextContains("동기화 완료", 500)) {
                 log("Sync completed - success message displayed")
                 return true
             }
@@ -370,7 +369,7 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
 
         fun openSettingsSection(helper: WebViewTestHelper, section: String) {
             if (helper.waitForElement(sectionHeaderXPath(section), 500)) return
-            if (!helper.clickByAriaLabel("Settings", "settings tab")) {
+            if (!helper.clickByAriaLabel("설정", "settings tab")) {
                 throw AssertionError("Could not find Settings tab")
             }
             if (!helper.waitForElement(SETTINGS_LIST, 10000)) {

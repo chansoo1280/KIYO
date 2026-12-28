@@ -10,7 +10,7 @@ export function SyncErrorBanner() {
     <div
       role="alert"
       data-testid="sync-error-banner"
-      className="flex items-center justify-between gap-3 bg-[var(--color-error)] px-4 py-3 text-sm font-medium text-white shadow-md"
+      className="flex items-center justify-between gap-2 border-l-4 border-[var(--color-error)] bg-[var(--color-bg)] px-3 py-2 text-sm font-medium text-[var(--color-text-h)] shadow-sm"
     >
       <span className="flex-1">{lastSyncError}</span>
       <button
@@ -18,7 +18,7 @@ export function SyncErrorBanner() {
         onClick={clearSyncError}
         aria-label="에러 배너 닫기"
         data-testid="sync-error-banner-close"
-        className="ml-2 inline-flex h-7 w-7 items-center justify-center rounded-md text-white transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white"
+        className="inline-flex size-[44px] shrink-0 items-center justify-center rounded-md text-[var(--color-text-h)] transition hover:bg-[var(--color-utility-bg)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
       >
         ×
       </button>

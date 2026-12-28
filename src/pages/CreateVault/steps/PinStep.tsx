@@ -28,16 +28,13 @@ export const PinStep = ({
   const isPinValid = pin.length >= MIN_PIN_LENGTH;
 
   return (
-    <section data-guide="vault-pin" className="rounded-4xl border border-[var(--color-border)] bg-[var(--color-bg)] p-7 shadow-sm">
-      <p className="text-xs font-semibold uppercase tracking-eyebrow text-[var(--color-accent)]">
-        Step 2
-      </p>
-      <h2 className="mt-2 text-2xl font-semibold text-[var(--color-text-h)]">
+    <section data-guide="vault-pin" className="space-y-4 text-left">
+      <h2 className="text-xl font-semibold text-[var(--color-text-h)]">
         PIN 설정
       </h2>
 
       <p
-        className="mt-3 text-sm leading-6 text-[var(--color-text)]"
+        className="text-sm leading-relaxed break-words text-[var(--color-text)]"
         data-testid="create-vault-target-name"
       >
         파일:{" "}
@@ -46,10 +43,10 @@ export const PinStep = ({
         </span>
       </p>
 
-      <div className="mt-6">
+      <div>
         <label
           htmlFor="pin"
-          className="block text-sm font-medium text-[var(--color-text)]"
+          className="mb-1 block text-sm font-medium text-[var(--color-text)]"
         >
           PIN 번호
         </label>
@@ -76,30 +73,30 @@ export const PinStep = ({
         </p>
       )}
 
-      <div className="mt-3 text-center">
+      <div className="space-y-2 text-left">
         <Button
           type="button"
-          variant="ghost"
+          variant="secondary"
           onClick={onSkip}
           disabled={isSubmitting}
           data-testid="create-vault-skip-pin"
-          className="!text-sm !text-[var(--color-text-muted)] !underline !underline-offset-2 hover:!text-[var(--color-text)]"
+          className="w-full min-h-[44px]"
           label={<><LockOpen className="h-4 w-4" aria-hidden="true" />비밀번호 없이 만들기</>}
           aria-describedby="skip-pin-warning"
         />
-        <p id="skip-pin-warning" className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">
+        <p id="skip-pin-warning" className="px-1 text-xs leading-5 text-[var(--color-text-muted)]">
           PIN 없이 만들면 파일이 암호화되지 않아요. 중요한 정보를 넣을 파일이면 PIN을 설정하세요.
         </p>
       </div>
 
-      <div className="mt-4 flex justify-between gap-3">
+      <div className="flex justify-between gap-3">
         <Button
           type="button"
           variant="ghost"
           onClick={onBack}
           disabled={isSubmitting}
           data-testid="create-vault-back"
-          className="!rounded-full !border !border-[var(--color-border)] !bg-[var(--color-bg)] !px-5 !py-3 !text-sm !font-semibold !text-[var(--color-text)] hover:!bg-[var(--color-code-bg)]"
+          className="min-h-[44px] min-w-[80px] !border !border-[var(--color-border)]"
           label="이전"
         />
         <Button
@@ -109,7 +106,7 @@ export const PinStep = ({
           loading={isSubmitting}
           disabled={!isPinValid}
           data-testid="create-vault-submit"
-          className="!rounded-full !bg-[var(--color-accent)] !px-5 !py-3 !text-sm !font-semibold !text-white"
+          className="min-h-[44px] min-w-[80px]"
           label={isSubmitting ? "생성 중..." : "생성"}
         />
       </div>

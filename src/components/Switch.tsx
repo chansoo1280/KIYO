@@ -36,17 +36,11 @@ export function Switch({
       onKeyDown={handleKeyDown}
       disabled={disabled}
       data-testid={testId}
-      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)] focus:ring-offset-2 ${
-        checked
-          ? "bg-[var(--color-accent)]"
-          : "bg-[var(--color-border)]"
-      } ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
+      className={`relative inline-flex h-[44px] w-[44px] items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
     >
-      <span
-        className={`inline-block h-4 w-4 transform rounded-full bg-[var(--color-bg)] transition-transform ${
-          checked ? "translate-x-6" : "translate-x-1"
-        }`}
-      />
+      <span aria-hidden="true" className={`relative flex h-[24px] w-[44px] items-center rounded-full border transition-colors ${checked ? "border-[var(--color-action)] bg-[var(--color-action)]" : "border-[var(--color-border)] bg-[var(--color-utility-bg)]"}`}>
+        <span className={`inline-block size-[16px] rounded-full transition-transform ${checked ? "translate-x-[23px] bg-white" : "translate-x-[3px] bg-[var(--color-text)]"}`} />
+      </span>
     </button>
   );
 }

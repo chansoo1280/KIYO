@@ -20,7 +20,7 @@ export async function leaveSettingsDetail(page: Page): Promise<void> {
 
 export async function openSettingsList(page: Page): Promise<void> {
   await leaveSettingsDetail(page);
-  const settingsTab = page.locator('button[aria-label="Settings"]').first();
+  const settingsTab = page.locator('button[aria-label="설정"]').first();
   await settingsTab.waitFor({ state: 'visible', timeout: 10000 });
   await settingsTab.click();
   await page.waitForURL(/\/settings$/, { timeout: 5000 });

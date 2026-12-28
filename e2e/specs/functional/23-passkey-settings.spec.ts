@@ -82,13 +82,13 @@ test('합성 Android 상태: 실제 설정 메뉴와 스위치가 이 파일만 
   await expect(exportDialog.getByRole('status')).toContainText('패스키 2개');
   await exportDialog.getByRole('button', { name: '취소' }).click();
   await page.getByRole('button', { name: '뒤로 가기' }).click();
-  await page.locator('button[aria-label="List"]').click();
+  await page.locator('button[aria-label="계정"]').click();
   await page.locator('article[role="button"]').filter({ hasText: 'UI 시험 계정' }).click();
   await expect(page.getByRole('region', { name: '저장된 패스키' })).toHaveCount(0);
   await page.getByRole('button', { name: '삭제', exact: true }).click();
   await expect(page.getByRole('dialog')).toContainText('패스키도 함께 삭제');
   await page.getByRole('dialog').getByRole('button', { name: '취소' }).click();
-  await page.getByRole('button', { name: '뒤로 가기' }).click();
+  await page.getByRole('dialog', { name: 'UI 시험 계정' }).getByRole('button', { name: '닫기', exact: true }).click();
   await page.evaluate(() => {
     (window as unknown as { Capacitor: { getPlatform(): string } }).Capacitor.getPlatform = () => 'android';
   });
@@ -106,7 +106,7 @@ test('합성 Android 상태: 실제 설정 메뉴와 스위치가 이 파일만 
   await expect(section.getByText('left.example', { exact: true })).toHaveCount(0);
   await expect(section.getByText('keep.example', { exact: true })).toBeVisible();
 
-  await page.getByRole('button', { name: '뒤로 가기' }).click();
+  await page.getByRole('dialog', { name: 'UI 시험 계정' }).getByRole('button', { name: '닫기', exact: true }).click();
   await moveToOtherFile(page);
   await page.getByRole('button', { name: 'ui-sample.json 삭제' }).click();
   await expect(page.getByRole('dialog')).toContainText('패스키가 있으면 함께 삭제');

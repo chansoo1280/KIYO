@@ -62,13 +62,12 @@ const ExportFileDialog = ({ open, defaultValue, passkeyCount = 0, onConfirm, onC
     <FormDialog
       open={open}
       title="백업 파일 저장"
-      description="백업 JSON 파일의 이름을 입력하세요."
       onClose={handleClose}
       onSubmit={handleSubmit}
       submitLabel="저장"
       disabled={confirmDisabled}
     >
-      <label htmlFor="export-name-input" className="mt-5 block text-sm font-medium text-[var(--color-text)]">
+      <label htmlFor="export-name-input" className="mt-3 block text-sm font-medium text-[var(--color-text)]">
         파일 이름
       </label>
       <div className="mt-2 flex items-center gap-2">
@@ -76,19 +75,19 @@ const ExportFileDialog = ({ open, defaultValue, passkeyCount = 0, onConfirm, onC
           id="export-name-input"
           value={fileName}
           onChange={(e) => setFileName(e.target.value)}
-          className="flex-1"
+          className="min-w-0 flex-1"
         />
         <span className="text-sm text-[var(--color-text)]">.json</span>
       </div>
 
-      <label className="mt-5 flex items-center gap-3 text-sm font-medium text-[var(--color-text)]" htmlFor="export-encrypt-checkbox">
+      <div className="mt-4 flex min-h-[44px] items-center rounded-lg border border-[var(--color-border)] px-3 py-1">
         <Checkbox
           label="파일 암호화 사용"
           id="export-encrypt-checkbox"
           checked={encrypted}
           onChange={(e) => setEncrypted(e.target.checked)}
         />
-      </label>
+      </div>
 
       {!encrypted && passkeyCount > 0 && <p role="status" className="mt-3 text-sm">패스키 {passkeyCount}개는 암호화하지 않은 파일에 들어가지 않아요.</p>}
       {encrypted && (

@@ -1,5 +1,8 @@
-import { lazy, Suspense } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { lazy, Suspense, useLayoutEffect, useRef } from "react";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { useSessionStore } from "@/store/sessionStore";
+import { isCurrentSheetToken, isCurrentSheetVault } from "@/pages/Accounts/accountSheetNavigation";
+import type { AccountSheetRouteState } from "@/pages/Accounts/accountSheetNavigation";
 import Home from "@/pages/Home";
 import AccountList from "@/pages/Accounts";
 import Auth from "@/pages/Auth";
@@ -41,18 +44,34 @@ const AutofillTestLogin = import.meta.env.DEV
   ? lazy(() => import("@/pages/AutofillTestLogin"))
   : null;
 
-function App() {
-  const { remainingSeconds } = useAutoLock();
-  useKeyboardSuggestionSetting();
-
+export function AppRoutes() {
+  const location = useLocation();
+  const session = useSessionStore((state) => state);
+  const state = location.state as AccountSheetRouteState | null;
+  const requestedSheet = /^\/accounts\/\d+$/.test(location.pathname) && isCurrentSheetToken(state?.sheetToken) && state?.accountListBackground?.pathname === "/accounts";
+  const unlocked = session.initialized && session.activeFileName !== null && (session.cryptoKey !== null || session.salt === null);
+  const background = requestedSheet && unlocked && isCurrentSheetVault(session.activeFileName) ? state.accountListBackground : undefined;
+  const openerId = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (background) {
+      openerId.current = location.pathname.split("/").at(-1) ?? null;
+    } else if (openerId.current) {
+      if (location.pathname === "/accounts" && unlocked) {
+        (document.querySelector<HTMLElement>(`[data-account-row-id="${openerId.current}"]`) ?? document.querySelector<HTMLElement>('button[aria-label="Search"]'))?.focus({ preventScroll: true });
+      }
+      openerId.current = null;
+    }
+  }, [background, location.pathname, unlocked]);
+  if (requestedSheet && !background) {
+    if (!session.activeFileName) return <Navigate to="/" replace />;
+    if (session.salt && !session.cryptoKey) return <Navigate to="/auth" replace />;
+    if (!session.initialized) return <SplashScreen />;
+    return <Navigate to="/accounts" replace />;
+  }
   return (
-    <BrowserRouter>
-      <AndroidBackButtonHandler />
-      <AppDeepLinkHandler />
-      <LockRedirectHandler />
-      <AppErrorBoundary>
-      <Suspense fallback={<SplashScreen />}>
-      <Routes>
+      <>
+      <div inert={Boolean(background)} aria-hidden={background ? true : undefined}>
+      <Routes location={background ?? location}>
         <Route path="/" element={<RootRedirect />} />
 
         <Route path="/home" element={<Home />} />
@@ -90,6 +109,29 @@ function App() {
         <Route path="/templates/new" element={<TemplateEdit />} />
         <Route path="/templates/:id/edit" element={<TemplateEdit />} />
       </Routes>
+      </div>
+      {background && (
+        <Suspense fallback={null}>
+          <Routes>
+            <Route path="/accounts/:id" element={<AccountDetail sheet />} />
+          </Routes>
+        </Suspense>
+      )}
+      </>
+  );
+}
+
+function App() {
+  const { remainingSeconds } = useAutoLock();
+  useKeyboardSuggestionSetting();
+  return (
+    <BrowserRouter>
+      <AndroidBackButtonHandler />
+      <AppDeepLinkHandler />
+      <LockRedirectHandler />
+      <AppErrorBoundary>
+      <Suspense fallback={<SplashScreen />}>
+        <AppRoutes />
       </Suspense>
       </AppErrorBoundary>
       <AutoLockIndicator remainingSeconds={remainingSeconds} />

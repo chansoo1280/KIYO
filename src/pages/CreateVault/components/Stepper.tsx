@@ -11,7 +11,7 @@ export const Stepper = ({ step }: StepperProps) => {
   return (
     <ol
       aria-label="파일 생성 단계"
-      className="flex items-center gap-3 px-2 py-4"
+      className="flex items-center gap-3 pb-3"
       data-testid="create-vault-stepper"
     >
       {STEPS.map((s, idx) => {
@@ -19,7 +19,7 @@ export const Stepper = ({ step }: StepperProps) => {
         const isLast = idx === STEPS.length - 1;
         const isDone = step > s.key;
         return (
-          <li key={s.key} className={`flex-1 flex items-center gap-3 px-2
+          <li key={s.key} className={`flex-1 flex items-center gap-3
             ${isLast ? "flex-none" : ""}
           `}>
             <span
@@ -29,9 +29,9 @@ export const Stepper = ({ step }: StepperProps) => {
             >
               <span
                 aria-hidden="true"
-                className={`grid h-6 w-6 place-items-center rounded-full text-xs font-semibold ${
+                className={`grid size-[24px] place-items-center rounded-full text-xs font-semibold ${
                   isDone || isCurrent
-                    ? "bg-[var(--color-accent)] text-white"
+                    ? "bg-[var(--color-action)] text-white"
                     : "bg-[var(--color-code-bg)] text-[var(--color-text-muted)] border border-[var(--color-border)]"
                 }`}
               >

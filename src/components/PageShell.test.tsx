@@ -28,10 +28,10 @@ describe("PageShell (Plan-G2)", () => {
     expect(innerDiv).not.toBeNull();
   });
 
-  it("④ withBottomTabs → pb-28 className", () => {
+  it("④ withBottomTabs → pb-[calc(104px+env(safe-area-inset-bottom))] className", () => {
     const { container } = render(<PageShell withBottomTabs>x</PageShell>);
     const main = container.querySelector("main");
-    expect(main?.className).toContain("pb-28");
+    expect(main?.className).toContain("pb-[calc(104px+env(safe-area-inset-bottom))]");
   });
 
   it("⑤ children 렌더", () => {

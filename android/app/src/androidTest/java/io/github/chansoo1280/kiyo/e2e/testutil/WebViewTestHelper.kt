@@ -25,7 +25,7 @@ import java.io.FileOutputStream
 class WebViewTestHelper(private val tag: String = "WebViewTestHelper") {
 
     companion object {
-        private val BOTTOM_TAB_LABELS = setOf("List", "Settings", "Templates")
+        private val BOTTOM_TAB_LABELS = setOf("계정", "설정", "템플릿")
         private val SETTINGS_DETAIL_PATH = Regex("^/settings/.+")
 
         fun clickAriaLabelStatic(device: UiDevice, label: String, description: String = "element"): Boolean {
@@ -111,12 +111,22 @@ class WebViewTestHelper(private val tag: String = "WebViewTestHelper") {
     }
 
     private fun typeByLabelFieldValueAttribute(labelText: String, text: String, description: String): Boolean {
+        if (labelText.contains("(자동완성용)")) {
+            openAutofillSettings()
+        }
         val inputId = idForLabel(labelText)
         return trySelectorChain(
             { typeByXPath("//input[@id='$inputId' and @data-field-value='true']", text, description) },
             { typeByXPath("//label[contains(text(), '$labelText')]//*[@data-field-value='true']", text, description) },
             { typeByXPath("//label[contains(text(), '$labelText')]/following-sibling::*[@data-field-value='true']", text, description) }
         )
+    }
+
+    fun openAutofillSettings() {
+        val toggle = "//button[@aria-controls='autofill-edit-settings' and @aria-expanded='false']"
+        if (waitForElement(toggle, 500)) {
+            clickByXPath(toggle, "open account autofill settings")
+        }
     }
 
     private fun idForLabel(labelText: String): String = when (labelText) {
@@ -133,7 +143,7 @@ class WebViewTestHelper(private val tag: String = "WebViewTestHelper") {
 
     private fun typeByFieldValueAttribute(fieldLabel: String, text: String, description: String): Boolean {
         return typeByXPath(
-            "//input[@placeholder='항목 이름' and @value='$fieldLabel']/ancestor::*[@data-testid='account-field-editor'][1]//*[@data-field-value='true']",
+            "//*[@data-testid='account-field-editor' and @data-field-label='$fieldLabel']//*[@data-field-value='true']",
             text,
             description
         )

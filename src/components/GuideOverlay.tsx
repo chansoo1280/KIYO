@@ -6,6 +6,7 @@ import type { GuideStepId } from "@/onboarding/guideSteps";
 import { useOnboardingStore } from "@/onboarding/onboardingStore";
 import { useAccountStore } from "@/store/accountStore";
 import { useSessionStore } from "@/store/sessionStore";
+import { hasBottomTabs } from "@/utils/bottomTabs";
 
 interface RectState {
   top: number;
@@ -175,7 +176,8 @@ export function GuideOverlay() {
         ref={bubbleRef}
         aria-label="시작 안내"
         data-testid="guide-bubble"
-        className="fixed bottom-6 left-1/2 z-[60] w-auto max-w-[min(22rem,calc(100vw-2rem))] -translate-x-1/2 rounded-2xl border-2 border-[var(--color-accent)] bg-[var(--color-bg)] p-4 text-[var(--color-text-h)] shadow-xl"
+        style={{ bottom: hasBottomTabs(location.pathname) ? "calc(96px + env(safe-area-inset-bottom))" : "calc(40px + env(safe-area-inset-bottom))" }}
+        className="fixed left-1/2 z-[60] w-[min(352px,calc(100vw-32px))] -translate-x-1/2 rounded-xl border border-[var(--color-accent)] bg-[var(--color-bg)] p-4 text-left text-sm text-[var(--color-text-h)] shadow-md"
       >
         <p aria-live="polite">{GUIDE_STEP_TEXT.done}</p>
         <div className="mt-3 flex justify-end">
@@ -184,6 +186,7 @@ export function GuideOverlay() {
             variant="primary"
             onClick={() => store.dismissDoneNotice()}
             label="확인"
+            className="min-h-[44px]"
           />
         </div>
       </section>
@@ -230,14 +233,14 @@ export function GuideOverlay() {
           boxShadow: isTemplateStep
             ? undefined
             : "0 0 0 9999px rgba(0,0,0,0.2)",
-          outline: "3px solid var(--color-accent)",
+          outline: "2px solid var(--color-accent)",
         }}
       />
       <section
         ref={bubbleRef}
         aria-label="시작 안내"
         data-testid="guide-bubble"
-        className="fixed z-[60] max-w-[min(22rem,calc(100vw-2rem))] rounded-2xl border-2 border-[var(--color-accent)] bg-[var(--color-bg)] p-4 text-[var(--color-text-h)] shadow-xl"
+        className="fixed z-[60] max-w-[min(352px,calc(100vw-32px))] rounded-xl border border-[var(--color-accent)] bg-[var(--color-bg)] p-4 text-left text-sm text-[var(--color-text-h)] shadow-md"
         style={{ top: bubbleTop, left: bubbleLeft, width: bubbleWidth }}
       >
         <p aria-live="polite">{GUIDE_STEP_TEXT[step as GuideStepId]}</p>
@@ -247,6 +250,7 @@ export function GuideOverlay() {
             variant="ghost"
             onClick={() => store.endGuide()}
             label="안내 그만 보기"
+            className="min-h-[44px]"
           />
           {step === "account-fields" && (
             <Button
@@ -254,6 +258,7 @@ export function GuideOverlay() {
               variant="primary"
               onClick={() => store.setEditStep("save")}
               label="다음"
+              className="min-h-[44px]"
             />
           )}
         </div>

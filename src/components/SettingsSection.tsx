@@ -7,14 +7,14 @@ interface SettingsSectionProps {
 
 export function SettingsSection({ title, children }: SettingsSectionProps) {
   return (
-    <div>
+    <section className="space-y-2 text-left">
       {title && (
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-section text-[var(--color-text)]">
+        <h2 className="text-sm font-semibold text-[var(--color-text)]">
           {title}
         </h2>
       )}
-      <div className="space-y-3">{children}</div>
-    </div>
+      <div className="divide-y divide-[var(--color-border)] rounded-xl border border-[var(--color-border)] px-3">{children}</div>
+    </section>
   );
 }
 

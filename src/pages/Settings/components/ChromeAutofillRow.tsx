@@ -52,6 +52,7 @@ export function ChromeAutofillRow({ status }: ChromeAutofillRowProps) {
           onClick={() => void openSettings()}
           label={<ExternalLink className="h-5 w-5" />}
           aria-label="Chrome 자동완성 설정 열기"
+          className="!h-[44px] !w-[44px] !p-0"
         />
       )}
     </SettingsRow>

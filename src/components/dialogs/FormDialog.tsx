@@ -82,13 +82,14 @@ export const FormDialog = ({
           </p>
         )}
 
-        <div className="mt-6 flex justify-end gap-2">
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
           <Button
             type="button"
             variant="ghost"
             onClick={handleClose}
             disabled={isLoading}
             label={cancelLabel}
+            className="min-h-[44px]"
           />
 
           <Button
@@ -97,6 +98,7 @@ export const FormDialog = ({
             loading={isLoading}
             disabled={disabled || isLoading}
             label={isLoading ? "처리 중..." : submitLabel}
+            className="min-h-[44px]"
           />
         </div>
       </form>

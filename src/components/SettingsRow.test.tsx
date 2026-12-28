@@ -11,11 +11,11 @@ describe("SettingsRow (Plan-G1)", () => {
     );
     const row = container.querySelector("div.flex.items-center");
     expect(row).not.toBeNull();
-    expect(row?.className).toContain("rounded-2xl");
-    expect(row?.className).toContain("border-[var(--color-border)]");
-    expect(row?.className).toContain("bg-[var(--color-bg)]");
-    expect(row?.className).toContain("px-4");
-    expect(row?.className).toContain("py-4");
+    expect(row?.className).toContain("min-h-[56px]");
+    expect(row?.className).not.toContain("rounded-2xl");
+    expect(row?.className).not.toContain("border-[var(--color-border)]");
+    expect(row?.className).toContain("px-1");
+    expect(row?.className).toContain("py-2.5");
   });
 
   it("② label string → text 렌더", () => {
@@ -55,14 +55,14 @@ describe("SettingsRow (Plan-G1)", () => {
     expect(row?.firstElementChild?.textContent).toContain("PIN");
   });
 
-  it("⑤ row className 보존 — rounded-2xl border + bg-var(--color-bg)", () => {
+  it("⑤ 평면 행 — 단일 그룹 테두리와 중복하지 않는다", () => {
     const { container } = render(
       <SettingsRow label="자동잠금">x</SettingsRow>,
     );
     const row = container.querySelector("div.flex");
-    expect(row?.className).toContain("rounded-2xl");
-    expect(row?.className).toContain("border");
-    expect(row?.className).toContain("bg-[var(--color-bg)]");
+    expect(row?.className).not.toContain("rounded-2xl");
+    expect(row?.className).not.toContain("border");
+    expect(row?.className).toContain("min-h-[56px]");
     expect(row?.className).toContain("text-[var(--color-text)]");
   });
 });

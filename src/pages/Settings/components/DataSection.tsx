@@ -296,52 +296,51 @@ export function DataSection() {
     <>
       <SettingsSection>
         <SettingsRow label="백업">
-          <Button variant="primary" onClick={handleBackupClick} label={<Download className="h-5 w-5" />} aria-label="저장" className="min-w-[60px]" />
+          <Button variant="ghost" onClick={handleBackupClick} label={<Download size={18} aria-hidden="true" />} aria-label="저장" className="size-[44px] !p-0 !bg-[var(--color-utility-bg)]" />
         </SettingsRow>
         <SettingsRow label="복원">
-          <Button variant="ghost" onClick={handleRestoreClick} label={<><Upload className="h-4 w-4" />불러오기</>} />
+          <Button variant="ghost" onClick={handleRestoreClick} label={<><Upload size={18} aria-hidden="true" />불러오기</>} className="min-h-[44px] !bg-[var(--color-utility-bg)]" />
         </SettingsRow>
-        <div className="flex items-center justify-between gap-3 min-w-0 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] px-4 py-4 text-sm text-[var(--color-text)]">
-          <div className="break-words min-w-0 max-w-full">
-            {getAutoBackupStatus()}
+        <SettingsRow label={
+          <>
+            <span title={autoBackupUri ?? undefined} className="break-words">{getAutoBackupStatus()}</span>
             {nativeAvailable && !isEncryptedVault && (
               <p className="mt-1 text-xs text-[var(--color-text-muted)]" data-testid="auto-backup-pin-hint">
                 PIN 없이 만든 파일은 자동 백업을 켤 수 없어요. 설정의 잠금·인증에서 PIN을 정하면 켤 수 있습니다.
               </p>
             )}
-          </div>
-          <div className="flex-shrink-0">
-            <Switch
-              label="자동 백업"
-              checked={autoBackupEnabled}
-              disabled={!nativeAvailable || !isEncryptedVault}
-              onChange={handleAutoBackupToggle}
-            />
-          </div>
-        </div>
+          </>
+        }>
+          <Switch
+            label="자동 백업"
+            checked={autoBackupEnabled}
+            disabled={!nativeAvailable || !isEncryptedVault}
+            onChange={handleAutoBackupToggle}
+          />
+        </SettingsRow>
         {autoBackupEnabled && isEncryptedVault && nativeAvailable && (
           <>
             <SettingsRow label="자동백업 비밀번호">
               <div className="flex gap-2">
-                <Button variant="ghost" onClick={() => setShowRevealDialog(true)} label={<Eye className="h-5 w-5" />} aria-label="보기" />
-                <Button variant="ghost" onClick={() => setPasswordDialogMode("change")} label={<Pencil className="h-5 w-5" />} aria-label="변경" />
+                <Button variant="ghost" onClick={() => setShowRevealDialog(true)} label={<Eye size={18} aria-hidden="true" />} aria-label="보기" className="size-[44px] !p-0 !bg-[var(--color-utility-bg)]" />
+                <Button variant="ghost" onClick={() => setPasswordDialogMode("change")} label={<Pencil size={18} aria-hidden="true" />} aria-label="변경" className="size-[44px] !p-0 !bg-[var(--color-utility-bg)]" />
               </div>
             </SettingsRow>
             {backupStatus !== "idle" && backupStatus !== "ok" && (
               <div
-                className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--color-border)] px-4 py-4 text-sm text-[var(--color-error)]"
+                className="flex flex-wrap items-center justify-between gap-3 px-3 py-3 text-sm text-[var(--color-error)]"
                 data-testid="auto-backup-status-warning"
                 role="status"
               >
                 <span className="min-w-0 break-words">{AUTO_BACKUP_STATUS_TEXT[backupStatus]}</span>
                 {backupStatus === "passwordMissing" && (
-                  <Button variant="primary" onClick={() => setPasswordDialogMode("set")} label={<><RotateCw className="h-4 w-4" />다시 설정</>} />
+                  <Button variant="primary" onClick={() => setPasswordDialogMode("set")} label={<><RotateCw size={16} aria-hidden="true" />다시 설정</>} className="min-h-[44px]" />
                 )}
               </div>
             )}
             {revealedPassword && (
               <div
-                className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-code-bg)] px-4 py-3 text-sm"
+                className="bg-[var(--color-code-bg)] px-3 py-3 text-sm"
                 data-testid="revealed-backup-password"
               >
                 <p className="break-all font-mono text-[var(--color-text-h)]">{revealedPassword}</p>
@@ -354,7 +353,7 @@ export function DataSection() {
         )}
       </SettingsSection>
       {dataMessage && (
-        <p className="text-sm font-medium text-[var(--color-accent)]">
+        <p role="status" className="text-sm font-medium text-[var(--color-text)]">
           {dataMessage}
         </p>
       )}
@@ -389,19 +388,19 @@ export function DataSection() {
       />
       {showAutoBackupFolderDialog && (
         <ModalOverlay
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-overlay)] p-4"
           labelledBy="auto-backup-folder-title"
           onClose={() => void handleFolderDialogCancel()}
           closeOnBackdrop={false}
         >
-          <div className="bg-[var(--color-bg)] rounded-2xl p-6 w-full max-w-md mx-4">
+          <div className="bg-[var(--color-bg)] rounded-xl p-5 w-full max-w-sm max-h-[calc(100dvh-32px)] overflow-y-auto">
             <h3 id="auto-backup-folder-title" className="text-lg font-semibold mb-2">자동 백업 폴더 선택</h3>
             <p className="text-sm text-[var(--color-text-muted)] mb-4">
               자동 백업이 저장될 폴더를 선택하세요. 한 번 선택하면 이후 자동으로 백업됩니다.
             </p>
-            <div className="flex gap-3 justify-end">
-              <Button variant="ghost" onClick={handleFolderDialogCancel} label="취소" />
-              <Button variant="primary" onClick={handlePickFolderConfirm} label={<><FolderOpen className="h-4 w-4" />폴더 선택</>} />
+            <div className="flex gap-2 justify-end">
+              <Button variant="ghost" onClick={handleFolderDialogCancel} label="취소" className="min-h-[44px]" />
+              <Button variant="primary" onClick={handlePickFolderConfirm} label={<><FolderOpen size={16} aria-hidden="true" />폴더 선택</>} className="min-h-[44px]" />
             </div>
           </div>
         </ModalOverlay>

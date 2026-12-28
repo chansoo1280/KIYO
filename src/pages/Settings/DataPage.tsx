@@ -10,7 +10,7 @@ export function DataPage() {
   useFileAuthGuard();
 
   return (
-    <PageShell maxWidth="lg">
+    <PageShell maxWidth="md">
       <PageHeader
         title="백업/복원"
         leftActions={<BackButton onClick={() => navigate("/settings")} />}

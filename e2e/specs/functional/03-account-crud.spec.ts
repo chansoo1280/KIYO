@@ -32,7 +32,7 @@ test.describe('계정 CRUD (Account CRUD)', () => {
       await page.getByRole('dialog').filter({ hasText: '템플릿 선택' }).getByRole('button', { name: '로그인' }).click();
 
       await page.waitForURL('**/accounts/new**', { timeout: 10000 });
-      await page.waitForSelector('input[placeholder="항목 이름"]', { timeout: 15000 });
+      await page.waitForSelector('[data-testid="account-field-editor"]', { timeout: 15000 });
 
       await fillFixedField(page, '제목', 'Test Account');
       await fillFixedField(page, '웹사이트 URL (자동완성용)', 'https://example.com');
@@ -44,7 +44,7 @@ test.describe('계정 CRUD (Account CRUD)', () => {
 
       await page.waitForURL(ACCOUNT_DETAIL_URL, { timeout: 10000 });
 
-      await expect(page.getByRole('button', { name: '수정' })).toBeVisible();
+      await expect(page.getByRole('button', { name: '수정', exact: true })).toBeVisible();
 
       await page.getByRole('button', { name: '뒤로 가기' }).click();
       await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 5000 });
@@ -74,10 +74,11 @@ test.describe('계정 CRUD (Account CRUD)', () => {
       await openAccount(page, 'Read Test Account');
       await page.waitForURL(ACCOUNT_DETAIL_URL, { timeout: 5000 });
 
-      await expect(page.getByText('Read Test Account')).toBeVisible();
-      await expect(page.getByText('readuser')).toBeVisible();
-      await expect(page.getByText('Read test note')).toBeVisible();
-      await expect(page.getByText('••••••••')).toBeVisible();
+      const sheet = page.getByRole('dialog', { name: 'Read Test Account' });
+      await expect(sheet.getByText('Read Test Account')).toBeVisible();
+      await expect(sheet.getByText('readuser')).toBeVisible();
+      await expect(sheet.getByText('Read test note')).toBeVisible();
+      await expect(sheet.getByText('••••••••')).toBeVisible();
       await expect(page.getByText('ReadPass456!')).toHaveCount(0);
     });
 
@@ -93,6 +94,28 @@ test.describe('계정 CRUD (Account CRUD)', () => {
       await page.getByRole('button', { name: '비밀번호 숨기기' }).click();
       await expect(page.getByText('ReadPass456!')).toHaveCount(0);
       await expect(page.getByText('••••••••')).toBeVisible();
+    });
+
+    test('검색한 계정 상세 시트 닫기 및 브라우저 뒤로 가기는 검색과 행 포커스를 유지한다', async ({ page }) => {
+      await page.getByRole('button', { name: 'Search' }).click();
+      const input = page.getByPlaceholder('제목이나 이메일로 검색...');
+      await expect(input).toBeFocused();
+      await input.fill('Read Test');
+      const row = page.locator('article[data-account-row-id]').filter({ hasText: 'Read Test Account' });
+      await row.click();
+      const sheet = page.getByRole('dialog', { name: 'Read Test Account' });
+      await expect(sheet).toBeVisible();
+      await expect(input).toHaveValue('Read Test');
+      await sheet.getByRole('button', { name: '닫기' }).click();
+      await expect(sheet).toBeHidden();
+      await expect(row).toBeFocused();
+      await expect(input).toHaveValue('Read Test');
+      await row.click();
+      await expect(sheet).toBeVisible();
+      await page.goBack();
+      await expect(sheet).toBeHidden();
+      await expect(input).toHaveValue('Read Test');
+      await expect(row).toBeFocused();
     });
   });
 
@@ -116,7 +139,7 @@ test.describe('계정 CRUD (Account CRUD)', () => {
       await openAccount(page, 'Original Account');
       await page.waitForURL(ACCOUNT_DETAIL_URL, { timeout: 5000 });
 
-      await page.getByRole('button', { name: '수정' }).click();
+      await page.getByRole('button', { name: '수정', exact: true }).click();
       await page.waitForURL(/\/accounts\/\d+\/edit$/, { timeout: 5000 });
 
       await fillFixedField(page, '제목', 'Updated Account');
@@ -133,7 +156,7 @@ test.describe('계정 CRUD (Account CRUD)', () => {
       await page.getByRole('button', { name: '비밀번호 보이기' }).click();
       await expect(page.getByText('UpdatedPass789!')).toBeVisible();
 
-      await expect(page.getByRole('button', { name: '수정' })).toBeVisible();
+      await expect(page.getByRole('button', { name: '수정', exact: true })).toBeVisible();
 
       await page.getByRole('button', { name: '뒤로 가기' }).click();
       await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 5000 });
@@ -163,7 +186,7 @@ test.describe('계정 CRUD (Account CRUD)', () => {
 
     test('상세 화면에서 삭제 버튼 → 확인 모달에서 "삭제" 클릭 → 리스트에서 사라짐', async ({ page }) => {
       await page.locator('button:has-text("삭제")').first().click();
-      await page.getByRole('dialog').getByRole('button', { name: '삭제' }).click({ timeout: 5000 });
+      await page.getByRole('dialog', { name: '계정 삭제' }).getByRole('button', { name: '삭제' }).click({ timeout: 5000 });
 
       await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 10000 });
 

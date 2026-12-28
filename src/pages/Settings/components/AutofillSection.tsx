@@ -184,6 +184,18 @@ export const AutofillSection: React.FC = () => {
   const showPending = !autofillSyncing && !syncing && autofillPending !== null;
   const showLeftover = !autofillEnabled && showPending && autofillSource !== null;
 
+  const feedback = (
+    <>
+      {error && (
+        <div role="alert" className="rounded-lg bg-[var(--color-error-bg)] px-2 py-2 text-left text-sm text-[var(--color-error)]">
+          {error}
+        </div>
+      )}
+      {message && (
+        <p role="status" data-testid="autofill-sync-message" className="text-left text-sm font-medium break-words text-[var(--color-text)]">{message}</p>
+      )}
+    </>
+  );
   return (
     <SettingsSection>
       <SettingsRow
@@ -213,6 +225,7 @@ export const AutofillSection: React.FC = () => {
           <Button variant="ghost" onClick={() => void runSync("manual")} label="지우기" />
         </SettingsRow>
       )}
+      {!autofillEnabled && (error || message) && <div className="px-3 py-2">{feedback}</div>}
       {autofillEnabled && (
         <>
           {status?.saveSupported && (
@@ -267,7 +280,8 @@ export const AutofillSection: React.FC = () => {
           >
             <div className="flex items-center gap-2">
               <span
-                className={`w-2 h-2 rounded-full ${isEnabled ? "bg-[var(--color-success)]" : isOurService ? "bg-[var(--color-warning)]" : "bg-[var(--color-border)]"}`}
+                aria-hidden="true"
+                className={`h-2 w-2 rounded-full ${isEnabled && isOurService ? "bg-[var(--color-success)]" : isEnabled ? "bg-[var(--color-warning)]" : "bg-[var(--color-border)]"}`}
               />
               {isEnabled ? (
                 <Button
@@ -276,6 +290,7 @@ export const AutofillSection: React.FC = () => {
                   disabled={loading}
                   label={<ExternalLink className="h-5 w-5" />}
                   aria-label="설정"
+                  className="!h-[44px] !w-[44px] !p-0"
                 />
               ) : (
                 <Button
@@ -301,7 +316,7 @@ export const AutofillSection: React.FC = () => {
               </div>
             }
           >
-            <span className="text-lg font-bold text-[var(--color-accent)]">
+            <span className="text-base font-semibold tabular-nums text-[var(--color-text-h)]">
               {accountCount}
             </span>
           </SettingsRow>
@@ -309,7 +324,7 @@ export const AutofillSection: React.FC = () => {
           {unsyncedCount > 0 ? (
             <Link
               to="/settings/autofill/unsynced"
-              className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-offset-2"
+              className="block focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
             >
               <SettingsRow label={<span className="font-medium">동기화되지 않는 계정</span>}>
                 <span className="flex items-center gap-2">
@@ -334,6 +349,7 @@ export const AutofillSection: React.FC = () => {
                 <span className="text-xs text-[var(--color-text-muted)]">
                   {formatTime(lastSyncTime)}
                 </span>
+                {feedback}
                 {showPending && (
                   <span className="text-xs text-[var(--color-error)]">
                     {autofillPending === "failed"
@@ -355,15 +371,6 @@ export const AutofillSection: React.FC = () => {
         </>
       )}
 
-      {error && (
-        <div className="rounded-xl border border-[var(--color-error)]/20 bg-[var(--color-error)]/10 px-4 py-3 text-sm text-[var(--color-error)] dark:border-[var(--color-error)]/40 dark:bg-[var(--color-error)]/20 dark:text-[var(--color-error)]">
-          {error}
-        </div>
-      )}
-
-      {message && (
-        <p className="text-sm font-medium text-[var(--color-accent)]">{message}</p>
-      )}
     </SettingsSection>
   );
 };

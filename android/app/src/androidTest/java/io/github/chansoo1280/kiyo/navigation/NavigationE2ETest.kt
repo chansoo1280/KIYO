@@ -39,6 +39,8 @@ class NavigationE2ETest {
         private const val APP_PACKAGE = "io.github.chansoo1280.kiyo"
         private const val EXIT_TOAST = "한 번 더 누르면 앱이 종료됩니다."
         private const val SETTINGS_MARKER = SettingsPage.SETTINGS_LIST
+        private const val DETAIL_SHEET = "//*[@role='dialog' and @aria-labelledby='account-sheet-title']"
+        private const val ACCOUNTS_WITHOUT_SHEET = AccountsPage.MARKER_XPATH + "[not($DETAIL_SHEET)]"
     }
 
     @get:Rule
@@ -75,7 +77,7 @@ class NavigationE2ETest {
 
     private fun goToAccountsList() {
         if (!AccountsPage(helper).isCurrent()) {
-            helper.clickByAriaLabel("List", "bottom tabs list tab")
+            helper.clickByAriaLabel("계정", "bottom tabs list tab")
         }
         AccountsPage(helper).waitForLoad()
         if (!helper.waitForText(account.title, 10000)) {
@@ -106,18 +108,27 @@ class NavigationE2ETest {
 
     private fun isOnSettings(timeoutMs: Long): Boolean = helper.waitForElement(SETTINGS_MARKER, timeoutMs)
 
+    private fun openAccountSheet() {
+        assertTrue("Could not open account detail", helper.clickByText(account.title, "account row"))
+        assertTrue("Account detail sheet did not open", helper.waitForElement(DETAIL_SHEET, 10000))
+        assertTrue(
+            "Account detail sheet did not display the selected account",
+            helper.getTextByXPath("$DETAIL_SHEET//*[@id='account-sheet-title']") == account.title
+        )
+    }
+
     @Test
     fun backButton_detailToList_thenDoubleBackExits() {
-        if (!helper.clickByText(account.title, "account row")) {
-            throw AssertionError("Could not open account detail")
-        }
-        if (!helper.waitForElement("//*[@aria-label='뒤로 가기']", 10000)) {
-            throw AssertionError("Account detail did not open")
-        }
+        openAccountSheet()
+        assertTrue(
+            "Visible close button is missing",
+            helper.clickByXPath("$DETAIL_SHEET//button[normalize-space(.)='닫기']", "account sheet close button")
+        )
+        assertTrue("Close button did not return to the list", helper.waitForElement(ACCOUNTS_WITHOUT_SHEET, 10000))
+        openAccountSheet()
+
         device.pressBack()
-        if (!helper.waitForElement(AccountsPage.MARKER_XPATH, 10000)) {
-            throw AssertionError("Back from account detail did not return to the list")
-        }
+        assertTrue("Android back did not close the detail sheet and return to the list", helper.waitForElement(ACCOUNTS_WITHOUT_SHEET, 10000))
         Log.i(TAG, "detail -> back -> list PASS")
 
         device.pressBack()
