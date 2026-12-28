@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application
+        android:allowBackup="false"
+        android:label="KIYO Chrome Autofill Stub">
+        <provider
+            android:name=".ChromeAutofillStateProvider"
+            android:authorities="com.android.chrome.AutofillThirdPartyModeContentProvider"
+            android:exported="true" />
+    </application>
+</manifest>

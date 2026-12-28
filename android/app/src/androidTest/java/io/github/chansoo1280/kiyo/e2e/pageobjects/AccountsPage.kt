@@ -33,6 +33,13 @@ class AccountsPage(helper: WebViewTestHelper) : BasePage(helper) {
         return waitForLoad()
     }
 
+    fun openAccount(title: String): AccountDetailPage {
+        if (!helper.clickByXPath("//article[.//p[normalize-space(.)='$title']]", "account '$title'")) {
+            throw AssertionError("Could not open account '$title'")
+        }
+        return AccountDetailPage(helper).waitForLoad()
+    }
+
     fun clickAddAccount(): AccountCreatePage {
         log("Clicking add account button")
 

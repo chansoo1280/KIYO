@@ -19,6 +19,8 @@
           passwordFieldFirstWeb / phoneShapedUsername / dismissSuggestionWithoutPicking /
           chatScreenShowsNoSuggestion
       - io.github.chansoo1280.kiyo.autofill.SaveRequestE2ETest       : 로그인할 때 계정 저장 요청(스펙 017)
+      - io.github.chansoo1280.kiyo.autofill.AutoSyncE2ETest          : 동기화 버튼 없이 추천이 바뀌는지(스펙 016)
+      - io.github.chansoo1280.kiyo.autofill.ChromeAutofillGuideE2ETest : Chrome 설정 안내(스펙 014). Chrome 대역 앱을 설치했다가 지운다
       - io.github.chansoo1280.kiyo.autofill.KeyboardSuggestionE2ETest : 키보드 위 추천(스펙 019). 스위치를 켜므로 맨 뒤에 돌린다
     Full run invokes all classes (one am-instrument call each),
     because am instrument runs one class per invocation.
@@ -43,7 +45,7 @@
 param(
     [string]$Pin = "1234",
     [switch]$Fresh,                    # recreate the vault even if same-name vault is already active
-    [string]$TestClass = "",           # empty = full run (AutofillE2ETest, UsernameFieldAutofillE2ETest, SaveRequestE2ETest, KeyboardSuggestionE2ETest)
+    [string]$TestClass = "",           # empty = full run (AutofillE2ETest, UsernameFieldAutofillE2ETest, SaveRequestE2ETest, AutoSyncE2ETest, ChromeAutofillGuideE2ETest, KeyboardSuggestionE2ETest)
     [string]$TestMethod = "",
     [string]$VaultName = "",
     [string]$AppPackage = "io.github.chansoo1280.kiyo",
@@ -64,10 +66,13 @@ $ScenarioClass = "io.github.chansoo1280.kiyo.autofill.AutofillE2ETest"
 $UsernameFieldClass = "io.github.chansoo1280.kiyo.autofill.UsernameFieldAutofillE2ETest"
 $SaveRequestClass = "io.github.chansoo1280.kiyo.autofill.SaveRequestE2ETest"
 $KeyboardSuggestionClass = "io.github.chansoo1280.kiyo.autofill.KeyboardSuggestionE2ETest"
+$AutoSyncClass = "io.github.chansoo1280.kiyo.autofill.AutoSyncE2ETest"
+$ChromeGuideClass = "io.github.chansoo1280.kiyo.autofill.ChromeAutofillGuideE2ETest"
+$ChromeStubPackage = "io.github.chansoo1280.kiyo.chromestub"
 $targets = @()
 if ($TestClass -ne "" ) { $targets += $TestClass }
 elseif ($TestMethod -ne "") { $targets += $ScenarioClass }   # method only → AutofillE2ETest
-else { $targets += $ScenarioClass; $targets += $UsernameFieldClass; $targets += $SaveRequestClass; $targets += $KeyboardSuggestionClass }   # full run
+else { $targets += $ScenarioClass; $targets += $UsernameFieldClass; $targets += $SaveRequestClass; $targets += $AutoSyncClass; $targets += $ChromeGuideClass; $targets += $KeyboardSuggestionClass }   # full run
 
 if (-not $SkipSetup) {
     # Safety net: clear any existing PIN (tests manage PIN themselves now)
@@ -77,7 +82,14 @@ if (-not $SkipSetup) {
     Invoke-WakeDevice -SwipeUp
 }
 
-Install-DebugApks -ExtraTasks ":autofill-test-host:installDebug"
+Install-DebugApks -ExtraTasks ":autofill-test-host:installDebug", ":chrome-autofill-stub:assembleDebug"
+
+$usesChromeStub = [bool]($targets -match "ChromeAutofillGuideE2ETest")
+if ($usesChromeStub) {
+    $stubApk = Join-Path $AndroidDir "e2e/chrome-autofill-stub/build/outputs/apk/debug/chrome-autofill-stub-debug.apk"
+    & $adb -s $Serial install -r --force-queryable $stubApk | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw "Chrome autofill stub install failed" }
+}
 
 # Run each target via adb am instrument
 try {
@@ -96,6 +108,7 @@ try {
     Write-ErrorLog "E2E test failed"
     throw
 } finally {
+    if ($usesChromeStub) { & $adb -s $Serial uninstall $ChromeStubPackage | Out-Host }
     if (-not $SkipCleanup) {
         Write-Log "Cleaning up PIN (safety net)..."
         & $adb -s $Serial shell "locksettings clear --old $Pin 0" 2>$null

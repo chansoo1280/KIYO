@@ -73,6 +73,16 @@ class AccountEditPage(helper: WebViewTestHelper) : BasePage(helper) {
         return this
     }
 
+    fun changeLogin(username: String, password: String): AccountEditPage {
+        if (!helper.typeByFieldLabel("아이디/이메일", username, "username input")) {
+            throw AssertionError("Could not change the username")
+        }
+        if (!helper.typeByFieldLabel("비밀번호", password, "password input")) {
+            throw AssertionError("Could not change the password")
+        }
+        return this
+    }
+
     private fun verifyFilledValues(data: AccountData) {
         log("=== Verifying filled input values ===")
         val checks = listOf(

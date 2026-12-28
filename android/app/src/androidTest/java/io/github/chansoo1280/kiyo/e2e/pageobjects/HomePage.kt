@@ -21,7 +21,7 @@ class HomePage(helper: WebViewTestHelper) : BasePage(helper) {
 
     fun clickCreateVaultButton(): CreateVaultPage {
         log("Clicking '파일 만들기' button")
-        val clicked = helper.clickByXPath(MARKER_XPATH, "create vault button") ||
+        val clicked = helper.clickByText("파일 만들기", "create vault button") ||
             helper.clickByAriaLabel("파일 만들기", "create vault button")
         if (!clicked) throw AssertionError("Could not find '파일 만들기' button")
         log("'파일 만들기' button clicked, returning CreateVaultPage")

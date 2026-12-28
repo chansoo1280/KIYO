@@ -150,7 +150,7 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
         val startTime = System.currentTimeMillis()
 
         while (System.currentTimeMillis() - startTime < timeoutMs) {
-            if (helper.waitForElement("//*[@data-testid='autofill-sync-message' and @role='status' and contains(normalize-space(.), '동기화 완료')]", 500) || helper.waitForTextContains("동기화 완료", 500)) {
+            if (helper.waitForElement("//*[@role='status' and contains(normalize-space(.), '동기화 완료')]", 500) || helper.waitForTextContains("동기화 완료", 500)) {
                 log("Sync completed - success message displayed")
                 return true
             }
@@ -212,6 +212,24 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
             throw AssertionError("Switch '$label' did not change to $on")
         }
         return this
+    }
+
+    fun reopenAutofillSection(): SettingsPage {
+        navigateToSettings()
+        return openSection(SECTION_AUTOFILL)
+    }
+
+    fun hasChromeRow(timeoutMs: Long): Boolean = helper.waitForElement(CHROME_ROW, timeoutMs)
+
+    fun waitForChromeMessage(message: String): Boolean =
+        helper.waitForElement("//span[starts-with(normalize-space(.), '$message')]", 10_000)
+
+    fun hasChromeSettingsButton(): Boolean = helper.waitForElement(CHROME_SETTINGS_BUTTON, 1_000)
+
+    fun clickChromeSettings() {
+        if (!helper.clickByXPath(CHROME_SETTINGS_BUTTON, "chrome autofill settings button")) {
+            throw AssertionError("Could not click the Chrome autofill settings button")
+        }
     }
 
     fun readKiyoAccountCount(): Int {
@@ -330,6 +348,12 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
         const val AUTOFILL_SWITCH = "자동완성 사용"
         const val ASK_TO_SAVE_SWITCH = "로그인할 때 저장 물어보기"
         const val KEYBOARD_SUGGESTION_SWITCH = "키보드 위에 추천 표시"
+        const val CHROME_ON = "Chrome에서 KIYO를 쓸 수 있어요."
+        const val CHROME_OFF = "Chrome에서는 KIYO 추천이 뜨지 않아요."
+        const val CHROME_TOO_OLD = "Chrome을 최신 버전으로 업데이트하면 KIYO를 쓸 수 있어요."
+        const val CHROME_OPEN_FAILED = "Chrome 설정을 열지 못했어요."
+        private const val CHROME_ROW = "//span[normalize-space(.)='Chrome 자동완성']"
+        private const val CHROME_SETTINGS_BUTTON = "//button[@aria-label='Chrome 자동완성 설정 열기']"
         const val BIOMETRIC_SWITCH = "생체인증 로그인"
         const val SECTION_SECURITY = "잠금·인증"
         const val SECTION_FILE = "파일 관리"
