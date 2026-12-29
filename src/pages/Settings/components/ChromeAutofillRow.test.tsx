@@ -12,7 +12,7 @@ describe("ChromeAutofillRow", () => {
 
   it.each([
     ["on", /Chrome에서 KIYO를 쓸 수 있어요/, true],
-    ["off", /'다른 서비스를 사용한 자동 완성'을 켜 주세요/, true],
+    ["off", /'다른 서비스를 사용하여 자동 완성'을 켜 주세요/, true],
     ["unknown", /상태를 확인할 수 없어요/, true],
     ["unsupported", /최신 버전으로 업데이트/, false],
   ] as const)("%s: 문구와 버튼", (status, text, hasButton) => {

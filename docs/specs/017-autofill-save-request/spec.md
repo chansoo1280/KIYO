@@ -22,7 +22,7 @@ Android 규칙(공식 문서, 2026-12-22 확인):
 
 - 저장 창은 Android가 띄운다. 필요한 칸이 비어 있지 않고 값이 바뀌었을 때 뜨며, 자동완성 추천에 똑같은 값이 이미 있으면 뜨지 않는다.
 - 저장을 누른 뒤 자동완성 앱의 화면을 여는 것은 Android 9부터 된다.
-- 크롬은 "다른 서비스를 사용한 자동 완성"이 켜져 있어야 저장도 KIYO로 보낸다([014](../014-chrome-autofill-settings/spec.md)).
+- 크롬은 "다른 서비스를 사용하여 자동 완성"이 켜져 있어야 저장도 KIYO로 보낸다([014](../014-chrome-autofill-settings/spec.md)).
 
 출처: [자동완성 서비스 만들기](https://developer.android.com/identity/autofill/autofill-services), [Android 9 변경 내역](https://developer.android.com/sdk/api_diff/28/changes/android.service.autofill.SaveCallback)
 

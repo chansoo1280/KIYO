@@ -149,8 +149,8 @@ const AccountList = () => {
 
   const { copy, copied } = useClipboard();
   const [copiedTarget, setCopiedTarget] = useState<string | null>(null);
-  const copyField = async (target: string, value: string) => {
-    if (await copy(value)) setCopiedTarget(target);
+  const copyField = async (target: string, value: string, secret = false) => {
+    if (await copy(value, { secret })) setCopiedTarget(target);
   };
   const isCopied = (target: string) => copied && copiedTarget === target;
 
@@ -287,7 +287,7 @@ const AccountList = () => {
             <VirtualizedAccountList
               accounts={filteredAccounts}
               onOpen={handleAccountClick}
-              onCopy={(target, value) => void copyField(target, value)}
+              onCopy={(target, value, secret) => void copyField(target, value, secret)}
               isCopied={isCopied}
             />
           ) : (
@@ -297,7 +297,7 @@ const AccountList = () => {
                 account={account}
                 className={index === filteredAccounts.length - 1 ? "!border-b-0" : ""}
                 onOpen={handleAccountClick}
-                onCopy={(target, value) => void copyField(target, value)}
+                onCopy={(target, value, secret) => void copyField(target, value, secret)}
                 isCopied={isCopied}
               />
             ))

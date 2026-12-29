@@ -97,7 +97,7 @@ describe("VirtualizedAccountList", () => {
     renderList();
     fireEvent.click(screen.getAllByRole("button", { name: "비밀번호 복사" })[1]);
     fireEvent.click(screen.getAllByRole("button", { name: "이메일 복사" })[1]);
-    expect(onCopy).toHaveBeenNthCalledWith(1, "2:password", "pw2");
+    expect(onCopy).toHaveBeenNthCalledWith(1, "2:password", "pw2", true);
     expect(onCopy).toHaveBeenNthCalledWith(2, "2:email", "user2@example.com");
     expect(onOpen).not.toHaveBeenCalled();
   });

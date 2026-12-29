@@ -1,20 +1,16 @@
-import { usePasskeyStatus } from "@/hooks/usePasskeyStatus";
 import { useAccountStore } from "@/store/accountStore";
 import { useState, useCallback, useEffect } from "react";
 import { useSessionStore } from "@/store/sessionStore";
 import { useSettingsStore } from "@/store/settingsStore";
-import { useNavigate } from "react-router-dom";
 import { ModalOverlay } from "@/components/dialogs/ModalOverlay";
 import Button from "@/components/Button";
 import { SettingsSection } from "@/components/SettingsSection";
 import { SettingsRow } from "@/components/SettingsRow";
 import { Switch } from "@/components/Switch";
-import { Download, Upload, Eye, Pencil, RotateCw, FolderOpen } from "lucide-react";
-import { isKiyoFile } from "@/persistence/vaultEnvelope";
-import { backupDataFile, openImportedDataFile, saveStoresToFile } from "@/persistence/vaultPersistence";
+import { Download, Eye, Pencil, RotateCw, FolderOpen } from "lucide-react";
+import { backupDataFile, saveStoresToFile } from "@/persistence/vaultPersistence";
 import { checkBackupFolder, pickBackupFolder, releaseBackupFolder } from "@/files/externalFile";
 import ExportFileDialog from "@/components/dialogs/ExportFileDialog";
-import FileOpenDialog from "@/components/dialogs/FileOpenDialog";
 import { isNativeFileStorageAvailable } from "@/files/externalFile";
 import { FileExportErrorCode, getFileExportErrorCode } from "@/files/externalFile.error";
 import { fileTable } from "@/database/fileTable";
@@ -52,15 +48,12 @@ async function assertActivePin(pin: string): Promise<string> {
 }
 
 export function DataSection() {
-  const passkeyStatus = usePasskeyStatus();
   const passkeyCount = useAccountStore(s => s.accounts.reduce((n, a) => n + (a.passkeys?.length ?? 0), 0));
   const [dataMessage, setDataMessage] = useState("");
   const [showBackupDialog, setShowBackupDialog] = useState(false);
-  const [showRestoreDialog, setShowRestoreDialog] = useState(false);
   const [showAutoBackupFolderDialog, setShowAutoBackupFolderDialog] = useState(false);
   const { activeFileName: fileName, cryptoKey } = useSessionStore();
   const { autoBackupEnabled, autoBackupUri, setAutoBackupEnabled, setAutoBackupUri } = useSettingsStore();
-  const navigate = useNavigate();
   const [passwordDialogMode, setPasswordDialogMode] = useState<"set" | "change" | null>(null);
   const [showRevealDialog, setShowRevealDialog] = useState(false);
   const [revealedPassword, setRevealedPassword] = useState<string | null>(null);
@@ -123,38 +116,9 @@ export function DataSection() {
     return "saved";
   }, []);
 
-  const handleRestore = useCallback(async ({
-    file,
-    pin,
-    backupPassword,
-  }: {
-    file: File;
-    pin: string;
-    backupPassword?: string;
-  }) => {
-    const data = await openImportedDataFile(await file.text(), pin, file.name, backupPassword);
-    if (!data) {
-      throw new Error("PIN 번호가 올바르지 않습니다.");
-    }
-
-    if (!isKiyoFile(data)) {
-      throw new Error("지원하지 않는 파일 형식입니다.");
-    }
-    try {
-      navigate("/accounts", { replace: true });
-    } catch (cause) {
-      throw new Error(cause instanceof Error ? cause.message : "파일을 복원하지 못했습니다.", { cause });
-    }
-  }, [navigate]);
-
   const handleBackupClick = () => {
     setDataMessage("");
     setShowBackupDialog(true);
-  };
-
-  const handleRestoreClick = () => {
-    setDataMessage("");
-    setShowRestoreDialog(true);
   };
 
   const handleAutoBackupToggle = async (enabled: boolean) => {
@@ -269,12 +233,6 @@ export function DataSection() {
     setShowBackupDialog(false);
   };
 
-  const handleRestoreConfirm = async (options: { file: File; pin: string; backupPassword?: string }) => {
-    await handleRestore(options);
-    setDataMessage(`${options.file.name} 파일을 복원했습니다.`);
-    setShowRestoreDialog(false);
-  };
-
   const getAutoBackupStatus = () => {
     if (!nativeAvailable) {
       return "자동 백업: 지원 안 함 (웹)";
@@ -297,9 +255,6 @@ export function DataSection() {
       <SettingsSection>
         <SettingsRow label="백업">
           <Button variant="ghost" onClick={handleBackupClick} label={<Download size={18} aria-hidden="true" />} aria-label="저장" className="size-[44px] !p-0 !bg-[var(--color-utility-bg)]" />
-        </SettingsRow>
-        <SettingsRow label="복원">
-          <Button variant="ghost" onClick={handleRestoreClick} label={<><Upload size={18} aria-hidden="true" />불러오기</>} className="min-h-[44px] !bg-[var(--color-utility-bg)]" />
         </SettingsRow>
         <SettingsRow label={
           <>
@@ -352,6 +307,9 @@ export function DataSection() {
           </>
         )}
       </SettingsSection>
+      <p className="text-left text-sm text-[var(--color-text)]" data-testid="restore-guide">
+        백업 파일을 복원하려면 설정 &gt; 파일 관리의 '다른 파일로 이동'으로 첫 화면에 간 뒤 '파일 선택'을 눌러 주세요.
+      </p>
       {dataMessage && (
         <p role="status" className="text-sm font-medium text-[var(--color-text)]">
           {dataMessage}
@@ -364,12 +322,6 @@ export function DataSection() {
         defaultValue={`${(fileName ?? "kiyo").replace(/\.json$/, "")}-backup.json`}
         onClose={() => setShowBackupDialog(false)}
         onConfirm={handleBackupConfirm}
-      />
-      <FileOpenDialog
-        showPasskeyNotice={!!passkeyStatus?.supported}
-        open={showRestoreDialog}
-        onClose={() => setShowRestoreDialog(false)}
-        onConfirm={handleRestoreConfirm}
       />
       <AutoBackupPasswordDialog
         open={passwordDialogMode !== null}

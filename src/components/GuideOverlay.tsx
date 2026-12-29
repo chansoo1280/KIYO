@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
 import Button from "@/components/Button";
 import { GUIDE_STEP_TEXT, resolveGuideStep } from "@/onboarding/guideSteps";
@@ -143,6 +144,8 @@ export function GuideOverlay() {
     if (target && typeof ResizeObserver !== "undefined") {
       resizeObserver = new ResizeObserver(measure);
       resizeObserver.observe(target);
+      const slot = document.querySelector(`[data-guide-slot="${targetId}"]`);
+      if (slot) resizeObserver.observe(slot);
     }
     return () => {
       window.removeEventListener("scroll", measure, true);
@@ -216,32 +219,19 @@ export function GuideOverlay() {
   );
 
   const isTemplateStep = targetId === "template-list";
+  const slot = document.querySelector(`[data-guide-slot="${targetId}"]`);
 
-  return (
-    <>
-      <div
-        data-testid="guide-highlight"
-        aria-hidden="true"
-        className={`pointer-events-none fixed rounded-2xl transition-all duration-200 motion-reduce:transition-none ${
-          isTemplateStep ? "z-[55]" : "z-40"
-        }`}
-        style={{
-          top: rect.top - 8,
-          left: rect.left - 8,
-          width: rect.width + 16,
-          height: rect.height + 16,
-          boxShadow: isTemplateStep
-            ? undefined
-            : "0 0 0 9999px rgba(0,0,0,0.2)",
-          outline: "2px solid var(--color-accent)",
-        }}
-      />
+  const bubble = (
       <section
         ref={bubbleRef}
         aria-label="시작 안내"
         data-testid="guide-bubble"
-        className="fixed z-[60] max-w-[min(352px,calc(100vw-32px))] rounded-xl border border-[var(--color-accent)] bg-[var(--color-bg)] p-4 text-left text-sm text-[var(--color-text-h)] shadow-md"
-        style={{ top: bubbleTop, left: bubbleLeft, width: bubbleWidth }}
+        className={`rounded-xl border border-[var(--color-accent)] bg-[var(--color-bg)] p-4 text-left text-sm text-[var(--color-text-h)] ${
+          slot
+            ? "relative z-[60] mt-2 mb-4"
+            : "fixed z-[60] max-w-[min(352px,calc(100vw-32px))] shadow-md"
+        }`}
+        style={slot ? undefined : { top: bubbleTop, left: bubbleLeft, width: bubbleWidth }}
       >
         <p aria-live="polite">{GUIDE_STEP_TEXT[step as GuideStepId]}</p>
         <div className="mt-3 flex items-center justify-between gap-2">
@@ -263,6 +253,28 @@ export function GuideOverlay() {
           )}
         </div>
       </section>
+  );
+
+  return (
+    <>
+      <div
+        data-testid="guide-highlight"
+        aria-hidden="true"
+        className={`pointer-events-none fixed rounded-2xl transition-all duration-200 motion-reduce:transition-none ${
+          isTemplateStep ? "z-[55]" : "z-40"
+        }`}
+        style={{
+          top: rect.top - 8,
+          left: rect.left - 8,
+          width: rect.width + 16,
+          height: rect.height + 16,
+          boxShadow: isTemplateStep
+            ? undefined
+            : "0 0 0 9999px rgba(0,0,0,0.2)",
+          outline: "2px solid var(--color-accent)",
+        }}
+      />
+      {slot ? createPortal(bubble, slot) : bubble}
     </>
   );
 }

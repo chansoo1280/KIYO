@@ -12,7 +12,7 @@ export const VIRTUALIZATION_THRESHOLD = 100;
 interface VirtualizedAccountListProps {
   accounts: Account[];
   onOpen: (account: Account) => void;
-  onCopy: (target: string, value: string) => void;
+  onCopy: (target: string, value: string, secret?: boolean) => void;
   isCopied: (target: string) => boolean;
 }
 

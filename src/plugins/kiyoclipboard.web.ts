@@ -10,7 +10,7 @@ export class KiyoClipboardWeb extends WebPlugin implements KiyoClipboardPlugin {
     text: string;
     sensitive?: boolean;
     clearAfterSeconds?: number;
-  }): Promise<void> {
+  }): Promise<{ keyboardKeepsHistory: boolean }> {
     await navigator.clipboard.writeText(options.text);
     this.lastText = options.text;
     if (this.timer) clearTimeout(this.timer);
@@ -21,6 +21,7 @@ export class KiyoClipboardWeb extends WebPlugin implements KiyoClipboardPlugin {
         void this.clear();
       }, seconds * 1000);
     }
+    return { keyboardKeepsHistory: false };
   }
 
   async clear(): Promise<void> {

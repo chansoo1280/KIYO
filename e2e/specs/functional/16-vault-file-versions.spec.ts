@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { clearIndexedDB } from '../../fixtures/indexeddb.fixture';
 import { TEST_PIN } from '../../fixtures/test-data';
 import { createVault } from '../../utils/vault-creation';
+import { moveToOtherFile, openRestoreDialog } from '../../utils/settings-helpers';
 import { ACCOUNT_LIST_URL } from '../../utils/account-helpers';
 import { AccountListPage } from '../../pages/HomePage';
 
@@ -13,14 +14,6 @@ const BACKUP_PASSWORD = 'e2e-backup-pw';
 const EXPORT_PASSWORD = 'e2e-export-pw1';
 
 const sample = (name: string) => readFileSync(SAMPLE_DIR + name);
-
-async function openRestoreDialog(page: Page) {
-  await new AccountListPage(page).openSettingsSection('백업/복원');
-  await page.getByRole('button', { name: '불러오기' }).click();
-  const dialog = page.getByRole('dialog').filter({ hasText: '파일 열기' });
-  await expect(dialog).toBeVisible({ timeout: 5000 });
-  return dialog;
-}
 
 async function pickFile(dialog: ReturnType<Page['getByRole']>, name: string, buffer: Buffer) {
   await dialog.locator('input[type="file"]').setInputFiles({ name, mimeType: 'application/json', buffer });
@@ -63,6 +56,7 @@ test.describe('복원: 파일 형식 버전별 샘플', () => {
     await clearIndexedDB(page);
     await page.evaluate(() => localStorage.clear());
     await createVault(page, { fileName: 'restore-host' });
+    await moveToOtherFile(page);
   });
 
   test('평문 볼트 v1: PIN 없이 열리고 옛 모양 계정이 그대로 보인다', async ({ page }) => {

@@ -14,7 +14,7 @@ export interface AccountRowProps extends Omit<
 > {
   account: Account;
   onOpen: (account: Account) => void;
-  onCopy: (target: string, value: string) => void;
+  onCopy: (target: string, value: string, secret?: boolean) => void;
   isCopied: (target: string) => boolean;
   role?: "button" | "listitem";
 }
@@ -104,7 +104,7 @@ export const AccountRow = memo(function AccountRow({
             variant="secondary"
             onClick={(event) => {
               event.stopPropagation();
-              onCopy(passwordTarget, password);
+              onCopy(passwordTarget, password, true);
             }}
             className={COPY_BUTTON_CLASS}
             label={copyLabel(

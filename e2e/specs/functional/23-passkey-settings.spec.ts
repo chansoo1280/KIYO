@@ -2,7 +2,7 @@ import { expect } from '@playwright/test';
 import { test } from '../../fixtures/onboarding.fixture';
 import { createVault } from '../../utils/vault-creation';
 import { TEST_PIN } from '../../fixtures/test-data';
-import { openSettingsList, openSettingsSection, moveToOtherFile } from '../../utils/settings-helpers';
+import { openSettingsList, openSettingsSection, moveToOtherFile, openRestoreDialog } from '../../utils/settings-helpers';
 
 test('웹에서는 메뉴와 직접 주소에 패스키 관리 화면이 나오지 않는다', async ({ page }) => {
   await page.goto('/');
@@ -46,9 +46,8 @@ test('합성 Android 상태: 실제 설정 메뉴와 스위치가 이 파일만 
   await page.getByText('패스키는 어디에서 쓰고 어떻게 백업하나요?').click();
   await expect(page.getByText(/백업 없이 폰을 잃으면/)).toBeVisible();
   await page.getByRole('button', { name: '뒤로 가기' }).click();
-  await page.getByRole('link', { name: '백업/복원' }).click();
-  await page.getByRole('button', { name: '불러오기' }).click();
-  const restore = page.getByRole('dialog');
+  await moveToOtherFile(page);
+  const restore = await openRestoreDialog(page);
   await expect(restore.getByText('백업한 뒤에 만든 패스키는 이 파일에 없어요.')).toBeVisible();
 
   const encrypted = await page.evaluate(async (pin) => {
@@ -75,7 +74,7 @@ test('합성 Android 상태: 실제 설정 메뉴와 스위치가 이 파일만 
   await page.evaluate(() => {
     (window as unknown as { Capacitor: { getPlatform(): string } }).Capacitor.getPlatform = () => 'web';
   });
-  await openSettingsSection(page, '백업/복원');
+  await openSettingsSection(page, '백업');
   await page.getByRole('button', { name: '저장', exact: true }).click();
   const exportDialog = page.getByRole('dialog');
   await exportDialog.getByLabel('파일 암호화 사용').uncheck();
