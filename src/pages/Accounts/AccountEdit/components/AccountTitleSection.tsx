@@ -131,7 +131,7 @@ export function AccountTitleSection({
                     onClick={onWebsiteSelectorClick}
                     className="w-full rounded-2xl border border-[var(--color-border)] bg-[var(--color-code-bg)] px-4 py-3 text-sm font-medium text-[var(--color-text)] hover:bg-[var(--color-border)] transition-colors flex items-center justify-between"
                   >
-                    <span>🌐 자주 쓰는 사이트에서 선택</span>
+                    <span>자주 쓰는 사이트에서 선택</span>
                     <svg className="w-5 h-5 text-[var(--color-text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                     </svg>

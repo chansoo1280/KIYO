@@ -12,7 +12,13 @@ import { Pencil, KeyRound } from "lucide-react";
 import { SettingsSection } from "@/components/SettingsSection";
 import { SettingsRow } from "@/components/SettingsRow";
 import { PinChangeDialog } from "./PinChangeDialog";
-import { KiyoSecureKey } from "@/plugins/kiyosecurekey";
+import {
+  deleteBiometricKey,
+  lastDeviceStatus,
+  readBiometricKeyExists,
+  readBiometry,
+  storeBiometricKey,
+} from "@/plugins/deviceStatus";
 import { exportKey } from "@/crypto/encryption";
 import { toBase64 } from "@/crypto/crypto.utils";
 import { devLog } from "@/utils/devLog";
@@ -23,15 +29,15 @@ const BIOMETRIC_RENEWED = "PIN이 변경되었습니다. 생체인증도 새 PIN
 const BIOMETRIC_TURNED_OFF = "PIN이 변경되었습니다. 생체인증을 확인하지 못해 껐어요. 쓰려면 위에서 다시 켜 주세요.";
 const BIOMETRIC_STALE = "PIN이 변경되었습니다. 생체인증을 다시 등록하지 못했어요. 생체인증 로그인을 껐다가 다시 켜 주세요.";
 
-const storeBiometricKey = async (key: CryptoKey) => {
-  await KiyoSecureKey.storeKey({ key: toBase64(await exportKey(key)) });
+const registerBiometricKey = async (key: CryptoKey) => {
+  await storeBiometricKey(toBase64(await exportKey(key)));
 };
 
 export function SecuritySection() {
   const [securityMessage, setSecurityMessage] = useState("");
   const [showPinChangeDialog, setShowPinChangeDialog] = useState(false);
   const [showBiometricSetupDialog, setShowBiometricSetupDialog] = useState(false);
-  const [biometricKeyExists, setBiometricKeyExists] = useState(false);
+  const [biometricKeyExists, setBiometricKeyExists] = useState(() => lastDeviceStatus.biometricKeyExists);
   const { cryptoKey } = useSessionStore();
   const { autoLockTimeout, setAutoLockTimeout } = useSettingsStore();
   const isEncrypted = !!cryptoKey;
@@ -76,7 +82,7 @@ export function SecuritySection() {
   const renewBiometricKey = async () => {
     let oldKeyDeleted = true;
     try {
-      await KiyoSecureKey.deleteKey();
+      await deleteBiometricKey();
       setBiometricKeyExists(false);
     } catch (err) {
       oldKeyDeleted = false;
@@ -85,7 +91,7 @@ export function SecuritySection() {
     try {
       const { cryptoKey: newKey } = useSessionStore.getState();
       if (!newKey) throw new Error("VAULT_NOT_READY");
-      await storeBiometricKey(newKey);
+      await registerBiometricKey(newKey);
       setBiometricKeyExists(true);
       setSecurityMessage(BIOMETRIC_RENEWED);
     } catch (err) {
@@ -104,8 +110,7 @@ export function SecuritySection() {
 
   const checkBiometryAvailability = useCallback(async () => {
     try {
-      const result = await KiyoSecureKey.isBiometryAvailable();
-      return result;
+      return await readBiometry();
     } catch (err) {
       devLog.warn("Biometry availability check failed:", err instanceof Error ? err.message : String(err), err);
       return { available: false, type: "none" as const };
@@ -114,8 +119,7 @@ export function SecuritySection() {
 
   const checkBiometricKeyExists = useCallback(async (): Promise<boolean> => {
     try {
-      const result = await KiyoSecureKey.hasKey();
-      return result.exists;
+      return await readBiometricKeyExists();
     } catch (err) {
       devLog.warn("Biometric key check failed:", err instanceof Error ? err.message : String(err), err);
       return false;
@@ -151,7 +155,7 @@ export function SecuritySection() {
       setShowBiometricSetupDialog(true);
     } else {
       try {
-        await KiyoSecureKey.deleteKey();
+        await deleteBiometricKey();
         setBiometricKeyExists(false);
         setSecurityMessage("생체인증이 비활성화되었습니다. 저장된 키가 삭제되었습니다.");
       } catch (err) {
@@ -176,7 +180,7 @@ export function SecuritySection() {
     }
 
     try {
-      await storeBiometricKey(cryptoKey);
+      await registerBiometricKey(cryptoKey);
       await setBiometricKeyExists(true);
       setSecurityMessage("생체인증이 활성화되었습니다.");
     } catch (err) {
@@ -249,12 +253,14 @@ export function SecuritySection() {
               </>
             }
           >
-            <Switch
-              label="생체인증 로그인"
-              checked={biometricKeyExists}
-              disabled={!isEncrypted}
-              onChange={handleBiometricToggle}
-            />
+            <span className={biometricKeyExists === null ? "invisible" : undefined}>
+              <Switch
+                label="생체인증 로그인"
+                checked={biometricKeyExists ?? false}
+                disabled={!isEncrypted}
+                onChange={handleBiometricToggle}
+              />
+            </span>
           </SettingsRow>
       </SettingsSection>
       {securityMessage && (

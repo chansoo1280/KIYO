@@ -24,7 +24,7 @@ const SettingsRowLink = ({ label, href, hint, icon: Icon }: SettingsRowLinkProps
       to={href}
       aria-labelledby={labelId}
       aria-describedby={hint ? hintId : undefined}
-      className="flex w-full items-center justify-between gap-3 px-1 py-3 min-h-[53px] text-left text-sm font-semibold text-[var(--color-text-h)] transition hover:bg-[var(--color-code-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-inset"
+      className="flex w-full items-center justify-between gap-3 px-1 py-3 min-h-[53px] text-left text-sm font-semibold text-[var(--color-text-h)] transition-[background-color] hover:bg-[var(--color-code-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-inset"
     >
       <Icon size={19} className="shrink-0 text-[var(--color-text)]" aria-hidden="true" /><span className="min-w-0 flex-1"><span id={labelId} className="block">{label}</span>
       {hint && <span id={hintId} className="mt-1 block text-xs font-normal text-[var(--color-text)]">{hint}</span>}</span>

@@ -21,3 +21,4 @@
 | 0006 | [첫 화면 볼트 불러오기 타임아웃과 재시도](0006-root-preload-timeout-retry.md) | 유효 |
 | 0007 | [Capacitor 플러그인에서 ActivityResultLauncher 패턴 사용](0007-activity-result-launcher-pattern.md) | 유효 |
 | 0008 | [Android 앱 ID를 io.github.chansoo1280.kiyo로 정함](0008-android-application-id.md) | 유효 |
+| 0009 | [하단 시트에 Base UI Drawer 사용](0009-base-ui-drawer.md) | 유효 |

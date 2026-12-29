@@ -33,7 +33,7 @@ import { devAccounts } from "@/constants/devAccounts";
 import { BUILTIN_TEMPLATES } from "@/constants/builtinTemplates";
 import { clearAutofillOnClose } from "@/persistence/autofillSync";
 import { requestAutofillSync } from "@/persistence/autofillSyncPort";
-import { KiyoSecureKey } from "@/plugins/kiyosecurekey";
+import { deleteBiometricKey } from "@/plugins/deviceStatus";
 import { KiyoClipboard } from "@/plugins/kiyoclipboard";
 import {
   decryptBackupData,
@@ -360,7 +360,7 @@ const closeInside = async (): Promise<void> => {
   useMetadataStore.getState().clearMetadata();
   await clearAutofillOnClose();
   if (Capacitor.getPlatform() === "android") {
-    try { await KiyoSecureKey.deleteKey(); } catch {}
+    try { await deleteBiometricKey(); } catch {}
   }
 };
 

@@ -3,29 +3,33 @@ import type { TemplateField } from "@/models/template";
 import type { FieldType } from "@/models/fieldTypes";
 import { getSelectableFieldTypeOptions } from "@/models/fieldTypes";
 import { Input } from "@/components/inputs";
-import { FieldCard } from "@/components/FieldCard";
-import { ChevronUp, ChevronDown, Trash2 } from "lucide-react";
+import { SortableFieldCard } from "@/components/sortableFields/SortableFieldCard";
+import type { SortableFieldCardProps } from "@/components/sortableFields/SortableFieldCard";
+import { fieldButtonClass } from "@/components/sortableFields/fieldButtonClass";
+import { Trash2 } from "lucide-react";
 
-interface TemplateFieldEditorProps {
+export interface TemplateFieldEditorProps extends Pick<SortableFieldCardProps, "testId" | "slotRef" | "cardRef" | "handleRef" | "dragging" | "onMove"> {
+  fieldKey: string;
   field: TemplateField;
   index: number;
   onChange: (index: number, patch: Partial<TemplateField>) => void;
-  onMoveUp: (index: number) => void;
-  onMoveDown: (index: number) => void;
   onDelete: (index: number) => void;
   allLabels: string[];
-  testId?: string;
 }
 
 export const TemplateFieldEditor = ({
+  fieldKey,
   field,
   index,
   onChange,
-  onMoveUp,
-  onMoveDown,
+  onMove,
   onDelete,
   allLabels,
   testId,
+  slotRef,
+  cardRef,
+  handleRef,
+  dragging,
 }: TemplateFieldEditorProps) => {
   const [optionsText, setOptionsText] = useState(field.options?.join("\n") || "");
   const [showOptions, setShowOptions] = useState(field.type === "select");
@@ -46,49 +50,44 @@ export const TemplateFieldEditor = ({
   const isDuplicateLabel = allLabels.filter((l) => l === field.label).length > 1;
 
   return (
-    <FieldCard density="comfy" testId={testId}>
-      <div className="mb-3 grid grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-2">
-        <div className="flex h-[44px] w-[40px] flex-col">
+    <SortableFieldCard
+      fieldId={fieldKey}
+      fieldName={fieldName}
+      fieldLabel={field.label}
+      testId={testId}
+      slotRef={slotRef}
+      cardRef={cardRef}
+      handleRef={handleRef}
+      dragging={dragging}
+      canMoveUp={index > 0}
+      canMoveDown={index < allLabels.length - 1}
+      onMove={onMove}
+      header={
+        <>
+          <div className="min-w-0 flex-1">
+            <Input
+              value={field.label}
+              onChange={(e) => onChange(index, { label: e.target.value })}
+              placeholder="항목 이름"
+              aria-label="항목 이름"
+              className="min-w-0 min-h-[44px]"
+              variant={isDuplicateLabel ? "error" : "default"}
+              errorId={isDuplicateLabel ? `field-${index}-label-error` : undefined}
+            />
+          </div>
           <button
             type="button"
-            onClick={() => onMoveUp(index)}
-            disabled={index === 0}
-            className="flex h-1/2 items-center justify-center rounded-sm text-[var(--color-text)] hover:bg-[var(--color-border)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-30 disabled:cursor-not-allowed"
-            aria-label="위로 이동"
+            onClick={() => onDelete(index)}
+            disabled={allLabels.length <= 1}
+            className={`${fieldButtonClass} !text-[var(--color-error)]`}
+            aria-label="필드 삭제"
           >
-            <ChevronUp size={14} aria-hidden="true" />
+            <Trash2 size={16} aria-hidden="true" />
           </button>
-          <button
-            type="button"
-            onClick={() => onMoveDown(index)}
-            disabled={index >= allLabels.length - 1}
-            className="flex h-1/2 items-center justify-center rounded-sm text-[var(--color-text)] hover:bg-[var(--color-border)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-30 disabled:cursor-not-allowed"
-            aria-label="아래로 이동"
-          >
-            <ChevronDown size={14} aria-hidden="true" />
-          </button>
-        </div>
-        <Input
-          value={field.label}
-          onChange={(e) => onChange(index, { label: e.target.value })}
-          placeholder="항목 이름"
-          aria-label="항목 이름"
-          className="min-w-0 min-h-[44px]"
-          variant={isDuplicateLabel ? "error" : "default"}
-          errorId={isDuplicateLabel ? `field-${index}-label-error` : undefined}
-        />
-        <button
-          type="button"
-          onClick={() => onDelete(index)}
-          disabled={allLabels.length <= 1}
-          className="grid size-[40px] place-items-center rounded-md text-[var(--color-error)] hover:bg-[var(--color-error-bg)] disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
-          aria-label="필드 삭제"
-        >
-          <Trash2 size={16} strokeWidth={2} aria-hidden="true" />
-        </button>
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        </>
+      }
+    >
+      <div className="col-start-2 grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <div className="flex min-w-0 flex-col">
           <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
             타입
@@ -188,6 +187,6 @@ export const TemplateFieldEditor = ({
           <p id={`field-${index}-label-error`} className="text-xs text-[var(--color-error)]">중복된 항목 이름입니다</p>
         )}
       </div>
-    </FieldCard>
+    </SortableFieldCard>
   );
 };

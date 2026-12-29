@@ -27,6 +27,7 @@ import WebsiteSelector from "./components/WebsiteSelector";
 import { PasswordGenerator } from "./components/PasswordGenerator";
 import { AccountAvatar } from "@/components/AccountAvatar";
 import AccountIconPicker from "./components/AccountIconPicker";
+import { fieldMovedMessage, moveItem } from "@/components/sortableFields/moveItem";
 import ErrorMessage from "@/components/feedback/ErrorMessage";
 
 const AccountEditForm = () => {
@@ -235,12 +236,10 @@ const AccountEditForm = () => {
 
   const moveFieldTo = (id: string, targetIndex: number) => {
     const index = fields.findIndex((field) => field.id === id);
-    if (index < 0 || targetIndex < 0 || targetIndex >= fields.length || index === targetIndex) return;
-    const reordered = [...fields];
-    const [moved] = reordered.splice(index, 1);
-    reordered.splice(targetIndex, 0, moved);
+    const reordered = moveItem(fields, index, targetIndex);
+    if (!reordered) return;
     setFields(reordered);
-    setMoveAnnouncement(`${moved.label || "이름 없는 항목"}: ${targetIndex + 1}번째 항목으로 이동했습니다.`);
+    setMoveAnnouncement(fieldMovedMessage(fields[index].label, targetIndex));
   };
   const openPasswordGenerator = useCallback((fieldId: string) => {
     setPasswordGeneratorOpen(fieldId);

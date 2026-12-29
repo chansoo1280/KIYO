@@ -175,12 +175,12 @@ export class TemplateEditPage {
 
   async moveFieldUp(index: number): Promise<void> {
     const field = this.fieldEditors.nth(index);
-    await field.getByRole('button', { name: '위로 이동' }).click();
+    await field.getByRole('button', { name: /위로 이동$/ }).click();
   }
 
   async moveFieldDown(index: number): Promise<void> {
     const field = this.fieldEditors.nth(index);
-    await field.getByRole('button', { name: '아래로 이동' }).click();
+    await field.getByRole('button', { name: /아래로 이동$/ }).click();
   }
 
   async getFields(): Promise<{ label: string; type: string }[]> {

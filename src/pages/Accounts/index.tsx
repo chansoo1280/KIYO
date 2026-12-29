@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from "react";
+import { lazy, Suspense, useState, useMemo, useEffect, useRef } from "react";
 import { Search, ArrowUp, ArrowDown, ArrowUpDown, Plus } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { Account } from "@/models/account";
@@ -8,14 +8,13 @@ import { PageHeader } from "@/components/PageHeader";
 import { PageShell } from "@/components/PageShell";
 import { AppLogo } from "@/components/AppLogo";
 import { useSessionStore } from "@/store/sessionStore";
-import TemplatePicker from "./components/TemplatePicker";
 import { CLIPBOARD_CLEAR_SECONDS, useClipboard } from "@/hooks/useClipboard";
 import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
 import { Spinner } from "@/components/feedback/Spinner";
+import AddButton from "@/components/AddButton";
 import Button from "@/components/Button";
-import { useSettingsStore } from "@/store/settingsStore";
 import { AutoBackupNotice } from "@/components/AutoBackupNotice";
-import { useAutoBackupStatusStore } from "@/store/autoBackupStatusStore";
+import { AutoBackupIndicator } from "./components/AutoBackupIndicator";
 import { AccountRow } from "./components/AccountRow";
 import { VirtualizedAccountList, VIRTUALIZATION_THRESHOLD } from "./components/VirtualizedAccountList";
 import type { VirtualizedAccountListHandle } from "./components/VirtualizedAccountList";
@@ -24,20 +23,17 @@ import { useVirtualizedListFlag } from "@/hooks/useVirtualizedListFlag";
 import { BOTTOM_TABS_OCCLUSION_PX } from "@/constants/layout";
 import { createAccountSheetState } from "./accountSheetNavigation";
 
+const TemplatePicker = lazy(() => import("./components/TemplatePicker"));
+
 const FULLY_VISIBLE_RATIO = 0.99;
 
 const AccountList = ({ openAccountId }: { openAccountId?: number }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const accounts = useAccountStore((state) => state.accounts);
-  const syncStatus = useAccountStore((state) => state.syncStatus);
-  const autoBackupStatus = useAutoBackupStatusStore((state) => state.status);
   const initialized = useSessionStore((state) => state.initialized);
   const activeFileName = useSessionStore((state) => state.activeFileName);
   const headerTitle = "계정";
-  const autoBackupEnabled = useSettingsStore(
-    (state) => state.autoBackupEnabled,
-  );
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [showSearch, setShowSearch] = useState(false);
@@ -207,17 +203,13 @@ const AccountList = ({ openAccountId }: { openAccountId?: number }) => {
 
   return (
     <PageShell maxWidth="lg" withBottomTabs>
-      <PageHeader
-        title={headerTitle}
-        titleTestId="accounts-header-title"
-        actions={
-          <>
-            <span className="relative">
-              {autoBackupEnabled && syncStatus === "synced" && autoBackupStatus === "ok" && (
-                <span className="absolute bottom-full left-1/2 mb-1 -translate-x-1/2 whitespace-nowrap text-[10px] leading-none text-[var(--color-success)]">
-                  자동 백업됨
-                </span>
-              )}
+      <div className="relative">
+        <AutoBackupIndicator />
+        <PageHeader
+          title={headerTitle}
+          titleTestId="accounts-header-title"
+          actions={
+            <>
               <Button
                 type="button"
                 size="sm"
@@ -233,41 +225,35 @@ const AccountList = ({ openAccountId }: { openAccountId?: number }) => {
                 aria-label="Search"
                 aria-expanded={showSearch}
               />
-            </span>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={() => {
-                setSortOrder((prev) => {
-                  if (prev === null) return "asc";
-                  if (prev === "asc") return "desc";
-                  return null;
-                });
-              }}
-              className={`!min-h-[44px] !rounded-lg !border !border-[var(--color-border)] !px-2 !text-[var(--color-text)] hover:!bg-[var(--color-code-bg)] ${sortOrder ? "!bg-[var(--color-code-bg)]" : ""}`}
-              label={
-                <>{sortOrder === "asc" ? (
-                  <ArrowUp className="h-5 w-5" />
-                ) : sortOrder === "desc" ? (
-                  <ArrowDown className="h-5 w-5" />
-                ) : (
-                  <ArrowUpDown className="h-5 w-5" />
-                )}<span className="whitespace-nowrap text-xs">{sortOrder === "asc" ? "제목 오름차순" : sortOrder === "desc" ? "제목 내림차순" : "기본순"}</span></>
-              }
-              aria-label="Sort"
-            />
-          </>
-        }
-      />
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setSortOrder((prev) => {
+                    if (prev === null) return "asc";
+                    if (prev === "asc") return "desc";
+                    return null;
+                  });
+                }}
+                className={`!min-h-[44px] !min-w-[44px] !rounded-lg !border !border-[var(--color-border)] !px-2 !text-[var(--color-text)] hover:!bg-[var(--color-code-bg)] ${sortOrder ? "!bg-[var(--color-code-bg)]" : ""}`}
+                label={
+                  <>{sortOrder === "asc" ? (
+                    <ArrowUp className="h-5 w-5" />
+                  ) : sortOrder === "desc" ? (
+                    <ArrowDown className="h-5 w-5" />
+                  ) : (
+                    <ArrowUpDown className="h-5 w-5" />
+                  )}{sortOrder && <span className="whitespace-nowrap text-xs">{sortOrder === "asc" ? "오름차순" : "내림차순"}</span>}</>
+                }
+                aria-label="Sort"
+              />
+            </>
+          }
+        />
+      </div>
 
       <AutoBackupNotice />
-
-      {autoBackupEnabled && syncStatus === "syncing" && (
-        <div className="flex items-center gap-2 text-xs text-[var(--color-text-muted)] mb-2">
-          <Spinner size="sm" /> 자동 백업 중…
-        </div>
-      )}
 
       {showSearch && (
         <div className="relative">
@@ -376,16 +362,9 @@ const AccountList = ({ openAccountId }: { openAccountId?: number }) => {
         </div>
       )}
 
-      <div className="fixed right-5 bottom-32 z-20 flex flex-col gap-3">
+      <div className="keyboard-open:hidden fixed right-5 bottom-32 z-20 flex flex-col gap-3">
         {filteredAccounts.length > 0 && !addButtonVisible && (
-          <Button
-            type="button"
-            variant="primary"
-            onClick={() => setShowTemplatePicker(true)}
-            className="!h-14 !w-14 !rounded-full !bg-[var(--color-action)] !text-white !shadow-md hover:!bg-[var(--color-action)]/80"
-            label={<Plus className="h-6 w-6" />}
-            aria-label="Add account"
-          />
+          <AddButton label="Add account" onClick={() => setShowTemplatePicker(true)} />
         )}
         {scrolled && (
           <Button
@@ -400,10 +379,12 @@ const AccountList = ({ openAccountId }: { openAccountId?: number }) => {
       </div>
 
       {showTemplatePicker && (
-        <TemplatePicker
-          open={showTemplatePicker}
-          onClose={() => setShowTemplatePicker(false)}
-        />
+        <Suspense fallback={null}>
+          <TemplatePicker
+            open={showTemplatePicker}
+            onClose={() => setShowTemplatePicker(false)}
+          />
+        </Suspense>
       )}
 
       <BottomTabs />
