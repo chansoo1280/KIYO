@@ -140,6 +140,7 @@ if [ "$GROUP" = "b" ] || [ "$GROUP" = "all" ]; then
   run "backup" android/ps1/run-app-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.backup.BackupRestoreE2ETest
   run "auto-backup-pin-hint" android/ps1/run-app-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.backup.AutoBackupPinHintE2ETest
   run "clipboard" android/ps1/run-app-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.clipboard.ClipboardE2ETest
+  run "auto-lock" android/ps1/run-app-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.lock.AutoLockE2ETest
   run "navigation" android/ps1/run-app-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.navigation.NavigationE2ETest
   run "error-log" android/ps1/run-app-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.errorlog.ErrorLogReportE2ETest
   run "onboarding" android/ps1/run-app-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.onboarding.OnboardingIntroE2ETest

@@ -214,6 +214,19 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
         return this
     }
 
+    fun setAutoLock(label: String): SettingsPage {
+        openSection(SECTION_SECURITY)
+        if (!helper.clickByXPath("$AUTO_LOCK_SELECT/option[normalize-space(.)='$label']", "auto-lock option '$label'")) {
+            throw AssertionError("Auto-lock option '$label' not found")
+        }
+        val deadline = System.currentTimeMillis() + 5000
+        while (System.currentTimeMillis() < deadline) {
+            if (helper.evaluateJavascript(AUTO_LOCK_SELECTED_LABEL_JS) == label) return this
+            Thread.sleep(300)
+        }
+        throw AssertionError("Auto-lock did not change to '$label'")
+    }
+
     fun reopenAutofillSection(): SettingsPage {
         navigateToSettings()
         return openSection(SECTION_AUTOFILL)
@@ -355,6 +368,9 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
         private const val CHROME_ROW = "//span[normalize-space(.)='Chrome 자동완성']"
         private const val CHROME_SETTINGS_BUTTON = "//button[@aria-label='Chrome 자동완성 설정 열기']"
         const val BIOMETRIC_SWITCH = "생체인증 로그인"
+        private const val AUTO_LOCK_SELECT = "//select[@aria-label='자동잠금 시간 선택']"
+        private const val AUTO_LOCK_SELECTED_LABEL_JS =
+            "document.querySelector(\"select[aria-label='자동잠금 시간 선택']\").selectedOptions[0].text"
         const val SECTION_SECURITY = "잠금·인증"
         const val SECTION_FILE = "파일 관리"
         const val SECTION_DATA = "백업/복원"
