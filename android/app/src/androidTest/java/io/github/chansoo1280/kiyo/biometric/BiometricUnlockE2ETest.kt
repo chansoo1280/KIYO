@@ -299,8 +299,8 @@ class BiometricUnlockE2ETest {
             restartToAuthScreen()
             unlockWithFingerprint(scenario)
             assertTrue(
-                "Message asking for the PIN not shown after the enrolled fingerprints changed",
-                helper.waitForTextContains("PIN으로 로그인", 30000),
+                "Message asking to turn biometric unlock on again not shown after the enrolled fingerprints changed",
+                helper.waitForTextContains("설정에서 생체인증을 다시 등록해 주세요", 30000),
             )
             authPage.unlockWithPin(testPin)
 
