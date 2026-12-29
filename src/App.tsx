@@ -1,7 +1,7 @@
 import { lazy, Suspense, useLayoutEffect, useRef } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { useSessionStore } from "@/store/sessionStore";
-import { isCurrentSheetToken, isCurrentSheetVault } from "@/pages/Accounts/accountSheetNavigation";
+import { isAccountSheetPath, isCurrentSheetToken, isCurrentSheetVault } from "@/pages/Accounts/accountSheetNavigation";
 import type { AccountSheetRouteState } from "@/pages/Accounts/accountSheetNavigation";
 import Home from "@/pages/Home";
 import AccountList from "@/pages/Accounts";
@@ -49,7 +49,8 @@ export function AppRoutes() {
   const location = useLocation();
   const session = useSessionStore((state) => state);
   const state = location.state as AccountSheetRouteState | null;
-  const requestedSheet = /^\/accounts\/\d+$/.test(location.pathname) && isCurrentSheetToken(state?.sheetToken) && state?.accountListBackground?.pathname === "/accounts";
+  const sheetPath = isAccountSheetPath(location.pathname);
+  const requestedSheet = sheetPath && isCurrentSheetToken(state?.sheetToken) && state?.accountListBackground?.pathname === "/accounts";
   const unlocked = session.initialized && session.activeFileName !== null && (session.cryptoKey !== null || session.salt === null);
   const background = requestedSheet && unlocked && isCurrentSheetVault(session.activeFileName) ? state.accountListBackground : undefined;
   const openerId = useRef<string | null>(null);
@@ -63,10 +64,9 @@ export function AppRoutes() {
       openerId.current = null;
     }
   }, [background, location.pathname, unlocked]);
-  if (requestedSheet && !background) {
+  if (sheetPath && !background) {
     if (!session.activeFileName) return <Navigate to="/" replace />;
     if (session.salt && !session.cryptoKey) return <Navigate to="/auth" replace />;
-    if (!session.initialized) return <SplashScreen />;
     return <Navigate to="/accounts" replace />;
   }
   return (
@@ -80,9 +80,9 @@ export function AppRoutes() {
 
         <Route path="/create-vault" element={<CreateVaultPage />} />
         <Route path="/auth" element={<Auth />} />
-        <Route path="/accounts" element={<AccountList />} />
+        <Route path="/accounts" element={<AccountList openAccountId={background ? Number(location.pathname.split("/").at(-1)) : undefined} />} />
         <Route path="/accounts/new" element={<AccountEdit />} />
-        <Route path="/accounts/:id" element={<AccountDetail />} />
+        <Route path="/accounts/:id" element={<Navigate to="/accounts" replace />} />
         <Route path="/accounts/:id/edit" element={<AccountEdit />} />
         <Route path="/settings" element={<Settings />} />
 <Route path="/settings/security" element={<SecurityPage />} />
@@ -114,7 +114,7 @@ export function AppRoutes() {
       {background && (
         <Suspense fallback={null}>
           <Routes>
-            <Route path="/accounts/:id" element={<AccountDetail sheet />} />
+            <Route path="/accounts/:id" element={<AccountDetail />} />
           </Routes>
         </Suspense>
       )}

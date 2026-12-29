@@ -9,6 +9,8 @@ import { BLANK_TEMPLATE_FIELDS } from "@/models/template";
 import { useAutofillAutoSyncActive } from "@/hooks/useAutofillAutoSyncActive";
 import { resolveAccountIconId } from "@/utils/accountIcon";
 import { isSameHost, resolveWebsiteDomain } from "@/utils/websiteDomain";
+import { createAccountSheetState, isCurrentSheetToken } from "@/pages/Accounts/accountSheetNavigation";
+import { useSessionStore } from "@/store/sessionStore";
 import { fieldLabelInputId, hasUnnamedValue } from "./fieldLabel";
 import { mapError } from "@/utils/mapError";
 import { recordError } from "@/errorLog";
@@ -40,6 +42,7 @@ const AccountEditForm = () => {
 
   const templateIdFromState = location.state?.templateId as string | undefined;
   const returnToPrevious = location.state?.returnToPrevious === true;
+  const openedFromSheet = isCurrentSheetToken(location.state?.sheetToken as string | undefined);
   const isNew = !accountId;
   const autoSyncActive = useAutofillAutoSyncActive();
 
@@ -316,10 +319,13 @@ const AccountEditForm = () => {
         await updateAccount(updatedAccount);
       }
 
-      if (returnToPrevious) {
+      if (returnToPrevious || openedFromSheet) {
         navigate(-1);
       } else {
-        navigate(`/accounts/${savedAccount.id}`);
+        navigate(`/accounts/${savedAccount.id}`, {
+          replace: true,
+          state: createAccountSheetState(useSessionStore.getState().activeFileName),
+        });
       }
     } catch (err) {
       recordError(err, "account-save");
@@ -342,6 +348,7 @@ const AccountEditForm = () => {
     updateAccount,
     navigate,
     returnToPrevious,
+    openedFromSheet,
   ]);
 
   const iconSource = { title, iconId, domain, websiteUrl: websiteUrl || undefined };

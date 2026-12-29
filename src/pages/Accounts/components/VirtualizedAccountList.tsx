@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import type { Account } from "@/models/account";
 import { AccountRow } from "./AccountRow";
@@ -6,10 +6,16 @@ import { AccountRow } from "./AccountRow";
 const ESTIMATED_ROW_HEIGHT = 64;
 const ROW_GAP = 0;
 const OVERSCAN = 5;
+const REVEAL_TOP_GAP = 16;
 
 export const VIRTUALIZATION_THRESHOLD = 100;
 
+export interface VirtualizedAccountListHandle {
+  reveal: (accountId: number) => void;
+}
+
 interface VirtualizedAccountListProps {
+  ref?: Ref<VirtualizedAccountListHandle>;
   accounts: Account[];
   onOpen: (account: Account) => void;
   onCopy: (target: string, value: string, secret?: boolean) => void;
@@ -17,6 +23,7 @@ interface VirtualizedAccountListProps {
 }
 
 export function VirtualizedAccountList({
+  ref,
   accounts,
   onOpen,
   onCopy,
@@ -43,9 +50,17 @@ export function VirtualizedAccountList({
     estimateSize: () => ESTIMATED_ROW_HEIGHT + ROW_GAP,
     overscan: OVERSCAN,
     scrollMargin,
+    scrollPaddingStart: REVEAL_TOP_GAP,
     useFlushSync: false,
     getItemKey: (index) => String(accounts[index].id),
   });
+
+  useImperativeHandle(ref, () => ({
+    reveal: (accountId) => {
+      const index = accounts.findIndex((account) => account.id === accountId);
+      if (index >= 0) virtualizer.scrollToIndex(index, { align: "start" });
+    },
+  }), [accounts, virtualizer]);
 
   const focusRow = useCallback(
     (index: number) => {

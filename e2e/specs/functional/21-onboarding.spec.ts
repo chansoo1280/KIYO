@@ -108,6 +108,8 @@ test.describe('온보딩 소개와 시작 안내', () => {
 
     await page.getByRole('button', { name: '저장' }).click();
     await expect(page).toHaveURL(/\/accounts\/\d+$/);
+    await page.getByRole('dialog').getByRole('button', { name: '닫기' }).click();
+    await expect(page).toHaveURL(/\/accounts$/);
     await expect(page.getByTestId('guide-bubble')).toContainText('첫 계정이 저장됐어요');
     await expect(page.getByTestId('guide-bubble')).toContainText('준비가 끝났어요');
 
@@ -120,10 +122,7 @@ test.describe('온보딩 소개와 시작 안내', () => {
       await page.evaluate(() => localStorage.getItem('kiyo_onboarding')),
     ).toBe('done');
 
-    await expect(page).toHaveURL(/\/accounts\/\d+$/);
-    await page.getByRole('button', { name: '뒤로 가기' }).click();
     await expect(page).toHaveURL(/\/accounts$/);
-    await expect(page.getByTestId('guide-bubble')).toHaveCount(0);
   });
 
   test('안내 그만 보기를 누르면 강조가 사라지고 화면은 그대로 쓸 수 있다', async ({ page }) => {

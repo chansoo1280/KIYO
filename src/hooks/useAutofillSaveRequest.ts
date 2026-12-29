@@ -14,6 +14,7 @@ import { useSessionStore, type SessionState } from "@/store/sessionStore";
 import { isAutofillEnabledForFile, useSettingsStore } from "@/store/settingsStore";
 import { useTemplateStore } from "@/store/templateStore";
 import { recordError } from "@/errorLog";
+import { createAccountSheetState, isAccountSheetPath } from "@/pages/Accounts/accountSheetNavigation";
 
 const ENTRY_PATHS = ["/", "/home", "/auth", "/create-vault", "/onboarding"];
 const EDIT_PATH = /^\/(accounts|templates)\/(?:new|([^/]+)\/edit)$/;
@@ -91,7 +92,12 @@ export function useAutofillSaveRequest() {
       }
       const path = `/accounts/${accountId}`;
       notify(text, path);
-      navigate(path);
+      const replace = isAccountSheetPath(pathnameRef.current);
+      if (!replace && pathnameRef.current !== "/accounts") navigate("/accounts");
+      navigate(path, {
+        replace,
+        state: createAccountSheetState(useSessionStore.getState().activeFileName),
+      });
     },
     [navigate, notify],
   );

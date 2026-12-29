@@ -18,6 +18,7 @@ import { AutoBackupNotice } from "@/components/AutoBackupNotice";
 import { useAutoBackupStatusStore } from "@/store/autoBackupStatusStore";
 import { AccountRow } from "./components/AccountRow";
 import { VirtualizedAccountList, VIRTUALIZATION_THRESHOLD } from "./components/VirtualizedAccountList";
+import type { VirtualizedAccountListHandle } from "./components/VirtualizedAccountList";
 import { findEmailField } from "./findEmailField";
 import { useVirtualizedListFlag } from "@/hooks/useVirtualizedListFlag";
 import { BOTTOM_TABS_OCCLUSION_PX } from "@/constants/layout";
@@ -25,7 +26,7 @@ import { createAccountSheetState } from "./accountSheetNavigation";
 
 const FULLY_VISIBLE_RATIO = 0.99;
 
-const AccountList = () => {
+const AccountList = ({ openAccountId }: { openAccountId?: number }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const accounts = useAccountStore((state) => state.accounts);
@@ -46,6 +47,10 @@ const AccountList = () => {
   const [scrolled, setScrolled] = useState(false);
   const addButtonRef = useRef<HTMLButtonElement | null>(null);
   const virtualizationEnabled = useVirtualizedListFlag();
+  const virtualListRef = useRef<VirtualizedAccountListHandle | null>(null);
+  const tappedAccountId = useRef<number | null>(null);
+  const revealedAccountId = useRef<number | null>(null);
+  const [filterCheckedId, setFilterCheckedId] = useState<number | undefined>(undefined);
 
   useFileAuthGuard();
 
@@ -62,7 +67,8 @@ const AccountList = () => {
   };
 
   const handleAccountClick = (account: Account) => {
-    navigate(`/accounts/${account.id}`, { state: createAccountSheetState(location, activeFileName) });
+    tappedAccountId.current = account.id;
+    navigate(`/accounts/${account.id}`, { state: createAccountSheetState(activeFileName, location) });
   };
 
   const availableTags = useMemo(() => {
@@ -124,6 +130,33 @@ const AccountList = () => {
       return 0;
     });
   }, [accounts, selectedTags, searchQuery, sortOrder]);
+
+  if (openAccountId !== filterCheckedId) {
+    setFilterCheckedId(openAccountId);
+    if (openAccountId !== undefined && !filteredAccounts.some((account) => account.id === openAccountId)) {
+      setSelectedTags([]);
+      setSearchQuery("");
+    }
+  }
+
+  useEffect(() => {
+    if (openAccountId === undefined) {
+      tappedAccountId.current = null;
+    } else {
+      revealedAccountId.current = tappedAccountId.current === openAccountId ? null : openAccountId;
+    }
+    const accountId = revealedAccountId.current;
+    if (accountId === null) return;
+    const frame = requestAnimationFrame(() => {
+      if (openAccountId === undefined) revealedAccountId.current = null;
+      if (virtualListRef.current) {
+        virtualListRef.current.reveal(accountId);
+      } else {
+        document.querySelector(`[data-account-row-id="${accountId}"]`)?.scrollIntoView?.({ block: "start" });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [openAccountId]);
 
   const showBigAddButton = initialized && filteredAccounts.length > 0;
   useEffect(() => {
@@ -285,6 +318,7 @@ const AccountList = () => {
           <p className="mb-1 text-left text-xs text-[var(--color-text)]">계정 {filteredAccounts.length}개</p>
           {virtualizationEnabled && filteredAccounts.length > VIRTUALIZATION_THRESHOLD ? (
             <VirtualizedAccountList
+              ref={virtualListRef}
               accounts={filteredAccounts}
               onOpen={handleAccountClick}
               onCopy={(target, value, secret) => void copyField(target, value, secret)}

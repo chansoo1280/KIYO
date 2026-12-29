@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useNavigate } from "react-router-dom";
 import { AppRoutes } from "./App";
 import { useSessionStore } from "@/store/sessionStore";
 import { useAccountStore } from "@/store/accountStore";
 import type { Account } from "@/models/account";
+import { createAccountSheetState } from "@/pages/Accounts/accountSheetNavigation";
 
 vi.mock("@/hooks/useFileAuthGuard", () => ({ useFileAuthGuard: () => undefined }));
 vi.mock("@/pages/RootRedirect", () => ({ default: () => <div>홈</div> }));
@@ -15,6 +16,15 @@ const account: Account = {
   id: 91, title: "합성 테스트 계정", templateId: "default-template", description: "", tags: ["업무"],
   favorite: false, createdAt: 0, updatedAt: 0,
   fields: [{ id: "test-email", label: "이메일", value: "synthetic@example.invalid", type: "email", order: 0 }],
+};
+
+const OpenSheetOutsideList = () => {
+  const navigate = useNavigate();
+  return (
+    <button type="button" onClick={() => navigate("/accounts/92", { state: createAccountSheetState("synthetic.json") })}>
+      목록 밖에서 열기
+    </button>
+  );
 };
 
 describe("계정 상세 경로", () => {
@@ -47,11 +57,25 @@ describe("계정 상세 경로", () => {
     expect(row).toHaveFocus();
   });
 
-  it("직접 진입은 목록 없이 기존 상세 페이지를 연다", async () => {
+  it("직접 진입은 전체 화면 상세 대신 목록을 연다", async () => {
     render(<MemoryRouter initialEntries={["/accounts/91"]}><AppRoutes /></MemoryRouter>);
-    expect(await screen.findByRole("heading", { name: account.title })).toBeInTheDocument();
+    expect(await screen.findByTestId("accounts-header-title")).toBeInTheDocument();
+    expect(screen.getByTestId("account-title")).toHaveTextContent(account.title);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("accounts-header-title")).not.toBeInTheDocument();
+  });
+
+  it("검색으로 숨은 계정의 시트가 열리면 검색을 풀어 목록에 그 계정을 보인다", async () => {
+    useAccountStore.setState({ accounts: [account, { ...account, id: 92, title: "방금 저장한 계정", tags: [] }] });
+    const user = userEvent.setup();
+    render(<MemoryRouter initialEntries={["/accounts"]}><AppRoutes /><OpenSheetOutsideList /></MemoryRouter>);
+    await user.click(screen.getByRole("button", { name: "Search" }));
+    await user.type(screen.getByPlaceholderText(/제목이나 이메일로 검색/), "합성 테스트");
+    expect(screen.getAllByTestId("account-title")).toHaveLength(1);
+
+    await user.click(screen.getByRole("button", { name: "목록 밖에서 열기" }));
+
+    expect(await screen.findByRole("dialog", { name: "방금 저장한 계정" })).toBeInTheDocument();
+    expect(screen.getAllByTestId("account-title").map((title) => title.textContent)).toContain("방금 저장한 계정");
   });
 
   it("열린 상세와 배경 목록은 볼트가 닫히면 함께 제거된다", async () => {

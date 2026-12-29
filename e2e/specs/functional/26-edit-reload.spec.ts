@@ -45,11 +45,12 @@ test.describe('편집 화면을 새로고침해도 내용이 사라지지 않는
 
     await saveButton(page).click();
     await expect(page).toHaveURL(/\/accounts\/1$/);
-    await page.goto('/accounts/1');
-    await expect(page.getByText('합성 계정')).toBeVisible();
-    await expect(page.getByText('review@example.test')).toBeVisible();
-    await expect(page.getByText('합성 메모')).toBeVisible();
-    await expect(page.getByText('업무')).toBeVisible();
+    await page.goto('/accounts');
+    await page.getByTestId('account-title').click();
+    const sheet = page.getByRole('dialog', { name: '합성 계정' });
+    await expect(sheet.getByText('review@example.test')).toBeVisible();
+    await expect(sheet.getByText('합성 메모')).toBeVisible();
+    await expect(sheet.getByText('업무')).toBeVisible();
   });
 
   test('템플릿 편집을 새로고침한 뒤 고친 이름이 저장된다', async ({ page }) => {

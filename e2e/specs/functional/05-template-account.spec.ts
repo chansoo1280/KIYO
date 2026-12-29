@@ -66,7 +66,7 @@ test.describe('템플릿으로 계정 생성 (Template to Account)', () => {
     await page.waitForLoadState('networkidle');
 
     await expect(page.getByRole('button', { name: '수정', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: '뒤로 가기' }).click();
+    await page.getByRole('button', { name: '닫기' }).click();
     await page.waitForURL(/\/accounts$/, { timeout: 5000 });
     await page.waitForLoadState('networkidle');
     await accountListPage.expectAccountCount(1);

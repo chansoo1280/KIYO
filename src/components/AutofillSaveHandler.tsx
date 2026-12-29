@@ -11,7 +11,7 @@ export function AutofillSaveHandler() {
         <div
           role="status"
           data-testid="autofill-save-notice"
-          className="fixed inset-x-4 bottom-[calc(96px+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-md items-center justify-between gap-3 rounded-xl bg-[var(--color-action)] px-4 py-3 text-left text-sm font-medium text-white shadow-md"
+          className="fixed inset-x-4 top-[calc(16px+env(safe-area-inset-top))] z-[60] mx-auto flex max-w-md items-center justify-between gap-3 rounded-xl bg-[var(--color-action)] px-4 py-3 text-left text-sm font-medium text-white shadow-md"
         >
           <span className="flex-1">{notice}</span>
           <button
