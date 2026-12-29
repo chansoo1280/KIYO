@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { BrowserRouter } from "react-router-dom";
 import TemplatePicker from "@/pages/Accounts/components/TemplatePicker";
 import { useTemplateStore } from "@/store/templateStore";
@@ -107,22 +108,22 @@ describe("TemplatePicker - Component Tests", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("닫기 버튼 클릭 시 onClose 호출", () => {
+  it("닫기 버튼 클릭 시 onClose 호출", async () => {
     const onClose = vi.fn();
     renderWithRouter(<TemplatePicker open={true} onClose={onClose} />);
     
     fireEvent.click(screen.getByLabelText("템플릿 선택 닫기"));
     
-    expect(onClose).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 
-  it("오버레이 클릭 시 onClose 호출", () => {
+  it("시트 바깥을 누르면 onClose 호출", async () => {
     const onClose = vi.fn();
     renderWithRouter(<TemplatePicker open={true} onClose={onClose} />);
     
-    fireEvent.click(screen.getByRole("dialog"));
+    await userEvent.click(screen.getByRole("dialog").parentElement!);
     
-    expect(onClose).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 
   it("빈 이름 템플릿은 표시되지 않음", () => {

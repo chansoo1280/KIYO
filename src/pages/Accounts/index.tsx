@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from "react";
+import { lazy, Suspense, useState, useMemo, useEffect, useRef } from "react";
 import { Search, ArrowUp, ArrowDown, ArrowUpDown, Plus } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { Account } from "@/models/account";
@@ -8,7 +8,6 @@ import { PageHeader } from "@/components/PageHeader";
 import { PageShell } from "@/components/PageShell";
 import { AppLogo } from "@/components/AppLogo";
 import { useSessionStore } from "@/store/sessionStore";
-import TemplatePicker from "./components/TemplatePicker";
 import { CLIPBOARD_CLEAR_SECONDS, useClipboard } from "@/hooks/useClipboard";
 import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
 import { Spinner } from "@/components/feedback/Spinner";
@@ -23,6 +22,8 @@ import { findEmailField } from "./findEmailField";
 import { useVirtualizedListFlag } from "@/hooks/useVirtualizedListFlag";
 import { BOTTOM_TABS_OCCLUSION_PX } from "@/constants/layout";
 import { createAccountSheetState } from "./accountSheetNavigation";
+
+const TemplatePicker = lazy(() => import("./components/TemplatePicker"));
 
 const FULLY_VISIBLE_RATIO = 0.99;
 
@@ -378,10 +379,12 @@ const AccountList = ({ openAccountId }: { openAccountId?: number }) => {
       </div>
 
       {showTemplatePicker && (
-        <TemplatePicker
-          open={showTemplatePicker}
-          onClose={() => setShowTemplatePicker(false)}
-        />
+        <Suspense fallback={null}>
+          <TemplatePicker
+            open={showTemplatePicker}
+            onClose={() => setShowTemplatePicker(false)}
+          />
+        </Suspense>
       )}
 
       <BottomTabs />

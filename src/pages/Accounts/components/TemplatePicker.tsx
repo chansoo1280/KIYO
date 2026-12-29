@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import type { Template } from "@/models/template";
 import { BLANK_TEMPLATE_FIELDS } from "@/models/template";
 import { useNavigate } from "react-router-dom";
-import { ModalOverlay } from "@/components/dialogs/ModalOverlay";
+import { BottomSheet } from "@/components/dialogs/BottomSheet";
 import { ChevronRight, X } from "lucide-react";
 
 interface TemplatePickerProps {
@@ -44,16 +44,8 @@ const TemplatePicker = ({ open, onClose }: TemplatePickerProps) => {
     };
 
   return (
-    <ModalOverlay
-      className="fixed inset-x-0 top-0 bottom-[calc(28px+env(safe-area-inset-bottom))] z-50 flex items-end justify-center overflow-hidden bg-[var(--color-overlay)]"
-      labelledBy="template-picker-title"
-      onClose={onClose}
-    >
-      <div
-        className="flex max-h-[min(85svh,100%)] w-full max-w-lg flex-col rounded-t-3xl bg-[var(--color-bg)] px-5 pt-3 pb-3 text-left shadow-xl"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div aria-hidden="true" className="mx-auto mb-2 h-1 w-10 rounded-full bg-[var(--color-border)]" />
+    <BottomSheet labelledBy="template-picker-title" onClosed={onClose}>
+      {(close) => <>
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0 flex-1">
             <h2
@@ -65,7 +57,7 @@ const TemplatePicker = ({ open, onClose }: TemplatePickerProps) => {
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={close}
             className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-lg text-[var(--color-text)] hover:bg-[var(--color-code-bg)]"
             aria-label="템플릿 선택 닫기"
           >
@@ -100,8 +92,8 @@ const TemplatePicker = ({ open, onClose }: TemplatePickerProps) => {
             </button>
           ))}
         </div>
-      </div>
-    </ModalOverlay>
+      </>}
+    </BottomSheet>
   );
 };
 

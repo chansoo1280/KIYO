@@ -165,3 +165,42 @@ test.describe('계정 상세 시트의 움직임과 드래그', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 });
+
+test.describe('템플릿 선택 시트의 움직임과 드래그', () => {
+  const picker = (page: Page) => page.getByRole('dialog', { name: '계정 생성 - 템플릿 선택' });
+  const title = (page: Page) => picker(page).getByRole('heading', { level: 2 });
+  const settled = (page: Page) => page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+  const openPicker = async (page: Page) => {
+    await page.getByTestId('add-account-inline').click();
+    await expect(picker(page)).toBeVisible();
+  };
+
+  test('아래에서 올라오고, 윗부분을 끌어내리면 닫히고 연 버튼으로 포커스가 돌아온다', async ({ page }) => {
+    await openPicker(page);
+    const moving = await page.evaluate(() => document.getAnimations().some((animation) => (animation as CSSTransition).transitionProperty === 'transform'));
+    expect(moving).toBe(true);
+    await settled(page);
+    const resting = await top(title(page));
+
+    await drag(page, await center(title(page)), 40);
+    await settled(page);
+    expect(await top(title(page))).toBeCloseTo(resting, 0);
+
+    await drag(page, await center(title(page)), 120, { stepMs: 12 });
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByTestId('add-account-inline')).toBeFocused();
+
+    await openPicker(page);
+    await picker(page).getByRole('button', { name: /직접 입력/ }).click();
+    await expect(page).toHaveURL(/\/accounts\/new$/);
+  });
+
+  test('X 버튼과 바깥 누르기로도 닫힌다', async ({ page }) => {
+    await openPicker(page);
+    await page.getByRole('button', { name: '템플릿 선택 닫기' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await openPicker(page);
+    await page.mouse.click(190, 20);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+});

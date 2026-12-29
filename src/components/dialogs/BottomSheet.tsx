@@ -17,10 +17,18 @@ const EASING = "ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none
 export function BottomSheet({ labelledBy, covered = false, onClosed, children }: BottomSheetProps) {
   const [open, setOpen] = useState(true);
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
+  const [opener] = useState(() => document.activeElement);
+  const popupRef = useRef<HTMLDivElement>(null);
   const closedRef = useRef(false);
   const close = () => setOpen(false);
 
   useEffect(() => pushDialogBackHandler(() => setOpen(false)), []);
+
+  useEffect(() => () => {
+    if (opener instanceof HTMLElement && opener !== document.body && opener.isConnected) {
+      opener.focus({ preventScroll: true });
+    }
+  }, [opener]);
 
   const handleOpenChangeComplete = (nextOpen: boolean) => {
     if (nextOpen || closedRef.current) return;
@@ -30,7 +38,7 @@ export function BottomSheet({ labelledBy, covered = false, onClosed, children }:
 
   return (
     <>
-    <div ref={setContainer} />
+    <div ref={setContainer} className="absolute" />
     <Drawer.Root
       open={open}
       modal="trap-focus"
@@ -44,10 +52,12 @@ export function BottomSheet({ labelledBy, covered = false, onClosed, children }:
         <Drawer.Backdrop
           className={`${FRAME} bg-[var(--color-overlay)] opacity-[calc(1-var(--drawer-swipe-progress))] transition-opacity duration-300 data-ending-style:opacity-0 data-swiping:duration-0 starting:opacity-0 ${EASING}`}
         />
-        <Drawer.Viewport className={`${FRAME} flex items-end justify-center overflow-hidden`}>
+        <Drawer.Viewport className={`${FRAME} flex items-end justify-center overflow-clip`}>
           <Drawer.Popup
+            ref={popupRef}
             aria-modal="true"
             aria-labelledby={labelledBy}
+            initialFocus={() => popupRef.current?.contains(document.activeElement) ? false : popupRef.current}
             finalFocus={false}
             className={`flex max-h-[min(86svh,100%)] w-full max-w-lg flex-col rounded-t-3xl bg-[var(--color-bg)] px-5 pt-3 pb-3 text-left shadow-xl outline-none [transform:translateY(var(--drawer-swipe-movement-y))] transition-transform duration-300 data-ending-style:pointer-events-none data-ending-style:[transform:translateY(100%)] data-ending-style:duration-[calc(var(--drawer-swipe-strength)*300ms)] data-swiping:duration-0 data-swiping:select-none starting:[transform:translateY(100%)] ${EASING}`}
           >
