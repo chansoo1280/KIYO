@@ -30,7 +30,7 @@ export function AutoLockIndicator({ remainingSeconds }: { remainingSeconds: numb
             <Lock size={12} aria-hidden="true" /> 자동잠금: {timeString}
           </span>
         )}
-        <span role="status" className="sr-only">{isWarning ? "자동잠금까지 10초 이하 남았습니다." : ""}</span>
+        <span role="status" aria-live="polite" className="sr-only">{isWarning ? "자동잠금까지 10초 이하 남았습니다." : ""}</span>
       </div>
     </div>
   );
