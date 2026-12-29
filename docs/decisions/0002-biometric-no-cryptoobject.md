@@ -19,7 +19,7 @@ Keystore가 실제 강한 생체 인증 토큰을 확인하므로 인증 없이 
 ## 그 밖의 처리
 - 지문·얼굴을 한 번 못 알아본 경우(`onAuthenticationFailed`)는 실패로 끝내지 않는다. 프롬프트가 그대로 떠 있어 다시 시도할 수 있고, 너무 많이 틀리면 시스템이 잠그고 `onAuthenticationError`로 끝난다.
 - 저장된 IV·암호문이 현재 Keystore 키와 맞지 않으면(남은 키 데이터, 재등록 반복으로 오염) 손상으로 보고 재등록을 요구한다.
-- 키 사용 가능 여부 확인 중 `UserNotAuthenticatedException`은 "키는 유효, 인증만 필요"로 본다. `KeyPermanentlyInvalidatedException`(생체 변경)이면 키를 지우고 새로 만든다.
+- 생체 인증에 성공한 직후에도 키를 쓸 수 없으면(`InvalidKeyException`) 생체 등록이 바뀌어 못 쓰게 된 키로 본다. 등록할 때는 키를 지우고 새로 만들고, 잠금 해제 때는 다시 등록하라고 안내한다([biometric-unlock.md](../specs/biometric-unlock.md) 5장).
 
 ## 패스키 잠금 해제 (018)
 

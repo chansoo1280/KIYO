@@ -2,9 +2,7 @@ package io.github.chansoo1280.kiyo.securekey
 
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
-import android.security.keystore.UserNotAuthenticatedException
 import android.util.Base64
 import android.util.Log
 import androidx.biometric.BiometricManager
@@ -14,6 +12,7 @@ import androidx.fragment.app.FragmentActivity
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.security.InvalidKeyException
 import java.security.KeyStore
 import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
@@ -39,16 +38,13 @@ class BiometricAuthHelper internal constructor(
     // 결정: docs/decisions/0002-biometric-no-cryptoobject.md
     suspend fun storeKey(cryptoKeyBase64: String): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            deleteInvalidatedMasterKey()
-            val masterKey = getOrCreateMasterKey()
             val plainKeyBytes = Base64.decode(cryptoKeyBase64, Base64.NO_WRAP)
 
             authenticateWithPrompt(
                 title = "생체인증 등록",
                 subtitle = "암호화 키를 생체인증으로 보호합니다",
             ) {
-                val cipher = Cipher.getInstance(TRANSFORMATION)
-                cipher.init(Cipher.ENCRYPT_MODE, masterKey)
+                val cipher = encryptCipherAfterAuthentication()
                 val ciphertext = cipher.doFinal(plainKeyBytes)
                 saveEncryptedKeyToDataStore(cipher.iv, ciphertext)
             }
@@ -78,7 +74,7 @@ class BiometricAuthHelper internal constructor(
         } catch (e: AEADBadTagException) {
             Log.e(TAG, "Stored biometric key data is corrupted (GCM tag mismatch). Re-enrollment required.", e)
             Result.failure(BiometricKeyCorruptedException())
-        } catch (e: KeyPermanentlyInvalidatedException) {
+        } catch (e: InvalidKeyException) {
             Log.e(TAG, "Biometric key was invalidated by a biometric enrollment change. Re-enrollment required.", e)
             Result.failure(BiometricKeyCorruptedException())
         } catch (e: Exception) {
@@ -197,19 +193,17 @@ class BiometricAuthHelper internal constructor(
     }
 
     // 참고: docs/specs/biometric-unlock.md 5장
-    private fun deleteInvalidatedMasterKey() {
-        val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER)
-        keyStore.load(null)
-        if (!keyStore.containsAlias(KEY_ALIAS)) return
+    private fun encryptCipherAfterAuthentication(): Cipher =
         try {
-            Cipher.getInstance(TRANSFORMATION).init(Cipher.ENCRYPT_MODE, getOrCreateMasterKey())
-        } catch (e: KeyPermanentlyInvalidatedException) {
-            Log.w(TAG, "Deleting the biometric key invalidated by a biometric enrollment change")
-            keyStore.deleteEntry(KEY_ALIAS)
-        } catch (e: UserNotAuthenticatedException) {
-            Log.d(TAG, "Biometric key is valid and waits for authentication")
+            newEncryptCipher()
+        } catch (e: InvalidKeyException) {
+            Log.w(TAG, "Replacing the biometric key bound to an older biometric enrollment", e)
+            KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }.deleteEntry(KEY_ALIAS)
+            newEncryptCipher()
         }
-    }
+
+    private fun newEncryptCipher(): Cipher =
+        Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, getOrCreateMasterKey()) }
 
     private fun getOrCreateMasterKey(): SecretKey {
         val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER)

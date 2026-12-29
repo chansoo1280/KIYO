@@ -5,6 +5,7 @@ import android.content.Intent
 import android.util.Log
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import io.github.chansoo1280.kiyo.e2e.testutil.NativeAuthPromptHandler
@@ -17,6 +18,7 @@ class AutofillLoginPage(private val device: UiDevice) {
         const val ACTIVITY = NativeAuthPromptHandler.ACTIVITY
         const val EXTRA_DOMAIN_HINT = "domain_hint"
         private const val TAG = "AutofillLoginPage"
+        private const val SUGGESTION_CLICK_ATTEMPTS = 3
         private const val UNLOCK_TEXT = "잠금 해제하여 자동완성을 사용하세요"
         private val LOGIN_BUTTON = java.util.regex.Pattern.compile("login", java.util.regex.Pattern.CASE_INSENSITIVE)
     }
@@ -101,12 +103,19 @@ class AutofillLoginPage(private val device: UiDevice) {
     }
 
     fun selectAutofillSuggestion(username: String): androidx.test.uiautomator.UiObject2 {
-        val suggestion = device.wait(
-            Until.findObject(By.text(username).clazz("android.widget.TextView")),
-            15000
-        ) ?: throw AssertionError("Autofill suggestion not found for: $username")
-        suggestion.click()
-        return suggestion
+        repeat(SUGGESTION_CLICK_ATTEMPTS) {
+            val suggestion = device.wait(
+                Until.findObject(By.text(username).clazz("android.widget.TextView")),
+                15000
+            ) ?: throw AssertionError("Autofill suggestion not found for: $username")
+            try {
+                suggestion.click()
+                return suggestion
+            } catch (e: StaleObjectException) {
+                Log.i(TAG, "Autofill suggestion was redrawn before the click, finding it again")
+            }
+        }
+        throw AssertionError("Autofill suggestion kept being redrawn for: $username")
     }
 
     fun isDropdownVisible(username: String): Boolean {
