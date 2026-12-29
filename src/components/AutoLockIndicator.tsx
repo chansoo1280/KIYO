@@ -20,7 +20,7 @@ export function AutoLockIndicator({ remainingSeconds }: { remainingSeconds: numb
   const suffix = lastDot > 0 ? fileName.slice(lastDot) : "";
 
   return (
-    <div data-testid="vault-status-strip" className="fixed inset-x-0 bottom-0 z-40 bg-[var(--color-bg)] pb-[env(safe-area-inset-bottom)]">
+    <div data-testid="vault-status-strip" className="keyboard-open:hidden fixed inset-x-0 bottom-0 z-40 bg-[var(--color-bg)] pb-[env(safe-area-inset-bottom)]">
       <div className="mx-auto flex h-[28px] max-w-3xl items-center justify-between gap-3 px-5 text-xs text-[var(--color-text)]">
         <span className="flex min-w-0 max-w-[65%] items-center" title={fileName} aria-label={fileName} data-testid="active-vault-name">
           <span className="min-w-0 truncate">{baseName}</span><span className="shrink-0">{suffix}</span>

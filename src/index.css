@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant keyboard-open (&:where([data-keyboard-open] *));
+
 @layer base {
   button:not(:disabled),
   select:not(:disabled) {

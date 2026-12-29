@@ -36,6 +36,7 @@ import { useAutoLock } from "./hooks/useAutoLock";
 import AndroidBackButtonHandler from "./hooks/useAndroidBackButton";
 import { AppDeepLinkHandler } from "./hooks/useAppDeepLink";
 import { useKeyboardSuggestionSetting } from "./hooks/useKeyboardSuggestionSetting";
+import { useKeyboardOpen } from "./hooks/useKeyboardOpen";
 import { useDeviceStatusPreload } from "./hooks/useDeviceStatusPreload";
 import { LockRedirectHandler } from "./hooks/useLockRedirect";
 import { AutofillSaveHandler } from "@/components/AutofillSaveHandler";
@@ -127,6 +128,7 @@ function App() {
   const { remainingSeconds } = useAutoLock();
   useKeyboardSuggestionSetting();
   useDeviceStatusPreload();
+  useKeyboardOpen();
   return (
     <BrowserRouter>
       <AndroidBackButtonHandler />

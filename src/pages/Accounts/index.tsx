@@ -361,7 +361,7 @@ const AccountList = ({ openAccountId }: { openAccountId?: number }) => {
         </div>
       )}
 
-      <div className="fixed right-5 bottom-32 z-20 flex flex-col gap-3">
+      <div className="keyboard-open:hidden fixed right-5 bottom-32 z-20 flex flex-col gap-3">
         {filteredAccounts.length > 0 && !addButtonVisible && (
           <AddButton label="Add account" onClick={() => setShowTemplatePicker(true)} />
         )}
