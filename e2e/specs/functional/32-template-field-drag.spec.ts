@@ -19,6 +19,8 @@ async function dragDownOne(page: Page, label: string, nextLabel: string) {
   await handle.scrollIntoViewIfNeeded();
   const from = await bounds(handle);
   const next = await bounds(rowOf(page, nextLabel));
+  const start = await bounds(source);
+  const gap = next.y - (start.y + start.height);
   const x = from.x + from.width / 2;
   const y = from.y + from.height / 2;
   await page.mouse.move(x, y);
@@ -29,8 +31,16 @@ async function dragDownOne(page: Page, label: string, nextLabel: string) {
   }
   await expect(source).toHaveAttribute('data-dragging', 'true');
   await expect.poll(async () => (await bounds(rowOf(page, nextLabel))).y).toBeLessThan(next.y - 20);
+  const slot = page.locator('[data-drop-slot]');
+  await expect(slot).toHaveCount(1);
+  await expect.poll(async () => {
+    const [empty, moved] = [await bounds(slot), await bounds(rowOf(page, nextLabel))];
+    return Math.abs(empty.y - (moved.y + moved.height) - gap);
+  }).toBeLessThan(1);
+  expect((await bounds(slot)).height).toBeCloseTo((await bounds(source)).height, 0);
   await page.mouse.up();
   await expect(source).not.toHaveAttribute('data-dragging', 'true');
+  await expect(slot).toHaveCount(0);
 }
 
 async function openTemplate(page: Page, name: RegExp) {

@@ -1,8 +1,6 @@
 import { CollisionPriority, CollisionType } from "@dnd-kit/abstract";
 import type { CollisionDetector } from "@dnd-kit/abstract";
 
-export const FIELD_GAP = 8;
-
 interface PassedNeighborInput {
   sourceIndex: number;
   neighborIndex: number;
@@ -12,8 +10,9 @@ interface PassedNeighborInput {
 }
 
 export function hasPassedNeighbor({ sourceIndex, neighborIndex, draggedCenter, draggedHeight, neighborCenter }: PassedNeighborInput) {
-  const boundary = neighborCenter + draggedHeight / 2;
-  return sourceIndex < neighborIndex ? draggedCenter > boundary + FIELD_GAP : draggedCenter < boundary;
+  return sourceIndex < neighborIndex
+    ? draggedCenter + draggedHeight / 2 > neighborCenter
+    : draggedCenter - draggedHeight / 2 < neighborCenter;
 }
 
 const indexOf = (item: object | null) =>

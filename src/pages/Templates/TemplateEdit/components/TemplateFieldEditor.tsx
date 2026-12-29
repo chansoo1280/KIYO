@@ -8,7 +8,7 @@ import type { SortableFieldCardProps } from "@/components/sortableFields/Sortabl
 import { fieldButtonClass } from "@/components/sortableFields/fieldButtonClass";
 import { Trash2 } from "lucide-react";
 
-export interface TemplateFieldEditorProps extends Pick<SortableFieldCardProps, "testId" | "rootRef" | "handleRef" | "dragging" | "onMove"> {
+export interface TemplateFieldEditorProps extends Pick<SortableFieldCardProps, "testId" | "slotRef" | "cardRef" | "handleRef" | "dragging" | "onMove"> {
   fieldKey: string;
   field: TemplateField;
   index: number;
@@ -26,7 +26,8 @@ export const TemplateFieldEditor = ({
   onDelete,
   allLabels,
   testId,
-  rootRef,
+  slotRef,
+  cardRef,
   handleRef,
   dragging,
 }: TemplateFieldEditorProps) => {
@@ -54,7 +55,8 @@ export const TemplateFieldEditor = ({
       fieldName={fieldName}
       fieldLabel={field.label}
       testId={testId}
-      rootRef={rootRef}
+      slotRef={slotRef}
+      cardRef={cardRef}
       handleRef={handleRef}
       dragging={dragging}
       canMoveUp={index > 0}
