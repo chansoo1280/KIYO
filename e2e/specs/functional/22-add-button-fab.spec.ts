@@ -59,22 +59,26 @@ test.describe('AccountList add button and FAB', () => {
   });
 });
 
-test('템플릿 추가 버튼과 아이콘은 계정 추가 버튼과 크기가 같다', async ({ page }) => {
+test('템플릿 추가 버튼은 저장 버튼과 높이와 모서리가 같은 정사각형이다', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.waitForLoadState('networkidle');
   await clearIndexedDB(page);
   await page.evaluate(() => localStorage.clear());
-  await seedTestAccountsViaIndexedDB(page, { accountCount: 20 });
+  await seedTestAccountsViaIndexedDB(page, { accountCount: 1 });
 
-  const sizes = (name: string) => page.getByRole('button', { name, exact: true }).evaluate((button) => {
-    const box = button.getBoundingClientRect();
-    const icon = button.querySelector('svg')!.getBoundingClientRect();
-    return { button: [box.width, box.height], icon: [icon.width, icon.height] };
+  const shape = (name: string) => page.getByRole('button', { name, exact: true }).evaluate((button) => {
+    const { width, height } = button.getBoundingClientRect();
+    return { width, height, radius: getComputedStyle(button).borderRadius };
   });
-  const accountAdd = await sizes('Add account');
   await page.getByRole('button', { name: '템플릿', exact: true }).click();
   await expect(page.getByRole('heading', { name: '템플릿 관리' })).toBeVisible();
+  const add = await shape('템플릿 추가');
+  await page.getByRole('button', { name: '템플릿 추가', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '새 템플릿' })).toBeVisible();
+  const save = await shape('저장');
 
-  expect(await sizes('템플릿 추가')).toEqual(accountAdd);
+  expect(add.width).toBe(add.height);
+  expect(add.height).toBe(save.height);
+  expect(add.radius).toBe(save.radius);
 });
