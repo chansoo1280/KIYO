@@ -10,13 +10,11 @@ import { ChromeAutofillRow } from "@/pages/Settings/components/ChromeAutofillRow
 import {
   KiyoAutofill,
   type AutofillStatus,
-  type ChromeAutofillState,
 } from "@/plugins/kiyoautofill";
 import {
   isActiveAutofillService,
-  lastDeviceStatus,
-  readAutofillStatus,
-  readChromeAutofillStatus,
+  knownAutofillState,
+  readAutofillState,
 } from "@/plugins/deviceStatus";
 import { selectUnsyncedAccounts } from "@/models/autofillEligibility";
 import { runAutofillSync, type AutofillSyncResult } from "@/persistence/autofillSync";
@@ -28,10 +26,8 @@ import { mapError } from "@/utils/mapError";
 import { recordError } from "@/errorLog";
 
 export const AutofillSection: React.FC = () => {
-  const [status, setStatus] = useState(() => lastDeviceStatus.autofill);
-  const [chromeStatus, setChromeStatus] = useState<ChromeAutofillState>(
-    () => lastDeviceStatus.chromeAutofill ?? "notInstalled",
-  );
+  const [deviceState, setDeviceState] = useState(knownAutofillState);
+  const status = deviceState?.status ?? null;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -60,17 +56,15 @@ export const AutofillSection: React.FC = () => {
 
     setError(null);
     try {
-      const statusResult = await readAutofillStatus();
+      const nextState = await readAutofillState();
+      const statusResult = nextState.status;
       const becameActive =
         lastStatusRef.current !== null &&
         !isActiveAutofillService(lastStatusRef.current) &&
         isActiveAutofillService(statusResult);
       lastStatusRef.current = statusResult;
-      setStatus(statusResult);
+      setDeviceState(nextState);
       if (becameActive) void runAutofillSync("open");
-      if (isActiveAutofillService(statusResult)) {
-        setChromeStatus(await readChromeAutofillStatus());
-      }
     } catch (err) {
       recordError(err, "autofill-settings");
       setError(mapError(err));
@@ -176,7 +170,7 @@ export const AutofillSection: React.FC = () => {
       .replace(/\.$/, "");
   };
 
-  const checking = status === null && !error;
+  const checking = autofillEnabled && deviceState === null && !error;
   const isEnabled = status?.enabled;
   const isOurService = status?.isOurService;
 
@@ -196,6 +190,8 @@ export const AutofillSection: React.FC = () => {
       )}
     </>
   );
+  if (checking) return null;
+
   return (
     <SettingsSection>
       <SettingsRow
@@ -269,9 +265,7 @@ export const AutofillSection: React.FC = () => {
               <div className="flex flex-col gap-1 text-left">
                 <span className="font-medium">자동완성 서비스</span>
                 <span className="text-xs text-[var(--color-text-muted)]">
-                  {checking
-                    ? "확인 중..."
-                    : isOurService
+                  {isOurService
                     ? "KIYO 자동완성 활성화됨"
                     : isEnabled
                       ? "다른 자동완성 서비스 사용 중"
@@ -298,15 +292,15 @@ export const AutofillSection: React.FC = () => {
                 <Button
                   variant="primary"
                   onClick={requestEnable}
-                  loading={loading || checking}
-                  disabled={loading || checking}
-                  label={loading || checking ? "확인 중..." : "활성화"}
+                  loading={loading}
+                  disabled={loading}
+                  label={loading ? "확인 중..." : "활성화"}
                 />
               )}
             </div>
           </SettingsRow>
 
-          {isActiveAutofillService(status) && <ChromeAutofillRow status={chromeStatus} />}
+          {deviceState && <ChromeAutofillRow status={deviceState.chrome} />}
 
           <SettingsRow
             label={

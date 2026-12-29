@@ -73,18 +73,61 @@ export async function readAutofillStatus(): Promise<AutofillStatus> {
   return status;
 }
 
-export async function readChromeAutofillStatus(): Promise<ChromeAutofillState> {
-  const { status } = await KiyoAutofill.getChromeAutofillStatus().catch(
-    () => ({ status: "unknown" }) as const,
+const CHROME_STATUS_TIMEOUT_MS = 1500;
+
+async function readChromeAutofillStatus(): Promise<ChromeAutofillState> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<ChromeAutofillState>((resolve) => {
+    timer = setTimeout(
+      () => resolve(lastDeviceStatus.chromeAutofill ?? "unknown"),
+      CHROME_STATUS_TIMEOUT_MS,
+    );
+  });
+  const answer = KiyoAutofill.getChromeAutofillStatus().then(
+    ({ status }) => {
+      lastDeviceStatus.chromeAutofill = status;
+      return status;
+    },
+    () => "unknown" as const,
   );
-  lastDeviceStatus.chromeAutofill = status;
-  return status;
+  try {
+    return await Promise.race([answer, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export interface AutofillState {
+  status: AutofillStatus;
+  chrome: ChromeAutofillState;
+}
+
+let autofillReads = 0;
+
+export async function readAutofillState(): Promise<AutofillState> {
+  autofillReads += 1;
+  try {
+    const status = await readAutofillStatus();
+    const chrome = isActiveAutofillService(status) ? await readChromeAutofillStatus() : "notInstalled";
+    return { status, chrome };
+  } finally {
+    autofillReads -= 1;
+  }
+}
+
+export function knownAutofillState(): AutofillState | null {
+  const { autofill: status, chromeAutofill } = lastDeviceStatus;
+  if (autofillReads > 0 || !status) return null;
+  if (!isActiveAutofillService(status)) return { status, chrome: "notInstalled" };
+  return chromeAutofill && { status, chrome: chromeAutofill };
 }
 
 export function preloadDeviceStatus(): void {
   if (Capacitor.getPlatform() !== "android") return;
-  const autofill = readAutofillStatus().then((status) =>
-    isActiveAutofillService(status) ? readChromeAutofillStatus() : null,
-  );
-  void Promise.allSettled([readBiometricKeyExists(), readBiometry(), readPasskeyStatus(), autofill]);
+  void Promise.allSettled([
+    readBiometricKeyExists(),
+    readBiometry(),
+    readPasskeyStatus(),
+    readAutofillState(),
+  ]);
 }
