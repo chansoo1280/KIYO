@@ -46,7 +46,7 @@ test.describe('계정 CRUD (Account CRUD)', () => {
 
       await expect(page.getByRole('button', { name: '수정', exact: true })).toBeVisible();
 
-      await page.getByRole('button', { name: '뒤로 가기' }).click();
+      await page.getByRole('button', { name: '닫기' }).click();
       await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 5000 });
 
       await expect(accountCards(page)).toHaveCount(1);
@@ -151,14 +151,15 @@ test.describe('계정 CRUD (Account CRUD)', () => {
       await page.getByRole('button', { name: '저장' }).click();
       await page.waitForURL(ACCOUNT_DETAIL_URL, { timeout: 10000 });
 
-      await expect(page.getByText('updateduser')).toBeVisible();
-      await expect(page.getByText('Updated note')).toBeVisible();
+      const sheet = page.getByRole('dialog', { name: 'Updated Account' });
+      await expect(sheet.getByText('updateduser')).toBeVisible();
+      await expect(sheet.getByText('Updated note')).toBeVisible();
       await page.getByRole('button', { name: '비밀번호 보이기' }).click();
       await expect(page.getByText('UpdatedPass789!')).toBeVisible();
 
       await expect(page.getByRole('button', { name: '수정', exact: true })).toBeVisible();
 
-      await page.getByRole('button', { name: '뒤로 가기' }).click();
+      await page.getByRole('button', { name: '닫기' }).click();
       await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 5000 });
 
       await expect(accountCards(page)).toHaveCount(1);

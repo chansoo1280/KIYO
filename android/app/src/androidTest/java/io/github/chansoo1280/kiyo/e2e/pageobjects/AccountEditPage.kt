@@ -109,33 +109,7 @@ class AccountEditPage(helper: WebViewTestHelper) : BasePage(helper) {
             throw AssertionError("Could not find/save button or submit form")
         }
 
-        log("Save triggered, waiting for navigation...")
-
-        val currentTitle = helper.getPageTitle()
-        log("Current page after save: $currentTitle")
-        
-        val isDetailPage = helper.waitForElement("//*[@aria-label='뒤로 가기']", 3000)
-            || helper.waitForText("수정", 3000)
-            || helper.waitForText("삭제", 3000)
-
-        if (isDetailPage) {
-        }
-
-        if (isDetailPage) {
-            log("On Account Detail page, navigating back to Accounts list...")
-            val backClicked = helper.clickByAriaLabel("뒤로 가기", "back button (AccountDetail)")
-                ?: helper.clickByXPath("//*[@aria-label='뒤로 가기']", "back button (aria-label fallback)")
-
-            if (!backClicked) {
-                helper.goBack()
-            }
-        }
-        
-        log("Waiting for Accounts page...")
-        val accountsPage = AccountsPage(helper).waitForLoad()
-        log("AccountsPage loaded after save")
-        
-        return accountsPage
+        return AccountDetailPage(helper).waitForLoad().close()
     }
 
     fun cancel(): AccountsPage {

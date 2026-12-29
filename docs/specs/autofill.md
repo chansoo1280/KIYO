@@ -177,7 +177,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 
 ### AFR-11: 계정 저장 (onSaveRequest)
 
-다른 앱이나 웹에서 로그인할 때 "저장할까요?"를 묻는다. 저장을 누르면 KIYO를 열고, 잠금이 풀리면 계정을 볼트에 저장한 뒤 상세 화면을 보인다. 요구사항은 [017-autofill-save-request](017-autofill-save-request/spec.md)에 있다.
+다른 앱이나 웹에서 로그인할 때 "저장할까요?"를 묻는다. 저장을 누르면 KIYO를 열고, 잠금이 풀리면 계정을 볼트에 저장한 뒤 목록 위에 상세 시트를 연다. 요구사항은 [017-autofill-save-request](017-autofill-save-request/spec.md)에 있다.
 
 **Given** 마지막으로 연 볼트의 "자동완성 사용"과 "로그인할 때 저장 물어보기"가 켜져 있고 Android 9 이상이다  
 **When** 비밀번호 칸이 있는 화면의 추천 요청에 응답한다  

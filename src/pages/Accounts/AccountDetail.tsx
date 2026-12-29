@@ -1,34 +1,25 @@
 import { usePasskeyStatus } from "@/hooks/usePasskeyStatus";
 import { AccountPasskeys } from "@/pages/Accounts/components/AccountPasskeys";
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import type { Account, AccountField } from "@/models/account";
 import { useAccountStore } from "@/store/accountStore";
 import { PasswordField } from "@/components/PasswordField";
 import { CopyValueButton } from "@/components/CopyValueButton";
 import { ConfirmDialog } from "@/components/dialogs/ConfirmDialog";
 import { ModalOverlay } from "@/components/dialogs/ModalOverlay";
-import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
 import { mapError } from "@/utils/mapError";
 import { recordError } from "@/errorLog";
-import { BackButton } from "@/components/BackButton";
-import { DeleteButton } from "@/components/DeleteButton";
 import Button from "@/components/Button";
 import { Star, Pencil } from "lucide-react";
 import { TagChip } from "@/components/TagChip";
-import { PageShell } from "@/components/PageShell";
-import { PageHeader } from "@/components/PageHeader";
 import { AccountAvatar } from "@/components/AccountAvatar";
 import { AccountAutofillInfo } from "@/pages/Accounts/components/AccountAutofillInfo";
 
-function AccountDetailGuard() {
-  useFileAuthGuard();
-  return null;
-}
-
-const AccountDetailContent = ({ sheet = false }: { sheet?: boolean }) => {
+const AccountDetail = () => {
   const passkeyStatus = usePasskeyStatus();
   const navigate = useNavigate();
+  const location = useLocation();
   const { id } = useParams();
   const accountId = Number(id);
   const storedAccount = useAccountStore((state) =>
@@ -50,15 +41,14 @@ const AccountDetailContent = ({ sheet = false }: { sheet?: boolean }) => {
   }, []);
 
   useEffect(() => {
-    if (!sheet) return;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => { document.body.style.overflow = overflow; };
-  }, [sheet]);
+  }, []);
 
   const handleBack = () => {
-    if (sheet) navigate(-1);
-    else navigate("/accounts");
+    if (window.history.state?.idx === 0) navigate("/accounts", { replace: true });
+    else navigate(-1);
   };
 
   const renderFieldValue = (field: AccountField) => {
@@ -104,17 +94,12 @@ const AccountDetailContent = ({ sheet = false }: { sheet?: boolean }) => {
 
   if (!account) {
     return (
-      sheet ? <ModalOverlay className="fixed inset-x-0 top-0 bottom-[calc(28px+env(safe-area-inset-bottom))] z-50 flex items-end justify-center overflow-hidden bg-[var(--color-overlay)]" labelledBy="account-sheet-missing" onClose={handleBack}>
+      <ModalOverlay className="fixed inset-x-0 top-0 bottom-[calc(28px+env(safe-area-inset-bottom))] z-50 flex items-end justify-center overflow-hidden bg-[var(--color-overlay)]" labelledBy="account-sheet-missing" onClose={handleBack}>
         <div className="w-full max-w-lg rounded-t-3xl bg-[var(--color-bg)] p-5 text-left" onClick={(event) => event.stopPropagation()}>
           <p id="account-sheet-missing">계정 정보를 찾을 수 없습니다.</p>
           <Button onClick={handleBack} label="닫기" variant="secondary" />
         </div>
-      </ModalOverlay> : <PageShell>
-        <div className="flex justify-start">
-          <BackButton onClick={() => navigate(-1)} />
-        </div>
-        <p className="mt-4 text-[var(--color-text)]">계정 정보를 찾을 수 없습니다.</p>
-      </PageShell>
+      </ModalOverlay>
     );
   }
 
@@ -153,7 +138,7 @@ const AccountDetailContent = ({ sheet = false }: { sheet?: boolean }) => {
   const editButton = <Button
     type="button"
     variant="ghost"
-    onClick={() => navigate(`/accounts/${account.id}/edit`)}
+    onClick={() => navigate(`/accounts/${account.id}/edit`, { state: { sheetToken: location.state?.sheetToken } })}
     label={<Pencil size={18} />}
     aria-label="수정"
     className="!h-[44px] !w-[44px] !p-0 !rounded-lg !bg-[var(--color-utility-bg)] !text-[var(--color-text)]"
@@ -166,13 +151,13 @@ const AccountDetailContent = ({ sheet = false }: { sheet?: boolean }) => {
         {renderFieldValue(field)}
       </div>)}
       <div className="py-3"><AccountAutofillInfo account={account} /></div>
-      {passkeyStatus?.supported && Boolean(account.passkeys?.length) && <div className="py-3"><AccountPasskeys key={account.id} account={account} onDialogOpenChange={sheet ? setPasskeyDialogOpen : undefined} /></div>}
+      {passkeyStatus?.supported && Boolean(account.passkeys?.length) && <div className="py-3"><AccountPasskeys key={account.id} account={account} onDialogOpenChange={setPasskeyDialogOpen} /></div>}
     </div>
   </>;
 
   return (
     <>
-      {sheet ? <div inert={showDeleteConfirm || passkeyDialogOpen} aria-hidden={showDeleteConfirm || passkeyDialogOpen || undefined}><ModalOverlay className="fixed inset-x-0 top-0 bottom-[calc(28px+env(safe-area-inset-bottom))] z-50 flex items-end justify-center overflow-hidden bg-[var(--color-overlay)]" labelledBy="account-sheet-title" onClose={handleBack}>
+      <div inert={showDeleteConfirm || passkeyDialogOpen} aria-hidden={showDeleteConfirm || passkeyDialogOpen || undefined}><ModalOverlay className="fixed inset-x-0 top-0 bottom-[calc(28px+env(safe-area-inset-bottom))] z-50 flex items-end justify-center overflow-hidden bg-[var(--color-overlay)]" labelledBy="account-sheet-title" onClose={handleBack}>
         <div className="flex max-h-[min(86svh,100%)] w-full max-w-lg flex-col rounded-t-3xl bg-[var(--color-bg)] px-5 pt-3 pb-3 text-left shadow-xl" onClick={(event) => event.stopPropagation()}>
           <div aria-hidden="true" className="mx-auto mb-3 h-1 w-10 shrink-0 rounded-full bg-[var(--color-border)]" />
           <header className="flex shrink-0 items-center justify-between gap-2 pb-3">
@@ -185,24 +170,7 @@ const AccountDetailContent = ({ sheet = false }: { sheet?: boolean }) => {
             <Button onClick={handleBack} variant="ghost" label="닫기" className="!min-h-[44px] !border !border-[var(--color-border)]" />
           </footer>
         </div>
-      </ModalOverlay></div> : <PageShell>
-        <PageHeader
-          title={account.title}
-          titleVariant="full"
-          leftActions={
-            <BackButton onClick={handleBack} />
-          }
-          titleIcon={<AccountAvatar account={account} size="sm" />}
-          actions={
-            <div className="flex items-center gap-1">
-              {editButton}
-              <DeleteButton onClick={() => setShowDeleteConfirm(true)} />
-            </div>
-          }
-        />
-
-        <article><div className="flex justify-end">{favoriteButton}</div>{fields}</article>
-      </PageShell>}
+      </ModalOverlay></div>
 
       <ConfirmDialog
         open={showDeleteConfirm}
@@ -218,6 +186,4 @@ const AccountDetailContent = ({ sheet = false }: { sheet?: boolean }) => {
   );
 };
 
-export default function AccountDetail({ sheet = false }: { sheet?: boolean }) {
-  return <>{!sheet && <AccountDetailGuard />}<AccountDetailContent sheet={sheet} /></>;
-}
+export default AccountDetail;

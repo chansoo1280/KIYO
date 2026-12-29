@@ -51,7 +51,7 @@ export async function createAccount(
   await page.waitForURL(ACCOUNT_DETAIL_URL, { timeout: 10000 });
   await expect(page.getByRole('button', { name: '수정', exact: true })).toBeVisible();
 
-  await page.getByRole('button', { name: '뒤로 가기' }).click();
+  await page.getByRole('dialog', { name: account.title }).getByRole('button', { name: '닫기' }).click();
   await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 5000 });
   await expect(page.locator('article[role="button"]').filter({ hasText: account.title })).toBeVisible();
 }

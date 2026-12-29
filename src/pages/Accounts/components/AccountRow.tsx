@@ -68,7 +68,7 @@ export const AccountRow = memo(function AccountRow({
         }
         onKeyDown?.(event);
       }}
-      className={`flex min-h-[64px] w-full min-w-0 cursor-pointer items-center justify-between gap-2 border-b border-[var(--color-border)] bg-[var(--color-bg)] py-2 transition hover:bg-[var(--color-code-bg)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] ${className}`}
+      className={`flex min-h-[64px] scroll-mt-4 w-full min-w-0 cursor-pointer items-center justify-between gap-2 border-b border-[var(--color-border)] bg-[var(--color-bg)] py-2 transition hover:bg-[var(--color-code-bg)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] ${className}`}
       {...rest}
     >
       <div className="flex min-w-0 items-center gap-3">

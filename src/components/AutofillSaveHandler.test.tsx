@@ -131,6 +131,16 @@ describe("AutofillSaveHandler", () => {
     expect(notice()).toBeNull();
   });
 
+  it("설정 화면에서 저장하면 상세 시트를 닫았을 때 목록이 나온다", async () => {
+    arrive("r1");
+    await renderAt("/settings");
+    await waitFor(() => expect(path()).toBe("/accounts/1"));
+
+    await act(async () => void navigation.go?.(-1));
+
+    expect(path()).toBe("/accounts");
+  });
+
   it("잠겨 있으면 잠금 화면을 보이고, 풀기 전에는 값을 꺼내지 않는다", async () => {
     useSessionStore.setState({ cryptoKey: null, initialized: false });
     arrive("r1");
