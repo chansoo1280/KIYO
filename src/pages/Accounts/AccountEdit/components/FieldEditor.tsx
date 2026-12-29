@@ -35,7 +35,8 @@ export interface FieldEditorProps {
   canMoveUp?: boolean;
   canMoveDown?: boolean;
   onMove?: (id: string, delta: -1 | 1) => void;
-  rootRef?: Ref<HTMLDivElement>;
+  slotRef?: Ref<HTMLDivElement>;
+  cardRef?: Ref<HTMLDivElement>;
   handleRef?: Ref<HTMLButtonElement>;
   dragging?: boolean;
   autoEdit?: boolean;
@@ -53,7 +54,8 @@ export function FieldEditor({
   canMoveUp = false,
   canMoveDown = false,
   onMove,
-  rootRef,
+  slotRef,
+  cardRef,
   handleRef,
   dragging = false,
   autoEdit = false,
@@ -281,7 +283,8 @@ export function FieldEditor({
       fieldName={fieldName}
       fieldLabel={field.label}
       testId={testId}
-      rootRef={rootRef}
+      slotRef={slotRef}
+      cardRef={cardRef}
       handleRef={handleRef}
       dragging={dragging}
       canMoveUp={canMoveUp}

@@ -1,3 +1,5 @@
+import { useCallback, useEffect, useRef } from "react";
+import { useDragDropMonitor } from "@dnd-kit/react";
 import { useSortable } from "@dnd-kit/react/sortable";
 import { Feedback } from "@dnd-kit/dom";
 import { passedNeighbor } from "./passedNeighbor";
@@ -5,12 +7,31 @@ import { passedNeighbor } from "./passedNeighbor";
 const feedback = Feedback.configure({ feedback: "move" });
 
 export function useSortableField(id: string, index: number) {
-  const { ref, handleRef, isDragging, isDropping } = useSortable({
+  const slot = useRef<HTMLDivElement | null>(null);
+  const { ref, sourceRef, handleRef, isDragging, isDropping } = useSortable({
     id,
     index,
     collisionDetector: passedNeighbor,
     transition: { duration: 180, easing: "ease-out", idle: false },
     plugins: (defaults) => [...defaults, feedback],
   });
-  return { rootRef: ref, handleRef, dragging: isDragging || isDropping };
+  const dragging = isDragging || isDropping;
+
+  const slotRef = useCallback((element: HTMLDivElement | null) => {
+    slot.current = element;
+    ref(element);
+  }, [ref]);
+
+  useDragDropMonitor({
+    onBeforeDragStart: ({ operation }) => {
+      if (operation.source?.id !== id || !slot.current) return;
+      slot.current.style.height = `${slot.current.getBoundingClientRect().height}px`;
+    },
+  });
+
+  useEffect(() => {
+    if (!dragging && slot.current) slot.current.style.height = "";
+  }, [dragging]);
+
+  return { slotRef, cardRef: sourceRef, handleRef, dragging };
 }
