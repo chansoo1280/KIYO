@@ -95,15 +95,17 @@ test('합성 Android 상태: 실제 설정 메뉴와 스위치가 이 파일만 
   const section = page.getByRole('region', { name: '저장된 패스키' });
   await expect(section).toContainText('사용이 꺼져 있어');
   await expect(section).toContainText('만든 날짜:');
+  await expect(section.getByRole('listitem')).toHaveText([/^1left\.example/, /^2keep\.example/]);
   await expect(section).not.toContainText('NOT_A_REAL_KEY_UI_TEST');
   await page.getByRole('button', { name: '삭제', exact: true }).click();
   await expect(page.getByRole('dialog')).toContainText('패스키도 함께 삭제');
   await page.getByRole('dialog').getByRole('button', { name: '취소' }).click();
-  await section.getByRole('button', { name: 'left.example 사용자 패스키 삭제' }).click();
+  await section.getByRole('button', { name: '1번 left.example 사용자 패스키 삭제' }).click();
+  await expect(page.getByRole('dialog')).toContainText('1번 left.example');
   await expect(page.getByRole('dialog')).toContainText('사이트 설정에서 따로 삭제');
   await page.getByRole('dialog').getByRole('button', { name: '삭제' }).click();
   await expect(section.getByText('left.example', { exact: true })).toHaveCount(0);
-  await expect(section.getByText('keep.example', { exact: true })).toBeVisible();
+  await expect(section.getByRole('listitem')).toHaveText([/^1keep\.example/]);
 
   await page.getByRole('dialog', { name: 'UI 시험 계정' }).getByRole('button', { name: '닫기', exact: true }).click();
   await moveToOtherFile(page);
