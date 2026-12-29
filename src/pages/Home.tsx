@@ -132,6 +132,8 @@ const Home = () => {
           case FileStorageErrorCode.INVALID_PIN:
             throw new Error("PIN 번호가 올바르지 않습니다.", { cause: error });
           case FileStorageErrorCode.EXPORT_CREDENTIALS_MISMATCH:
+          case FileStorageErrorCode.BACKUP_CREDENTIALS_MISMATCH:
+          case FileStorageErrorCode.BACKUP_PASSWORD_REQUIRED:
             throw new Error(mapError(error), { cause: error });
           default:
             throw new Error(`파일 열기 실패: ${error.message}`, {
