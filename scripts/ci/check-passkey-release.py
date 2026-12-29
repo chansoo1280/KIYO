@@ -11,9 +11,20 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[2]
 expected = json.loads((root / "android/app/src/main/res/raw/passkey_trusted_callers.json").read_text(encoding="utf-8"))
 apps = expected["apps"]
-trusted = ["com.android.chrome", "com.google.android.gms"]
+trusted = [
+    "com.android.chrome",
+    "com.google.android.gms",
+    "com.sec.android.app.sbrowser",
+    "com.naver.whale",
+    "com.microsoft.emmx",
+    "org.mozilla.firefox",
+    "com.brave.browser",
+    "com.opera.browser",
+    "com.vivaldi.browser",
+    "com.duckduckgo.mobile.android",
+]
 if [a["info"]["package_name"] for a in apps] != trusted:
-    sys.exit("Release source must contain exactly stable Chrome and Google Play services")
+    sys.exit("Release source must contain exactly the supported browsers and Google Play services")
 for app in apps:
     sigs = app["info"]["signatures"]
     if not sigs or any(s["build"] != "release" for s in sigs):
@@ -48,25 +59,11 @@ apks = list((root / "android/app/build/outputs/apk/release").glob("*.apk"))
 if len(apks) != 1:
     sys.exit("Expected one assembled release APK")
 debug = json.loads((root / "android/app/src/debug/res/raw/passkey_trusted_callers.json").read_text(encoding="utf-8"))
-trial_browsers = [
-    "com.sec.android.app.sbrowser",
-    "com.naver.whale",
-    "com.microsoft.emmx",
-    "org.mozilla.firefox",
-    "com.brave.browser",
-    "com.opera.browser",
-    "com.vivaldi.browser",
-    "com.duckduckgo.mobile.android",
-]
 debug_packages = [a["info"]["package_name"] for a in debug["apps"]]
-if debug_packages != trusted + trial_browsers + ["io.github.chansoo1280.kiyo.passkeytest"]:
+if debug_packages != trusted + ["io.github.chansoo1280.kiyo.passkeytest"]:
     sys.exit("Unexpected debug caller list")
 if debug["apps"][:len(apps)] != apps:
     sys.exit("Debug and release shared callers differ")
-for app in debug["apps"][len(apps):-1]:
-    sigs = app["info"]["signatures"]
-    if not sigs or any(s["build"] != "release" for s in sigs):
-        sys.exit("Trial browsers require release certificates")
 fixture = debug["apps"][-1]["info"]
 if not fixture["signatures"]:
     sys.exit("Expected public test caller signature in debug")
@@ -114,4 +111,4 @@ for name in ["passkey_provider_enabled", "passkey_biometric_reuse_enabled"]:
     values = dict(re.findall(r"^\s*\(([^)]*)\)\s+(\S+)", resource.group(1), re.MULTILINE))
     if values != {"": "false", "v34": "true"}:
         sys.exit(f"Release APK gate must be on for Android 14 and later only: {name} {values}")
-print("Release verified: provider and biometric reuse on for Android 14 and later only; stable Chrome and Google Play services only; no INTERNET")
+print("Release verified: provider and biometric reuse on for Android 14 and later only; supported browsers and Google Play services only; no INTERNET")
