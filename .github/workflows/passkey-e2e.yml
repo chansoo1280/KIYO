@@ -1,9 +1,16 @@
-name: Passkey E2E (debug lab)
+name: Passkey E2E
 on:
   workflow_call:
+    inputs:
+      minified:
+        type: boolean
+        required: true
 
 permissions:
   contents: read
+
+env:
+  ORG_GRADLE_PROJECT_e2eMinified: ${{ inputs.minified }}
 
 jobs:
   passkey:
@@ -24,7 +31,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
       - run: npm ci
       - run: npm run build && npx cap sync android
-      - name: Build debug-only test artifacts
+      - name: Build app, androidTest and test caller APKs
         working-directory: android
         run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :passkey-test-host:assembleDebug --console=plain
       - name: Enable KVM

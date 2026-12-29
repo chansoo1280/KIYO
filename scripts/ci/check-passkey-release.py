@@ -95,7 +95,7 @@ with zipfile.ZipFile(apks[0]) as apk:
             matches.append(doc)
 if matches != [expected]:
     sys.exit("Packaged release allowlist missing, duplicated, or different")
-# APK에 들어간 리소스 전체 구성에서 서비스와 인증 재사용이 꺼져 있어야 한다(PR 5 이전).
+# 참고: docs/specs/018-passkey/spec.md FR-001
 sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
 exe = "aapt2.exe" if sys.platform == "win32" else "aapt2"
 tools = list((Path(sdk) / "build-tools").glob("*/" + exe)) if sdk else []
@@ -111,7 +111,7 @@ for name in ["passkey_provider_enabled", "passkey_biometric_reuse_enabled"]:
     )
     if not resource:
         sys.exit("Missing release APK gate resource: " + name)
-    values = re.findall(r"^\s*\([^)]*\)\s+([^\r\n]+)", resource.group(1), re.MULTILINE)
-    if not values or any(value.strip() != "false" for value in values):
-        sys.exit("Enabled or unreadable release APK gate resource: " + name)
-print("Release verified: provider and biometric reuse disabled; stable Chrome and Google Play services only; no INTERNET")
+    values = dict(re.findall(r"^\s*\(([^)]*)\)\s+(\S+)", resource.group(1), re.MULTILINE))
+    if values != {"": "false", "v34": "true"}:
+        sys.exit(f"Release APK gate must be on for Android 14 and later only: {name} {values}")
+print("Release verified: provider and biometric reuse on for Android 14 and later only; stable Chrome and Google Play services only; no INTERNET")

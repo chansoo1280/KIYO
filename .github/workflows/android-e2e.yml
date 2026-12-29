@@ -1,7 +1,7 @@
 name: Android E2E
 
 # 에뮬레이터 e2e는 한 번에 15~20분 걸려서 master 대상 PR(릴리스)과 수동 실행에서만 돈다.
-# 테스트를 잡 두 개(a: 기기 PIN/지문, b: 그 밖의 테스트)로 나눠 에뮬레이터 두 대에서 동시에 돌린다.
+# 테스트를 잡 세 개(a: 기기 PIN/지문, b: 그 밖의 테스트, passkey: 패스키)로 나눠 에뮬레이터 세 대에서 동시에 돌린다.
 on:
   pull_request:
     branches: [master]
@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       group:
-        description: "실행할 잡 (both, a: 자동완성/생체인증, b: 자동저장/백업/PIN 없는 볼트 자동 백업 안내/클립보드/화면 캡처 차단/뒤로 가기·딥링크/오류 기록 메일, passkey: 합성 호출자 debug 전용)"
+        description: "실행할 잡 (both, a: 자동완성/생체인증, b: 자동저장/백업/PIN 없는 볼트 자동 백업 안내/클립보드/화면 캡처 차단/뒤로 가기·딥링크/오류 기록 메일, passkey: 합성 호출자로 패스키 등록·로그인)"
         type: choice
         options: [both, a, b, passkey]
         default: both
@@ -41,10 +41,12 @@ env:
 
 jobs:
   passkey:
-    if: github.event_name == 'workflow_dispatch' && inputs.group == 'passkey'
+    if: github.event_name != 'workflow_dispatch' || inputs.group == 'passkey'
     permissions:
       contents: read
     uses: ./.github/workflows/passkey-e2e.yml
+    with:
+      minified: ${{ github.event_name != 'workflow_dispatch' || inputs.build == 'minified' }}
 
   e2e:
     if: github.event_name != 'workflow_dispatch' || inputs.group != 'passkey'
