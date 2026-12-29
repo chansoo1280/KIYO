@@ -29,6 +29,7 @@ import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import io.github.chansoo1280.kiyo.e2e.pageobjects.AccountEditPage
 import io.github.chansoo1280.kiyo.e2e.pageobjects.AccountsPage
 import io.github.chansoo1280.kiyo.e2e.pageobjects.AuthPage
 import io.github.chansoo1280.kiyo.e2e.pageobjects.HomePage
@@ -58,6 +59,8 @@ class PasskeyProviderE2ETest {
         const val ENROLL_PROMPT = "생체인증 등록"
         const val PROBE_KEY = "passkey_e2e_auth_probe"
         const val PROBE_SECONDS = 30
+        const val FIXTURE_SITE = "KIYO E2E"
+        const val EDITED_TITLE = "passkey-edit-draft"
     }
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -619,6 +622,21 @@ class PasskeyProviderE2ETest {
         expectHost("GET VERIFIED")
     }
 
+    private fun requestsWhileEditing() {
+        launchKiyo()
+        AccountsPage(helper).waitForLoad().openAccount(FIXTURE_SITE).clickEdit()
+        assertTrue(helper.typeByLabel("제목", EDITED_TITLE, "title input"))
+        openGet("Get fixture A", "fixture-a")
+        create(true, "Create fixture A")
+        launchKiyo()
+        assertEquals("Unsaved edit must survive passkey requests", EDITED_TITLE,
+            helper.evaluateJavascript("document.querySelector('#account-title')?.value"))
+        AccountEditPage(helper).save()
+        assertTrue("Edited account is not listed", helper.waitForText(EDITED_TITLE, 10000))
+        openGet("Get fixture A", "fixture-a")
+        mark("REQUESTS_WHILE_EDITING")
+    }
+
     private fun lockedGet(label: String, userName: String) {
         locked()
         hostClick(label)
@@ -810,6 +828,7 @@ class PasskeyProviderE2ETest {
         // a provider name or an ambiguous Android 14 framework enablement probe.
         mark("PROVIDER_CONFIRMED_BY_FRAMEWORK")
         mark("OPEN_GET")
+        requestsWhileEditing()
 
         hostClick("Get unknown")
         expectError("GET ERROR")
