@@ -215,7 +215,7 @@ describe("TemplateEdit - 항목 편집 유지", () => {
     const editors = () => screen.getAllByTestId("template-field-editor");
     await user.selectOptions(within(editors()[0]).getAllByRole("combobox")[0], "select");
     await user.type(within(editors()[0]).getByPlaceholderText(/옵션1/), "가{enter}나");
-    await user.click(within(editors()[0]).getByRole("button", { name: "아래로 이동" }));
+    await user.click(within(editors()[0]).getByRole("button", { name: "아이디 아래로 이동" }));
     expect(within(editors()[1]).getByPlaceholderText(/옵션1/)).toHaveValue("가\n나");
     expect(within(editors()[0]).queryByPlaceholderText(/옵션1/)).not.toBeInTheDocument();
 
@@ -225,5 +225,25 @@ describe("TemplateEdit - 항목 편집 유지", () => {
       { label: "비밀번호", type: "password", defaultValue: "", options: [] },
       { label: "아이디", type: "select", defaultValue: "", options: ["가", "나"] },
     ]);
+  });
+
+  it("드래그 핸들에서 방향키로 한 칸씩 옮기고 위치를 알리며, 처음과 끝에서는 옮기지 않는다", async () => {
+    mockUpdateTemplate.mockResolvedValue(undefined);
+    const user = userEvent.setup();
+    renderEdit();
+    const names = () => screen.getAllByPlaceholderText("항목 이름").map((input) => (input as HTMLInputElement).value);
+    expect(screen.getByRole("button", { name: "아이디 위로 이동" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "비밀번호 아래로 이동" })).toBeDisabled();
+
+    screen.getByRole("button", { name: "아이디 순서 드래그" }).focus();
+    await user.keyboard("{ArrowUp}");
+    expect(names()).toEqual(["아이디", "비밀번호"]);
+    await user.keyboard("{ArrowDown}");
+    expect(names()).toEqual(["비밀번호", "아이디"]);
+    expect(screen.getByText("아이디: 2번째 항목으로 이동했습니다.")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "저장" }));
+    await waitFor(() => expect(mockUpdateTemplate).toHaveBeenCalledTimes(1));
+    expect(mockUpdateTemplate.mock.calls[0][1].fields.map((field: { label: string }) => field.label)).toEqual(["비밀번호", "아이디"]);
   });
 });

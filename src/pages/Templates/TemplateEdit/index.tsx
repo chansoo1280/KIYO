@@ -17,6 +17,10 @@ import { Switch } from "@/components/Switch";
 import { Input } from "@/components/inputs";
 import IconPicker from "./components/IconPicker";
 import { TemplateFieldEditor } from "./components/TemplateFieldEditor";
+import type { TemplateFieldEditorProps } from "./components/TemplateFieldEditor";
+import { SortableFieldList } from "@/components/sortableFields/SortableFieldList";
+import { useSortableField } from "@/components/sortableFields/useSortableField";
+import { fieldMovedMessage, moveItem } from "@/components/sortableFields/moveItem";
 import { ConfirmDialog } from "@/components/dialogs/ConfirmDialog";
 import ErrorMessage from "@/components/feedback/ErrorMessage";
 import { devLog } from "@/utils/devLog";
@@ -34,6 +38,10 @@ const toTemplateInput = ({ fields, ...rest }: TemplateForm) => ({
   ...rest,
   fields: fields.map(({ field }) => field),
 });
+
+function SortableTemplateFieldEditor(props: TemplateFieldEditorProps) {
+  return <TemplateFieldEditor {...props} {...useSortableField(props.fieldKey, props.index)} />;
+}
 
 const TemplateEditForm = () => {
   const navigate = useNavigate();
@@ -69,6 +77,7 @@ const TemplateEditForm = () => {
   const [errors, setErrors] = useState<string[]>([]);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [moveAnnouncement, setMoveAnnouncement] = useState("");
 
   const validateForm = (): boolean => {
     const newErrors: string[] = [];
@@ -137,28 +146,12 @@ const TemplateEditForm = () => {
     });
   };
 
-  const moveFieldUp = (index: number) => {
-    if (index === 0) return;
-    setForm((prev) => {
-      const newFields = [...prev.fields];
-      [newFields[index], newFields[index - 1]] = [
-        newFields[index - 1],
-        newFields[index],
-      ];
-      return { ...prev, fields: newFields };
-    });
-  };
-
-  const moveFieldDown = (index: number) => {
-    if (index >= form.fields.length - 1) return;
-    setForm((prev) => {
-      const newFields = [...prev.fields];
-      [newFields[index], newFields[index + 1]] = [
-        newFields[index + 1],
-        newFields[index],
-      ];
-      return { ...prev, fields: newFields };
-    });
+  const moveFieldTo = (key: string, targetIndex: number) => {
+    const index = form.fields.findIndex((item) => item.key === key);
+    const reordered = moveItem(form.fields, index, targetIndex);
+    if (!reordered) return;
+    setForm((prev) => ({ ...prev, fields: reordered }));
+    setMoveAnnouncement(fieldMovedMessage(form.fields[index].field.label, targetIndex));
   };
 
   const deleteField = (index: number) => {
@@ -288,21 +281,21 @@ const TemplateEditForm = () => {
               />
             </div>
 
-            <div className="space-y-3" data-testid="template-field-editor-list">
+            <SortableFieldList testId="template-field-editor-list" moveAnnouncement={moveAnnouncement} onDropField={moveFieldTo}>
               {form.fields.map(({ key, field }, index) => (
-                <TemplateFieldEditor
+                <SortableTemplateFieldEditor
                   key={key}
+                  fieldKey={key}
                   testId="template-field-editor"
                   field={field}
                   index={index}
                   onChange={updateField}
-                  onMoveUp={moveFieldUp}
-                  onMoveDown={moveFieldDown}
+                  onMove={(delta) => moveFieldTo(key, index + delta)}
                   onDelete={deleteField}
                   allLabels={form.fields.map((f) => f.field.label)}
                 />
               ))}
-            </div>
+            </SortableFieldList>
           </section>
       </PageShell>
 
