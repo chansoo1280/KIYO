@@ -1,0 +1,79 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Capacitor } from "@capacitor/core";
+import Settings from "@/pages/Settings";
+import PasskeyPage from "./PasskeyPage";
+import { KiyoPasskey } from "@/plugins/kiyopasskey";
+import { usePasskeySyncStore } from "@/store/passkeySyncStore";
+import { useSessionStore } from "@/store/sessionStore";
+import { useSettingsStore } from "@/store/settingsStore";
+
+let resume: (() => void) | undefined;
+vi.mock("@capacitor/app", () => ({ App: {
+  addListener: async (_: string, cb: (s: { isActive: boolean }) => void) => {
+    resume = () => cb({ isActive: true });
+    return { remove: async () => { resume = undefined; } };
+  },
+} }));
+vi.mock("@/hooks/useFileAuthGuard", () => ({ useFileAuthGuard: () => undefined }));
+vi.mock("@/plugins/kiyopasskey", () => ({ KiyoPasskey: { getStatus: vi.fn(), openSettings: vi.fn() } }));
+const mount = (path = "/settings") => render(<MemoryRouter initialEntries={[path]}><Routes>
+  <Route path="/settings" element={<Settings />} /><Route path="/settings/passkey" element={<PasskeyPage />} />
+</Routes></MemoryRouter>);
+
+describe("패스키 설정", () => {
+  beforeEach(() => {
+    vi.mocked(Capacitor.getPlatform).mockReturnValue("android");
+    usePasskeySyncStore.setState({ phase: "synced", revision: 0 });
+    vi.mocked(KiyoPasskey.getStatus).mockResolvedValue({ supported: true, enabled: null });
+    useSessionStore.setState({ initialized: true, activeFileName: "active.json", cryptoKey: {} as CryptoKey });
+    useSettingsStore.setState({ passkeyDisabledFiles: ["untouched.json"], autofillEnabledFiles: ["other.json"] });
+  });
+  it("설정에서 들어가 개별 볼트만 끄고 Android 설정에서 돌아오면 실제 상태를 다시 표시한다", async () => {
+    const user = userEvent.setup();
+    mount();
+    await user.click(await screen.findByRole("link", { name: "패스키" }));
+    const toggle = await screen.findByRole("switch", { name: "패스키 사용 켜짐" });
+    expect(screen.getByRole("status")).toHaveTextContent("확인할 수 없어요");
+    expect(KiyoPasskey.openSettings).not.toHaveBeenCalled();
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    expect(useSettingsStore.getState().passkeyDisabledFiles).toEqual(["untouched.json", "active.json"]);
+    expect(useSettingsStore.getState().autofillEnabledFiles).toEqual(["other.json"]);
+    vi.mocked(KiyoPasskey.openSettings).mockResolvedValue({ accepted: false });
+    await user.click(screen.getByRole("button", { name: "Android 설정 열기" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("설정을 열지 못했어요");
+    vi.mocked(KiyoPasskey.getStatus).mockResolvedValue({ supported: true, enabled: false });
+    await act(async () => resume?.());
+    expect(screen.getByRole("status")).toHaveTextContent("꺼져 있어");
+    vi.mocked(KiyoPasskey.getStatus).mockResolvedValue({ supported: true, enabled: true });
+    await act(async () => resume?.());
+    expect(screen.getByRole("status")).toHaveTextContent("켜져 있어");
+  });
+  it("운영체제 반영 실패와 대기를 구분하며 사용자의 꺼짐 선택을 되돌리지 않는다", async () => {
+    useSettingsStore.getState().setPasskeyEnabled("active.json", false);
+    usePasskeySyncStore.setState({ phase: "failed" });
+    mount("/settings/passkey");
+    expect(await screen.findByRole("alert")).toHaveTextContent("이전 항목이 남아");
+    await userEvent.click(screen.getByRole("button", { name: "반영 다시 시도" }));
+    expect(screen.getByText(/반영하는 중/)).toBeVisible();
+    expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+    expect(usePasskeySyncStore.getState().revision).toBe(1);
+  });
+  it("PIN 없는 볼트에서는 이유를 표시하고 켤 수 없다", async () => {
+    useSessionStore.setState({ cryptoKey: null });
+    mount("/settings/passkey");
+    expect(await screen.findByRole("switch")).toBeDisabled();
+    expect(screen.getByText(/잠금·인증에서 PIN을 설정/)).toBeVisible();
+  });
+  it.each(["web", "android"])("미지원 %s의 직접 주소로 가도 설정 목록에만 머문다", async platform => {
+    vi.mocked(Capacitor.getPlatform).mockReturnValue(platform);
+    vi.mocked(KiyoPasskey.getStatus).mockResolvedValue({ supported: false, enabled: false });
+    mount("/settings/passkey");
+    expect(await screen.findByRole("heading", { name: "설정" })).toBeVisible();
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.queryByRole("link", { name: "패스키" })).toBeNull();
+  });
+});

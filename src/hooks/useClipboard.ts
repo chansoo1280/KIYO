@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { KiyoClipboard } from "@/plugins/kiyoclipboard";
+import { useClipboardNoticeStore } from "@/store/clipboardNoticeStore";
 
 export const CLIPBOARD_CLEAR_SECONDS = 30;
 
@@ -14,14 +15,15 @@ export function useClipboard() {
     };
   }, []);
 
-  const copy = useCallback(async (text: string): Promise<boolean> => {
+  const copy = useCallback(async (text: string, { secret = false } = {}): Promise<boolean> => {
     try {
-      await KiyoClipboard.copy({
+      const result = await KiyoClipboard.copy({
         text,
         sensitive: true,
         clearAfterSeconds: CLIPBOARD_CLEAR_SECONDS,
       });
       setCopied(true);
+      if (secret && result?.keyboardKeepsHistory) useClipboardNoticeStore.getState().show();
       setRemainingTime(CLIPBOARD_CLEAR_SECONDS);
       if (timerRef.current) clearInterval(timerRef.current);
       timerRef.current = setInterval(() => {

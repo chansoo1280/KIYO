@@ -68,19 +68,20 @@ export function IntroPage() {
   const Icon = slide.Icon;
 
   return (
-    <PageShell>
+    <PageShell maxWidth="sm">
+      <div className="flex min-h-[calc(100svh-60px-env(safe-area-inset-bottom))] flex-col gap-4">
       <div className="flex justify-end">
         <Button
           type="button"
           variant="ghost"
           onClick={finish}
           label="건너뛰기"
-          className="text-sm text-[var(--color-text-muted)]"
+          className="min-h-[44px] text-sm text-[var(--color-text-muted)]"
         />
       </div>
 
       <section
-        className="flex-1 overflow-y-auto [touch-action:pan-y]"
+        className="flex flex-1 items-center justify-center [touch-action:pan-y]"
         onPointerDown={(event) => {
           pointerStartRef.current = event.clientX;
         }}
@@ -95,23 +96,22 @@ export function IntroPage() {
       >
         <div
           key={index}
-          className="flex flex-col items-center gap-6 py-8 text-center transition-opacity duration-200 motion-reduce:transition-none"
+          className="flex flex-col items-center gap-4 py-5 text-center transition-opacity duration-200 motion-reduce:transition-none"
         >
-          <Icon
-            className="h-24 w-24 text-[var(--color-accent)]"
-            aria-hidden="true"
-          />
+          <div className="grid size-[92px] place-items-center rounded-3xl bg-[var(--color-accent-bg)] text-[var(--color-accent)]">
+            <Icon size={48} aria-hidden="true" />
+          </div>
           <h1
             ref={headingRef}
             tabIndex={-1}
-            className="text-3xl font-semibold text-[var(--color-text-h)] outline-none"
+            className="m-0 text-2xl font-semibold text-[var(--color-text-h)] outline-none"
           >
             {slide.title}
           </h1>
-          <p className="text-lg font-medium text-[var(--color-accent)]">
+          <p className="text-base font-semibold text-[var(--color-text-h)]">
             {slide.summary}
           </p>
-          <div className="max-w-md space-y-3 text-base leading-7 text-[var(--color-text)]">
+          <div className="max-w-md space-y-3 text-sm leading-relaxed text-[var(--color-text)]">
             {slide.body.map((paragraph) => (
               <p key={paragraph}>{paragraph}</p>
             ))}
@@ -123,7 +123,7 @@ export function IntroPage() {
         {`${slide.title}, ${index + 1} / ${INTRO_SLIDES.length}`}
       </div>
 
-      <div className="sticky bottom-0 flex flex-col items-center gap-4 bg-[var(--color-bg)] py-4">
+      <div className="mt-auto flex flex-col items-center gap-3 bg-[var(--color-bg)] py-2">
         <div className="flex items-center gap-2" aria-hidden="true">
           {INTRO_SLIDES.map((item, itemIndex) => (
             <span
@@ -146,7 +146,7 @@ export function IntroPage() {
               variant="secondary"
               onClick={goPrev}
               label="이전"
-              className="!rounded-full !px-6 !py-3"
+              className="min-h-[44px] min-w-[80px]"
             />
           ) : (
             <span aria-hidden="true" />
@@ -157,7 +157,7 @@ export function IntroPage() {
               variant="primary"
               onClick={finish}
               label="시작하기"
-              className="!rounded-full !px-6 !py-3"
+              className="min-h-[44px] min-w-[80px]"
             />
           ) : (
             <Button
@@ -165,10 +165,11 @@ export function IntroPage() {
               variant="primary"
               onClick={goNext}
               label="다음"
-              className="!rounded-full !px-6 !py-3"
+              className="min-h-[44px] min-w-[80px]"
             />
           )}
         </div>
+      </div>
       </div>
     </PageShell>
   );

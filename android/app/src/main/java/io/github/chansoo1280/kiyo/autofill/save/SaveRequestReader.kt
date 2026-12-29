@@ -4,7 +4,6 @@ import android.app.assist.AssistStructure
 import io.github.chansoo1280.kiyo.autofill.caller.AutofillCaller
 import io.github.chansoo1280.kiyo.autofill.credential.CredentialExtractor
 import io.github.chansoo1280.kiyo.autofill.detection.FieldDetector
-import io.github.chansoo1280.kiyo.autofill.detection.FieldScorer
 
 object SaveRequestReader {
 
@@ -38,8 +37,7 @@ object SaveRequestReader {
         if (structure.windowNodeCount == 0) return null
         val caller = AutofillCaller.fromStructure(structure) ?: return null
         val root = structure.getWindowNodeAt(0).rootViewNode
-        val password = FieldDetector.findBestFieldCandidate(root, FieldScorer::calculatePasswordScore)
-        val username = FieldDetector.findUsernameCandidate(root, password)
+        val (username, password) = FieldDetector.findLoginFields(root)
         val values = CredentialExtractor.extractCredentialsFromFields(
             root,
             username?.autofillId,

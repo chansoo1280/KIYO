@@ -12,7 +12,7 @@ test.describe('오류 기록', () => {
 
   test('기록이 없으면 볼트 목록에 링크가 없고, 직접 열면 빈 상태를 보인다', async ({ page }) => {
     await page.goto('/home');
-    await expect(page.getByRole('button', { name: '파일 생성' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '파일 만들기' })).toBeVisible();
     await expect(page.getByRole('link', { name: '오류 기록' })).toHaveCount(0);
     await page.goto('/error-log');
     await expect(page.getByText('기록된 오류가 없어요.')).toBeVisible();

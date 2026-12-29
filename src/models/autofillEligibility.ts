@@ -53,7 +53,9 @@ export function selectUnsyncedAccounts(
         reasons: reasons.length === 0 && failed.has(account.id) ? ["saveFailed"] : reasons,
       };
     })
-    .filter(({ reasons }) => reasons.length > 0)
+    .filter(({ account, reasons }) => reasons.length > 0 &&
+      !(account.passkeys?.length && reasons.includes("missingPassword")),
+    )
     .sort((a, b) => REASON_ORDER[a.reasons[0]] - REASON_ORDER[b.reasons[0]]);
 }
 

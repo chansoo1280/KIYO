@@ -53,3 +53,15 @@ export function getFieldTypeIcon(type: FieldType): string {
 export function getFieldTypePlaceholder(type: FieldType): string {
   return getFieldTypeOption(type).placeholder;
 }
+
+const VALUE_PATTERNS: Partial<Record<FieldType, RegExp>> = {
+  number: /^-?\d+(\.\d+)?$/,
+  date: /^\d{4}-\d{2}-\d{2}$/,
+  totp: /^\d{1,6}$/,
+};
+
+export function valueFitsFieldType(type: FieldType, value: string, options: string[] = []): boolean {
+  if (value === "" || type === "textarea") return true;
+  if (type === "select") return options.includes(value);
+  return VALUE_PATTERNS[type]?.test(value) ?? !value.includes("\n");
+}

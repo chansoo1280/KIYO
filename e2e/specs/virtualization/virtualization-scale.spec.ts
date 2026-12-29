@@ -1,3 +1,4 @@
+import { seedPlainVault } from '../../fixtures/seed-plain-vault';
 import { expect, type Page } from '@playwright/test';
 import { test } from '../../fixtures/onboarding.fixture';
 import * as fs from 'fs';
@@ -138,12 +139,7 @@ async function seedAccountsForTest(page: Page, accountCount: number, variant: 'b
   await page.goto('/accounts');
   await page.waitForLoadState('networkidle');
 
-  await page.evaluate(async ({ vaultFileName, accounts }: { vaultFileName: string; accounts: unknown[] }) => {
-    const debug = window.__KIYO_DEBUG__!;
-    debug.__setSession({ activeFileName: vaultFileName });
-    debug.__seedAccounts(accounts);
-    await debug.__requestSave();
-  }, { vaultFileName, accounts });
+  await seedPlainVault(page, accounts, vaultFileName);
 
   await page.waitForTimeout(1000);
 

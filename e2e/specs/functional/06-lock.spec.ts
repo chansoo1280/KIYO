@@ -16,7 +16,7 @@ async function setAutoLock(page: Page, accountListPage: AccountListPage, value: 
   ).toBeVisible({ timeout: 5000 });
 
   await leaveSettingsDetail(page);
-  await page.locator('button[aria-label="List"]').first().click();
+  await page.locator('button[aria-label="계정"]').first().click();
   await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 5000 });
 }
 

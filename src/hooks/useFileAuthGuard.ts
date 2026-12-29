@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { fileTable } from "@/database/fileTable";
 import { useSessionStore } from "@/store/sessionStore";
@@ -11,8 +11,9 @@ export interface FileAuthStatus {
   cryptoKey: CryptoKey | null;
 }
 
-export function useFileAuthGuard() {
+export function useFileAuthGuard(): Error | null {
   const navigate = useNavigate();
+  const [loadError, setLoadError] = useState<Error | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -41,6 +42,7 @@ export function useFileAuthGuard() {
           
       } catch (error) {
         devLog.error("useFileAuthGuard: getFileInfo failed:", error instanceof Error ? error.message : String(error), error);
+        if (mounted) setLoadError(error instanceof Error ? error : new Error(String(error)));
       }
     };
 
@@ -50,4 +52,6 @@ export function useFileAuthGuard() {
       mounted = false;
     };
   }, [navigate]);
+
+  return loadError;
 }

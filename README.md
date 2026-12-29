@@ -12,6 +12,7 @@ KIYO는 비밀번호와 로그인 계정을 기기 안에만 저장하는 Androi
 - **오프라인 퍼스트**: 네트워크 권한과 클라우드 동기화가 없습니다.
 - **여러 볼트**: 볼트(암호화 파일)를 여러 개 만들고 가져오기·내보내기·백업·복원할 수 있습니다.
 - **자동완성**: Android AutofillService(API 26+)로 앱·웹 로그인 폼을 채우고, 도메인과 앱 패키지명으로 계정을 맞춥니다. 채팅창처럼 로그인이 아닌 입력칸에는 추천을 띄우지 않습니다. 새 계정으로 로그인하면 KIYO에 저장할지 물어봅니다(Android 9 이상).
+- **패스키**: Android 14 이상에서 Chrome, 삼성 인터넷, 웨일, Edge, Firefox, Brave, Opera, Vivaldi, DuckDuckGo로 연 웹사이트의 패스키를 저장하고 로그인합니다. 비밀 키는 암호화된 볼트에만 둡니다. 일반 앱의 패스키는 지원하지 않습니다.
 - **생체인증 잠금 해제**: 지문·얼굴(STRONG)로 볼트를 엽니다.
 - **자동 백업**: 고른 폴더에 저장할 때마다 암호화된 백업을 남깁니다.
 - **오류 기록**: 오류를 기기 안에만 기록하고, 사용자가 직접 골라 개발자에게 보낼 수 있습니다.
@@ -19,7 +20,7 @@ KIYO는 비밀번호와 로그인 계정을 기기 안에만 저장하는 Androi
 
 ## 지원 환경
 
-- Android 8.0(API 26) 이상
+- Android 8.0(API 26) 이상 (패스키는 Android 14 이상)
 - iOS는 지원하지 않습니다
 
 ## 사용법
@@ -87,7 +88,7 @@ npm run test:all         # check + 웹 E2E
 npm run test:mutation    # 뮤테이션 테스트 (Stryker)
 ```
 
-Android 에뮬레이터 E2E(자동완성, 생체인증, 자동저장)는 `npm run test:e2e:android`, `test:e2e:biometric`, `test:e2e:autosave`로 실행하고, 빌드를 건너뛰려면 `:fast`를 붙입니다. 이 E2E는 `master` 대상 PR에서만 CI가 자동 실행합니다. 테스트 규칙은 [docs/specs/testing.md](docs/specs/testing.md)를 따릅니다.
+Android 에뮬레이터 E2E(자동완성, 생체인증, 자동저장)는 `npm run test:e2e:android`, `test:e2e:biometric`, `test:e2e:autosave`로 실행하고, 빌드를 건너뛰려면 `:fast`를 붙입니다. 이 E2E와 패스키 E2E는 `master` 대상 PR에서만 CI가 자동 실행합니다. 테스트 규칙은 [docs/specs/testing.md](docs/specs/testing.md)를 따릅니다.
 
 ## 문서
 

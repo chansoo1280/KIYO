@@ -61,7 +61,7 @@ class OnboardingIntroE2ETest {
             encrypted = false,
         )
         if (!AccountsPage(helper).isCurrent()) {
-            helper.clickByAriaLabel("List", "bottom tabs list tab")
+            helper.clickByAriaLabel("계정", "bottom tabs list tab")
         }
         AccountsPage(helper).waitForLoad()
     }

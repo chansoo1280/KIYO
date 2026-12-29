@@ -18,7 +18,7 @@ function HomeGuidePage() {
   return (
     <div>
       <button type="button" data-guide="create-vault" onClick={onTargetClick}>
-        파일 생성
+        파일 만들기
       </button>
       <button type="button" onClick={() => setDialogOpen(true)}>
         대화상자 열기
@@ -154,7 +154,7 @@ describe("GuideOverlay", () => {
   it("강조 대상 버튼을 클릭하면 onClick이 불린다", async () => {
     renderOverlay("/home");
     expect(await screen.findByTestId("guide-bubble")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "파일 생성" }));
+    fireEvent.click(screen.getByRole("button", { name: "파일 만들기" }));
     expect(onTargetClick).toHaveBeenCalledTimes(1);
   });
 });

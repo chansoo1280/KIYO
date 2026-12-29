@@ -51,7 +51,7 @@ export const AutoBackupPasswordDialog = ({
       submitLabel={mode === "set" ? "설정" : "변경"}
       isLoading={isLoading}
     >
-      <div className="space-y-4">
+      <div className="mt-4 space-y-3">
         <div>
           <label htmlFor="autoBackupPin" className="block text-sm font-medium text-[var(--color-text)]">
             현재 PIN
@@ -61,7 +61,7 @@ export const AutoBackupPasswordDialog = ({
             type="password"
             value={pin}
             onChange={(e) => setPin(e.target.value)}
-            className="mt-1"
+            className="mt-1 min-h-[44px]"
             maxLength={20}
             autoFocus
           />
@@ -75,7 +75,7 @@ export const AutoBackupPasswordDialog = ({
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="mt-1"
+            className="mt-1 min-h-[44px]"
             autoComplete="new-password"
           />
           <PasswordStrengthMeter password={password} className="mt-2" />
@@ -89,7 +89,7 @@ export const AutoBackupPasswordDialog = ({
             type="password"
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
-            className="mt-1"
+            className="mt-1 min-h-[44px]"
             autoComplete="new-password"
           />
         </div>

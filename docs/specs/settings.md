@@ -40,6 +40,7 @@ KIYO 앱의 앱 설정(테마, 폰트, 자동 잠금, 자동백업, Autofill 활
 | `autoLockTimeout` | `AutoLockTimeout` | Y | 자동 잠금 시간 (none/1m/10m/30m). 저장된 값이 없으면 `30m` |
 | `autofillEnabledFiles` | string[] | Y | "자동완성 사용"을 켠 볼트 이름 목록. 없는 볼트는 꺼짐이다([016](016-autofill-auto-sync/spec.md)) |
 | `askToSaveLogins` | boolean | Y | "로그인할 때 저장 물어보기". 저장된 값이 없으면 켜짐([017](017-autofill-save-request/spec.md)) |
+| `keyboardSuggestions` | boolean | Y | "키보드 위에 추천 표시". 저장된 값이 없으면 켜짐. Android 11 이상에서만 보인다([019](019-keyboard-suggestions/spec.md)) |
 | `autoBackupEnabled` | boolean | Y | 자동백업 활성화 여부 |
 | `autoBackupUri` | string \| null | N | 자동백업 대상 SAF URI |
 
@@ -111,6 +112,12 @@ KIYO 앱의 앱 설정(테마, 폰트, 자동 잠금, 자동백업, Autofill 활
 3. **AC-3**: 설정 변경 시 localStorage에 평문으로 persist된다.
 4. **AC-4**: 자동백업 URI 권한 해지 시 `vaultPersistence.saveVault`가 자동 비활성화를 처리한다.
 5. **AC-5**: `npm run typecheck`, `npm run lint`, `npm run test`가 모두 통과한다.
+
+## 패스키 설정 (018)
+
+지원하는 빌드의 설정 목록에서 비밀번호 자동완성과 별도로 패스키를 연다. 볼트 스위치와 운영체제 사용 상태는 독립이다. PIN 없는 볼트에서는 스위치를 켤 수 없다. Android 설정에서 돌아오면 사용 상태를 다시 확인하며, 확인 불가는 꺼짐과 구분한다. 볼트 스위치는 로컬 선호이며 Android 선택 창에 반영되기 전에는 대기, 수락을 확인하지 못하면 재시도 안내를 표시한다. 이때 이전 목록이 잠시 남을 수 있지만 로컬에서 끈 볼트로 등록하거나 서명하지 않는다. 설정 열기 버튼은 시스템 화면을 열 뿐 기본 저장소를 바꾸지 않는다.
+
+`passkeyDisabledFiles`에는 사용을 끈 볼트의 파일 이름만 남긴다. 이름 변경 성공 시 이전 이름의 상태가 따라간다. 삭제·새 파일 생성·가져오기 성공 시 해당 결과 파일 이름을 목록에서 뺀다. 충돌로 번호가 붙으면 실제 파일 이름을 쓴다. 다른 볼트와 자동완성 설정은 건드리지 않는다.
 
 ## Open Questions (미결정 사항 — 추측하지 않음)
 

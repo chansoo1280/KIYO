@@ -9,7 +9,9 @@ export interface SettingsState {
   fontSize: FontSize;
   autoLockTimeout: AutoLockTimeout;
   autofillEnabledFiles: string[];
+  passkeyDisabledFiles: string[];
   askToSaveLogins: boolean;
+  keyboardSuggestions: boolean;
   autoBackupEnabled: boolean;
   autoBackupUri: string | null;
   autoBackupNotice: "permissionRevoked" | null;
@@ -19,6 +21,9 @@ export interface SettingsState {
   setAutoLockTimeout: (timeout: AutoLockTimeout) => Promise<void>;
   setAutofillEnabled: (fileName: string, enabled: boolean) => void;
   setAskToSaveLogins: (ask: boolean) => void;
+  setKeyboardSuggestions: (enabled: boolean) => void;
+  setPasskeyEnabled: (fileName: string, enabled: boolean) => void;
+  renamePasskeyFile: (oldName: string, newName: string) => void;
   renameAutofillFile: (oldName: string, newName: string) => void;
   setAutoBackupEnabled: (enabled: boolean) => Promise<void>;
   setAutoBackupUri: (uri: string | null) => Promise<void>;
@@ -29,6 +34,11 @@ export const isAutofillEnabledForFile = (
   state: Pick<SettingsState, "autofillEnabledFiles">,
   fileName: string | null,
 ): boolean => fileName !== null && state.autofillEnabledFiles.includes(fileName);
+
+export const isPasskeyEnabledForFile = (
+  state: Pick<SettingsState, "passkeyDisabledFiles">,
+  fileName: string | null,
+): boolean => fileName !== null && !state.passkeyDisabledFiles.includes(fileName);
 
 const readActiveFileName = (): string | null => {
   try {
@@ -71,7 +81,9 @@ export const useSettingsStore = create<SettingsState>()(
         fontSize: "medium" as FontSize,
         autoLockTimeout: "30m" as AutoLockTimeout,
         autofillEnabledFiles: [],
+        passkeyDisabledFiles: [],
         askToSaveLogins: true,
+        keyboardSuggestions: true,
         autoBackupEnabled: false,
         autoBackupUri: null,
         autoBackupNotice: null,
@@ -107,8 +119,22 @@ export const useSettingsStore = create<SettingsState>()(
           set({ autofillEnabledFiles: enabled ? [...others, fileName] : others });
         },
 
+        setPasskeyEnabled: (fileName, enabled) => {
+          const others = get().passkeyDisabledFiles.filter((name) => name !== fileName);
+          set({ passkeyDisabledFiles: enabled ? others : [...others, fileName] });
+        },
+
+        renamePasskeyFile: (oldName, newName) => set((state) => {
+          const rest = state.passkeyDisabledFiles.filter(name => name !== oldName && name !== newName);
+          return { passkeyDisabledFiles: state.passkeyDisabledFiles.includes(oldName) ? [...rest, newName] : rest };
+        }),
+
         setAskToSaveLogins: (ask) => {
           set({ askToSaveLogins: ask });
+        },
+
+        setKeyboardSuggestions: (enabled) => {
+          set({ keyboardSuggestions: enabled });
         },
 
         renameAutofillFile: (oldName, newName) => {
@@ -159,7 +185,9 @@ export const useSettingsStore = create<SettingsState>()(
           fontSize: state.fontSize,
           autoLockTimeout: state.autoLockTimeout,
           autofillEnabledFiles: state.autofillEnabledFiles,
+          passkeyDisabledFiles: state.passkeyDisabledFiles,
           askToSaveLogins: state.askToSaveLogins,
+          keyboardSuggestions: state.keyboardSuggestions,
           autoBackupEnabled: state.autoBackupEnabled,
           autoBackupUri: state.autoBackupUri,
           autoBackupNotice: state.autoBackupNotice,

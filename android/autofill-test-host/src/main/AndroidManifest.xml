@@ -33,6 +33,45 @@
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
 
+        <service
+            android:name=".InlineSuggestionKeyboard"
+            android:exported="true"
+            android:label="KIYO Inline Test Keyboard"
+            android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter>
+                <action android:name="android.view.InputMethod" />
+            </intent-filter>
+            <meta-data
+                android:name="android.view.im"
+                android:resource="@xml/inline_keyboard" />
+        </service>
+
+        <service
+            android:name=".WideInlineSuggestionKeyboard"
+            android:exported="true"
+            android:label="KIYO Wide Inline Test Keyboard"
+            android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter>
+                <action android:name="android.view.InputMethod" />
+            </intent-filter>
+            <meta-data
+                android:name="android.view.im"
+                android:resource="@xml/inline_keyboard" />
+        </service>
+
+        <service
+            android:name=".PlainKeyboard"
+            android:exported="true"
+            android:label="KIYO Plain Test Keyboard"
+            android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter>
+                <action android:name="android.view.InputMethod" />
+            </intent-filter>
+            <meta-data
+                android:name="android.view.im"
+                android:resource="@xml/plain_keyboard" />
+        </service>
+
     </application>
 
 </manifest>

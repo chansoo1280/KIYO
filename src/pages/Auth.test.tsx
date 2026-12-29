@@ -37,11 +37,12 @@ const setAppActive = (isActive: boolean) => {
 };
 
 const unlockVaultMock = vi.fn();
+const unlockBiometricMock = vi.fn();
 const closeDataFileMock = vi.hoisted(() => vi.fn());
 vi.mock("@/persistence/vaultPersistence", () => ({
   unlockVault: (...args: unknown[]) => unlockVaultMock(...args),
   closeDataFile: closeDataFileMock,
-  loadVaultToStores: vi.fn(),
+  unlockVaultWithBiometric: (...args: unknown[]) => unlockBiometricMock(...args),
 }));
 
 import Auth from "./Auth";
@@ -56,6 +57,7 @@ const renderAuth = () =>
   );
 
 beforeEach(() => {
+  unlockBiometricMock.mockReset().mockResolvedValue({ accounts: [] });
   secureKeyMock.hasKey.mockReset().mockResolvedValue({ exists: false });
   secureKeyMock.isBiometryAvailable.mockReset().mockResolvedValue({ available: false, type: "none" });
   secureKeyMock.unlockKeyWithBiometric.mockReset().mockRejectedValue(new Error("not mocked"));
@@ -148,6 +150,14 @@ describe("Auth 생체인증 자동 요청", () => {
     secureKeyMock.isBiometryAvailable.mockResolvedValue({ available: true, type: "fingerprint" });
   });
 
+
+  it("정상 생체 인증 결과는 선택한 파일과 캡처한 세션으로 Coordinator에만 전달한다", async () => {
+    secureKeyMock.unlockKeyWithBiometric.mockResolvedValue({ key: "synthetic-fixture-key" });
+    renderAuth();
+    await waitFor(() => expect(unlockBiometricMock).toHaveBeenCalledWith(
+      "vault.json", expect.any(Number), "synthetic-fixture-key",
+    ));
+  });
   it("생체인증을 쓸 수 있으면 들어오자마자 한 번 요청한다", async () => {
     secureKeyMock.unlockKeyWithBiometric.mockRejectedValue(biometricError(10));
     renderAuth();

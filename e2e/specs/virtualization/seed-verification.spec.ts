@@ -1,3 +1,4 @@
+import { seedPlainVault } from '../../fixtures/seed-plain-vault';
 import { expect } from '@playwright/test';
 import { test } from '../../fixtures/onboarding.fixture';
 import * as fs from 'fs';
@@ -55,12 +56,7 @@ test.describe('Seeding Verification', () => {
 
       const accounts = generateAccounts(count);
 
-      await page.evaluate(async (accs) => {
-        const debug = window.__KIYO_DEBUG__!;
-        debug.__setSession({ activeFileName: 'test-vault-' + Date.now() + '.json' });
-        debug.__seedAccounts(accs);
-        await debug.__requestSave();
-      }, accounts);
+      await seedPlainVault(page, accounts);
 
       await page.waitForTimeout(1000);
 
@@ -119,12 +115,7 @@ test.describe('Storage State Round-trip (uses setup storage state)', () => {
       await page.goto('/accounts?debug=1');
       await page.waitForLoadState('networkidle');
 
-      await page.evaluate(async function(accs) {
-        const debug = window.__KIYO_DEBUG__!;
-        debug.__setSession({ activeFileName: 'test-vault-' + Date.now() + '.json' });
-        debug.__seedAccounts(accs);
-        await debug.__requestSave();
-      }, accounts);
+      await seedPlainVault(page, accounts);
 
       await page.waitForTimeout(1000);
 

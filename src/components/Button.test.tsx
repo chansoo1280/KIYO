@@ -48,13 +48,13 @@ describe("Button (Plan-B-1)", () => {
   it("⑦ variant='primary' → accent bg 클래스", () => {
     render(<Button label="primary" variant="primary" />);
     const btn = screen.getByTestId("button");
-    expect(btn.className).toContain("bg-[var(--color-accent)]");
+    expect(btn.className).toContain("bg-[var(--color-action)]");
   });
 
   it("⑧ variant='danger' → error bg 클래스", () => {
     render(<Button label="삭제" variant="danger" />);
     const btn = screen.getByTestId("button");
-    expect(btn.className).toContain("bg-[var(--color-error)]");
+    expect(btn.className).toContain("bg-[var(--color-danger-action)]");
   });
 
   it("⑨ onClick 핸들러 호출", () => {

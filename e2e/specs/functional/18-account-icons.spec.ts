@@ -9,7 +9,7 @@ async function openAccountEdit(page: Page, accountName: string) {
   const list = new AccountListPage(page);
   await list.clickAccount(accountName);
   await page.waitForURL(/\/accounts\/\d+$/, { timeout: 5000 });
-  await page.getByRole('button', { name: '수정' }).click();
+  await page.getByRole('button', { name: '수정', exact: true }).click();
   await page.waitForURL(/\/accounts\/\d+\/edit$/, { timeout: 5000 });
 }
 
@@ -56,6 +56,7 @@ test.describe('계정 서비스 아이콘 (FR-15)', () => {
 
     await page.getByLabel('제목').fill('GitHub');
 
+    await page.getByRole('button', { name: '자동완성 설정' }).click();
     await page.getByRole('button', { name: '자주 쓰는 사이트에서 선택' }).click();
     await expect(page.getByRole('dialog').filter({ hasText: '사이트 선택' })).toBeVisible({ timeout: 5000 });
     await page.getByRole('button', { name: 'GitHub' }).click();
@@ -65,7 +66,8 @@ test.describe('계정 서비스 아이콘 (FR-15)', () => {
     await page.getByRole('button', { name: '저장' }).click();
     await page.waitForURL(/\/accounts\/\d+$/, { timeout: 10000 });
 
-    await page.getByRole('button', { name: '뒤로 가기' }).click();
+    await expect(page.getByRole('heading', { name: 'GitHub', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: '닫기' }).click();
     await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 5000 });
 
     const accountItem = list.accountItems.filter({ hasText: 'GitHub' }).first();
@@ -73,7 +75,7 @@ test.describe('계정 서비스 아이콘 (FR-15)', () => {
 
     await list.clickAccount('GitHub');
     await page.waitForURL(/\/accounts\/\d+$/, { timeout: 5000 });
-    const header = page.locator('header').first();
+    const header = page.getByRole('dialog').locator('header');
     await expect(header.getByRole('img', { name: 'GitHub 아이콘' })).toBeVisible();
   });
 
@@ -83,6 +85,7 @@ test.describe('계정 서비스 아이콘 (FR-15)', () => {
     await list.addAccount();
     await selectTemplate(page, '로그인');
     await page.getByLabel('제목').fill('GitHub');
+    await page.getByRole('button', { name: '자동완성 설정' }).click();
     await page.getByRole('button', { name: '자주 쓰는 사이트에서 선택' }).click();
     await expect(page.getByRole('dialog').filter({ hasText: '사이트 선택' })).toBeVisible({ timeout: 5000 });
     await page.getByRole('button', { name: 'GitHub' }).click();
@@ -90,7 +93,8 @@ test.describe('계정 서비스 아이콘 (FR-15)', () => {
     await expect(page.getByRole('dialog')).toBeHidden();
     await page.getByRole('button', { name: '저장' }).click();
     await page.waitForURL(/\/accounts\/\d+$/, { timeout: 10000 });
-    await page.getByRole('button', { name: '뒤로 가기' }).click();
+    await expect(page.getByRole('heading', { name: 'GitHub', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: '닫기' }).click();
     await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 5000 });
 
     const accountItem = list.accountItems.filter({ hasText: 'GitHub' }).first();
@@ -106,7 +110,8 @@ test.describe('계정 서비스 아이콘 (FR-15)', () => {
     await page.getByRole('button', { name: '저장' }).click();
     await page.waitForURL(/\/accounts\/\d+$/, { timeout: 10000 });
 
-    await page.getByRole('button', { name: '뒤로 가기' }).click();
+    await expect(page.getByRole('heading', { name: 'GitHub', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: '닫기' }).click();
     await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 5000 });
 
     const updatedItem = list.accountItems.filter({ hasText: 'GitHub' }).first();
@@ -117,12 +122,13 @@ test.describe('계정 서비스 아이콘 (FR-15)', () => {
     await page.getByRole('button', { name: '아이콘 변경' }).click();
     await expect(page.getByRole('dialog').filter({ hasText: '아이콘 선택' })).toBeVisible({ timeout: 5000 });
 
-    await page.getByRole('button', { name: '자동' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: '자동', exact: true }).click();
     await expect(page.getByRole('dialog')).toBeHidden();
 
     await page.getByRole('button', { name: '저장' }).click();
     await page.waitForURL(/\/accounts\/\d+$/, { timeout: 10000 });
-    await page.getByRole('button', { name: '뒤로 가기' }).click();
+    await expect(page.getByRole('heading', { name: 'GitHub', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: '닫기' }).click();
     await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 5000 });
 
     const revertedItem = list.accountItems.filter({ hasText: 'GitHub' }).first();
@@ -131,7 +137,7 @@ test.describe('계정 서비스 아이콘 (FR-15)', () => {
 
     await list.clickAccount('GitHub');
     await page.waitForURL(/\/accounts\/\d+$/, { timeout: 5000 });
-    const header = page.locator('header').first();
+    const header = page.getByRole('dialog').locator('header');
     await expect(header.getByRole('img', { name: 'GitHub 아이콘' })).toBeVisible();
   });
 });

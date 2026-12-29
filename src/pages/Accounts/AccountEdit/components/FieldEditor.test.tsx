@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 vi.mock("@/plugins/kiyoclipboard", () => ({
   KiyoClipboard: { copy: vi.fn().mockResolvedValue(undefined), clear: vi.fn() },
@@ -40,6 +41,7 @@ describe("FieldEditor - 종류 선택", () => {
 
   it("새 필드에는 TOTP 종류를 보여 주지 않는다", () => {
     render(<FieldEditor field={{ ...baseField, type: "text" }} onUpdate={vi.fn()} onRemove={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "필드 항목 수정" }));
     expect(optionValues()).toContain("secret");
     expect(optionValues()).not.toContain("totp");
   });
@@ -48,6 +50,7 @@ describe("FieldEditor - 종류 선택", () => {
     render(
       <FieldEditor field={{ ...baseField, type: "totp", value: "123456" }} onUpdate={vi.fn()} onRemove={vi.fn()} />,
     );
+    fireEvent.click(screen.getByRole("button", { name: "필드 항목 수정" }));
     expect(optionValues()).toContain("totp");
     expect(screen.getByDisplayValue("123456")).toBeInTheDocument();
   });
@@ -78,5 +81,76 @@ describe("FieldEditor - 선택 필드 값", () => {
       />,
     );
     expect(valueSelect().value).toBe("옛값");
+  });
+});
+
+describe("FieldEditor - 종류 변경", () => {
+  function Editor({ initial }: { initial: Partial<AccountField> }) {
+    const [field, setField] = useState<AccountField>({ ...baseField, label: "연락처", ...initial });
+    return (
+      <FieldEditor
+        field={field}
+        onUpdate={(_, patch) => setField((current) => ({ ...current, ...patch }))}
+        onRemove={vi.fn()}
+      />
+    );
+  }
+  const value = () => screen.getByLabelText<HTMLInputElement>("연락처 내용").value;
+  const changeType = (type: string) => {
+    fireEvent.click(screen.getByRole("button", { name: "연락처 항목 수정" }));
+    fireEvent.change(screen.getByLabelText("연락처 종류"), { target: { value: type } });
+    fireEvent.click(screen.getByRole("button", { name: "항목 변경 완료" }));
+  };
+
+  it("글자를 담는 종류끼리는 값을 그대로 둔다", () => {
+    render(<Editor initial={{ type: "email", value: "me@example.test" }} />);
+    for (const type of ["text", "password", "secret", "url", "textarea", "email"]) {
+      changeType(type);
+      expect(value()).toBe("me@example.test");
+    }
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("담을 수 없는 종류로 바꾸면 비웠다고 알리고, 되돌리면 값이 돌아온다", () => {
+    render(<Editor initial={{ type: "email", value: "me@example.test" }} />);
+    changeType("number");
+    expect(value()).toBe("");
+    expect(screen.getByRole("status")).toHaveTextContent("종류를 되돌리면 이전 값이 다시 나와요");
+    changeType("date");
+    changeType("email");
+    expect(value()).toBe("me@example.test");
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("비운 뒤 새로 입력한 값은 예전 값으로 덮지 않는다", () => {
+    render(<Editor initial={{ type: "text", value: "예전 값" }} />);
+    changeType("number");
+    fireEvent.change(screen.getByLabelText("연락처 내용"), { target: { value: "42" } });
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    changeType("text");
+    expect(value()).toBe("42");
+  });
+
+  it("여러 줄 값은 한 줄 종류로 바꿔도 잃지 않는다", () => {
+    render(<Editor initial={{ type: "textarea", value: "첫 줄\n둘째 줄" }} />);
+    changeType("text");
+    expect(value()).toBe("");
+    changeType("textarea");
+    expect(value()).toBe("첫 줄\n둘째 줄");
+  });
+});
+
+describe("FieldEditor metadata", () => {
+  it("기본 표시에서 이름과 종류가 읽기 전용이며 취소하면 원래 값 유지", () => {
+    const onUpdate = vi.fn();
+    render(<FieldEditor field={baseField} onUpdate={onUpdate} onRemove={vi.fn()} />);
+    expect(screen.queryByLabelText("항목 이름")).not.toBeInTheDocument();
+    expect(screen.getByText("숨김 텍스트")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "필드 항목 수정" }));
+    fireEvent.change(screen.getByLabelText("항목 이름"), { target: { value: "새 이름" } });
+    fireEvent.change(screen.getByLabelText("필드 종류"), { target: { value: "text" } });
+    fireEvent.click(screen.getByRole("button", { name: "항목 변경 취소" }));
+    expect(onUpdate).not.toHaveBeenCalled();
+    expect(screen.getByText("숨김 텍스트")).toBeInTheDocument();
   });
 });

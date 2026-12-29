@@ -90,6 +90,7 @@ repositories {
 }
 
 dependencies {
+    implementation "androidx.credentials:credentials:1.6.0"
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
@@ -99,6 +100,7 @@ dependencies {
     testImplementation "androidx.test:core:1.5.0"
     testImplementation "androidx.test.ext:junit:1.1.5"
     testImplementation "org.robolectric:robolectric:4.11"
+    testImplementation "androidx.sqlite:sqlite-framework:2.4.0"
     testImplementation "io.mockk:mockk:1.13.13"
     testImplementation "org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"

@@ -4,7 +4,7 @@ import type { NavigateFunction } from "react-router-dom";
 import { RootRedirect } from "@/pages/RootRedirect";
 import { fileTable } from "@/database/fileTable";
 import type { ActiveFileInfo } from "@/database/fileTable";
-import type { EncryptedKiyoVaultData } from "@/models/vault";
+import type { EncryptedKiyoVaultData } from "@/crypto/encryption";
 import type { KiyoVaultData } from "@/models/vault";
 import { useSessionStore } from "@/store/sessionStore";
 import { ONBOARDING_STORAGE_KEY, useOnboardingStore } from "@/onboarding/onboardingStore";

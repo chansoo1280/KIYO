@@ -1,4 +1,7 @@
+import { useId } from "react";
+import { X } from "lucide-react";
 import type { ReactNode } from "react";
+import { ModalOverlay } from "./ModalOverlay";
 
 interface BaseDialogProps {
   open: boolean;
@@ -19,22 +22,23 @@ export const BaseDialog = ({
   className = "",
   showCloseButton = true,
 }: BaseDialogProps) => {
+  const titleId = useId();
+
   if (!open) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-overlay)] p-5"
-      role="dialog"
-      aria-modal="true"
-      onClick={onClose}
+    <ModalOverlay
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-overlay)] px-4 py-[max(16px,env(safe-area-inset-top))]"
+      labelledBy={titleId}
+      onClose={onClose}
     >
       <div
-            className={`w-full max-w-sm rounded-md bg-[var(--color-bg)] p-6 shadow-sm border border-[var(--color-border)] ${className}`}
+            className={`w-full min-w-0 max-w-md max-h-[min(90svh,calc(100dvh-32px-env(safe-area-inset-bottom)-env(safe-area-inset-top)))] overflow-y-auto overscroll-contain rounded-xl bg-[var(--color-bg)] p-[18px] text-left shadow-md ${className}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-xl font-semibold text-[var(--color-text-h)]">{title}</h2>
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <h2 id={titleId} className="m-0 break-words text-xl font-semibold text-[var(--color-text-h)]">{title}</h2>
             {description && (
               <p className="mt-2 text-sm text-[var(--color-text)]">{description}</p>
             )}
@@ -43,17 +47,17 @@ export const BaseDialog = ({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md p-2 text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-code-bg)] flex-shrink-0"
+              className="grid size-[44px] shrink-0 place-items-center rounded-lg text-[var(--color-text)] hover:bg-[var(--color-code-bg)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
               aria-label="닫기"
             >
-              ✕
+              <X size={18} aria-hidden="true" />
             </button>
           )}
         </div>
 
         {children}
       </div>
-    </div>
+    </ModalOverlay>
   );
 };
 

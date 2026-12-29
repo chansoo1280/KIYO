@@ -22,27 +22,27 @@ describe("FieldCard (Plan-G5)", () => {
     expect(screen.getByTestId("editor-content")).toBeInTheDocument();
   });
 
-  it("③ density='compact' (default) → px-4 py-3", () => {
+  it("③ density='compact' (default) → px-3 py-2.5", () => {
     const { container } = render(<FieldCard label="x">y</FieldCard>);
-    const card = container.querySelector("div.rounded-2xl");
-    expect(card?.className).toContain("px-4");
-    expect(card?.className).toContain("py-3");
+    const card = container.querySelector("div.rounded-lg");
+    expect(card?.className).toContain("px-3");
+    expect(card?.className).toContain("py-2.5");
   });
 
-  it("④ density='comfy' → p-4", () => {
+  it("④ density='comfy' → p-3", () => {
     const { container } = render(
       <FieldCard density="comfy">y</FieldCard>,
     );
-    const card = container.querySelector("div.rounded-2xl");
-    expect(card?.className).toContain("p-4");
-    expect(card?.className).not.toContain("px-4");
-    expect(card?.className).not.toContain("py-3");
+    const card = container.querySelector("div.rounded-lg");
+    expect(card?.className).toContain("p-3");
+    expect(card?.className).not.toContain("px-3");
+    expect(card?.className).not.toContain("py-2.5");
   });
 
-  it("⑤ label className 보존 (tracking-label 토큰 정확)", () => {
+  it("⑤ label은 간결한 굵은 글자", () => {
     const { container } = render(<FieldCard label="x">y</FieldCard>);
     const labelP = container.querySelector("p");
-    expect(labelP?.className).toContain("tracking-label");
-    expect(labelP?.className).toContain("uppercase");
+    expect(labelP?.className).toContain("font-semibold");
+    expect(labelP?.className).not.toContain("tracking-label");
   });
 });

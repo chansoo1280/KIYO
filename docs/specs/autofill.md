@@ -26,9 +26,9 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 | AutofillService | Android `AutofillService` 구현, `onFillRequest`(추천)와 `onSaveRequest`(저장 요청, AFR-11) 처리 | `KiyoAutofillService.kt` |
 | 필드 탐지 | WebView/View 노드 탐지, autofillHints·htmlAutocomplete 기반 스코어링, OTP 음성 신호, 신규가입 보너스 | `FieldDetector.kt`, `FieldScorer.kt`, `FieldScoringRules.kt`, `HtmlAttributeExtractor.kt`, `ViewNodeExtractor.kt` |
 | 도메인 매칭 | 와일드카드 서브도메인, 패키지명 정확 일치, 대소문자/포트/www 정규화, `findBestMatch` 통합 점수. 웹 도메인은 알려진 브라우저가 요청할 때만 사용 | `DomainMatcher.kt`, `AutofillCaller.kt` |
-| 인증 | `UserNotAuthenticatedException` → BiometricPrompt/PIN 폴백 → 재요청, auth 캐시 (debug 30s / release 30분) | `KiyoAutofillService.kt` (인증 처리 인라인), `FillResponseBuilder.kt` |
+| 인증 | `UserNotAuthenticatedException` → BiometricPrompt/PIN 폴백 → 재요청, auth 캐시 (debug 300초 / release 30분) | `KiyoAutofillService.kt` (인증 처리 인라인), `FillResponseBuilder.kt` |
 | 계정 동기화 | React 측 볼트 계정 → Android SQLCipher DB 동기화, 보안 다운그레이드 시 리셋 | `AutofillSyncManager.kt`, `AutofillRepository.kt` |
-| Capacitor 브리지 | `KiyoAutofillPlugin` (TS 정의), `AutofillPlatformBridge` (OS 능력 추상화), 웹 폴백 | `kiyoautofill.ts`, `kiyoautofill.web.ts`, `AutofillPlatformBridge.kt` |
+| Capacitor 브리지 | `KiyoAutofillPlugin` (TS 정의), 웹 폴백 | `kiyoautofill.ts`, `kiyoautofill.web.ts`, `KiyoAutofillPlugin.kt` |
 | 키 보호 | `kiyo_master_key[_N]` (Autofill DB_KEY 래핑), `kiyo_index_master_key` (인덱스 키 래핑, 인증 불필요), `DatabaseKeyManager` (DataStore alias 포인터 + 암호화 블롭) | `KeystoreManager.kt`, `DatabaseKeyManager.kt` |
 | 네트워크 | AndroidManifest에 인터넷 권한 미부여, fetch/XHR 금지 | `AndroidManifest.xml` |
 
@@ -52,7 +52,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 
 **Given** 사용자가 Android 시스템 설정에서 Autofill 서비스를 구성한다  
 **When** React 측이 `isAutofillEnabled()`를 호출한다  
-**Then** `AutofillStatus`에 `enabled`, `hasService`, `isOurService`, `isEnabled`, `hasEnabledServices`, `servicePackageName`, `serviceClassName`이 정확히 반영되어야 한다
+**Then** `AutofillStatus`에 `enabled`, `hasService`, `isOurService`, `isEnabled`, `hasEnabledServices`, `servicePackageName`, `serviceClassName`이 정확히 반영되어야 한다. 값이 없는 문자열 필드는 빼지 않고 `null`로 보낸다 (단위 `KiyoAutofillStatusContractTest`)
 
 ### AFR-2: Autofill 설정 화면 열기
 
@@ -103,6 +103,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 **Given** 자동완성을 요청한 화면이 있다  
 **When** 매칭할 계정을 찾는다  
 **Then** 다음 규칙에 따라 계정을 매칭해야 한다:
+- KIYO 자기 화면과 `isOurService`는 실행 중인 빌드의 앱 ID로 판단한다. 앱 ID에 접미사를 붙인 테스트용 빌드도 자기 서비스를 알아본다
 - 요청한 앱은 시스템이 알려 준 실행 중 액티비티의 패키지 이름 하나로 정한다. 화면 노드가 보고한 패키지(`idPackage`)는 쓰지 않는다
 - 패키지 이름은 정확히 같을 때만 맞는다(`com.example.app` ≠ `com.example.app.beta`)
 - 웹 도메인은 요청한 앱이 알려진 브라우저(Chrome, 삼성 인터넷, 웨일, Firefox, Edge, Brave, Opera, Vivaldi, DuckDuckGo)일 때만 쓴다. 다른 앱이 보고한 웹 도메인은 무시한다(앱이 마음대로 넣을 수 있는 값이라 피싱에 쓰일 수 있음, [보안 점검 H-1](../reviews/2026-12-04-security-audit.md))
@@ -125,7 +126,15 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 
 **Given** 성공적인 인증 후 auth 캐시가 유효한 상태  
 **When** 동일한 세션 내 재요청이 발생한다  
-**Then** 추가 프롬프트 없이 캐시된 인증으로 처리되어야 한다 (캐시 유효시간: debug 30초 / release 30분)
+**Then** 추가 프롬프트 없이 캐시된 인증으로 처리되어야 한다 (캐시 유효시간: debug 300초 / release 30분)
+
+**Given** 추천 목록에서 잠금 해제를 눌러 인증했다  
+**When** `AutofillAuthActivity`가 같은 화면의 추천을 다시 만든다  
+**Then** 인증 전과 같은 `FieldDetector.findLoginFields` 결과(`before-password` 규칙 포함)로 두 칸을 채우고, 결과와 관계없이 연 DB를 닫는다 (단위 `AuthenticatedFillResponseTest`)
+
+**Given** 추천 목록에서 잠금 해제를 눌러 인증 창이 떴다  
+**When** 사용자가 인증을 취소한다  
+**Then** 같은 칸에 잠금 해제 항목이 남아 있어 다시 눌러 인증하고 채울 수 있어야 한다 (E2E `AutofillE2ETest.authResync`, 이유는 [0004](../decisions/0004-android-platform-workarounds.md) 7장)
 
 ### AFR-7: 계정 동기화 (React → Android SQLCipher)
 
@@ -135,7 +144,11 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 
 **Given** 동기화 중 `UserNotAuthenticatedException`이 발생한다  
 **When** 인증이 필요하다  
-**Then** pending sync를 저장하고 인증 액티비티를 실행하며, 인증 결과에 따라 재시도 또는 `authRequired=true` 응답을 반환해야 한다
+**Then** pending sync를 저장하고 인증 액티비티를 실행하며, 인증 결과에 따라 재시도 또는 `authRequired=true` 응답을 반환해야 한다. 인증 필요 응답에도 `syncedCount`, `errorCount`를 0으로 넣는다
+
+**Given** 계정 DB에는 썼지만 매칭용 인덱스 DB를 쓰지 못했다  
+**When** 동기화 결과를 돌려준다  
+**Then** 추천에 쓸 수 없으므로 전체 실패(`success=false`)로 답한다. 인덱스까지 쓴 뒤에만 성공이다 (단위 `AutofillRepositoryTest`)
 
 **Given** 볼트 계정을 자동완성 계정으로 바꾼다  
 **When** `autofillEligibility.ts`와 Android `AccountMapper`가 계정 필드를 읽는다  
@@ -164,7 +177,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 
 ### AFR-11: 계정 저장 (onSaveRequest)
 
-다른 앱이나 웹에서 로그인할 때 "저장할까요?"를 묻는다. 저장을 누르면 KIYO를 열고, 잠금이 풀리면 계정을 볼트에 저장한 뒤 상세 화면을 보인다. 요구사항은 [017-autofill-save-request](017-autofill-save-request/spec.md)에 있다.
+다른 앱이나 웹에서 로그인할 때 "저장할까요?"를 묻는다. 저장을 누르면 KIYO를 열고, 잠금이 풀리면 계정을 볼트에 저장한 뒤 목록 위에 상세 시트를 연다. 요구사항은 [017-autofill-save-request](017-autofill-save-request/spec.md)에 있다.
 
 **Given** 마지막으로 연 볼트의 "자동완성 사용"과 "로그인할 때 저장 물어보기"가 켜져 있고 Android 9 이상이다  
 **When** 비밀번호 칸이 있는 화면의 추천 요청에 응답한다  
@@ -184,7 +197,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 
 ### AFR-12: 크롬 자동완성 설정 안내
 
-설정 > 비밀번호 자동완성에서 크롬의 "다른 서비스를 사용한 자동 완성" 설정 화면을 바로 열고, 이 설정이 꺼져 있으면 알려 준다. 요구사항은 [014-chrome-autofill-settings](014-chrome-autofill-settings/spec.md)에 있다.
+설정 > 비밀번호 자동완성에서 크롬의 "다른 서비스를 사용하여 자동 완성" 설정 화면을 바로 열고, 이 설정이 꺼져 있으면 알려 준다. 요구사항은 [014-chrome-autofill-settings](014-chrome-autofill-settings/spec.md)에 있다.
 
 ### AFR-13: 동기화되지 않는 계정과 사유 보기
 
@@ -193,6 +206,10 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 ### AFR-14: 자동 동기화
 
 계정을 바꾸거나 볼트를 열면 자동완성을 열린 볼트의 계정으로 자동으로 맞춘다. "자동완성 사용"은 볼트마다 따로 두고 기본은 꺼짐이다. 꺼진 볼트를 열면 자동완성 목록을 비운다. 기기 인증이 필요하면 인증 창을 띄우고, 취소하면 반영 대기로 표시한다. 볼트를 잠가도 목록은 그대로 둔다. 요구사항은 [016-autofill-auto-sync](016-autofill-auto-sync/spec.md)에 있다.
+
+### AFR-15: 키보드 위 추천
+
+Android 11 이상에서 키보드가 지원하면 추천을 칸 아래 목록 대신 키보드 위에 띄운다. 아이콘과 아이디만 보이고, 인증이 필요하면 "잠금 해제"만 보인다. 길게 누르면 자동완성 설정이 열린다(Android 14에서는 로그인하는 앱에 따라 열리지 않을 수 있다. [0004](../decisions/0004-android-platform-workarounds.md) 8장). 최근에 쓴 계정부터 보이고, 맞는 계정이 키보드가 받는 개수보다 많으면 마지막 자리에 "모두 보기"가 뜬다. 누르면 맞는 계정을 모두 보여 주는 화면(`AutofillPickerActivity`)에서 고른다. 칸 아래 목록의 순서는 그대로다. 요구사항은 [019-keyboard-suggestions](019-keyboard-suggestions/spec.md)에 있다.
 
 ---
 
@@ -207,7 +224,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 | **보안** | AndroidManifest에 인터넷 권한 없음 | 정적 분석, 빌드 검증 |
 | **보안** | 민감 정보 로그 미출력 | 코드 리뷰, 로그 호출 모킹 테스트 |
 | **성능** | 필드 탐지 스코어링은 WebView 노드 수에 선형 비례, 차단 최소화 | 측정 |
-| **성능** | auth 캐시 유효시간: debug 30초 / release 30분 | `KeystoreManager` 구현 검토 |
+| **성능** | auth 캐시 유효시간: debug 300초 / release 30분 | `KeystoreManager` 구현 검토 |
 | **호환성** | API 26+ AutofillService API 사용 | 기기/에뮬레이터 테스트 |
 | **오프라인** | 네트워크 없이 모든 자동완성 기능 동작 | 네트워크 차단 상태에서 E2E 테스트 |
 | **테스트** | crypto/보안 관련 변경 시 통합 테스트 추가 | `npm run check` + androidTest |
@@ -222,7 +239,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 2. **Android Keystore 키 관리 세부사항**: `docs/specs/security.md` (KeystoreManager, DatabaseKeyManager, SecureKeyManager) 참조.
 3. **생체인증 UI/UX 세부사항**: BiometricPrompt 다이얼로그 디자인, 콜백 타이밍 등은 별도 UI 스펙.
 4. **클라우드 동기화 / 백업 서버**: 모든 데이터는 기기 로컬에만 저장.
-5. **iOS / 데스크톱 / 웹 단독 실행**: 타겟은 Android만. iOS Password AutoFill 확장은 `AutofillPlatformBridge`만 새로 구현하고 정책 계층은 재사용하되, 본 스펙에서는 다루지 않음.
+5. **iOS / 데스크톱 / 웹 단독 실행**: 타겟은 Android만. iOS Password AutoFill은 본 스펙에서 다루지 않음.
 6. **필드 스코어링 상수 값 튜닝 세부사항**: `docs/plans/2026-08-24-autofill-field-detection.md` 등 별도 계획 문서 참조.
 
 ---
@@ -232,12 +249,12 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 본 스펙이 완료됐다고 판단하는 조건. 각 항목은 테스트로 검증 가능해야 한다.
 
 - [ ] **AC-1**: `isAutofillEnabled()`가 정확한 `AutofillStatus` 반환 (JVM 단위 테스트)
-- [ ] **AC-2**: `requestAutofillEnable()`/`openAutofillSettings()`가 시스템 설정 화면 호출 (코드 리뷰 + E2E)
+- [ ] **AC-2**: `requestAutofillEnable()`이 시스템 설정 화면 호출 (코드 리뷰 + E2E)
 - [ ] **AC-3**: OTP 필드(`one-time-code`)가 사용자명 후보에서 제외됨 (JVM 단위 테스트)
 - [ ] **AC-4**: 와일드카드 서브도메인, 패키지명 정확 일치, 도메인 정규화, 브라우저가 아닌 앱의 웹 도메인 무시 (JVM 단위 테스트 `DomainMatcherTest`, `AutofillCallerTest`)
 - [ ] **AC-5**: 인증 필요 시 `createAuthResponse()`로 생체인증/PIN 프롬프트 데이터셋 반환 (JVM 단위 테스트)
 - [ ] **AC-6**: 인증 취소/실패 시 stale auth 상태 미잔류, PIN 폴백 동작 (JVM 단위 테스트 + E2E)
-- [ ] **AC-7**: auth 캐시 유효시간 만료 후 재인증 요구 (debug 30s / release 30분, E2E)
+- [ ] **AC-7**: auth 캐시 유효시간 만료 후 재인증 요구 (debug 300초 / release 30분, E2E)
 - [ ] **AC-8**: React → Android 계정 동기화 정상 수행, 보안 다운그레이드 시 리셋 + fresh re-wrap (JVM + E2E)
 - [ ] **AC-9**: KPInvalidated 시 구 wrapping 복구 없이 새 alias로 fresh 커밋 (JVM 단위 테스트)
 - [ ] **AC-10**: AndroidManifest에 `android.permission.INTERNET` 선언 없음 (정적 분석)

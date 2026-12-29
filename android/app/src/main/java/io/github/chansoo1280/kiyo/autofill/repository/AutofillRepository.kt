@@ -19,6 +19,7 @@ import kotlin.jvm.JvmOverloads
 import org.json.JSONArray
 import org.json.JSONObject
 
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
@@ -79,7 +80,9 @@ class AutofillRepository internal constructor(
         @JvmField val domain: String? = null,
         @JvmField val createdAt: Long = System.currentTimeMillis(),
         @JvmField val updatedAt: Long = System.currentTimeMillis(),
-        @JvmField val favorite: Boolean = false
+        @JvmField val favorite: Boolean = false,
+        @JvmField val accountKey: String? = null,
+        @JvmField val lastUsedAt: Long? = null,
     ) {
         fun hasPackageName(packageName: String): Boolean {
             return packageNames.contains(packageName)
@@ -114,18 +117,18 @@ class AutofillRepository internal constructor(
     }
 
     fun updateAccount(account: AutofillAccount): Int {
-        return executor.submit<Int> {
-            val db = dbHelper!!.getWritableDatabase()
-            val values = accountToContentValues(account)
-            val count = db.update(
-                AutofillDatabaseHelper.TABLE_ACCOUNTS,
-                values,
-                "${AutofillDatabaseHelper.COLUMN_ID} = ?",
-                arrayOf(account.id.toString())
-            )
-            Log.d(TAG, "Updated $count account(s) with id: ${account.id}")
-            count
-        }.get()
+        return executor.submit<Int> { updateAccountRow(account) }.get()
+    }
+
+    private fun updateAccountRow(account: AutofillAccount): Int {
+        val count = dbHelper!!.getWritableDatabase().update(
+            AutofillDatabaseHelper.TABLE_ACCOUNTS,
+            accountToContentValues(account),
+            "${AutofillDatabaseHelper.COLUMN_ID} = ?",
+            arrayOf(account.id.toString())
+        )
+        Log.d(TAG, "Updated $count account(s) with id: ${account.id}")
+        return count
     }
 
     fun deleteAccount(id: Long): Int {
@@ -179,59 +182,47 @@ class AutofillRepository internal constructor(
 
     fun toggleFavorite(id: Long): Boolean {
         return executor.submit<Boolean> {
-            val account = getAccountById(id)
+            val account = readAccountRow(id)
             if (account == null) return@submit false
 
             val updated = account.copy(favorite = !account.favorite, updatedAt = System.currentTimeMillis())
-            updateAccount(updated) > 0
+            updateAccountRow(updated) > 0
         }.get()
     }
 
     fun getAccountById(id: Long): AutofillAccount? {
-        return executor.submit<AutofillAccount?> {
-            val db = dbHelper!!.getReadableDatabase()
-            val cursor = db.query(
-                AutofillDatabaseHelper.TABLE_ACCOUNTS,
-                null,
-                "${AutofillDatabaseHelper.COLUMN_ID} = ?",
-                arrayOf(id.toString()),
-                null,
-                null,
-                null,
-                "1"
-            )
+        return executor.submit<AutofillAccount?> { readAccountRow(id) }.get()
+    }
 
-            cursor.use { c ->
-                if (c.moveToFirst()) {
-                    accountMapper.fromCursor(c)
-                } else {
-                    null
-                }
-            }
-        }.get()
+    private fun readAccountRow(id: Long): AutofillAccount? {
+        val cursor = dbHelper!!.getReadableDatabase().query(
+            AutofillDatabaseHelper.TABLE_ACCOUNTS,
+            null,
+            "${AutofillDatabaseHelper.COLUMN_ID} = ?",
+            arrayOf(id.toString()),
+            null,
+            null,
+            null,
+            "1"
+        )
+        return cursor.use { c -> if (c.moveToFirst()) accountMapper.fromCursor(c) else null }
     }
 
     fun addPackageNameToAccount(accountId: Long, packageName: String): Boolean {
-        return executor.submit<Boolean> {
-            val account = getAccountById(accountId)
-            if (account == null) {
-                Log.w(TAG, "Account not found for id: $accountId")
-                return@submit false
-            }
+        return executor.submit<Boolean> { addPackageNameToRow(accountId, packageName) }.get()
+    }
 
-            if (account.hasPackageName(packageName)) {
-                Log.d(TAG, "Package name already exists for account id=$accountId")
-                return@submit false
-            }
-
-            val updatedAccount = account.addPackageName(packageName)
-            val count = updateAccount(updatedAccount)
-            if (count > 0) {
-                Log.d(TAG, "Added package name to account id=$accountId")
-                return@submit true
-            }
-            return@submit false
-        }.get()
+    private fun addPackageNameToRow(accountId: Long, packageName: String): Boolean {
+        val account = readAccountRow(accountId)
+        if (account == null) {
+            Log.w(TAG, "Account not found for id: $accountId")
+            return false
+        }
+        if (account.hasPackageName(packageName)) {
+            Log.d(TAG, "Package name already exists for account id=$accountId")
+            return false
+        }
+        return updateAccountRow(account.addPackageName(packageName)) > 0
     }
 
     fun addPackageNameToAccountByUsername(username: String, packageName: String): Boolean {
@@ -241,7 +232,7 @@ class AutofillRepository internal constructor(
                 Log.w(TAG, "Account not found for username")
                 return@submit false
             }
-            addPackageNameToAccount(account.id, packageName)
+            addPackageNameToRow(account.id, packageName)
         }.get()
     }
 
@@ -338,16 +329,14 @@ class AutofillRepository internal constructor(
             }
 
             Log.d(TAG, "Sync completed: synced=${syncedAccounts.size}, errors=$errorCount")
-            val capturedAccounts = syncedAccounts.toList()
-            executor.execute {
-                try {
-                    rebuildIndexTable(capturedAccounts)
-                } catch (e: Exception) {
-                    Log.e(TAG, "Background index rebuild failed: ${e.message}", e)
-                }
+            try {
+                replaceIndexRows(syncedAccounts)
+            } catch (e: Exception) {
+                Log.e(TAG, "Index rebuild failed", e)
+                return@submit SyncOutcome(syncedCount = 0, errorCount = 1)
             }
 
-            SyncOutcome(capturedAccounts.size, errorCount, failedIds)
+            SyncOutcome(syncedAccounts.size, errorCount, failedIds)
         }.get()
     }
 
@@ -389,8 +378,6 @@ class AutofillRepository internal constructor(
     }
 
     fun close() {
-        dbHelper?.close()
-        indexDbHelper?.close()
         executor.shutdown()
         try {
             if (!executor.awaitTermination(5, TimeUnit.SECONDS)) {
@@ -399,6 +386,9 @@ class AutofillRepository internal constructor(
         } catch (e: InterruptedException) {
             executor.shutdownNow()
             Thread.currentThread().interrupt()
+        } finally {
+            dbHelper?.close()
+            indexDbHelper?.close()
         }
     }
 
@@ -407,20 +397,20 @@ class AutofillRepository internal constructor(
         return executor.submit<List<Long>> {
             val indexDb = helper.getReadableDatabase()
             val cursor = indexDb.query(
-                AutofillIndexDatabaseHelper.TABLE_INDEX,
+                AutofillIndexSchema.TABLE_INDEX,
                 arrayOf(
-                    AutofillIndexDatabaseHelper.COLUMN_ACCOUNT_ID,
-                    AutofillIndexDatabaseHelper.COLUMN_DOMAIN,
-                    AutofillIndexDatabaseHelper.COLUMN_PACKAGE_NAMES
+                    AutofillIndexSchema.COLUMN_ACCOUNT_ID,
+                    AutofillIndexSchema.COLUMN_DOMAIN,
+                    AutofillIndexSchema.COLUMN_PACKAGE_NAMES
                 ),
                 null, null, null, null, null
             )
             val matchingIds = mutableListOf<Long>()
             cursor.use { c ->
                 while (c.moveToNext()) {
-                    val accountId = c.getLong(c.getColumnIndexOrThrow(AutofillIndexDatabaseHelper.COLUMN_ACCOUNT_ID))
-                    val storedDomain = c.getString(c.getColumnIndexOrThrow(AutofillIndexDatabaseHelper.COLUMN_DOMAIN)) ?: ""
-                    val storedPkgJson = c.getString(c.getColumnIndexOrThrow(AutofillIndexDatabaseHelper.COLUMN_PACKAGE_NAMES)) ?: "[]"
+                    val accountId = c.getLong(c.getColumnIndexOrThrow(AutofillIndexSchema.COLUMN_ACCOUNT_ID))
+                    val storedDomain = c.getString(c.getColumnIndexOrThrow(AutofillIndexSchema.COLUMN_DOMAIN)) ?: ""
+                    val storedPkgJson = c.getString(c.getColumnIndexOrThrow(AutofillIndexSchema.COLUMN_PACKAGE_NAMES)) ?: "[]"
 
                     if (domainMatcher.matchesDomain(storedDomain, domain) ||
                         domainMatcher.matchesPackage(storedPkgJson, packageNames)) {
@@ -449,8 +439,26 @@ class AutofillRepository internal constructor(
                 }
             }
             Log.d(TAG, "getAccountsByIds: requested=${ids.size}, returned=${results.size}")
-            results
+            withUsage(results)
         }.get()
+    }
+
+    private fun withUsage(accounts: List<AutofillAccount>): List<AutofillAccount> {
+        val helper = indexDbHelper ?: return accounts
+        val usages = try {
+            AutofillUsageTable(helper.getReadableDatabase()).findByAccountIds(accounts.map { it.id })
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to read suggestion usage", e)
+            return accounts
+        }
+        return accounts.map { account ->
+            usages[account.id]?.let { account.copy(accountKey = it.accountKey, lastUsedAt = it.usedAt) } ?: account
+        }
+    }
+
+    fun markUsed(accountKey: String, usedAt: Long) {
+        val helper = indexDbHelper ?: return
+        executor.submit { AutofillUsageTable(helper.getWritableDatabase()).markUsed(accountKey, usedAt) }.get()
     }
 
     fun syncIndexTable(accountId: Long, account: AutofillAccount) {
@@ -458,13 +466,14 @@ class AutofillRepository internal constructor(
         executor.submit {
             val indexDb = helper.getWritableDatabase()
             val values = android.content.ContentValues().apply {
-                put(AutofillIndexDatabaseHelper.COLUMN_ACCOUNT_ID, accountId)
-                put(AutofillIndexDatabaseHelper.COLUMN_DOMAIN, account.domain ?: "")
-                put(AutofillIndexDatabaseHelper.COLUMN_PACKAGE_NAMES, account.packageNamesToJson() ?: "[]")
-                put(AutofillIndexDatabaseHelper.COLUMN_UPDATED_AT, System.currentTimeMillis())
+                put(AutofillIndexSchema.COLUMN_ACCOUNT_ID, accountId)
+                put(AutofillIndexSchema.COLUMN_DOMAIN, account.domain ?: "")
+                put(AutofillIndexSchema.COLUMN_PACKAGE_NAMES, account.packageNamesToJson() ?: "[]")
+                put(AutofillIndexSchema.COLUMN_ACCOUNT_KEY, account.accountKey)
+                put(AutofillIndexSchema.COLUMN_UPDATED_AT, System.currentTimeMillis())
             }
             indexDb.insertWithOnConflict(
-                AutofillIndexDatabaseHelper.TABLE_INDEX,
+                AutofillIndexSchema.TABLE_INDEX,
                 null,
                 values,
                 SQLiteDatabase.CONFLICT_REPLACE
@@ -476,28 +485,38 @@ class AutofillRepository internal constructor(
         val helper = indexDbHelper ?: return
         executor.submit {
             helper.getWritableDatabase().delete(
-                AutofillIndexDatabaseHelper.TABLE_INDEX,
-                "${AutofillIndexDatabaseHelper.COLUMN_ACCOUNT_ID} = ?",
+                AutofillIndexSchema.TABLE_INDEX,
+                "${AutofillIndexSchema.COLUMN_ACCOUNT_ID} = ?",
                 arrayOf(accountId.toString())
             )
         }.get()
     }
 
     fun rebuildIndexTable(accounts: List<AutofillAccount>) {
+        try {
+            executor.submit { replaceIndexRows(accounts) }.get()
+        } catch (e: ExecutionException) {
+            throw e.cause ?: e
+        }
+    }
+
+    private fun replaceIndexRows(accounts: List<AutofillAccount>) {
         val helper = indexDbHelper ?: return
         val indexDb = helper.getWritableDatabase()
         indexDb.beginTransaction()
         try {
-            indexDb.delete(AutofillIndexDatabaseHelper.TABLE_INDEX, null, null)
+            indexDb.delete(AutofillIndexSchema.TABLE_INDEX, null, null)
             for (account in accounts) {
                 val values = android.content.ContentValues().apply {
-                    put(AutofillIndexDatabaseHelper.COLUMN_ACCOUNT_ID, account.id)
-                    put(AutofillIndexDatabaseHelper.COLUMN_DOMAIN, account.domain ?: "")
-                    put(AutofillIndexDatabaseHelper.COLUMN_PACKAGE_NAMES, account.packageNamesToJson() ?: "[]")
-                    put(AutofillIndexDatabaseHelper.COLUMN_UPDATED_AT, System.currentTimeMillis())
+                    put(AutofillIndexSchema.COLUMN_ACCOUNT_ID, account.id)
+                    put(AutofillIndexSchema.COLUMN_DOMAIN, account.domain ?: "")
+                    put(AutofillIndexSchema.COLUMN_PACKAGE_NAMES, account.packageNamesToJson() ?: "[]")
+                    put(AutofillIndexSchema.COLUMN_ACCOUNT_KEY, account.accountKey)
+                    put(AutofillIndexSchema.COLUMN_UPDATED_AT, System.currentTimeMillis())
                 }
-                indexDb.insert(AutofillIndexDatabaseHelper.TABLE_INDEX, null, values)
+                indexDb.insertOrThrow(AutofillIndexSchema.TABLE_INDEX, null, values)
             }
+            AutofillUsageTable(indexDb).removeUnknownAccounts()
             indexDb.setTransactionSuccessful()
             Log.d(TAG, "Index table rebuilt with ${accounts.size} entries")
         } finally {

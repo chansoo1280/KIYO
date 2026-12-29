@@ -125,7 +125,7 @@ keyBytes = PBKDF2-SHA256(
 
 ### 5.1 켜기 흐름
 
-1. 설정 > Data > 자동 백업 "켜기"
+1. 설정 > 백업 > 자동 백업 "켜기"
 2. 자동백업 비밀번호 다이얼로그: 현재 PIN, 비밀번호, 비밀번호 확인 입력 (강도 표시 있음)
 3. PIN 검증(`verifyPin`) → `setBackupPassword(현재 볼트, PIN, 비밀번호)`
    - `autoBackup.password`, `autoBackup.passwordSetAt` 저장
@@ -134,7 +134,7 @@ keyBytes = PBKDF2-SHA256(
 4. 남아 있는 `autoBackupUri`가 있으면 그 폴더의 권한을 확인한다(`checkBackupFolder`).
    - 권한이 있고 폴더도 쓸 수 있으면(`ok`) 폴더 선택 없이 `autoBackupEnabled = true`로 두고 첫 백업.
    - 아니면 그 URI를 지우고 권한을 반납한 뒤 폴더 선택으로 간다.
-5. 폴더 선택 → 영구 권한을 받으면 URI 저장(이전 폴더와 다르면 이전 폴더 권한 반납), `autoBackupEnabled = true`, 즉시 첫 백업.
+5. 폴더 선택 → 영구 권한을 받으면 URI 저장(이전 폴더와 다르면 이전 폴더 권한 반납), `autoBackupEnabled = true`, 즉시 첫 백업. "첫 백업이 완료되었습니다"는 백업 폴더 쓰기까지 성공했을 때(상태 `ok`)만 보이고, 아니면 첫 백업은 아직 하지 못했다고 알린다.
    - 취소하거나 영구 권한을 받지 못하면 `autoBackupEnabled = false`로 두고 방금 저장한 비밀번호와 키를 지운다. 권한을 못 받은 경우 "다른 폴더를 골라 주세요"를 보여 준다.
 
 다른 볼트는 그 볼트를 PIN으로 열 때 키가 생기고 바로 백업된다.
@@ -188,14 +188,14 @@ keyBytes = PBKDF2-SHA256(
 1. IndexedDB 행을 새 이름으로 옮긴다.
 2. 세션 `activeFileName`을 새 이름으로 바꾼다.
 3. `moveBackupKey(old, new)`: 키 값을 새 이름으로 복사하고 옛 항목을 지운다. 키는 이름과 무관하므로 다시 유도하지 않는다. 옛 키가 없으면 아무것도 하지 않는다.
-4. `saveStoresToFile()` → 자동백업이 켜져 있으면 새 이름으로 백업 파일이 새로 생긴다.
+4. `saveStoresToFile()` → 자동백업이 켜져 있으면 새 이름으로 백업 파일이 새로 생긴다. 이 저장이 실패해도 이름 변경은 성공이고, 저장 실패 배너로 알린다.
 
 - 폴더의 **옛 이름 백업 파일과 세대 파일은 그대로 남는다**(사용자가 결정한 동작).
 - 키 이동이 실패하면 경고만 남긴다. 그 경우 다음 PIN 잠금 해제 때 새 이름으로 키가 만들어진다.
 
 ## 7. 복원
 
-설정 > Data > 복원 > 불러오기, 또는 홈의 파일 열기(`FileOpenDialog`).
+첫 화면의 "파일 선택"(`FileOpenDialog`). 설정에서 바로 복원하는 기능은 없앴다(사용자 결정, 2026-12-29). 볼트가 열려 있으면 설정 > 파일 관리의 "다른 파일로 이동"으로 닫는다. 이때 생체인증 키도 지워지므로, 옛 볼트의 키가 복원한 볼트에 남지 않는다.
 
 1. 파일을 고르는 순간 실제 복원과 같은 판정 함수로 형식을 정하고, 형식에 맞는 입력란만 보여 준다.
 
@@ -219,7 +219,7 @@ keyBytes = PBKDF2-SHA256(
 
 ## 8. 오류와 상태 표시
 
-백업 실패는 볼트 저장을 막지 않는다. 대신 마지막 결과를 `autoBackupStatusStore`(메모리)에 두고 설정 > Data와 계정 목록 위에 보여 준다. 계정 목록의 "자동 백업됨"은 저장과 백업 쓰기가 모두 성공했을 때(상태 `ok`)만 보인다([ux.md](ux.md) 4장). 키가 아직 없어 백업을 건너뛰면 상태를 `idle`로 되돌린다.
+백업 실패는 볼트 저장을 막지 않는다. 대신 마지막 결과를 `autoBackupStatusStore`(메모리)에 두고 설정 > 백업와 계정 목록 위에 보여 준다. 계정 목록의 "자동 백업됨"은 저장과 백업 쓰기가 모두 성공했을 때(상태 `ok`)만 보인다([ux.md](ux.md) 4장). 키가 아직 없어 백업을 건너뛰면 상태를 `idle`로 되돌린다.
 
 | 상황 | 처리 | 표시 |
 | --- | --- | --- |
@@ -246,7 +246,7 @@ keyBytes = PBKDF2-SHA256(
 - 단위/통합: `src/persistence/backupSecrets.test.ts`(키 생성·덮어쓰기·경합·시각), `src/persistence/autoBackup.integration.test.ts`(세대, 권한 철회, 쓰기 실패, 비밀번호 유실, 잠금 해제 후 바로 백업, 삭제, 같은 이름 재사용, 세대 파일 복원 이름, 폴더 확인), `src/files/externalFile.test.ts`(플러그인 경계), `src/components/dialogs/FileDialogs.test.tsx`(형식 판정, 날짜 안내), `src/components/AutoBackupNotice.test.tsx`
 - 웹 e2e: `e2e/15-restore-auto-backup-file.spec.ts`(자동백업 세대 파일 복원, 지원하지 않는 형식)
 - 웹 e2e: `e2e/16-vault-file-versions.spec.ts`(파일 형식 버전별 복원). `e2e/fixtures/vault-files/`에 커밋해 둔 샘플(평문 v1, 암호화 v1, `passwordSetAt` 없는 옛 자동백업 v2, 세대 파일 자동백업 v2)을 그대로 불러와 옛 파일을 계속 열 수 있는지 본다. 모르는 버전은 고르는 순간 막는지도 본다. 새 형식을 만들면 `generate.mjs`에 샘플을 추가한다(기존 샘플은 다시 만들지 않는다).
-- Android e2e: `BackupRestoreE2ETest.autoBackup_keepsTwoPreviousGenerations`(세션별 세대 순환, 세대 파일 복원). 폴더 권한 철회는 에뮬레이터에서 안정적으로 재현하기 어려워 통합 테스트로만 확인한다.
+- Android e2e: `BackupRestoreE2ETest.autoBackup_keepsTwoPreviousGenerations`(세션별 세대 순환, 세대 파일 복원). `revokedFolderPermission_turnsAutoBackupOffAndTellsTheUser`(폴더 권한이 없어지면 자동백업을 끄고 한 번 안내).
 - Android e2e: `AutoBackupPinHintE2ETest`(PIN 없는 볼트에서 자동 백업 "켜기"가 막히고 PIN 설정 안내가 보이는지, Security에서 PIN을 정하면 안내가 사라지고 "켜기"가 풀리는지). 웹에서는 "지원 안 함 (웹)" 분기라 이 안내가 나오지 않는다.
 
 ## 10. 변경 이력 (처음 정리할 때의 미결 이슈와 해결)

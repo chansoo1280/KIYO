@@ -14,17 +14,17 @@ export function CopyValueButton({ value, label }: CopyValueButtonProps) {
       <button
         type="button"
         onClick={() => void copy(value)}
-        className="flex shrink-0 items-center gap-1 rounded-md bg-[var(--color-accent-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--color-accent)]"
+        className="flex shrink-0 items-center gap-1 min-h-[44px] min-w-[44px] justify-center rounded-lg bg-[var(--color-utility-bg)] px-2 text-xs font-semibold text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
         aria-label={`${label} 복사`}
         data-copied={copied ? "true" : undefined}
       >
         {copied ? (
           <>
-            <Check size={14} strokeWidth={2} />
+            <Check size={18} strokeWidth={2} />
             복사됨
           </>
         ) : (
-          <Copy size={14} strokeWidth={2} />
+          <Copy size={18} strokeWidth={2} />
         )}
       </button>
       <span role="status" className="sr-only">

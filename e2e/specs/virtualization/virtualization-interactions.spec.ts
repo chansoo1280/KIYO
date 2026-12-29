@@ -1,3 +1,4 @@
+import { seedPlainVault } from '../../fixtures/seed-plain-vault';
 import { expect, type Page } from '@playwright/test';
 import { test } from '../../fixtures/onboarding.fixture';
 
@@ -62,12 +63,7 @@ async function seedAndLoadVault(page: Page, count: number, virtualization: boole
 
   await page.goto('/accounts');
   await page.waitForLoadState('networkidle');
-  await page.evaluate(async (accs: unknown[]) => {
-    const debug = window.__KIYO_DEBUG__!;
-    debug.__setSession({ activeFileName: 'test-vault-' + Date.now() + '.json' });
-    debug.__seedAccounts(accs);
-    await debug.__requestSave();
-  }, generateAccounts(count));
+  await seedPlainVault(page, generateAccounts(count));
   await page.waitForTimeout(1000);
 
   await page.evaluate(() => {
@@ -210,7 +206,7 @@ test.describe('Virtualization: search / sort / data mutation', () => {
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(1000);
 
-    await page.getByRole('button', { name: '수정' }).first().click();
+    await page.getByRole('button', { name: '수정', exact: true }).first().click();
     await page.waitForTimeout(800);
 
     const titleInput = page.getByRole('textbox', { name: /제목|타이틀|title/i }).first();

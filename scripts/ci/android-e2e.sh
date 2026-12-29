@@ -82,7 +82,7 @@ run() {
     fi
     # 앱 문제가 아니라 Play 서비스 재시작에 앱이 같이 종료된 경우에만 한 번 더 돌린다.
     if [ "$attempt" -eq 1 ] && tail -n +"$((from + 1))" "$OUT/logcat.txt" \
-        | grep -E "Killing [0-9]+:com\.kiyo\.app/.*in dying proc com\.google\.android\.gms"; then
+        | grep -E "Killing [0-9]+:io\.github\.chansoo1280\.kiyo/.*in dying proc com\.google\.android\.gms"; then
       echo "::warning::$name: app was killed because Play services restarted; retrying once"
       wait_for_gms_settled
       continue
@@ -126,23 +126,26 @@ wait_for_gms_settled
 GROUP="${E2E_GROUP:-all}"
 echo "E2E group: $GROUP"
 if [ "$GROUP" = "a" ] || [ "$GROUP" = "all" ]; then
-  if [ -n "${E2E_AUTOFILL_CLASS:-}" ]; then
-    run "autofill" android/run-autofill-e2e.ps1 -SkipBuild -TestClass "io.github.chansoo1280.kiyo.autofill.$E2E_AUTOFILL_CLASS"
+  if [ "${E2E_AUTOFILL_CLASS:-}" = "none" ]; then
+    run "biometric" android/ps1/run-biometric-e2e.ps1 -SkipBuild
+  elif [ -n "${E2E_AUTOFILL_CLASS:-}" ]; then
+    run "autofill" android/ps1/run-autofill-e2e.ps1 -SkipBuild -TestClass "io.github.chansoo1280.kiyo.autofill.$E2E_AUTOFILL_CLASS"
   elif [ -n "${E2E_DEBUG_AUTOFILL_METHOD:-}" ]; then
-    run "autofill" android/run-autofill-e2e.ps1 -SkipBuild -TestMethod "$E2E_DEBUG_AUTOFILL_METHOD"
+    run "autofill" android/ps1/run-autofill-e2e.ps1 -SkipBuild -TestMethod "$E2E_DEBUG_AUTOFILL_METHOD"
   else
-    run "autofill" android/run-autofill-e2e.ps1 -SkipBuild
-    run "biometric" android/run-biometric-e2e.ps1 -SkipBuild
+    run "autofill" android/ps1/run-autofill-e2e.ps1 -SkipBuild
+    run "biometric" android/ps1/run-biometric-e2e.ps1 -SkipBuild
   fi
 fi
 if [ "$GROUP" = "b" ] || [ "$GROUP" = "all" ]; then
-  run "autosave" android/run-autosave-e2e.ps1 -SkipBuild
-  run "backup" android/run-autosave-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.backup.BackupRestoreE2ETest
-  run "auto-backup-pin-hint" android/run-autosave-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.backup.AutoBackupPinHintE2ETest
-  run "clipboard" android/run-autosave-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.clipboard.ClipboardE2ETest
-  run "navigation" android/run-autosave-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.navigation.NavigationE2ETest
-  run "error-log" android/run-autosave-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.errorlog.ErrorLogReportE2ETest
-  run "onboarding" android/run-autosave-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.onboarding.OnboardingIntroE2ETest
+  run "autosave" android/ps1/run-app-e2e.ps1 -SkipBuild
+  run "backup" android/ps1/run-app-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.backup.BackupRestoreE2ETest
+  run "auto-backup-pin-hint" android/ps1/run-app-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.backup.AutoBackupPinHintE2ETest
+  run "clipboard" android/ps1/run-app-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.clipboard.ClipboardE2ETest
+  run "auto-lock" android/ps1/run-app-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.lock.AutoLockE2ETest
+  run "navigation" android/ps1/run-app-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.navigation.NavigationE2ETest
+  run "error-log" android/ps1/run-app-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.errorlog.ErrorLogReportE2ETest
+  run "onboarding" android/ps1/run-app-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.onboarding.OnboardingIntroE2ETest
   run_cmd "flag-secure" ./scripts/ci/check-flag-secure.sh
 fi
 
@@ -176,7 +179,7 @@ if [ "$status" -ne 0 ]; then
   grep -E "ActivityTaskManager|ActivityManager|chansoo1280\.kiyo|cr_|chromium|WebViewFactory|Capacitor" "$OUT/logcat.txt" \
     | grep -v -E "Capacitor/Console|E2E" | tail -n 300 || true
   echo "----- logcat (app autofill/keystore tags, last 600)"
-  grep -E "SAVE_REQUEST_E2E|KiyoAutofillService|FillResponseBuilder|DatasetFactory|DatabaseKeyManager|KeystoreManager|AutofillRepository|AutofillAuthActivity|SecureKeyManager|AutofillManager| DEBUG +:|SettingsPage|NativeAuth" "$OUT/logcat.txt" \
+  grep -E "SAVE_REQUEST_E2E|KiyoAutofillService|FillResponseBuilder|DatasetFactory|DatabaseKeyManager|KeystoreManager|AutofillRepository|AutofillAuthActivity|SecureKeyManager|AutofillManager| DEBUG +:|SettingsPage|NativeAuth|BiometricAuthHelper|KiyoSecureKeyPlugin" "$OUT/logcat.txt" \
     | grep -v -E "Master key loaded|notifyViewEnteredForFillDialog|Click failed|SyntaxError|Atom evaluation" | tail -n 600 || true
   echo "::endgroup::"
 fi

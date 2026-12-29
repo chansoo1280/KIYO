@@ -10,7 +10,7 @@ export function FilePage() {
   useFileAuthGuard();
 
   return (
-    <PageShell maxWidth="lg">
+    <PageShell maxWidth="md">
       <PageHeader
         title="파일 관리"
         leftActions={<BackButton onClick={() => navigate("/settings")} />}

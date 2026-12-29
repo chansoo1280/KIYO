@@ -3,7 +3,11 @@ package io.github.chansoo1280.kiyo.navigation
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.SystemClock
 import android.util.Log
+import android.view.InputDevice
+import android.view.KeyCharacterMap
+import android.view.KeyEvent
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -35,6 +39,8 @@ class NavigationE2ETest {
         private const val APP_PACKAGE = "io.github.chansoo1280.kiyo"
         private const val EXIT_TOAST = "한 번 더 누르면 앱이 종료됩니다."
         private const val SETTINGS_MARKER = SettingsPage.SETTINGS_LIST
+        private const val DETAIL_SHEET = "//*[@role='dialog' and @aria-labelledby='account-sheet-title']"
+        private const val ACCOUNTS_WITHOUT_SHEET = AccountsPage.MARKER_XPATH + "[not($DETAIL_SHEET)]"
     }
 
     @get:Rule
@@ -71,7 +77,7 @@ class NavigationE2ETest {
 
     private fun goToAccountsList() {
         if (!AccountsPage(helper).isCurrent()) {
-            helper.clickByAriaLabel("List", "bottom tabs list tab")
+            helper.clickByAriaLabel("계정", "bottom tabs list tab")
         }
         AccountsPage(helper).waitForLoad()
         if (!helper.waitForText(account.title, 10000)) {
@@ -88,20 +94,41 @@ class NavigationE2ETest {
         Thread.sleep(2000)
     }
 
+    private fun injectBack() {
+        val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val downTime = SystemClock.uptimeMillis()
+        for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
+            val event = KeyEvent(
+                downTime, SystemClock.uptimeMillis(), action, KeyEvent.KEYCODE_BACK, 0, 0,
+                KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD,
+            )
+            assertTrue("Could not inject back key", uiAutomation.injectInputEvent(event, true))
+        }
+    }
+
     private fun isOnSettings(timeoutMs: Long): Boolean = helper.waitForElement(SETTINGS_MARKER, timeoutMs)
+
+    private fun openAccountSheet() {
+        assertTrue("Could not open account detail", helper.clickByText(account.title, "account row"))
+        assertTrue("Account detail sheet did not open", helper.waitForElement(DETAIL_SHEET, 10000))
+        assertTrue(
+            "Account detail sheet did not display the selected account",
+            helper.getTextByXPath("$DETAIL_SHEET//*[@id='account-sheet-title']") == account.title
+        )
+    }
 
     @Test
     fun backButton_detailToList_thenDoubleBackExits() {
-        if (!helper.clickByText(account.title, "account row")) {
-            throw AssertionError("Could not open account detail")
-        }
-        if (!helper.waitForElement("//*[@aria-label='뒤로 가기']", 10000)) {
-            throw AssertionError("Account detail did not open")
-        }
+        openAccountSheet()
+        assertTrue(
+            "Visible close button is missing",
+            helper.clickByXPath("$DETAIL_SHEET//button[normalize-space(.)='닫기']", "account sheet close button")
+        )
+        assertTrue("Close button did not return to the list", helper.waitForElement(ACCOUNTS_WITHOUT_SHEET, 10000))
+        openAccountSheet()
+
         device.pressBack()
-        if (!helper.waitForElement(AccountsPage.MARKER_XPATH, 10000)) {
-            throw AssertionError("Back from account detail did not return to the list")
-        }
+        assertTrue("Android back did not close the detail sheet and return to the list", helper.waitForElement(ACCOUNTS_WITHOUT_SHEET, 10000))
         Log.i(TAG, "detail -> back -> list PASS")
 
         device.pressBack()
@@ -112,9 +139,9 @@ class NavigationE2ETest {
         Log.i(TAG, "single back on list shows exit hint PASS")
 
         Thread.sleep(2500)
-        device.pressBack()
+        injectBack()
         Thread.sleep(300)
-        device.pressBack()
+        injectBack()
         val exited = device.wait(Until.gone(By.pkg(APP_PACKAGE).depth(0)), 5000) == true
         assertTrue("App did not exit after a quick double back press", exited)
         Log.i(TAG, "double back exits PASS")

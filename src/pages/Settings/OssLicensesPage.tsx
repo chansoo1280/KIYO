@@ -3,6 +3,7 @@ import ossLicenses from "virtual:oss-licenses";
 import { BackButton } from "@/components/BackButton";
 import { PageShell } from "@/components/PageShell";
 import { PageHeader } from "@/components/PageHeader";
+import { ChevronDown } from "lucide-react";
 import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
 import type { OssLicenseData, OssLicenseEntry } from "@/models/ossLicense";
 
@@ -28,7 +29,7 @@ export function OssLicensesPage({ data = ossLicenses }: OssLicensesPageProps) {
         leftActions={<BackButton onClick={() => navigate("/settings/about")} />}
       />
 
-      <p className="text-sm text-[var(--color-text-muted)]">
+      <p className="text-left text-sm text-[var(--color-text)]">
         KIYO는 아래 오픈소스 소프트웨어를 사용합니다. 항목을 누르면 라이선스 전문을 볼 수 있어요.
       </p>
 
@@ -36,24 +37,25 @@ export function OssLicensesPage({ data = ossLicenses }: OssLicensesPageProps) {
         const entries = data.entries.filter((entry) => entry.group === group);
         if (entries.length === 0) return null;
         return (
-          <section key={group} aria-label={title} className="space-y-2">
-            <h2 className="text-sm font-semibold text-[var(--color-text)]">{title}</h2>
-            <ul className="divide-y divide-[var(--color-border)] rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)]">
+          <section key={group} aria-label={title} className="space-y-2 text-left">
+            <h2 className="!m-0 !text-sm !font-semibold text-[var(--color-text)]">{title}</h2>
+            <ul className="divide-y divide-[var(--color-border)] rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)]">
               {entries.map((entry) => (
                 <li key={`${entry.group}:${entry.name}`}>
                   <details className="group">
-                    <summary className="flex cursor-pointer list-none items-start justify-between gap-3 px-4 py-3 text-sm text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]">
-                      <span className="min-w-0 break-words">
+                    <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm text-[var(--color-text-h)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]">
+                      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                         {entry.name}
                         {entry.version && (
                           <span className="ml-1 text-[var(--color-text-muted)]">{entry.version}</span>
                         )}
                       </span>
-                      <span className="shrink-0 text-xs text-[var(--color-text-muted)]">
+                      <span className="max-w-[40%] text-right text-xs [overflow-wrap:anywhere] text-[var(--color-text)]">
                         {entry.license}
                       </span>
+                      <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-[var(--color-text)] transition-transform group-open:rotate-180" />
                     </summary>
-                    <pre className="mx-4 mb-4 max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-[var(--color-code-bg)] p-3 font-mono text-xs leading-relaxed text-[var(--color-text)]">
+                    <pre className="mx-4 mb-4 max-h-96 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg bg-[var(--color-utility-bg)] p-3 text-left font-mono text-xs leading-relaxed text-[var(--color-text)]">
                       {entry.notice ? `${entry.notice}\n\n` : ""}
                       {data.texts[entry.textId]}
                     </pre>

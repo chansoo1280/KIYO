@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { renderHook } from "@testing-library/react";
+import { renderHook, waitFor } from "@testing-library/react";
 import type { NavigateFunction } from "react-router-dom";
 
 import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
@@ -138,9 +138,9 @@ describe("useFileAuthGuard - Session/Auth Boundaries (PR 1: 단순 redirect 가�
       activeFileName: null,
     } as ActiveFileInfo);
 
-    renderHook(() => useFileAuthGuard());
+    const { result } = renderHook(() => useFileAuthGuard());
 
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await waitFor(() => expect(result.current).toBeInstanceOf(Error));
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 });

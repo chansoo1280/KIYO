@@ -396,4 +396,36 @@ class AccountMapperTest {
         assertEquals("test@example.com", result!!.username)
         assertEquals("secret123", result.password)
     }
+
+    @Test
+    fun `hidden text field is never used as the password`() {
+        val json = JSONObject().apply {
+            put("title", "Login")
+            put("domain", "example.com")
+            put("fields", JSONArray().apply {
+                put(JSONObject().apply { put("type", "secret"); put("value", "sk-before") })
+                put(JSONObject().apply { put("type", "email"); put("value", "me@example.com") })
+                put(JSONObject().apply { put("type", "password"); put("value", "pw-1234") })
+                put(JSONObject().apply { put("type", "secret"); put("value", "sk-after") })
+            })
+        }
+
+        val result = mapper.parseReactAccount(json)!!
+
+        assertEquals("me@example.com", result.username)
+        assertEquals("pw-1234", result.password)
+    }
+
+    @Test
+    fun `the account key needs both the id and the creation time`() {
+        fun key(extra: String) = mapper.parseReactAccount(
+            JSONObject(
+                """{$extra "fields":[{"type":"email","value":"u"},{"type":"password","value":"p"}]}"""
+            )
+        )!!.accountKey
+
+        assertEquals("3:100", key(""""id":3,"createdAt":100,"""))
+        assertNull(key(""""id":3,"""))
+        assertNull(key(""""createdAt":100,"""))
+    }
 }

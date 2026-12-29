@@ -4,6 +4,7 @@ import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
 import android.util.Log
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -13,7 +14,9 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import io.github.chansoo1280.kiyo.e2e.pageobjects.AccountsPage
 import io.github.chansoo1280.kiyo.e2e.pageobjects.AuthPage
+import io.github.chansoo1280.kiyo.e2e.pageobjects.BackupPage
 import io.github.chansoo1280.kiyo.e2e.pageobjects.SettingsPage
+import io.github.chansoo1280.kiyo.e2e.testutil.DeviceOpsHelper
 import io.github.chansoo1280.kiyo.e2e.testutil.E2EEnv
 import io.github.chansoo1280.kiyo.e2e.testutil.NativeAuthPromptHandler
 import io.github.chansoo1280.kiyo.e2e.testutil.TestDataFactory
@@ -25,6 +28,7 @@ import org.junit.Test
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 import org.junit.runner.RunWith
+import java.util.regex.Pattern
 
 @RunWith(AndroidJUnit4::class)
 class BiometricUnlockE2ETest {
@@ -32,6 +36,14 @@ class BiometricUnlockE2ETest {
     companion object {
         private const val TAG = "BiometricE2E"
         private const val MARKER_TAG = "BIOMETRIC_E2E"
+        private const val DEVICE_PIN = "1234"
+        private const val SECURE_PREFS = "kiyo_secure_prefs"
+        private const val STORED_KEY = "encrypted_key"
+        private const val KEY_VALIDITY_WAIT_MS = 65_000L
+        private val DEVICE_PIN_PROMPT = Pattern.compile("(?i)(confirm your pin|re-enter your pin|enter your device pin.*)")
+        private val ENROLL_DONE_TEXT = Pattern.compile("(?i)fingerprint added")
+        private val DONE_BUTTON = Pattern.compile("(?i)done")
+        private val ENROLL_NEXT_BUTTONS = Pattern.compile("(?i)(more|i agree|try again)")
     }
 
     @get:Rule
@@ -130,10 +142,20 @@ class BiometricUnlockE2ETest {
         }
     }
 
+    private fun restorePin(backupPage: BackupPage, changedPin: String) {
+        try {
+            settingsPage.navigateToSettings()
+            backupPage.changePin(changedPin, testPin)
+        } catch (e: Throwable) {
+            Log.wtf(TAG, "restorePin failed: later tests may not unlock this vault. ${e.message}")
+        }
+    }
+
     private fun disableBiometricViaUi() {
         val ok = settingsPage.disableBiometricBestEffort(device)
         if (!ok) {
-            Log.wtf(TAG, "disableBiometric failed: biometric key may remain. Next test must handle '사용 중' state.")
+            Log.wtf(TAG, "disableBiometric failed: removing the stored key directly so later tests start clean.")
+            context.getSharedPreferences(SECURE_PREFS, Context.MODE_PRIVATE).edit().remove(STORED_KEY).commit()
         }
     }
 
@@ -184,6 +206,41 @@ class BiometricUnlockE2ETest {
     }
 
     @Test
+    fun changePin_reenrollsBiometricAndUnlocks() {
+        val scenario = "pinChangeBio"
+        val newPin = "975318"
+        setupBiometricVault(scenario)
+        val backupPage = BackupPage(helper, device)
+        try {
+            backupPage.changePin(testPin, newPin) {
+                assertTrue("BiometricPrompt did not open after PIN change", nativeAuth.waitForNativeAuthPrompt(30000))
+                Thread.sleep(1000)
+                Log.i(MARKER_TAG, "${nextMarker(scenario)} AWAIT_FINGER")
+            }
+            assertTrue(
+                "Biometric re-enrollment message not shown after PIN change",
+                helper.waitForTextContains("다시 등록했어요", 30000),
+            )
+
+            restartToAuthScreen()
+            unlockWithFingerprint(scenario)
+            assertTrue(
+                "Accounts list did not load after fingerprint unlock with the re-enrolled key",
+                helper.waitForElement(AccountsPage.MARKER_XPATH, 30000),
+            )
+            assertTrue(
+                "Account '${account.title}' not rendered after biometric unlock",
+                helper.waitForText(account.title, 10000),
+            )
+            Log.i(TAG, "$scenario: unlocked with the re-enrolled key — PASS")
+        } finally {
+            if (nativeAuth.waitForNativeAuthPrompt(1000)) device.pressBack()
+            disableBiometricViaUi()
+            restorePin(backupPage, newPin)
+        }
+    }
+
+    @Test
     fun cancelBiometric_fallsBackToPin() {
         val scenario = "cancelBio"
         setupBiometricVault(scenario)
@@ -202,6 +259,77 @@ class BiometricUnlockE2ETest {
             authPage.unlockWithPin(testPin)
             Log.i(TAG, "$scenario: PIN fallback unlocked — PASS")
         } finally {
+            disableBiometricViaUi()
+        }
+    }
+
+    private fun enrollAnotherFinger() {
+        context.startActivity(
+            Intent(Settings.ACTION_FINGERPRINT_ENROLL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+        assertTrue(
+            "Device PIN screen did not open before fingerprint enrollment",
+            device.wait(Until.hasObject(By.text(DEVICE_PIN_PROMPT)), 15000) == true,
+        )
+        DeviceOpsHelper.shell("input text $DEVICE_PIN")
+        device.pressEnter()
+
+        val deadline = System.currentTimeMillis() + 120_000
+        while (System.currentTimeMillis() < deadline) {
+            if (device.hasObject(By.text(ENROLL_DONE_TEXT))) {
+                device.findObject(By.text(DONE_BUTTON))?.click()
+                Log.i(TAG, "another finger enrolled")
+                return
+            }
+            val next = device.findObject(By.text(ENROLL_NEXT_BUTTONS))
+            if (next != null) {
+                next.click()
+                Thread.sleep(1500)
+                continue
+            }
+            Log.i(MARKER_TAG, "${nextMarker("enroll")} NEW_FINGER")
+            Thread.sleep(2000)
+        }
+        throw AssertionError("Enrolling another finger did not finish")
+    }
+
+    @Test
+    fun newFingerprintEnrolled_needsPinThenBiometricCanBeTurnedOnAgain() {
+        val scenario = "newFingerBio"
+        setupBiometricVault(scenario)
+        try {
+            enrollAnotherFinger()
+            // 참고: docs/specs/biometric-unlock.md 5장
+            Thread.sleep(KEY_VALIDITY_WAIT_MS)
+
+            restartToAuthScreen()
+            authPage.awaitFingerprintPrompt(nativeAuth) {
+                Log.i(MARKER_TAG, "${nextMarker(scenario)} NEW_FINGER")
+            }
+            assertTrue(
+                "Message asking to turn biometric unlock on again not shown after the enrolled fingerprints changed",
+                helper.waitForTextContains("설정에서 생체인증을 다시 등록해 주세요", 30000),
+            )
+            authPage.unlockWithPin(testPin)
+
+            settingsPage.navigateToSettings()
+            settingsPage.enableBiometric(scenario) {
+                Log.i(MARKER_TAG, "${nextMarker(scenario)} AWAIT_FINGER")
+            }
+
+            restartToAuthScreen()
+            unlockWithFingerprint(scenario)
+            assertTrue(
+                "Accounts list did not load after turning biometric unlock on again",
+                helper.waitForElement(AccountsPage.MARKER_XPATH, 30000),
+            )
+            assertTrue(
+                "Account '${account.title}' not rendered after biometric unlock",
+                helper.waitForText(account.title, 10000),
+            )
+            Log.i(TAG, "$scenario: biometric unlock works again after re-enrollment — PASS")
+        } finally {
+            if (nativeAuth.waitForNativeAuthPrompt(1000)) device.pressBack()
             disableBiometricViaUi()
         }
     }

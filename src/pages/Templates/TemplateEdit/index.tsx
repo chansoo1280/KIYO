@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Button from "@/components/Button";
 import { Plus } from "lucide-react";
+import { EditGate } from "@/components/EditGate";
 import { BackButton } from "@/components/BackButton";
 import { DeleteButton } from "@/components/DeleteButton";
 import { SaveButton } from "@/components/SaveButton";
@@ -20,16 +21,29 @@ import { ConfirmDialog } from "@/components/dialogs/ConfirmDialog";
 import ErrorMessage from "@/components/feedback/ErrorMessage";
 import { devLog } from "@/utils/devLog";
 
-const TemplateEdit = () => {
+type EditableField = { key: string; field: TemplateField };
+
+type TemplateForm = Omit<Template, "id" | "createdAt" | "updatedAt" | "fields"> & {
+  fields: EditableField[];
+};
+
+let lastFieldKey = 0;
+const nextFieldKey = () => `field-${++lastFieldKey}`;
+
+const toTemplateInput = ({ fields, ...rest }: TemplateForm) => ({
+  ...rest,
+  fields: fields.map(({ field }) => field),
+});
+
+const TemplateEditForm = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const isEdit = Boolean(id);
+  const addedIdRef = useRef<string | null>(null);
   const { templates, addTemplate, updateTemplate, deleteTemplate, getTemplate } =
     useTemplateStore();
 
-  const [form, setForm] = useState<
-    Omit<Template, "id" | "createdAt" | "updatedAt">
-  >(() => {
+  const [form, setForm] = useState<TemplateForm>(() => {
     if (isEdit && id) {
       const template = getTemplate(id);
       if (template) {
@@ -39,7 +53,7 @@ const TemplateEdit = () => {
           icon: template.icon,
           sortOrder: template.sortOrder,
           autofillEnabled: toStoredAutofillEnabled(isAutofillEnabled(template)),
-          fields: template.fields.map((f) => ({ ...f })),
+          fields: template.fields.map((f) => ({ key: nextFieldKey(), field: { ...f } })),
         };
       }
     }
@@ -67,13 +81,13 @@ const TemplateEdit = () => {
       newErrors.push("최소 1개 이상의 필드가 필요합니다.");
     }
 
-    const labels = form.fields.map((f) => f.label.trim()).filter(Boolean);
+    const labels = form.fields.map(({ field }) => field.label.trim()).filter(Boolean);
     const uniqueLabels = new Set(labels);
     if (labels.length !== uniqueLabels.size) {
       newErrors.push("필드 이름이 중복되었습니다.");
     }
 
-    if (form.fields.some((f) => !f.label.trim())) {
+    if (form.fields.some(({ field }) => !field.label.trim())) {
       newErrors.push("모든 필드에 이름을 입력해주세요.");
     }
 
@@ -85,10 +99,14 @@ const TemplateEdit = () => {
     if (!validateForm()) return;
 
     try {
-      if (isEdit && id) {
-        await updateTemplate(id, form);
+      const addedId = addedIdRef.current;
+      const existingId = addedId && getTemplate(addedId) ? addedId : id;
+      if (existingId) {
+        await updateTemplate(existingId, toTemplateInput(form));
       } else {
-        await addTemplate(form);
+        await addTemplate(toTemplateInput(form), (newId) => {
+          addedIdRef.current = newId;
+        });
       }
       navigate("/templates");
     } catch (error) {
@@ -99,19 +117,22 @@ const TemplateEdit = () => {
   };
 
   const addField = () => {
+    const key = nextFieldKey();
     setForm((prev) => ({
       ...prev,
-      fields: [...prev.fields, { label: "", type: "text", defaultValue: "", options: [] }],
+      fields: [...prev.fields, { key, field: { label: "", type: "text", defaultValue: "", options: [] } }],
     }));
   };
 
   const updateField = (index: number, patch: Partial<TemplateField>) => {
     setForm((prev) => {
       const newFields = [...prev.fields];
-      newFields[index] = { ...newFields[index], ...patch };
+      const { key, field: previous } = newFields[index];
+      const field = { ...previous, ...patch };
       if (patch.type && patch.type !== "select") {
-        newFields[index].options = [];
+        field.options = [];
       }
+      newFields[index] = { key, field };
       return { ...prev, fields: newFields };
     });
   };
@@ -172,11 +193,12 @@ const TemplateEdit = () => {
   const handleDeleteDialogClose = () => {
     setDeleteError(null);
     setShowDeleteConfirm(false);
+    if (deleteError) navigate("/templates");
   };
 
   return (
     <>
-      <PageShell maxWidth="lg">
+      <PageShell maxWidth="md">
         <PageHeader
           title={isEdit ? "템플릿 수정" : "새 템플릿"}
           leftActions={
@@ -196,8 +218,8 @@ const TemplateEdit = () => {
 
           <ErrorMessage items={errors} testId="template-edit-error" />
 
-          <section className="space-y-4 rounded-2xl text-left border border-[var(--color-border)] bg-[var(--color-bg)] p-5">
-            <h2 className="text-2xl font-bold text-[var(--color-text-h)]">기본 정보</h2>
+          <section className="space-y-3 text-left">
+            <h2 className="text-base font-semibold text-[var(--color-text-h)]">기본 정보</h2>
 
             <div className="space-y-4">
               <div>
@@ -223,8 +245,8 @@ const TemplateEdit = () => {
                 />
               </div>
 
-              <div className="flex items-center justify-between mt-2">
-                <div>
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-[var(--color-border)] px-3 py-2">
+                <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-[var(--color-text)]">
                     자동완성 사용 기본값
                   </p>
@@ -245,9 +267,6 @@ const TemplateEdit = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[var(--color-text-muted)] mb-1">
-                  아이콘
-                </label>
                 <IconPicker
                   value={form.icon}
                   onChange={handleIconSelect}
@@ -258,20 +277,21 @@ const TemplateEdit = () => {
 
           <section className="space-y-4 text-left">
             <div className="flex items-center justify-between">
-              <h2 className="text-2xl font-bold text-[var(--color-text-h)]">필드 정의</h2>
+              <h2 className="text-base font-semibold text-[var(--color-text-h)]">필드 정의</h2>
               <Button
                 variant="secondary"
                 size="sm"
                 onClick={addField}
-                label={<Plus className="h-5 w-5" />}
+                label={<Plus size={18} aria-hidden="true" />}
                 aria-label="필드 추가"
+                className="!size-[44px] !p-0 !border-0 !bg-[var(--color-accent-bg)] !text-[var(--color-accent)]"
               />
             </div>
 
             <div className="space-y-3" data-testid="template-field-editor-list">
-              {form.fields.map((field, index) => (
+              {form.fields.map(({ key, field }, index) => (
                 <TemplateFieldEditor
-                  key={`${index}-${field.label}`}
+                  key={key}
                   testId="template-field-editor"
                   field={field}
                   index={index}
@@ -279,7 +299,7 @@ const TemplateEdit = () => {
                   onMoveUp={moveFieldUp}
                   onMoveDown={moveFieldDown}
                   onDelete={deleteField}
-                  allLabels={form.fields.map((f) => f.label)}
+                  allLabels={form.fields.map((f) => f.field.label)}
                 />
               ))}
             </div>
@@ -297,6 +317,26 @@ const TemplateEdit = () => {
         error={deleteError}
       />
     </>
+  );
+};
+
+const TemplateEdit = () => {
+  const navigate = useNavigate();
+  const { id } = useParams<{ id: string }>();
+  const templateExists = useTemplateStore((state) =>
+    state.templates.some((template) => template.id === id),
+  );
+
+  return (
+    <EditGate
+      key={id}
+      title={id ? "템플릿 수정" : "새 템플릿"}
+      targetExists={!id || templateExists}
+      notFoundMessage="템플릿을 찾을 수 없습니다."
+      onBack={() => navigate("/templates")}
+    >
+      <TemplateEditForm />
+    </EditGate>
   );
 };
 

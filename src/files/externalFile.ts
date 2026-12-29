@@ -51,10 +51,11 @@ export const exportBackupFile = async (
       data: JSON.stringify(data, null, 2),
     });
 
+    if (result.cancelled) throw FileExportError.userCancelled("exportBackupFile");
     if (!result.success) {
       throw FileExportError.create(
         FileExportErrorCode.WRITE_FAILED,
-        result.cancelled ? "User cancelled backup" : "Failed to save backup file",
+        "Failed to save backup file",
         { operation: "exportBackupFile", fileName: normalizedFileName },
       );
     }

@@ -29,6 +29,7 @@ const formatPasswordSetAt = (ms: number) => {
 interface FileOpenDialogProps {
   open: boolean;
   title?: string;
+  showPasskeyNotice?: boolean;
   onConfirm: (options: { file: File; pin: string; backupPassword?: string }) => Promise<void>;
   onClose: () => void;
 }
@@ -36,6 +37,7 @@ interface FileOpenDialogProps {
 const FileOpenDialog = ({
   open,
   title = "파일 열기",
+  showPasskeyNotice = false,
   onConfirm,
   onClose,
 }: FileOpenDialogProps) => {
@@ -135,6 +137,7 @@ const FileOpenDialog = ({
       submitLabel="열기"
       disabled={confirmDisabled}
     >
+      {showPasskeyNotice && <p className="mt-3 text-sm">백업한 뒤에 만든 패스키는 이 파일에 없어요.</p>}
       <input
         ref={inputRef}
         type="file"
@@ -146,15 +149,15 @@ const FileOpenDialog = ({
       <button
         type="button"
         onClick={() => inputRef.current?.click()}
-        className="mt-5 w-full rounded-2xl bg-[var(--color-code-bg)] px-4 py-3 text-sm font-semibold text-[var(--color-text)] hover:bg-[var(--color-border)]"
+        className="mt-3 min-h-[44px] w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-utility-bg)] px-3 py-2 text-sm font-semibold text-[var(--color-text)] hover:bg-[var(--color-code-bg)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
       >
         파일 선택
       </button>
 
       {file && (
-        <div className="mt-5 rounded-2xl bg-[var(--color-code-bg)] p-4 text-sm text-[var(--color-text)]">
+        <div className="mt-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-code-bg)] p-3 text-sm text-[var(--color-text)]">
           <div>
-            <span className="font-semibold">파일명:</span> {file.name}
+            <span className="font-semibold">파일명:</span> <span className="break-all">{file.name}</span>
           </div>
 
           <div className="mt-2">
@@ -209,9 +212,10 @@ const FileOpenDialog = ({
 
       {encrypted && !isExportFile && (
         <div className="mt-5">
-          <label className="text-sm font-medium text-[var(--color-text)]">PIN 번호</label>
+          <label htmlFor="restore-pin" className="text-sm font-medium text-[var(--color-text)]">PIN 번호</label>
 
           <Input
+                  id="restore-pin"
                   type="password"
                   inputMode="text"
                   maxLength={20}
@@ -222,10 +226,11 @@ const FileOpenDialog = ({
                 />
           {isAutoBackupFile && (
             <>
-              <label className="mt-4 block text-sm font-medium text-[var(--color-text)]">
+              <label htmlFor="restore-auto-backup-secret" className="mt-4 block text-sm font-medium text-[var(--color-text)]">
                 자동백업 비밀번호
               </label>
               <Input
+                id="restore-auto-backup-secret"
                 type="password"
                 value={backupPassword}
                 onChange={(e) => setBackupPassword(e.target.value)}

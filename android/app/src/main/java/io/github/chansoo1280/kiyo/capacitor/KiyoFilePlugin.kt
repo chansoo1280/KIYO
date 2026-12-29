@@ -19,7 +19,6 @@ import com.getcapacitor.annotation.CapacitorPlugin
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.io.ByteArrayOutputStream
 import java.io.OutputStream
 
 @CapacitorPlugin(name = "KiyoFile")
@@ -193,9 +192,7 @@ class KiyoFilePlugin : Plugin() {
                 val outputString = call.getString("data") ?: ""
                 val contentResolver: ContentResolver = context.contentResolver
 
-                contentResolver.openOutputStream(uri)?.use { outputStream: OutputStream ->
-                    outputStream.write(outputString.toByteArray())
-                }
+                writeDocument(contentResolver, uri, outputString.toByteArray())
 
                 call.resolve(JSObject().apply {
                     put("success", true)
@@ -226,12 +223,7 @@ class KiyoFilePlugin : Plugin() {
             try {
                 val contentResolver: ContentResolver = context.contentResolver
 
-                val inputStream = contentResolver.openInputStream(uri)
-                val outputStream = ByteArrayOutputStream()
-                inputStream?.use { input ->
-                    input.copyTo(outputStream)
-                }
-                val fileContent = outputStream.toString("UTF-8")
+                val fileContent = readDocument(contentResolver, uri)
 
                 call.resolve(JSObject().apply {
                     put("success", true)
@@ -359,6 +351,12 @@ class KiyoFilePlugin : Plugin() {
         writeDocument(contentResolver, target, bytes)
     }
 
+    private fun readDocument(contentResolver: ContentResolver, source: Uri): String {
+        val stream = contentResolver.openInputStream(source)
+            ?: throw IllegalStateException("Could not open $source for reading")
+        return stream.use { it.readBytes() }.toString(Charsets.UTF_8)
+    }
+
     private fun writeDocument(contentResolver: ContentResolver, target: Uri, bytes: ByteArray) {
         val stream = contentResolver.openOutputStream(target, "wt")
             ?: throw IllegalStateException("Could not open $target for writing")
@@ -433,12 +431,7 @@ class KiyoFilePlugin : Plugin() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val contentResolver: ContentResolver = context.contentResolver
-                val inputStream = contentResolver.openInputStream(uri)
-                val outputStream = ByteArrayOutputStream()
-                inputStream?.use { input ->
-                    input.copyTo(outputStream)
-                }
-                val fileContent = outputStream.toString("UTF-8")
+                val fileContent = readDocument(contentResolver, uri)
 
                 call.resolve(JSObject().apply {
                     put("success", true)

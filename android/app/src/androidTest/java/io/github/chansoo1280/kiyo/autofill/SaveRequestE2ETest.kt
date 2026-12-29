@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
+import io.github.chansoo1280.kiyo.e2e.pageobjects.AccountDetailPage
 import io.github.chansoo1280.kiyo.e2e.pageobjects.SettingsPage
 import io.github.chansoo1280.kiyo.e2e.pageobjects.SystemSaveDialog
 import io.github.chansoo1280.kiyo.e2e.pageobjects.WebLoginPage
@@ -110,14 +111,13 @@ class SaveRequestE2ETest {
 
     private fun uniqueName(prefix: String) = "$prefix${System.currentTimeMillis() % 1_000_000}"
 
-    private fun leaveDetail(env: BaseEnv) {
-        assertTrue("Back button", helper.clickByAriaLabel("뒤로 가기", "account detail back button"))
-        env.accountsPage.waitForLoad()
+    private fun leaveDetail() {
+        AccountDetailPage(helper).waitForLoad().close()
     }
 
     private fun assertSuggested(env: BaseEnv, username: String) {
         env.autofillLogin.launch(env.account.domain)
-        env.autofillLogin.clickUsernameField(username)
+        env.autofillLogin.tapUsernameField()
         assertTrue("'$username' should be suggested", env.autofillLogin.waitForDropdown(username))
     }
 
@@ -134,8 +134,11 @@ class SaveRequestE2ETest {
         env.authPage.submitPin(TestDataFactory.TEST_PIN)
 
         assertTrue("Saved notice should be shown", helper.waitForText(SAVED, 20_000))
-        assertTrue("The detail screen should show the saved id", helper.waitForText(username))
-        leaveDetail(env)
+        assertTrue(
+            "The detail sheet should show the saved id",
+            helper.waitForElement("//div[@role='dialog']//*[normalize-space(.)='$username']")
+        )
+        leaveDetail()
 
         repeat(2) {
             env.settingsPage.navigateToSettings()
@@ -178,13 +181,13 @@ class SaveRequestE2ETest {
         assertTrue("Should ask what to do", helper.waitForText("같은 아이디의 계정이 있어요", 20_000))
         assertTrue(helper.clickByXPath("//div[@role='dialog']//button[normalize-space(.)='비밀번호 바꾸기']", "replace password"))
         assertTrue("Replaced notice should be shown", helper.waitForText("비밀번호를 바꿨어요."))
-        leaveDetail(env)
+        leaveDetail()
 
         env.settingsPage.navigateToSettings()
         assertTrue("Sync should succeed", env.settingsPage.clickSyncAccounts())
         assertEquals(before, env.settingsPage.readKiyoAccountCount())
         env.autofillLogin.launch(env.account.domain)
-        env.autofillLogin.clickUsernameField(env.account.username)
+        env.autofillLogin.tapUsernameField()
         env.autofillLogin.selectAutofillSuggestion(env.account.username)
         assertTrue("The new password should be filled", env.autofillLogin.verifyPasswordFilled(newPassword))
     }
@@ -224,7 +227,10 @@ class SaveRequestE2ETest {
         saveDialog.accept()
 
         assertTrue("Saved notice should be shown", helper.waitForText(SAVED, 20_000))
-        assertTrue("The detail screen should show the saved id", helper.waitForText(username))
+        assertTrue(
+            "The detail sheet should show the saved id",
+            helper.waitForElement("//div[@role='dialog']//*[normalize-space(.)='$username']")
+        )
         assertSuggested(env, username)
     }
 }

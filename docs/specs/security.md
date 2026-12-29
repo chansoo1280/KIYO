@@ -9,14 +9,14 @@
 | --- | --- |
 | 볼트(계정, 템플릿) | IndexedDB `kiyo-db.files`(암호화 JSON), 사용자가 내보낸 파일, 자동백업 파일 |
 | Autofill 사본(아이디, 비밀번호, 도메인) | SQLCipher DB `kiyo_autofill.db` |
-| 매칭용 메타데이터(도메인, 패키지 이름) | SQLCipher DB `kiyo_autofill_index.db` |
+| 매칭용 메타데이터(도메인, 패키지 이름)와 계정마다 추천에서 마지막으로 쓴 시각 | SQLCipher DB `kiyo_autofill_index.db` |
 
 | 위협 | 대응 |
 | --- | --- |
 | 기기 밖으로 나간 파일(내보내기, 자동백업, 클라우드 폴더)이 유출 | 파일 전체 AES-GCM 암호화. 내보내기 파일은 12~20자 내보내기 비밀번호(600,000회), 자동백업 파일은 PIN + 자동백업 비밀번호(600,000회)가 있어야 풀림. 예전에 PIN으로 내보낸 v1 파일은 PIN 강도만큼만 버틴다(8장) |
 | 앱 데이터 복사(adb backup, 기기 이전) | `allowBackup=false`, `data_extraction_rules.xml`로 제외. 디스크의 키는 모두 Keystore로 감싸 있어 Keystore 없이 풀 수 없음 |
 | 화면 엿보기, 스크린샷, 최근 앱 썸네일 | `FLAG_SECURE` ([0004](../decisions/0004-android-platform-workarounds.md) 1절) |
-| 클립보드에 남은 비밀번호 | 민감 표시 + 30초 뒤 자동 삭제, 잠글 때 삭제 ([0004](../decisions/0004-android-platform-workarounds.md) 5절). 30초 전에 앱이 종료되면 지우지 못한다([clipboard.md](clipboard.md) 2장) |
+| 클립보드에 남은 비밀번호 | 민감 표시 + 30초 뒤 자동 삭제, 잠글 때 삭제 ([0004](../decisions/0004-android-platform-workarounds.md) 5절). 30초 전에 앱이 종료되면 지우지 못한다. 삼성 키보드의 자체 클립보드 기록은 앱이 지울 수 없어 사용자에게 알린다([clipboard.md](clipboard.md) 2장) |
 | 자리 비운 사이 열린 앱 | 자동 잠금 |
 | 네트워크 유출 | 인터넷 권한 없음, `fetch`/XHR 없음 |
 
@@ -34,7 +34,7 @@
 
 | 값 | 감싸는 Keystore 키 | 인증 | 저장 위치 | 용도 |
 | --- | --- | --- | --- | --- |
-| 볼트 키 (생체 잠금 해제) | `kiyo_secure_master_key` | BIOMETRIC_STRONG, 30분, 생체 재등록 시 무효화 | SharedPreferences `kiyo_secure_prefs` | 생체인증으로 잠금 해제 ([0002](../decisions/0002-biometric-no-cryptoobject.md)) |
+| 볼트 키 (생체 잠금 해제) | `kiyo_secure_master_key` | BIOMETRIC_STRONG, 1분, 생체 재등록 시 무효화 | SharedPreferences `kiyo_secure_prefs` | 생체인증으로 잠금 해제 ([0002](../decisions/0002-biometric-no-cryptoobject.md)) |
 | Autofill DB_KEY | `kiyo_master_key_N`(3.1), 구버전 `kiyo_master_key` | 보안 잠금화면이 있으면 필요(30분) | DataStore `kiyo_security_prefs` | Autofill DB 암호화 ([0003](../decisions/0003-autofill-key-lifecycle.md)) |
 | INDEX_KEY | `kiyo_index_master_key` | 불필요 | DataStore `kiyo_security_prefs` | 인덱스 DB 암호화(자격증명 없음) |
 | 자동백업 키(볼트마다), 자동백업 비밀번호 | `kiyo_backup_secret_key` | 불필요 | SharedPreferences `kiyo_backup_secrets` | 백그라운드 자동백업 ([auto-backup.md](auto-backup.md) 3장) |
@@ -71,7 +71,7 @@
 - 잠긴 동안에는 암호화된 볼트를 저장하지 않는다. 키 없이 평문으로 덮어쓰지 않기 위해서다.
 - 볼트 닫기(`closeDataFile`): 위에 더해 store 비움, Autofill DB 비움, 생체 키 삭제.
 - PIN 실패 대기: 잠금 해제 화면에서 PIN을 연속 5번 틀리면 30초를 기다려야 하고, 그 뒤로 틀릴 때마다 대기가 두 배로 늘어 최대 15분이다. 실패 횟수는 앱을 다시 켜도 이어지며(기기에 횟수와 대기 끝 시각만 저장), PIN이나 생체인증으로 열면 초기화한다. 데이터를 지우지는 않는다. 볼트 파일을 가진 공격자의 오프라인 대입은 막지 못하며, 이는 앱 안에서의 대입을 늦추기 위한 것이다.
-- 생체 잠금 해제: 설정에서 켜면 현재 볼트 키를 감싸 저장한다. 저장 데이터가 현재 Keystore 키와 맞지 않으면 다시 등록하게 한다.
+- 생체 잠금 해제: 설정에서 켜면 현재 볼트 키를 감싸 저장한다. 저장 데이터가 현재 Keystore 키와 맞지 않으면 다시 등록하게 한다. PIN을 바꾸면 옛 키를 지우고 생체인증을 다시 받아 새 볼트 키를 저장하며, 취소하면 꺼진 채로 둔다([biometric-unlock.md](biometric-unlock.md) 3.1).
 - Autofill: 메인 DB를 열 때 인증 필요 키가 만료됐으면 `AutofillAuthActivity`에서 기기 인증을 받는다. 매칭은 비인증 인덱스 DB로 먼저 해서 인증 프롬프트를 줄인다.
 - Autofill 매칭 대상: 요청한 앱은 실행 중 액티비티의 패키지 이름으로만 정하고 정확히 같을 때만 맞춘다. 웹 도메인은 알려진 브라우저가 요청할 때만 믿는다. 앱이 화면에 넣은 웹 도메인으로 다른 사이트의 계정을 받아 가지 못하게 하기 위해서다([autofill.md](autofill.md) AFR-4).
 
@@ -82,6 +82,9 @@
 - 이전 볼트의 계정을 인증이 없어 지우지 못하면 자동완성에 남을 수 있다. 이때는 다음에 볼트를 열 때 인증 창을 띄우고 설정에 알린다.
 - 크롬에서 읽는 값은 다른 자동완성 서비스 허용 여부뿐이다. 매니페스트의 `<queries>`에 크롬 패키지를 넣고 권한은 추가하지 않으며, 읽은 값은 저장하지 않는다([014](014-chrome-autofill-settings/spec.md)).
 - 로그인 저장 요청으로 받은 아이디와 비밀번호는 볼트에 저장하기 전까지 앱 메모리에만 최대 5분 둔다. 디스크와 로그에 남기지 않고, 볼트 잠금이 풀린 뒤에만 웹뷰로 넘긴다. 화면을 여는 Intent에는 값을 담지 않아 다른 앱이 읽거나 가짜 요청을 넣을 수 없다([017](017-autofill-save-request/spec.md)).
+- 키보드 위 추천에는 사이트 아이콘과 아이디, 화면 낭독용 제목만 담는다. 인증 전에는 "잠금 해제"만 담아 계정이 몇 개인지도 알 수 없다. Android 구조상 키보드 앱은 추천의 글자를 읽지 못한다. 비밀번호는 담지 않고, 로그에는 키보드 위에 띄웠는지와 개수만 남긴다([019](019-keyboard-suggestions/spec.md)).
+- 추천에서 고른 계정은 마지막으로 쓴 시각 하나만 인덱스 DB에 남긴다. 어디서 몇 번 썼는지는 남기지 않고, 볼트·백업·내보내기에도 넣지 않는다. 자동완성 목록에서 빠진 계정의 시각은 동기화 때 지우고, 목록을 비우면(다른 볼트로 이동, 자동완성 끄기) 모두 지운다.
+- "모두 보기" 화면은 요청한 앱을 다시 확인해 맞는 계정의 제목과 아이디만 보인다. 인증이 만료됐으면 먼저 인증한다. `FLAG_SECURE`이고 다른 앱이 직접 열 수 없으며 최근 앱에 남지 않는다.
 - 저장할 계정의 제목으로 쓸 앱 이름을 읽으려고 `<queries>`에 실행 아이콘이 있는 앱을 넣는다. 이름은 저장을 누른 앱 하나만 읽고, 앱 목록을 모으거나 저장하지 않는다.
 - 잠금화면이 생기면 DB_KEY를 인증 필요 키로 원자적으로 재래핑하고, 잠금화면이 사라지거나 키가 무효화되면 Autofill 키와 DB를 지운 뒤 다시 동기화한다([0003](../decisions/0003-autofill-key-lifecycle.md)).
 
@@ -113,7 +116,15 @@ React와 Android는 각자 키를 관리하지만 아래 두 경우는 Capacitor
 - 생체 잠금 해제: 볼트 키(raw, base64)를 등록할 때 Android로 보내고, 해제할 때 받아 온다.
 - Autofill 동기화: 계정(아이디, 비밀번호 포함)을 JSON으로 Android에 보낸다.
 
+### Android 패스키 계약 (018, PR 2)
+
+- 호출자: AndroidX Credentials 1.6.0의 `CallingAppInfo.getOrigin`이 앱 패키지와 현재 서명을 함께 검증한다. 릴리스 목록은 [Google 공개 목록](https://www.gstatic.com/gpm-passkeys-privileged-apps/apps.json)에서 [FR-003](018-passkey/spec.md)의 정식 브라우저 9개와 Google Play 서비스(QR 로그인) 배포 서명만 사용한다. 개발용 서명은 넣지 않는다. 목록과의 일치는 패스키 E2E에서 `scripts/ci/check-passkey-trusted-source.py`로 확인한다. 디버그 리소스에는 공개 시험 키로 서명한 E2E 호출자를 추가한다. 이 호출자는 합성 RP `kiyo.test` 또는 그 하위 도메인과 대응하는 HTTPS 출처에만 접근할 수 있다. 실제 사이트는 해당 빌드에서 허용한 브라우저와 Google Play 서비스만 요청할 수 있다. 일반 앱, 서명 불일치, `origin`이 없거나 HTTPS가 아닌 요청은 신뢰하지 않는다.
+- 웹 출처: 브라우저가 검증한 원본 주소의 호스트가 RP ID와 같거나 점으로 나뉜 하위 도메인일 때만 처리한다. 브라우저가 수행한 공개 접미사 검증을 대체하지 않는다. 다른 도메인의 Related Origin Requests는 인터넷을 쓰지 않는 KIYO의 지원 범위 밖이다. 사용자 정보·경로·쿼리·프래그먼트를 붙인 주소는 허용하지 않는다.
+- 키·서명: React Web Crypto가 P-256 키와 무작위 32바이트 식별자를 만든다. PKCS#8 비밀 키는 암호화 볼트에 넣을 값이고, 브리지로 보낼 값은 식별자·공개 좌표 또는 DER 서명뿐이다. 로그인은 RP ID 및 서명 데이터의 RP 해시를 다시 대조한다. 별도 PBKDF·기기 키·서명 카운터·네이티브 비밀 키 사본은 만들지 않는다.
+- 브라우저 응답: [Android 공식 가이드](https://developer.android.com/identity/sign-in/credential-provider#obtain-an-allowlist-of-privileged-apps)와 [WebAuthn](https://www.w3.org/TR/webauthn-3/)에 따라 브라우저가 준 32바이트 clientDataHash로만 서명한다. 응답 clientDataJSON에는 자리표시자만 쓴다. UP·UV·BE를 켜고 BS를 끄며, 카운터 0, none 증명을 사용한다. 신규 등록 시 AAGUID는 저장소에 고정한 KIYO의 공개 제품 UUID다. 사이트가 제품을 구별할 수 있으므로 사용자·볼트·기기 식별자를 넣지 않는다. 로그인 응답에는 포함하지 않는다.
+- 요청은 네이티브 메모리에 하나만 둔다. 응답이 도착할 때에도 2분 제한을 확인한다. 취소·만료·실패한 요청은 복구하지 않고 늦은 응답을 거절한다. 생체 인증 콜백 시각부터 1분 미만인 선택표만 동일 RP·선택 창의 반환된 항목 한 개에 사용할 수 있다. 화면 잠금 인증은 생체 선택표를 만들지 않는다. 선택표는 다음 요청에 한 번만 쓰며 볼트 변경·잠금 시 무효화한다. 키의 유효시간을 인증으로 간주하지 않는다.
+- 확인: `TrustedCallersTest`(AndroidX 실제 서명 판정), `PasskeyGateTest`(상태·시간 경계), `WebAuthnTest`(고정 CBOR/인증기 바이트), `passkeyCrypto.test.ts`(독립 공개 키로 서명 검증). CI는 조립된 릴리스 APK 내부 신뢰 목록도 검사한다(`scripts/ci/check-passkey-release.py`). 같은 검사가 서비스와 인증 재사용이 Android 14 이상에서만 켜지는지도 본다.
+
 ## 8. 알려진 문제
 
-- PIN을 바꿔도 생체 잠금 해제용으로 저장한 볼트 키를 갱신하지 않는다(`changePin`). PIN 변경 후 생체 잠금 해제가 실패할 수 있다(코드로 확인, 기기 미검증).
 - 볼트 키 100,000회는 OWASP 권장(600,000회)보다 낮다. 올리려면 파일 형식 버전업이 필요하다. 기기 밖으로 나가는 내보내기 파일은 4.1절로 보완했다. 예전에 PIN으로 내보낸 v1 파일은 여전히 PIN 강도에 좌우된다.

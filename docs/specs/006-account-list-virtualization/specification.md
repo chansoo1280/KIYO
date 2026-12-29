@@ -60,7 +60,7 @@
 
 **Given** 계정 상세 페이지에서 뒤로 가기(`navigate(-1)`) 시, **When** 리스트가 다시 마운트되면, **Then** 이전 스크롤 위치가 복원된다.
 
-> 미구현. 가상화가 꺼진 기존 목록에도 없는 동작이라 별도 작업으로 다룬다.
+> 상세는 목록을 유지하는 시트라 스크롤이 그대로 남는다. 저장한 뒤 목록이 다시 마운트될 때는 그 계정 위치로 스크롤한다(`VirtualizedAccountListHandle.reveal`, [ux.md](../ux.md) 4장). 설정 등 다른 화면에서 돌아올 때의 복원은 미구현이다.
 
 ## Non-Functional Requirements
 

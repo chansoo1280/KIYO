@@ -6,7 +6,7 @@ import Button from "@/components/Button";
 import { findEmailField } from "../findEmailField";
 
 const COPY_BUTTON_CLASS =
-  "!rounded-full !bg-[var(--color-accent-bg)] !px-3 !py-2 !text-[11px] !uppercase !tracking-chip !text-[var(--color-accent)] hover:!bg-[var(--color-accent-bg)]/80";
+  "!min-h-[44px] !min-w-[44px] !rounded-lg !border-0 !bg-transparent !p-2 !text-xs !text-[var(--color-text)] hover:!bg-[var(--color-code-bg)]";
 
 export interface AccountRowProps extends Omit<
   HTMLAttributes<HTMLElement>,
@@ -14,7 +14,7 @@ export interface AccountRowProps extends Omit<
 > {
   account: Account;
   onOpen: (account: Account) => void;
-  onCopy: (target: string, value: string) => void;
+  onCopy: (target: string, value: string, secret?: boolean) => void;
   isCopied: (target: string) => boolean;
   role?: "button" | "listitem";
 }
@@ -52,7 +52,11 @@ export const AccountRow = memo(function AccountRow({
     <article
       role={role}
       tabIndex={0}
-      onClick={() => onOpen(account)}
+      data-account-row-id={account.id}
+      onClick={(event) => {
+        event.currentTarget.focus({ preventScroll: true });
+        onOpen(account);
+      }}
       onKeyDown={(event) => {
         if (
           event.target === event.currentTarget &&
@@ -64,7 +68,7 @@ export const AccountRow = memo(function AccountRow({
         }
         onKeyDown?.(event);
       }}
-      className={`flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] px-4 py-3 shadow-sm transition hover:shadow-md ${className}`}
+      className={`flex min-h-[64px] scroll-mt-4 w-full min-w-0 cursor-pointer items-center justify-between gap-2 border-b border-[var(--color-border)] bg-[var(--color-bg)] py-2 transition hover:bg-[var(--color-code-bg)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] ${className}`}
       {...rest}
     >
       <div className="flex min-w-0 items-center gap-3">
@@ -81,7 +85,7 @@ export const AccountRow = memo(function AccountRow({
         </AccountAvatar>
         <div className="min-w-0 flex-1 text-left">
           <p
-            className="truncate text-sm font-semibold text-[var(--color-text-h)]"
+            className="truncate text-base font-semibold text-[var(--color-text-h)]"
             data-testid="account-title"
           >
             {account.title}
@@ -92,7 +96,7 @@ export const AccountRow = memo(function AccountRow({
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1">
         {hasPassword && (
           <Button
             type="button"
@@ -100,7 +104,7 @@ export const AccountRow = memo(function AccountRow({
             variant="secondary"
             onClick={(event) => {
               event.stopPropagation();
-              onCopy(passwordTarget, password);
+              onCopy(passwordTarget, password, true);
             }}
             className={COPY_BUTTON_CLASS}
             label={copyLabel(

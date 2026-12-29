@@ -30,10 +30,10 @@ export function SaveConflictDialog({
       onClose={onClose}
       showCloseButton={false}
     >
-      <ul className="mt-4 space-y-2 text-left">
+      <ul className="mt-4 divide-y divide-[var(--color-border)] rounded-xl border border-[var(--color-border)] px-3 text-left">
         {accounts.map((account) => (
           <li key={account.id}>
-            <label className="flex items-center gap-3 rounded-xl border border-[var(--color-border)] px-4 py-3">
+            <label className="flex min-h-[64px] items-center gap-3 px-1 py-2">
               {accounts.length > 1 && (
                 <input
                   type="radio"
@@ -54,16 +54,16 @@ export function SaveConflictDialog({
           </li>
         ))}
       </ul>
-      <div className="mt-6 flex flex-col gap-2">
+      <div className="mt-5 flex flex-col gap-2">
         <Button
           type="button"
           variant="primary"
           disabled={selectedId === null}
           onClick={() => selectedId !== null && onReplace(selectedId)}
-          label="비밀번호 바꾸기"
+          label="비밀번호 바꾸기" className="min-h-[44px]"
         />
-        <Button type="button" variant="ghost" onClick={onSaveNew} label="새 계정으로 저장" />
-        <Button type="button" variant="ghost" onClick={onClose} label="취소" />
+        <Button type="button" variant="ghost" onClick={onSaveNew} label="새 계정으로 저장" className="min-h-[44px]" />
+        <Button type="button" variant="ghost" onClick={onClose} label="취소" className="min-h-[44px]" />
       </div>
     </BaseDialog>
   );

@@ -9,6 +9,8 @@ import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
+import io.github.chansoo1280.kiyo.passkey.service.PasskeyProviderFeature
+import io.github.chansoo1280.kiyo.passkey.service.PasskeyRuntime
 import io.github.chansoo1280.kiyo.securekey.BiometricAuthException
 import io.github.chansoo1280.kiyo.securekey.BiometricAuthHelper
 import io.github.chansoo1280.kiyo.securekey.BiometricAuthHelperFactory
@@ -70,7 +72,13 @@ class KiyoSecureKeyPlugin : Plugin() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val helper = ensureBiometricHelper()
-                val cryptoKeyBase64 = helper.unlockKeyWithBiometric().getOrThrow()
+                val reuse = PasskeyProviderFeature.biometricReuseEnabled(context)
+                val unlock = if (reuse) PasskeyRuntime.unlockBiometricRequest() else null
+                val recovered = if (reuse && PasskeyRuntime.takeCreateUnlockAuthorization())
+                    helper.unlockKeyAfterFreshAuthentication().getOrNull() else null
+                val cryptoKeyBase64 = recovered ?: helper.unlockKeyWithBiometric {
+                    unlock?.let(PasskeyRuntime::nativeUnlockBiometricSucceeded)
+                }.getOrThrow()
 
                 call.resolve(JSObject().apply {
                     put("key", cryptoKeyBase64)

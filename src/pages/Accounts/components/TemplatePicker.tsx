@@ -1,7 +1,10 @@
 import { useTemplateStore } from "@/store/templateStore";
+import { useEffect } from "react";
 import type { Template } from "@/models/template";
 import { BLANK_TEMPLATE_FIELDS } from "@/models/template";
 import { useNavigate } from "react-router-dom";
+import { ModalOverlay } from "@/components/dialogs/ModalOverlay";
+import { ChevronRight, X } from "lucide-react";
 
 interface TemplatePickerProps {
   open: boolean;
@@ -23,6 +26,13 @@ const TemplatePicker = ({ open, onClose }: TemplatePickerProps) => {
   const { templates } = useTemplateStore();
   const navigate = useNavigate();
 
+  useEffect(() => {
+    if (!open) return;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = overflow; };
+  }, [open]);
+
   if (!open) return null;
 
   const validTemplates = templates.filter((t) => t.name?.trim());
@@ -34,72 +44,64 @@ const TemplatePicker = ({ open, onClose }: TemplatePickerProps) => {
     };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-5 sm:items-center"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="template-picker-title"
-      onClick={onClose}
+    <ModalOverlay
+      className="fixed inset-x-0 top-0 bottom-[calc(28px+env(safe-area-inset-bottom))] z-50 flex items-end justify-center overflow-hidden bg-[var(--color-overlay)]"
+      labelledBy="template-picker-title"
+      onClose={onClose}
     >
       <div
-        className="w-full max-w-md rounded-3xl bg-[var(--color-bg)] p-6 shadow-xl"
+        className="flex max-h-[min(85svh,100%)] w-full max-w-lg flex-col rounded-t-3xl bg-[var(--color-bg)] px-5 pt-3 pb-3 text-left shadow-xl"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-label text-[var(--color-accent)]">
-              새 계정
-            </p>
+        <div aria-hidden="true" className="mx-auto mb-2 h-1 w-10 rounded-full bg-[var(--color-border)]" />
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0 flex-1">
             <h2
               id="template-picker-title"
-              className="mt-1 text-xl font-semibold text-[var(--color-text-h)]"
+              className="!m-0 !text-[clamp(18px,5vw,20px)] !font-semibold text-[var(--color-text-h)]"
             >
-              템플릿 선택
+              계정 생성 - 템플릿 선택
             </h2>
-            <p className="mt-1 text-sm text-[var(--color-text)]">
-              기본 항목을 선택한 뒤 내용을 입력하세요.
-            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full p-2 text-[var(--color-text)] hover:bg-[var(--color-code-bg)]"
+            className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-lg text-[var(--color-text)] hover:bg-[var(--color-code-bg)]"
             aria-label="템플릿 선택 닫기"
           >
-            ✕
+            <X size={20} aria-hidden="true" />
           </button>
         </div>
+        <p className="text-left text-sm text-[var(--color-text)]">기본 항목을 선택한 뒤 내용을 입력하세요.</p>
+        <div data-guide-slot="template-list" className="shrink-0" />
 
-        <div className="mt-5 grid gap-3 max-h-[50vh] overflow-y-auto">
+        <div className="mt-2 min-h-0 divide-y divide-[var(--color-border)] overflow-y-auto overscroll-contain">
           {displayTemplates.map((template) => (
             <button
               key={template.id}
               type="button"
               data-guide={template.id === DEFAULT_TEMPLATE.id ? "template-list" : undefined}
               onClick={() => handleSelect(template)}
-              className="rounded-2xl border border-[var(--color-border)] p-4 text-left transition hover:border-[var(--color-accent)] hover:bg-[var(--color-accent-bg)]"
+              className="w-full min-h-[64px] py-2 text-left transition hover:bg-[var(--color-code-bg)]"
             >
               <div className="flex items-center gap-3">
-                <span className="flex w-10 shrink-0 items-center justify-center text-3xl" aria-hidden="true">{template.icon}</span>
-                <div className="flex-1">
+                <span className="flex w-10 shrink-0 items-center justify-center text-2xl" aria-hidden="true">{template.icon}</span>
+                <div className="min-w-0 flex-1">
                   <p className="font-semibold text-[var(--color-text-h)]">
                     {template.name}
                   </p>
-                  {template.description && (
-                    <p className="mt-1 text-sm text-[var(--color-text)]">
-                      {template.description}
-                    </p>
-                  )}
-                  <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-                    필드 {template.fields.length}개
-                  </p>
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-[var(--color-text)]">
+                    {template.description && <span>{template.description}</span>}
+                    <span className="whitespace-nowrap">필드 {template.fields.length}개</span>
+                  </div>
                 </div>
+                <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-[var(--color-text)]" />
               </div>
             </button>
           ))}
         </div>
       </div>
-    </div>
+    </ModalOverlay>
   );
 };
 

@@ -79,7 +79,7 @@ export const PinChangeDialog = ({
       onSubmit={handleSubmit}
       submitLabel={isEncrypted ? "변경" : "설정"}
     >
-      <div className="space-y-4">
+      <div className="mt-4 space-y-3">
         {isEncrypted && (
           <div>
             <label
@@ -93,7 +93,7 @@ export const PinChangeDialog = ({
               type="password"
               value={currentPin}
               onChange={(e) => setCurrentPin(e.target.value)}
-              className="mt-1"
+              className="mt-1 min-h-[44px]"
               placeholder="현재 PIN 입력"
               autoFocus
             />
@@ -112,7 +112,7 @@ export const PinChangeDialog = ({
             type="password"
             value={newPin}
             onChange={(e) => setNewPin(e.target.value)}
-            className="mt-1"
+            className="mt-1 min-h-[44px]"
             placeholder={
               isEncrypted
                 ? "새 PIN 입력 (4~20자)"
@@ -136,7 +136,7 @@ export const PinChangeDialog = ({
             type="password"
             value={confirmPin}
             onChange={(e) => setConfirmPin(e.target.value)}
-            className="mt-1"
+            className="mt-1 min-h-[44px]"
             placeholder={isEncrypted ? "새 PIN 재입력" : "PIN 재입력"}
             maxLength={20}
           />

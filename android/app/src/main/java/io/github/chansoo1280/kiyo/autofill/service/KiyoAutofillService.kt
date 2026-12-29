@@ -28,12 +28,12 @@ import io.github.chansoo1280.kiyo.MainActivity
 import io.github.chansoo1280.kiyo.R
 import io.github.chansoo1280.kiyo.autofill.detection.FieldDetector
 import io.github.chansoo1280.kiyo.autofill.detection.FieldCandidate
-import io.github.chansoo1280.kiyo.autofill.detection.FieldScorer
 import io.github.chansoo1280.kiyo.autofill.repository.AutofillRepository
 import io.github.chansoo1280.kiyo.autofill.response.FillResponseBuilder
 import io.github.chansoo1280.kiyo.autofill.save.PendingSave
 import io.github.chansoo1280.kiyo.autofill.save.PendingSaveHolder
 import io.github.chansoo1280.kiyo.autofill.save.SaveRequestReader
+import io.github.chansoo1280.kiyo.autofill.usage.SuggestionUsageRecorder
 import io.github.chansoo1280.kiyo.autofill.viewnode.ViewNodeTraversal
 import io.github.chansoo1280.kiyo.security.DatabaseKeyManager
 import java.util.Locale
@@ -69,8 +69,15 @@ class KiyoAutofillService : AutofillService() {
         callback: FillCallback
     ) {
         Log.d(TAG, "onFillRequest called")
+        val inlineRequest = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            request.inlineSuggestionsRequest
+        } else {
+            null
+        }
 
         CoroutineScope(Dispatchers.IO).launch {
+            recordLastSelection()
+
             var usernameId: AutofillId? = null
             var passwordId: AutofillId? = null
             var focusedId: AutofillId? = null
@@ -119,11 +126,9 @@ class KiyoAutofillService : AutofillService() {
                     Log.d(TAG, "No focused node (pre-emptive request?) - continuing with field detection")
                 }
 
-                passwordCandidate = FieldDetector.findBestFieldCandidate(
-                    rootViewNode,
-                    FieldScorer::calculatePasswordScore
-                )
-                usernameCandidate = FieldDetector.findUsernameCandidate(rootViewNode, passwordCandidate)
+                val fields = FieldDetector.findLoginFields(rootViewNode)
+                passwordCandidate = fields.password
+                usernameCandidate = fields.username
 
                 usernameId = usernameCandidate?.autofillId
                 passwordId = passwordCandidate?.autofillId
@@ -173,7 +178,8 @@ class KiyoAutofillService : AutofillService() {
                             this@KiyoAutofillService,
                             usernameId,
                             passwordId,
-                            saveInfo
+                            saveInfo,
+                            inlineRequest
                         )
                         logFillRequest(focusedId, usernameCandidate, passwordCandidate, callerLabel, "unlock")
                         handler.post { callback.onSuccess(response) }
@@ -197,7 +203,8 @@ class KiyoAutofillService : AutofillService() {
                     accounts,
                     usernameId,
                     passwordId,
-                    saveInfo
+                    saveInfo,
+                    inlineRequest
                 )
                 logFillRequest(focusedId, usernameCandidate, passwordCandidate, callerLabel, "accounts:${accounts.size}")
                 handler.post { callback.onSuccess(response) }
@@ -212,7 +219,8 @@ class KiyoAutofillService : AutofillService() {
                         this@KiyoAutofillService,
                         usernameId,
                         passwordId,
-                        saveInfo
+                        saveInfo,
+                        inlineRequest
                     )
                     logFillRequest(focusedId, usernameCandidate, passwordCandidate, callerLabel, "unlock")
                     handler.post { callback.onSuccess(response) }
@@ -233,6 +241,18 @@ class KiyoAutofillService : AutofillService() {
                     Log.w(TAG, "Error closing main repository", e)
                 }
             }
+        }
+    }
+
+    private suspend fun recordLastSelection() {
+        val selections = try {
+            SuggestionUsageRecorder.selections(fillEventHistory)
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to read the last selection: ${e.javaClass.simpleName}")
+            return
+        }
+        SuggestionUsageRecorder.record(selections) {
+            AutofillRepository.createForIndexOnly(this, DatabaseKeyManager.getIndexKey(this))
         }
     }
 

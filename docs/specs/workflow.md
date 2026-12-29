@@ -116,9 +116,9 @@
      - 가짜·약한 테스트는 `dev` 대상 PR로 고치거나 GitHub 이슈로 남김
 2. `dev` 대상 PR로 `package.json`의 `version`을 릴리스 버전으로 바꾼다(예: `0.2.0-dev.3` → `0.2.0`). 1단계 검토 문서(**브라우저 자동화 사용성 검토 + 테스트 감사 문서**)도 이 PR에 넣는다.
 3. `dev` → `master` PR을 올리고, PR에서 자동으로 도는 CI와 `android-e2e`가 모두 통과했는지 확인한다.
-4. **실사용 검토(Android)**: 릴리스 PR 브랜치로 앱을 빌드해(`npm run android:build`) 실제 기기에 설치하고, 볼트 열기·잠금, 자동완성, 생체인증, 백업 같은 주요 흐름을 직접 써 본다. 문제가 있으면 `dev`에서 고친 뒤 3단계부터 다시 한다.
+4. **실사용 검토(Android)**: 릴리스 PR 브랜치로 서명된 릴리스 APK를 만들어(`npm run android:release:apk`) 실제 기기에 설치하고, [device-checks.md](device-checks.md)의 "출시 전 필수"를 확인한다. 문제가 있으면 `dev`에서 고친 뒤 3단계부터 다시 한다.
 5. 이상이 없으면 merge commit으로 병합한다.
-6. 병합 커밋에 `v<버전>` 태그를 달고, `master`에서 서명된 AAB를 빌드한다(아래 "서명된 릴리스 빌드").
+6. 병합 커밋에 `v<버전>` 태그를 달고, `master`에서 서명된 AAB를 빌드한다(아래 "서명된 릴리스 빌드"). Play 테스트 트랙에 올린 뒤 [device-checks.md](device-checks.md)의 "Play에 처음 올린 뒤에만 할 수 있는 것"을 확인하고 공개한다.
 7. `dev` 대상 PR로 버전을 다음 개발 버전으로 올린다(예: `0.3.0-dev.1`, 아래 "버전").
 
 ### 서명된 릴리스 빌드 (Play 업로드)
@@ -141,7 +141,7 @@
 ### 난독화 빌드 e2e
 
 - Gradle 속성 `e2eMinified=true`(`-Pe2eMinified=true` 또는 환경변수 `ORG_GRADLE_PROJECT_e2eMinified=true`)를 주면 `debug` 빌드가 릴리스와 같은 R8 설정(`minifyEnabled`, `shrinkResources`, `proguard-rules.pro`)과 `debuggable false`로 만들어진다. 로그 제거 규칙(`proguard-release-logs.pro`)은 빼는데, 계측 테스트 일부가 `Log.d/i` 줄로 앱 동작을 확인하기 때문이다. `proguard-e2e.pro`는 계측 테스트가 쓰는 디버그 훅과, 테스트 APK가 앱에서 빌려 쓰는 라이브러리(AndroidX, Kotlin, 코루틴, Guava)를 남긴다. 그래서 이 e2e는 앱 자체 코드, Capacitor, SQLCipher의 R8 처리를 확인하고, 그 라이브러리들의 축소는 확인하지 못한다. 테스트 APK는 `proguard-e2e-test.pro`로 줄이지 않는다.
-- `android-e2e` 워크플로는 `master` 대상 PR에서 늘 이 빌드로 돈다. 수동 실행은 `build` 입력으로 `minified`(기본)와 `debug`를 고른다. `autofill_class`에 클래스 이름을 넣으면 a 잡에서 그 자동완성 테스트만 돈다.
+- `android-e2e` 워크플로는 `master` 대상 PR에서 늘 이 빌드로 돈다. 수동 실행은 `build` 입력으로 `minified`(기본)와 `debug`를 고른다. 패스키 E2E(`passkey` 잡)도 같다. `autofill_class`에 클래스 이름을 넣으면 a 잡에서 그 자동완성 테스트만, `none`을 넣으면 생체인증 테스트만 돈다.
 - 로그 확인([security.md](security.md) S-7): 난독화 e2e에서는 `scripts/ci/check-release-logs.sh`가 logcat에 `Capacitor/Console`(웹 콘솔) 줄이 없는지 본다. 앱의 `Log.v/d/i` 제거는 CI `android` 잡이 서명 없는 릴리스 APK에서 `scripts/ci/check-release-dex-logs.sh`로 확인한다(그 호출에만 쓰이던 문자열이 dex에 없고, `Log.w` 문자열은 있는지).
 - 플러그인이나 리플렉션으로 부르는 클래스를 추가했는데 이 e2e가 실패하면 `proguard-rules.pro`에 keep 규칙을 더한다. `proguard-e2e.pro`에 넣으면 릴리스에는 적용되지 않는다.
 - Play Console에서는 Play App Signing을 쓰고 위 키를 업로드 키로 등록한다.

@@ -57,7 +57,7 @@ describe("TemplatePicker - Component Tests", () => {
   it("open=true일 때 다이얼로그 렌더링", () => {
     renderWithRouter(<TemplatePicker open={true} onClose={vi.fn()} />);
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByText("템플릿 선택")).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "계정 생성 - 템플릿 선택" })).toBeInTheDocument();
     expect(screen.getByText("기본 항목을 선택한 뒤 내용을 입력하세요.")).toBeInTheDocument();
   });
 

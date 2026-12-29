@@ -19,7 +19,7 @@
     "textFile": "scripts/licenses/texts/Apache-2.0.txt"
   },
   {
-    "name": "AndroidX (AppCompat, Core, Activity, Fragment, CoordinatorLayout, WebKit, SplashScreen, Autofill, Biometric, LocalBroadcastManager, DataStore, SQLite 및 그 의존성)",
+    "name": "AndroidX (AppCompat, Core, Activity, Fragment, CoordinatorLayout, WebKit, SplashScreen, Autofill, Biometric, Credentials, LocalBroadcastManager, DataStore, SQLite 및 그 의존성)",
     "artifacts": ["androidx.*"],
     "license": "Apache-2.0",
     "notice": "Copyright The Android Open Source Project",

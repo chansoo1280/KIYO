@@ -71,6 +71,10 @@ AccountField는 다음 필드를 가져야 한다.
 **When** 새 계정을 생성한다  
 **Then** 중복 검사는 수행되지 않으며, 동일 정보의 계정 다수 생성이 허용된다.
 
+**Given** 편집 화면에 이름은 비고 값은 있는 항목이 있다  
+**When** 저장을 누른다  
+**Then** 저장하지 않고 그 항목의 이름 칸에 안내를 띄우고 포커스를 옮긴다. 값은 그대로 둔다. 이름과 값이 모두 빈 항목은 빼고 저장한다. 계정 수정(FR-4)에도 같다.
+
 ### FR-3: 계정 조회 (Read)
 **Given** 볼트에 계정 데이터가 로드된 상태  
 **When** `getAll()`이 호출된다  
@@ -88,6 +92,8 @@ AccountField는 다음 필드를 가져야 한다.
 **Given** 존재하지 않는 `id`가 주어진다  
 **When** `updateAccount(account)`가 호출된다  
 **Then** 해당 id의 계정이 없어도 상태 변경 없이 처리된다 (silently no-op).
+
+항목 종류를 바꿔도 새 종류가 담을 수 있는 값은 그대로 둔다. 담을 수 없는 값(예: 숫자·날짜로 바꾼 이메일, 한 줄 종류로 바꾼 여러 줄 글)이면 칸을 비우고 이유를 알린다. 편집 화면을 떠나거나 새 값을 넣기 전까지는 종류를 되돌리면 이전 값이 다시 나온다. 이전 값은 화면 메모리에만 두고 저장하지 않는다. 계정 생성(FR-2)에도 같다.
 
 ### FR-5: 계정 삭제 (Delete)
 **Given** 특정 `id`(number)의 계정이 존재한다  
@@ -145,7 +151,6 @@ AccountField는 다음 필드를 가져야 한다.
 | `deleteAccount` | `(id: number) => Promise<void>` | 특정 id의 계정을 삭제한다. 자동 저장(requestSave) 호출. | Store 상태 변경 + 자동 저장 트리거 |
 | `clearAccounts` | `() => Promise<void>` | 모든 계정을 삭제한다. 자동 저장(requestSave) 호출. | Store 상태 변경 + 자동 저장 트리거 |
 | `syncToAutofill` | `() => Promise<void>` | Android 플랫폼에서 계정을 Autofill DB에 동기화한다. | Android Autofill 서비스 연동 |
-| `getAutofillAccounts` | `() => Promise<{username, password, domain, title?, packageName?, packageNames?}[]>` | Autofill용 계정 목록을 반환한다. | 읽기 전용 |
 
 #### persistencePort (Store → Persistence Coordinator 인터페이스)
 
@@ -164,7 +169,7 @@ AccountField는 다음 필드를 가져야 한다.
 이 spec이 완료됐다고 판단할 조건:
 
 1. **AC-1**: 계정 모델(Account)이 `src/models/account.ts`에 정의되고, 헌법 §3에 따라 개별 strict 플래그로 타입 안전성이 보장된다.
-2. **AC-2**: `useAccountStore`가 `init`/`getAll`/`getAccountById`/`addAccount`/`updateAccount`/`deleteAccount`/`clearAccounts`/`syncToAutofill`/`getAutofillAccounts`를 모두 제공한다.
+2. **AC-2**: `useAccountStore`가 `init`/`getAll`/`getAccountById`/`addAccount`/`updateAccount`/`deleteAccount`/`clearAccounts`/`syncToAutofill`을 모두 제공한다.
 3. **AC-3**: 계정 생성·수정·삭제 후 자동 저장(requestSave → Persistence Coordinator → IndexedDB upsert)이 동작한다.
 4. **AC-4**: Store는 FileStorage(`src/database/`)를 직접 import하지 않는다. (Persistence Coordinator 경유)
 5. **AC-5**: 암호화 키는 메모리에만 존재하며, 디스크에 persist되지 않는다.

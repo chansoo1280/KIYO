@@ -4,11 +4,16 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import io.github.chansoo1280.kiyo.e2e.testutil.DocumentsUiDriver
+import io.github.chansoo1280.kiyo.e2e.testutil.NativeAuthPromptHandler
 import io.github.chansoo1280.kiyo.e2e.testutil.WebViewTestHelper
 
-class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : BasePage(helper) {
+class BackupPage(
+    helper: WebViewTestHelper,
+    private val device: UiDevice,
+    private val settingsPage: SettingsPage = SettingsPage(helper, NativeAuthPromptHandler(device)),
+) : BasePage(helper) {
 
-    override val markers = listOf("백업", "복원")
+    override val markers = listOf("백업")
 
     private val docs = DocumentsUiDriver(device)
 
@@ -21,6 +26,7 @@ class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : Base
         const val PIN_CHANGED = "PIN이 변경되었습니다."
         const val FILE_RENAMED = "파일 이름이 변경되었습니다."
         const val FORM_ERROR_XPATH = "//*[@data-testid='form-dialog-error']"
+        private const val DIALOG_SELECT_FILE = "//div[@role='dialog']//button[normalize-space(.)='파일 선택']"
         private const val PIN_PLACEHOLDER = "4~20자 PIN"
         private const val EXPORT_NAME_INPUT = "//input[@id='export-name-input']"
         private const val RESTORE_EXPORT_PASSWORD = "//input[@id='restore-export-password']"
@@ -34,7 +40,47 @@ class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : Base
     private fun openSection(section: String) = SettingsPage.openSettingsSection(helper, section)
 
     fun saveBackup(fileStem: String, exportPassword: String): String {
-        log("saveBackup: $fileStem")
+        submitBackupDialog(fileStem, exportPassword)
+        if (!docs.saveDocument()) {
+            helper.captureScreen("backup_create_document_failed")
+            throw AssertionError("Could not save the backup file in the system file screen")
+        }
+        expectBackupSaved()
+        log("Backup saved: $fileStem.json")
+        return "$fileStem.json"
+    }
+
+    fun overwriteBackup(fileStem: String, exportPassword: String) {
+        submitBackupDialog(fileStem, exportPassword)
+        if (!docs.replaceDocument("$fileStem.json", confirm = true)) {
+            helper.captureScreen("backup_overwrite_failed")
+            throw AssertionError("Could not replace '$fileStem.json' in the system file screen")
+        }
+        expectBackupSaved()
+    }
+
+    fun cancelOverwriteBackup(fileStem: String, exportPassword: String) {
+        submitBackupDialog(fileStem, exportPassword)
+        if (!docs.replaceDocument("$fileStem.json", confirm = false)) {
+            helper.captureScreen("backup_overwrite_cancel_failed")
+            throw AssertionError("Could not cancel replacing '$fileStem.json' in the system file screen")
+        }
+        if (!helper.waitForElement("//body[not(.$EXPORT_NAME_INPUT)]", 15000)) {
+            throw AssertionError("Backup dialog did not close after cancelling")
+        }
+        if (helper.isTextPresent(BACKUP_SAVED)) {
+            throw AssertionError("Backup saved message shown although replacing was cancelled")
+        }
+    }
+
+    private fun expectBackupSaved() {
+        if (!helper.waitForText(BACKUP_SAVED, 15000)) {
+            throw AssertionError("Backup saved message not shown")
+        }
+    }
+
+    private fun submitBackupDialog(fileStem: String, exportPassword: String) {
+        log("submitBackupDialog: $fileStem")
         openSection(SettingsPage.SECTION_DATA)
         if (!helper.clickByXPath(rowButton("백업", "저장"), "backup save button")) {
             throw AssertionError("Could not click backup '저장'")
@@ -52,28 +98,16 @@ class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : Base
         if (!helper.clickByXPath(submitOfFormWith("//input[@id='export-name-input']"), "backup save submit")) {
             throw AssertionError("Could not submit backup save dialog")
         }
-        if (!docs.saveDocument()) {
-            helper.captureScreen("backup_create_document_failed")
-            throw AssertionError("Could not save the backup file in the system file screen")
-        }
-        if (!helper.waitForText(BACKUP_SAVED, 15000)) {
-            throw AssertionError("Backup saved message not shown")
-        }
-        log("Backup saved: $fileStem.json")
-        return "$fileStem.json"
     }
 
     fun openRestoreDialogAndPick(fileName: String, devicePath: String?) {
         log("restore: pick $fileName ($devicePath)")
-        openSection(SettingsPage.SECTION_DATA)
-        if (!helper.clickByXPath(rowButton("복원", "불러오기"), "restore button")) {
-            throw AssertionError("Could not click '불러오기'")
+        if (!settingsPage.navigateToFileSelection()) throw AssertionError("Could not reach the first screen")
+        if (!helper.clickByText("파일 선택", "open file button")) {
+            throw AssertionError("Could not click '파일 선택' on the first screen")
         }
         if (!helper.waitForText(RESTORE_DIALOG_TITLE, 5000)) throw AssertionError("Restore dialog did not open")
-        val selectButton = device.wait(Until.findObject(By.text("파일 선택")), 5000)
-            ?: throw AssertionError("'파일 선택' button not found")
-        selectButton.click()
-        log("Tapped '파일 선택' with a real touch")
+        tapSelectFileButton()
         if (!docs.openFile(fileName, devicePath)) {
             helper.captureScreen("restore_pick_file_failed")
             throw AssertionError("Could not pick '$fileName' in the system file screen")
@@ -81,6 +115,25 @@ class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : Base
         if (!helper.waitForElement("//div[span[contains(text(), '파일명')] and contains(., '$fileName')]", 10000)) {
             throw AssertionError("Picked file name '$fileName' not shown in restore dialog")
         }
+    }
+
+    private fun tapSelectFileButton() {
+        val target = helper.screenPointOf(DIALOG_SELECT_FILE)
+        val button = device.wait(Until.findObjects(By.text("파일 선택")), 5000)
+            .orEmpty()
+            .firstOrNull { target != null && it.visibleBounds.contains(target.x, target.y) }
+        if (button != null) {
+            button.click()
+            log("Tapped '파일 선택' with a real touch")
+            return
+        }
+        val pageState = helper.evaluateJavascript("document.visibilityState + ' focus=' + document.hasFocus()")
+        log("'파일 선택' missing in the accessibility tree (page: $pageState)")
+        helper.captureScreen("restore_select_button_missing")
+        val point = helper.screenPointOf(DIALOG_SELECT_FILE)
+            ?: throw AssertionError("'파일 선택' button not found on the page (page: $pageState)")
+        device.click(point.x, point.y)
+        log("Tapped '파일 선택' at its place on the screen: $point")
     }
 
     fun submitRestore(pin: String, backupPassword: String? = null) {
@@ -166,7 +219,7 @@ class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : Base
         Thread.sleep(500)
     }
 
-    fun changePin(currentPin: String, newPin: String) {
+    fun changePin(currentPin: String, newPin: String, onSubmitted: () -> Unit = {}) {
         openSection(SettingsPage.SECTION_SECURITY)
         if (!helper.clickByXPath(rowButton("PIN", "변경"), "PIN change button")) {
             throw AssertionError("Could not click PIN '변경'")
@@ -178,6 +231,7 @@ class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : Base
         if (!helper.clickByXPath(submitOfFormWith("//input[@id='newPin']"), "PIN change submit")) {
             throw AssertionError("Could not submit PIN change")
         }
+        onSubmitted()
         if (!helper.waitForText(PIN_CHANGED, 60000)) {
             val shown = helper.getTextByXPath(FORM_ERROR_XPATH)
             throw AssertionError("PIN changed message not shown (dialog error: ${shown ?: "(none)"})")

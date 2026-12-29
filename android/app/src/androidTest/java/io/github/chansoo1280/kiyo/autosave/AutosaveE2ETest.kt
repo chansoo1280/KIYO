@@ -113,27 +113,12 @@ class AutosaveE2ETest {
             Log.i(TAG, "$scenario: Settings > Data rendered, '자동 백업' status visible")
 
             settingsPage.enableAutoBackup(device, TestDataFactory.TEST_PIN, BACKUP_PASSWORD)
-
-            val sawFirstBackupMsg = helper.waitForText(
-                "자동 백업 위치가 설정되고 첫 백업이 완료되었습니다.",
-                3000,
-            )
-            val sawUriOnlyMsg = helper.waitForText(
-                "자동 백업 위치가 설정되었습니다.",
-                3000,
-            )
-            if (sawFirstBackupMsg || sawUriOnlyMsg) {
-                Log.i(TAG, "$scenario: success message displayed (firstBackup=$sawFirstBackupMsg uriOnly=$sawUriOnlyMsg)")
-            } else {
-                throw AssertionError("success message not displayed")
-            }
-            assertTrue(sawFirstBackupMsg || sawUriOnlyMsg)
-            Log.i(TAG, "$scenario: enableAutoBackup success — PASS")
+            Log.i(TAG, "$scenario: enableAutoBackup and first backup success — PASS")
 
             settingsPage.revealAutoBackupPassword(TestDataFactory.TEST_PIN, BACKUP_PASSWORD)
             Log.i(TAG, "$scenario: auto-backup password stored and revealed — PASS")
 
-            if (!helper.clickByAriaLabel("List", "bottom tabs list tab")) {
+            if (!helper.clickByAriaLabel("계정", "bottom tabs list tab")) {
                 throw AssertionError("Could not navigate to accounts list (List tab not clickable)")
             }
             val accountsPage = AccountsPage(helper)

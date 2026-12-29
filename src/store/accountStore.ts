@@ -1,7 +1,6 @@
 import { create } from "zustand";
 import { devtools } from "zustand/middleware";
 import type { Account } from "@/models/account";
-import { isAutofillEnabled } from "@/models/account";
 import { selectAutofillSyncAccounts } from "@/models/autofillEligibility";
 import { useSessionStore } from "@/store/sessionStore";
 import { requestSave } from "@/persistence/persistencePort";
@@ -11,17 +10,13 @@ import { KiyoAutofill, type SyncAccountsResult } from "@/plugins/kiyoautofill";
 import { mapError } from "@/utils/mapError";
 import { recordError } from "@/errorLog";
 import { devLog } from "@/utils/devLog";
-
-const nextAccountId = (accounts: Account[]): number => {
-  if (accounts.length === 0) return 1;
-  return Math.max(...accounts.map((a) => a.id)) + 1;
-};
+import { nextAccountId, withoutPasskeys } from "@/models/passkey";
 
 export interface AccountState {
   accounts: Account[];
   init: (accounts: Account[]) => void;
   getAll: () => Account[];
-  addAccount: (account: Omit<Account, "id">) => Promise<Account>;
+  addAccount: (account: Omit<Account, "id">, onAdded?: (id: number) => void) => Promise<Account>;
   updateAccount: (account: Account) => Promise<void>;
   deleteAccount: (id: number) => Promise<void>;
   getAccountById: (id: number) => Account | undefined;
@@ -30,14 +25,6 @@ export interface AccountState {
     clear?: boolean;
     promptAuth?: boolean;
   }) => Promise<SyncAccountsResult | null>;
-  getAutofillAccounts(): Promise<{
-    username: string;
-    password: string;
-    domain: string | null;
-    title?: string;
-    packageNames?: string[];
-    packageName?: string | null;
-  }[]>;
   syncStatus: "idle" | "syncing" | "synced" | "failed";
   syncError: string | null;
 }
@@ -55,14 +42,15 @@ export const useAccountStore = create<AccountState>()(
 
       getAll: () => get().accounts,
 
-      addAccount: async (account) => {
-        const newAccount = {
+      addAccount: async (account, onAdded) => {
+        const newAccount = withoutPasskeys({
           ...account,
           id: nextAccountId(get().accounts),
-        };
+        });
         set({ syncStatus: "syncing", syncError: null });
         try {
           set((state) => ({ accounts: [newAccount, ...state.accounts] }));
+          onAdded?.(newAccount.id);
           await requestSave();
           set({ syncStatus: "synced", syncError: null });
           requestAutofillSync("change");
@@ -76,12 +64,14 @@ export const useAccountStore = create<AccountState>()(
       },
 
       updateAccount: async (account) => {
-        const updatedAccount = { ...account, updatedAt: Date.now() };
+        const updatedAccount = { ...withoutPasskeys(account), updatedAt: Date.now() };
         set({ syncStatus: "syncing", syncError: null });
         try {
           set((state) => ({
             accounts: state.accounts.map((a) =>
-              a.id === updatedAccount.id ? updatedAccount : a
+              a.id !== updatedAccount.id ? a : a.passkeys === undefined
+                ? updatedAccount
+                : { ...updatedAccount, passkeys: a.passkeys }
             ),
           }));
           await requestSave();
@@ -134,7 +124,7 @@ export const useAccountStore = create<AccountState>()(
         try {
           const accounts = clear ? [] : selectAutofillSyncAccounts(get().accounts);
           const result = await KiyoAutofill.syncAccountsFromReact({
-            accountsJson: JSON.stringify(accounts),
+            accountsJson: JSON.stringify(accounts.map(withoutPasskeys)),
             promptAuth,
           });
           devLog.log(
@@ -152,56 +142,8 @@ export const useAccountStore = create<AccountState>()(
           return null;
         }
       },
-
-      getAutofillAccounts: async () => {
-        const accounts = get().accounts;
-        const autofillAccounts = [];
-
-        for (const account of accounts) {
-          if (!isAutofillEnabled(account)) continue;
-          let username = "";
-          let password = "";
-
-          for (const field of account.fields) {
-            if (field.type === "email" || field.type === "text") {
-              if (!username || field.type === "email") {
-                username = field.value;
-              }
-            } else if (field.type === "password") {
-              password = field.value;
-            }
-          }
-
-          if (!username || !password) {
-            continue;
-          }
-
-          let domain = account.domain ?? null;
-          if (!domain && account.websiteUrl) {
-            try {
-              const url = new URL(account.websiteUrl);
-              domain = url.hostname;
-            } catch {
-            }
-          }
-
-          const packageNames = account.packageNames ?? [];
-          const packageName = account.packageName ?? null;
-
-          autofillAccounts.push({
-            username,
-            password,
-            domain,
-            title: account.title,
-            packageNames,
-            packageName,
-          });
-        }
-
-        return autofillAccounts;
-      },
     }),
-    { name: "AccountStore" }
+    { name: "AccountStore", enabled: false }
   )
 );
 
@@ -212,11 +154,11 @@ if (import.meta.env.DEV) {
       const state = useAccountStore.getState();
       return {
         accountsCount: state.accounts.length,
-        accounts: state.accounts,
+        accounts: state.accounts.map(withoutPasskeys),
       };
     },
     __seedAccounts: (accounts: Account[]) => {
-      useAccountStore.getState().init(accounts);
+      useAccountStore.getState().init(accounts.map(withoutPasskeys));
     },
     __requestSave: () => requestSave(),
   };

@@ -5,7 +5,7 @@ export interface KiyoClipboardPlugin {
     text: string;
     sensitive?: boolean;
     clearAfterSeconds?: number;
-  }): Promise<void>;
+  }): Promise<{ keyboardKeepsHistory: boolean }>;
 
   clear(): Promise<void>;
 }

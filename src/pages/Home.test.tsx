@@ -3,6 +3,7 @@ import { render, waitFor, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import Home from "@/pages/Home";
 import { fileTable } from "@/database/fileTable";
+import { FileStorageError, FileStorageErrorCode } from "@/database/fileStorage.error";
 import { useSessionStore } from "@/store/sessionStore";
 import {
   ONBOARDING_STORAGE_KEY,
@@ -25,6 +26,7 @@ vi.mock("@/store/sessionStore", () => ({
 
 const hoisted = vi.hoisted(() => ({
   mockOpenImportedDataFile: vi.fn(),
+  openErrors: [] as string[],
 }));
 
 vi.mock("@/persistence/vaultPersistence", async () => {
@@ -62,7 +64,7 @@ vi.mock("@/components/dialogs/FileOpenDialog", () => ({
           void onConfirm({
             file: new File(["{}"], "vault.json", { type: "application/json" }),
             pin: "",
-          });
+          }).catch((error: Error) => hoisted.openErrors.push(error.message));
         }}
       >
         열기 실행
@@ -87,6 +89,7 @@ beforeEach(() => {
     doneNoticeVisible: false,
   });
   hoisted.mockOpenImportedDataFile.mockReset();
+  hoisted.openErrors.length = 0;
   mockFileTable.getAllFiles.mockReset();
   mockFileTable.getAllFiles.mockResolvedValue([]);
   mockUseSessionStore.getState.mockReset();
@@ -121,13 +124,13 @@ describe("Home (Plan-D PR 1)", () => {
     });
   });
 
-  it("③ 파일 리스트가 비어있으면 '기존 파일' 섹션 미표시", async () => {
+  it("③ 파일 리스트가 비어있으면 '저장된 볼트' 섹션 미표시", async () => {
     mockFileTable.getAllFiles.mockResolvedValue([]);
     renderWithRouter(<Home />);
     await waitFor(() => {
       expect(mockFileTable.getAllFiles).toHaveBeenCalled();
     });
-    expect(screen.queryByText("기존 파일")).not.toBeInTheDocument();
+    expect(screen.queryByText("저장된 볼트")).not.toBeInTheDocument();
   });
 
   it("④ 암호화된 파일은 잠금 아이콘 표시", async () => {
@@ -179,5 +182,16 @@ describe("Home (Plan-D PR 1)", () => {
       expect(localStorage.getItem(ONBOARDING_STORAGE_KEY)).toBe("done");
     });
     expect(useOnboardingStore.getState().status).toBe("done");
+  });
+
+  it.each([
+    [FileStorageErrorCode.BACKUP_CREDENTIALS_MISMATCH, "PIN 또는 자동백업 비밀번호가 올바르지 않습니다."],
+    [FileStorageErrorCode.BACKUP_PASSWORD_REQUIRED, "자동백업 파일입니다. 자동백업 비밀번호도 입력해 주세요."],
+  ])("⑦ 자동 백업 파일을 열지 못하면(%s) 무엇을 고칠지 알려 준다", async (code, message) => {
+    hoisted.mockOpenImportedDataFile.mockRejectedValue(FileStorageError.create(code, "내부 문구"));
+    renderWithRouter(<Home />);
+    fireEvent.click(screen.getByRole("button", { name: /파일 선택/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "열기 실행" }));
+    await waitFor(() => expect(hoisted.openErrors).toEqual([message]));
   });
 });

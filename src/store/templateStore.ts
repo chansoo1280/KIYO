@@ -7,7 +7,10 @@ export interface TemplateState {
   templates: Template[];
   init: (templates: Template[]) => void;
   getAll: () => Template[];
-  addTemplate: (t: Omit<Template, "id" | "createdAt" | "updatedAt">) => Promise<Template>;
+  addTemplate: (
+    t: Omit<Template, "id" | "createdAt" | "updatedAt">,
+    onAdded?: (id: string) => void,
+  ) => Promise<Template>;
   updateTemplate: (id: string, patch: Partial<Template>) => Promise<void>;
   deleteTemplate: (id: string) => Promise<void>;
   clearTemplates: () => Promise<void>;
@@ -25,7 +28,7 @@ export const useTemplateStore = create<TemplateState>()(
 
       getAll: () => get().templates,
 
-      addTemplate: async (template) => {
+      addTemplate: async (template, onAdded) => {
         const newTemplate: Template = {
           ...template,
           id: String(Date.now()),
@@ -37,6 +40,7 @@ export const useTemplateStore = create<TemplateState>()(
             (a, b) => a.sortOrder - b.sortOrder
           ),
         }));
+        onAdded?.(newTemplate.id);
         await requestSave();
         return newTemplate;
       },

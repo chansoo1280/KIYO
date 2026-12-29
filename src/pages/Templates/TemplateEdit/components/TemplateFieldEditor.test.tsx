@@ -21,7 +21,7 @@ const renderEditor = (field: TemplateField, onChange = vi.fn()) => {
 describe("TemplateFieldEditor - 선택 타입 기본값", () => {
   it("선택 타입이면 기본값을 선택 옵션 중에서 고른다", () => {
     const onChange = renderEditor({ label: "등급", type: "select", options: ["골드", "실버"] });
-    const select = screen.getByLabelText("기본값 선택") as HTMLSelectElement;
+    const select = screen.getByLabelText("등급 기본값") as HTMLSelectElement;
     expect(Array.from(select.options).map((o) => o.textContent)).toEqual(["기본값 없음", "골드", "실버"]);
     expect(screen.queryByPlaceholderText("기본값 (선택)")).not.toBeInTheDocument();
     fireEvent.change(select, { target: { value: "실버" } });

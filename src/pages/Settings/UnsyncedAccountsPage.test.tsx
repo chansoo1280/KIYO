@@ -75,6 +75,7 @@ describe("UnsyncedAccountsPage", () => {
       fireEvent.click(screen.getByRole("link", { name: /끈 계정/ }));
     });
     expect(screen.getByRole("heading", { name: "계정 수정" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /자동완성 설정/ }));
     fireEvent.click(screen.getByRole("switch", { name: /자동완성 사용/ }));
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "저장" }));

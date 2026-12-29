@@ -33,6 +33,7 @@ const OPERATIONS: ReadonlySet<string> = new Set<ErrorOperation>([
   "auto-backup",
   "autofill-sync",
   "autofill-save",
+  "passkey",
   "autofill-settings",
   "biometric",
   "error-report",

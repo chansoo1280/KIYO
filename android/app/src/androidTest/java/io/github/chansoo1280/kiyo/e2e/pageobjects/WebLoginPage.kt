@@ -64,7 +64,11 @@ class WebLoginPage(private val device: UiDevice) {
     fun logIn(username: String, password: String, suggested: String) {
         idField().click()
         waitForSuggestion(suggested)
-        typeFully(username) { readIdValue().length }
+        typeFully(username) {
+            val typed = readIdValue()
+            if (!username.startsWith(typed)) clearField(typed.length)
+            readIdValue().length
+        }
         val typed = readIdValue()
         if (typed != username) throw AssertionError("Id field has '$typed' instead of '$username' on $variant screen")
         passwordField().click()
@@ -88,6 +92,12 @@ class WebLoginPage(private val device: UiDevice) {
         }
         val length = settledLength(typedLength)
         if (length != text.length) throw AssertionError("Field has $length characters instead of ${text.length}")
+    }
+
+    private fun clearField(length: Int) {
+        Log.i(TAG, "clearing $length mistyped characters ($variant)")
+        device.executeShellCommand("input keyevent KEYCODE_MOVE_END" + " KEYCODE_DEL".repeat(length))
+        Thread.sleep(700)
     }
 
     private fun settledLength(typedLength: () -> Int): Int {

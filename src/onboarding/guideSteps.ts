@@ -44,7 +44,7 @@ export function resolveGuideStep(input: {
 
 export const GUIDE_STEP_TEXT: Record<GuideStepId, string> = {
   "create-vault":
-    "먼저 정보를 담을 파일을 만들어요. '파일 생성'을 눌러 보세요.",
+    "먼저 정보를 담을 파일을 만들어요. '파일 만들기'를 눌러 보세요.",
   "vault-name":
     "파일 이름을 정하고 '다음'을 눌러요. 이름은 나중에 설정에서 바꿀 수 있어요.",
   "vault-pin":

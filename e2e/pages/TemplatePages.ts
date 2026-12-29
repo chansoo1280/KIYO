@@ -19,7 +19,7 @@ export class TemplateListPage {
       return;
     }
     await leaveSettingsDetail(this.page);
-    const templatesTab = this.page.locator('button[aria-label="Templates"]').first();
+    const templatesTab = this.page.locator('button[aria-label="템플릿"]').first();
     await templatesTab.waitFor({ state: 'visible', timeout: 10000 });
     await templatesTab.click();
     await this.page.waitForLoadState('networkidle');
