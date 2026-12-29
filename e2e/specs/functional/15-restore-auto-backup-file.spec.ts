@@ -4,8 +4,8 @@ import { webcrypto } from 'node:crypto';
 import { clearIndexedDB } from '../../fixtures/indexeddb.fixture';
 import { TEST_PIN } from '../../fixtures/test-data';
 import { createVault } from '../../utils/vault-creation';
+import { moveToOtherFile, openRestoreDialog } from '../../utils/settings-helpers';
 import { ACCOUNT_LIST_URL } from '../../utils/account-helpers';
-import { AccountListPage } from '../../pages/HomePage';
 
 const BACKUP_PASSWORD = 'e2e-backup-pw';
 const ITERATIONS = 600_000;
@@ -64,14 +64,6 @@ async function makeAutoBackupFile(vaultFileName: string, pin: string, password: 
   };
 }
 
-async function openRestoreDialog(page: Page) {
-  await new AccountListPage(page).openSettingsSection('백업/복원');
-  await page.getByRole('button', { name: '불러오기' }).click();
-  const dialog = page.getByRole('dialog').filter({ hasText: '파일 열기' });
-  await expect(dialog).toBeVisible({ timeout: 5000 });
-  return dialog;
-}
-
 async function pickFile(dialog: ReturnType<Page['getByRole']>, name: string, content: unknown) {
   await dialog.locator('input[type="file"]').setInputFiles({
     name,
@@ -101,6 +93,7 @@ test.describe('복원: 자동백업 파일 판정', () => {
     await clearIndexedDB(page);
     await page.evaluate(() => localStorage.clear());
     await createVault(page, { fileName: 'restore-host' });
+    await moveToOtherFile(page);
   });
 
   test('자동백업 세대 파일: 비밀번호를 정한 날짜를 보여 주고, PIN + 비밀번호로 열면 세대 표시 없는 이름으로 복원된다', async ({ page }) => {

@@ -1,11 +1,11 @@
-import { type Page, expect } from '@playwright/test';
+import { type Locator, type Page, expect } from '@playwright/test';
 
-export type SettingsSectionName = '잠금·인증' | '파일 관리' | '백업/복원' | '화면 표시' | '비밀번호 자동완성' | '앱 정보';
+export type SettingsSectionName = '잠금·인증' | '파일 관리' | '백업' | '화면 표시' | '비밀번호 자동완성' | '앱 정보';
 
 const SECTION_PATHS: Record<SettingsSectionName, string> = {
   '잠금·인증': '/settings/security',
   '파일 관리': '/settings/file',
-  '백업/복원': '/settings/data',
+  '백업': '/settings/data',
   '화면 표시': '/settings/display',
   '비밀번호 자동완성': '/settings/autofill',
   '앱 정보': '/settings/about',
@@ -45,4 +45,11 @@ export async function moveToOtherFile(page: Page): Promise<void> {
   await openSettingsSection(page, '파일 관리');
   await page.getByRole('button', { name: '이동', exact: true }).click();
   await confirmMoveToOtherFile(page);
+}
+
+export async function openRestoreDialog(page: Page): Promise<Locator> {
+  await page.getByRole('button', { name: '파일 선택' }).click();
+  const dialog = page.getByRole('dialog').filter({ hasText: '파일 열기' });
+  await expect(dialog).toBeVisible({ timeout: 5000 });
+  return dialog;
 }

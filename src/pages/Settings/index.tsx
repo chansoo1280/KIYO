@@ -54,7 +54,7 @@ const Settings = () => {
         <SettingsGroup title="볼트와 보안">
           <SettingsRowLink label="잠금·인증" href="/settings/security" icon={Lock} />
           <SettingsRowLink label="파일 관리" href="/settings/file" icon={FolderOpen} />
-          <SettingsRowLink label="백업/복원" href="/settings/data" icon={Copy} />
+          <SettingsRowLink label="백업" href="/settings/data" icon={Copy} />
         </SettingsGroup>
         <SettingsGroup title="사용 환경">
           <SettingsRowLink label="화면 표시" href="/settings/display" icon={Settings2} />

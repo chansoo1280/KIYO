@@ -373,7 +373,7 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
             "document.querySelector(\"select[aria-label='자동잠금 시간 선택']\").selectedOptions[0].text"
         const val SECTION_SECURITY = "잠금·인증"
         const val SECTION_FILE = "파일 관리"
-        const val SECTION_DATA = "백업/복원"
+        const val SECTION_DATA = "백업"
         const val SECTION_AUTOFILL = "비밀번호 자동완성"
         const val SETTINGS_LIST = "//nav[@aria-label='설정 목록']"
         private const val MOVE_CONFIRM_BUTTON = "//div[@role='dialog']//button[normalize-space(.)='이동']"

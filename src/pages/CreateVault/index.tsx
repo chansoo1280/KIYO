@@ -134,6 +134,7 @@ const CreateVaultPage = () => {
             error={error}
           />
         )}
+        <div data-guide-slot={step === 1 ? "vault-name" : "vault-pin"} className="empty:hidden" />
     </PageShell>
   );
 };

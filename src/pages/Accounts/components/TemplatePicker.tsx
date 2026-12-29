@@ -73,6 +73,7 @@ const TemplatePicker = ({ open, onClose }: TemplatePickerProps) => {
           </button>
         </div>
         <p className="text-left text-sm text-[var(--color-text)]">기본 항목을 선택한 뒤 내용을 입력하세요.</p>
+        <div data-guide-slot="template-list" className="shrink-0" />
 
         <div className="mt-2 min-h-0 divide-y divide-[var(--color-border)] overflow-y-auto overscroll-contain">
           {displayTemplates.map((template) => (

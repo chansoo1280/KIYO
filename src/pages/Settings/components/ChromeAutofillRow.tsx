@@ -7,10 +7,10 @@ import { recordError } from "@/errorLog";
 
 const MESSAGES: Record<Exclude<ChromeAutofillState, "notInstalled">, string> = {
   on: "Chrome에서 KIYO를 쓸 수 있어요.",
-  off: "Chrome에서는 KIYO 추천이 뜨지 않아요. Chrome 설정에서 '다른 서비스를 사용한 자동 완성'을 켜 주세요. Chrome이 다시 시작하라고 하면 따라 주세요.",
+  off: "Chrome에서는 KIYO 추천이 뜨지 않아요. Chrome 설정에서 '다른 서비스를 사용하여 자동 완성'을 켜 주세요. Chrome이 다시 시작하라고 하면 따라 주세요.",
   unsupported: "Chrome을 최신 버전으로 업데이트하면 KIYO를 쓸 수 있어요.",
   unknown:
-    "Chrome 설정 상태를 확인할 수 없어요. Chrome 설정에서 '다른 서비스를 사용한 자동 완성'이 켜져 있는지 봐 주세요.",
+    "Chrome 설정 상태를 확인할 수 없어요. Chrome 설정에서 '다른 서비스를 사용하여 자동 완성'이 켜져 있는지 봐 주세요.",
 };
 
 interface ChromeAutofillRowProps {

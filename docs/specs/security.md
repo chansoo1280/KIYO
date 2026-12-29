@@ -16,7 +16,7 @@
 | 기기 밖으로 나간 파일(내보내기, 자동백업, 클라우드 폴더)이 유출 | 파일 전체 AES-GCM 암호화. 내보내기 파일은 12~20자 내보내기 비밀번호(600,000회), 자동백업 파일은 PIN + 자동백업 비밀번호(600,000회)가 있어야 풀림. 예전에 PIN으로 내보낸 v1 파일은 PIN 강도만큼만 버틴다(8장) |
 | 앱 데이터 복사(adb backup, 기기 이전) | `allowBackup=false`, `data_extraction_rules.xml`로 제외. 디스크의 키는 모두 Keystore로 감싸 있어 Keystore 없이 풀 수 없음 |
 | 화면 엿보기, 스크린샷, 최근 앱 썸네일 | `FLAG_SECURE` ([0004](../decisions/0004-android-platform-workarounds.md) 1절) |
-| 클립보드에 남은 비밀번호 | 민감 표시 + 30초 뒤 자동 삭제, 잠글 때 삭제 ([0004](../decisions/0004-android-platform-workarounds.md) 5절). 30초 전에 앱이 종료되면 지우지 못한다([clipboard.md](clipboard.md) 2장) |
+| 클립보드에 남은 비밀번호 | 민감 표시 + 30초 뒤 자동 삭제, 잠글 때 삭제 ([0004](../decisions/0004-android-platform-workarounds.md) 5절). 30초 전에 앱이 종료되면 지우지 못한다. 삼성 키보드의 자체 클립보드 기록은 앱이 지울 수 없어 사용자에게 알린다([clipboard.md](clipboard.md) 2장) |
 | 자리 비운 사이 열린 앱 | 자동 잠금 |
 | 네트워크 유출 | 인터넷 권한 없음, `fetch`/XHR 없음 |
 

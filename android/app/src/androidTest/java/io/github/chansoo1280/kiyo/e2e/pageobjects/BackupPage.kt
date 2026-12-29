@@ -4,11 +4,16 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import io.github.chansoo1280.kiyo.e2e.testutil.DocumentsUiDriver
+import io.github.chansoo1280.kiyo.e2e.testutil.NativeAuthPromptHandler
 import io.github.chansoo1280.kiyo.e2e.testutil.WebViewTestHelper
 
-class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : BasePage(helper) {
+class BackupPage(
+    helper: WebViewTestHelper,
+    private val device: UiDevice,
+    private val settingsPage: SettingsPage = SettingsPage(helper, NativeAuthPromptHandler(device)),
+) : BasePage(helper) {
 
-    override val markers = listOf("백업", "복원")
+    override val markers = listOf("백업")
 
     private val docs = DocumentsUiDriver(device)
 
@@ -21,6 +26,7 @@ class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : Base
         const val PIN_CHANGED = "PIN이 변경되었습니다."
         const val FILE_RENAMED = "파일 이름이 변경되었습니다."
         const val FORM_ERROR_XPATH = "//*[@data-testid='form-dialog-error']"
+        private const val DIALOG_SELECT_FILE = "//div[@role='dialog']//button[normalize-space(.)='파일 선택']"
         private const val PIN_PLACEHOLDER = "4~20자 PIN"
         private const val EXPORT_NAME_INPUT = "//input[@id='export-name-input']"
         private const val RESTORE_EXPORT_PASSWORD = "//input[@id='restore-export-password']"
@@ -96,9 +102,9 @@ class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : Base
 
     fun openRestoreDialogAndPick(fileName: String, devicePath: String?) {
         log("restore: pick $fileName ($devicePath)")
-        openSection(SettingsPage.SECTION_DATA)
-        if (!helper.clickByXPath(rowButton("복원", "불러오기"), "restore button")) {
-            throw AssertionError("Could not click '불러오기'")
+        if (!settingsPage.navigateToFileSelection()) throw AssertionError("Could not reach the first screen")
+        if (!helper.clickByText("파일 선택", "open file button")) {
+            throw AssertionError("Could not click '파일 선택' on the first screen")
         }
         if (!helper.waitForText(RESTORE_DIALOG_TITLE, 5000)) throw AssertionError("Restore dialog did not open")
         tapSelectFileButton()
@@ -112,7 +118,10 @@ class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : Base
     }
 
     private fun tapSelectFileButton() {
-        val button = device.wait(Until.findObject(By.text("파일 선택")), 5000)
+        val target = helper.screenPointOf(DIALOG_SELECT_FILE)
+        val button = device.wait(Until.findObjects(By.text("파일 선택")), 5000)
+            .orEmpty()
+            .firstOrNull { target != null && it.visibleBounds.contains(target.x, target.y) }
         if (button != null) {
             button.click()
             log("Tapped '파일 선택' with a real touch")
@@ -121,7 +130,7 @@ class BackupPage(helper: WebViewTestHelper, private val device: UiDevice) : Base
         val pageState = helper.evaluateJavascript("document.visibilityState + ' focus=' + document.hasFocus()")
         log("'파일 선택' missing in the accessibility tree (page: $pageState)")
         helper.captureScreen("restore_select_button_missing")
-        val point = helper.screenPointOf("//button[normalize-space(.)='파일 선택']")
+        val point = helper.screenPointOf(DIALOG_SELECT_FILE)
             ?: throw AssertionError("'파일 선택' button not found on the page (page: $pageState)")
         device.click(point.x, point.y)
         log("Tapped '파일 선택' at its place on the screen: $point")

@@ -198,7 +198,7 @@ export const PasswordGenerator = ({
               />
               <button
                 type="button"
-                onClick={() => copy(generatedPassword)}
+                onClick={() => copy(generatedPassword, { secret: true })}
                 className="min-h-[44px] min-w-[44px] max-w-[46%] shrink-0 rounded-lg bg-[var(--color-utility-bg)] px-2 text-xs font-semibold text-[var(--color-text-h)] hover:opacity-90 transition-colors disabled:opacity-70"
                 disabled={copied}
               >

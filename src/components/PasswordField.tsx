@@ -24,7 +24,7 @@ export function PasswordField({
 }: PasswordFieldProps) {
   const [isVisible, setIsVisible] = useState(false);
   const { copy, copied } = useClipboard();
-  const handleCopy = onCopy ?? ((v: string) => copy(v));
+  const handleCopy = onCopy ?? ((v: string) => copy(v, { secret: true }));
 
   if (mode === "view") {
     return (

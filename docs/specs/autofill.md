@@ -197,7 +197,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 
 ### AFR-12: 크롬 자동완성 설정 안내
 
-설정 > 비밀번호 자동완성에서 크롬의 "다른 서비스를 사용한 자동 완성" 설정 화면을 바로 열고, 이 설정이 꺼져 있으면 알려 준다. 요구사항은 [014-chrome-autofill-settings](014-chrome-autofill-settings/spec.md)에 있다.
+설정 > 비밀번호 자동완성에서 크롬의 "다른 서비스를 사용하여 자동 완성" 설정 화면을 바로 열고, 이 설정이 꺼져 있으면 알려 준다. 요구사항은 [014-chrome-autofill-settings](014-chrome-autofill-settings/spec.md)에 있다.
 
 ### AFR-13: 동기화되지 않는 계정과 사유 보기
 

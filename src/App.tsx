@@ -38,6 +38,7 @@ import { AppDeepLinkHandler } from "./hooks/useAppDeepLink";
 import { useKeyboardSuggestionSetting } from "./hooks/useKeyboardSuggestionSetting";
 import { LockRedirectHandler } from "./hooks/useLockRedirect";
 import { AutofillSaveHandler } from "@/components/AutofillSaveHandler";
+import { ClipboardHistoryNotice } from "@/components/ClipboardHistoryNotice";
 import { PasskeyRequestHandler } from "@/components/PasskeyRequestHandler";
 
 const AutofillTestLogin = import.meta.env.DEV
@@ -136,6 +137,7 @@ function App() {
       </AppErrorBoundary>
       <AutoLockIndicator remainingSeconds={remainingSeconds} />
       <GuideOverlay />
+      <ClipboardHistoryNotice />
       <div className="fixed inset-x-0 top-0 z-50 flex flex-col">
         <SaveFailureBanner />
         <SyncErrorBanner />
