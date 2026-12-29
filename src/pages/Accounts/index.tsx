@@ -12,6 +12,7 @@ import TemplatePicker from "./components/TemplatePicker";
 import { CLIPBOARD_CLEAR_SECONDS, useClipboard } from "@/hooks/useClipboard";
 import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
 import { Spinner } from "@/components/feedback/Spinner";
+import AddButton from "@/components/AddButton";
 import Button from "@/components/Button";
 import { AutoBackupNotice } from "@/components/AutoBackupNotice";
 import { AutoBackupIndicator } from "./components/AutoBackupIndicator";
@@ -234,7 +235,7 @@ const AccountList = ({ openAccountId }: { openAccountId?: number }) => {
                     return null;
                   });
                 }}
-                className={`!min-h-[44px] !rounded-lg !border !border-[var(--color-border)] !px-2 !text-[var(--color-text)] hover:!bg-[var(--color-code-bg)] ${sortOrder ? "!bg-[var(--color-code-bg)]" : ""}`}
+                className={`!min-h-[44px] !min-w-[44px] !rounded-lg !border !border-[var(--color-border)] !px-2 !text-[var(--color-text)] hover:!bg-[var(--color-code-bg)] ${sortOrder ? "!bg-[var(--color-code-bg)]" : ""}`}
                 label={
                   <>{sortOrder === "asc" ? (
                     <ArrowUp className="h-5 w-5" />
@@ -242,7 +243,7 @@ const AccountList = ({ openAccountId }: { openAccountId?: number }) => {
                     <ArrowDown className="h-5 w-5" />
                   ) : (
                     <ArrowUpDown className="h-5 w-5" />
-                  )}<span className="whitespace-nowrap text-xs">{sortOrder === "asc" ? "제목 오름차순" : sortOrder === "desc" ? "제목 내림차순" : "기본순"}</span></>
+                  )}{sortOrder && <span className="whitespace-nowrap text-xs">{sortOrder === "asc" ? "오름차순" : "내림차순"}</span>}</>
                 }
                 aria-label="Sort"
               />
@@ -362,14 +363,7 @@ const AccountList = ({ openAccountId }: { openAccountId?: number }) => {
 
       <div className="fixed right-5 bottom-32 z-20 flex flex-col gap-3">
         {filteredAccounts.length > 0 && !addButtonVisible && (
-          <Button
-            type="button"
-            variant="primary"
-            onClick={() => setShowTemplatePicker(true)}
-            className="!h-14 !w-14 !rounded-full !bg-[var(--color-action)] !text-white !shadow-md hover:!bg-[var(--color-action)]/80"
-            label={<Plus className="h-6 w-6" />}
-            aria-label="Add account"
-          />
+          <AddButton label="Add account" onClick={() => setShowTemplatePicker(true)} />
         )}
         {scrolled && (
           <Button

@@ -58,3 +58,23 @@ test.describe('AccountList add button and FAB', () => {
     await expect(page.locator('button[aria-label="Add account"]')).toBeHidden();
   });
 });
+
+test('템플릿 추가 버튼과 아이콘은 계정 추가 버튼과 크기가 같다', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+  await clearIndexedDB(page);
+  await page.evaluate(() => localStorage.clear());
+  await seedTestAccountsViaIndexedDB(page, { accountCount: 20 });
+
+  const sizes = (name: string) => page.getByRole('button', { name, exact: true }).evaluate((button) => {
+    const box = button.getBoundingClientRect();
+    const icon = button.querySelector('svg')!.getBoundingClientRect();
+    return { button: [box.width, box.height], icon: [icon.width, icon.height] };
+  });
+  const accountAdd = await sizes('Add account');
+  await page.getByRole('button', { name: '템플릿', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '템플릿 관리' })).toBeVisible();
+
+  expect(await sizes('템플릿 추가')).toEqual(accountAdd);
+});
