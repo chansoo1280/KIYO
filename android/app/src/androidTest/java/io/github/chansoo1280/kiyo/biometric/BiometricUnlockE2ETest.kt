@@ -5,8 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
 import android.util.Log
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -30,9 +28,7 @@ import org.junit.Test
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 import org.junit.runner.RunWith
-import java.security.KeyStore
 import java.util.regex.Pattern
-import javax.crypto.KeyGenerator
 
 @RunWith(AndroidJUnit4::class)
 class BiometricUnlockE2ETest {
@@ -41,11 +37,9 @@ class BiometricUnlockE2ETest {
         private const val TAG = "BiometricE2E"
         private const val MARKER_TAG = "BIOMETRIC_E2E"
         private const val DEVICE_PIN = "1234"
-        private const val KEYSTORE_PROVIDER = "AndroidKeyStore"
-        private const val MASTER_KEY_ALIAS = "kiyo_secure_master_key"
         private const val SECURE_PREFS = "kiyo_secure_prefs"
         private const val STORED_KEY = "encrypted_key"
-        private const val SHORT_KEY_VALIDITY_SECONDS = 10
+        private const val KEY_VALIDITY_WAIT_MS = 65_000L
         private val DEVICE_PIN_PROMPT = Pattern.compile("(?i)(confirm your pin|re-enter your pin|enter your device pin.*)")
         private val ENROLL_DONE_TEXT = Pattern.compile("(?i)fingerprint added")
         private val DONE_BUTTON = Pattern.compile("(?i)done")
@@ -299,39 +293,19 @@ class BiometricUnlockE2ETest {
         throw AssertionError("Enrolling another finger did not finish")
     }
 
-    private fun deleteMasterKey() {
-        KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }.deleteEntry(MASTER_KEY_ALIAS)
-    }
-
-    // 참고: docs/specs/biometric-unlock.md 5장
-    private fun createMasterKeyWithShortValidity() {
-        deleteMasterKey()
-        val spec = KeyGenParameterSpec.Builder(
-            MASTER_KEY_ALIAS,
-            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
-        )
-            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-            .setKeySize(256)
-            .setUserAuthenticationRequired(true)
-            .setUserAuthenticationParameters(SHORT_KEY_VALIDITY_SECONDS, KeyProperties.AUTH_BIOMETRIC_STRONG)
-            .setInvalidatedByBiometricEnrollment(true)
-            .build()
-        KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE_PROVIDER)
-            .apply { init(spec) }
-            .generateKey()
-    }
-
     @Test
     fun newFingerprintEnrolled_needsPinThenBiometricCanBeTurnedOnAgain() {
         val scenario = "newFingerBio"
-        createMasterKeyWithShortValidity()
         setupBiometricVault(scenario)
         try {
             enrollAnotherFinger()
+            // 참고: docs/specs/biometric-unlock.md 5장
+            Thread.sleep(KEY_VALIDITY_WAIT_MS)
 
             restartToAuthScreen()
-            unlockWithFingerprint(scenario)
+            authPage.awaitFingerprintPrompt(nativeAuth) {
+                Log.i(MARKER_TAG, "${nextMarker(scenario)} NEW_FINGER")
+            }
             assertTrue(
                 "Message asking to turn biometric unlock on again not shown after the enrolled fingerprints changed",
                 helper.waitForTextContains("설정에서 생체인증을 다시 등록해 주세요", 30000),
@@ -357,7 +331,6 @@ class BiometricUnlockE2ETest {
         } finally {
             if (nativeAuth.waitForNativeAuthPrompt(1000)) device.pressBack()
             disableBiometricViaUi()
-            deleteMasterKey()
         }
     }
 }

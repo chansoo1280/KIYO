@@ -34,7 +34,7 @@
 
 | 값 | 감싸는 Keystore 키 | 인증 | 저장 위치 | 용도 |
 | --- | --- | --- | --- | --- |
-| 볼트 키 (생체 잠금 해제) | `kiyo_secure_master_key` | BIOMETRIC_STRONG, 30분, 생체 재등록 시 무효화 | SharedPreferences `kiyo_secure_prefs` | 생체인증으로 잠금 해제 ([0002](../decisions/0002-biometric-no-cryptoobject.md)) |
+| 볼트 키 (생체 잠금 해제) | `kiyo_secure_master_key` | BIOMETRIC_STRONG, 1분, 생체 재등록 시 무효화 | SharedPreferences `kiyo_secure_prefs` | 생체인증으로 잠금 해제 ([0002](../decisions/0002-biometric-no-cryptoobject.md)) |
 | Autofill DB_KEY | `kiyo_master_key_N`(3.1), 구버전 `kiyo_master_key` | 보안 잠금화면이 있으면 필요(30분) | DataStore `kiyo_security_prefs` | Autofill DB 암호화 ([0003](../decisions/0003-autofill-key-lifecycle.md)) |
 | INDEX_KEY | `kiyo_index_master_key` | 불필요 | DataStore `kiyo_security_prefs` | 인덱스 DB 암호화(자격증명 없음) |
 | 자동백업 키(볼트마다), 자동백업 비밀번호 | `kiyo_backup_secret_key` | 불필요 | SharedPreferences `kiyo_backup_secrets` | 백그라운드 자동백업 ([auto-backup.md](auto-backup.md) 3장) |
@@ -122,7 +122,7 @@ React와 Android는 각자 키를 관리하지만 아래 두 경우는 Capacitor
 - 웹 출처: 브라우저가 검증한 원본 주소의 호스트가 RP ID와 같거나 점으로 나뉜 하위 도메인일 때만 처리한다. 브라우저가 수행한 공개 접미사 검증을 대체하지 않는다. 다른 도메인의 Related Origin Requests는 인터넷을 쓰지 않는 KIYO의 지원 범위 밖이다. 사용자 정보·경로·쿼리·프래그먼트를 붙인 주소는 허용하지 않는다.
 - 키·서명: React Web Crypto가 P-256 키와 무작위 32바이트 식별자를 만든다. PKCS#8 비밀 키는 암호화 볼트에 넣을 값이고, 브리지로 보낼 값은 식별자·공개 좌표 또는 DER 서명뿐이다. 로그인은 RP ID 및 서명 데이터의 RP 해시를 다시 대조한다. 별도 PBKDF·기기 키·서명 카운터·네이티브 비밀 키 사본은 만들지 않는다.
 - 브라우저 응답: [Android 공식 가이드](https://developer.android.com/identity/sign-in/credential-provider#obtain-an-allowlist-of-privileged-apps)와 [WebAuthn](https://www.w3.org/TR/webauthn-3/)에 따라 브라우저가 준 32바이트 clientDataHash로만 서명한다. 응답 clientDataJSON에는 자리표시자만 쓴다. UP·UV·BE를 켜고 BS를 끄며, 카운터 0, none 증명을 사용한다. 신규 등록 시 AAGUID는 저장소에 고정한 KIYO의 공개 제품 UUID다. 사이트가 제품을 구별할 수 있으므로 사용자·볼트·기기 식별자를 넣지 않는다. 로그인 응답에는 포함하지 않는다.
-- 요청은 네이티브 메모리에 하나만 둔다. 응답이 도착할 때에도 2분 제한을 확인한다. 취소·만료·실패한 요청은 복구하지 않고 늦은 응답을 거절한다. 생체 인증 콜백 시각부터 1분 미만인 선택표만 동일 RP·선택 창의 반환된 항목 한 개에 사용할 수 있다. 화면 잠금 인증은 생체 선택표를 만들지 않는다. 선택표는 다음 요청에 한 번만 쓰며 볼트 변경·잠금 시 무효화한다. 기존 30분 키 보관 시간을 인증으로 간주하지 않는다.
+- 요청은 네이티브 메모리에 하나만 둔다. 응답이 도착할 때에도 2분 제한을 확인한다. 취소·만료·실패한 요청은 복구하지 않고 늦은 응답을 거절한다. 생체 인증 콜백 시각부터 1분 미만인 선택표만 동일 RP·선택 창의 반환된 항목 한 개에 사용할 수 있다. 화면 잠금 인증은 생체 선택표를 만들지 않는다. 선택표는 다음 요청에 한 번만 쓰며 볼트 변경·잠금 시 무효화한다. 키의 유효시간을 인증으로 간주하지 않는다.
 - 확인: `TrustedCallersTest`(AndroidX 실제 서명 판정), `PasskeyGateTest`(상태·시간 경계), `WebAuthnTest`(고정 CBOR/인증기 바이트), `passkeyCrypto.test.ts`(독립 공개 키로 서명 검증). CI는 조립된 릴리스 APK 내부 신뢰 목록도 검사한다(`scripts/ci/check-passkey-release.py`). 같은 검사가 서비스와 인증 재사용이 Android 14 이상에서만 켜지는지도 본다.
 
 ## 8. 알려진 문제

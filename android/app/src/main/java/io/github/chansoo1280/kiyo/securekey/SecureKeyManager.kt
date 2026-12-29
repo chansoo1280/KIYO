@@ -22,7 +22,7 @@ object SecureKeyManager {
     private const val KEY_SIZE = 256
     private const val GCM_IV_LENGTH = 12
     private const val GCM_TAG_LENGTH = 16
-    private const val AUTH_VALIDITY_DURATION_SECONDS = 30 * 60
+    private const val AUTH_VALIDITY_DURATION_SECONDS = 60
 
     private var cachedKey: SecretKey? = null
 
