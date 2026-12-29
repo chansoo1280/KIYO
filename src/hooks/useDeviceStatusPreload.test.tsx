@@ -84,6 +84,39 @@ describe("기기 상태 미리 읽기", () => {
     expect(screen.queryByText("자동완성이 비활성화되어 있습니다.")).not.toBeInTheDocument();
   });
 
+  it("앱으로 돌아와 다시 읽는 중이면 자동완성 화면이 예전 상태를 보여 주지 않는다", async () => {
+    vi.mocked(KiyoAutofill.isAutofillEnabled).mockResolvedValue({ enabled: false, isOurService: false } as never);
+    await preload();
+    let answer: (status: never) => void = () => undefined;
+    vi.mocked(KiyoAutofill.isAutofillEnabled).mockImplementation(
+      () => new Promise((resolve) => { answer = resolve; }),
+    );
+    await preload();
+    const answerPreload = answer;
+    show(<AutofillSection />);
+    expect(screen.queryByText("자동완성이 비활성화되어 있습니다.")).not.toBeInTheDocument();
+
+    const active = { enabled: true, isOurService: true } as never;
+    await act(async () => { answerPreload(active); answer(active); });
+    expect(screen.getByText("KIYO 자동완성 활성화됨")).toBeInTheDocument();
+    expect(screen.getByText("Chrome에서 KIYO를 쓸 수 있어요.")).toBeInTheDocument();
+  });
+
+  it("Chrome이 늦게 답해도 줄이 나중에 끼어들지 않고, 답이 없으면 1.5초 뒤 확인할 수 없다고 보인다", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.mocked(KiyoAutofill.getChromeAutofillStatus).mockImplementation(never);
+      show(<AutofillSection />);
+      await act(async () => { await vi.advanceTimersByTimeAsync(1400); });
+      expect(screen.queryByText("자동완성 서비스")).not.toBeInTheDocument();
+      await act(async () => { await vi.advanceTimersByTimeAsync(200); });
+      expect(screen.getByText("자동완성 서비스")).toBeInTheDocument();
+      expect(screen.getByText(/Chrome 설정 상태를 확인할 수 없어요/)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("생체인증 키를 지운 뒤 잠금 해제 화면을 열면 지문 버튼이 없다", async () => {
     await preload();
     await deleteBiometricKey();
