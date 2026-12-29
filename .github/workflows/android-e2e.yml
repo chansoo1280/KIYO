@@ -22,7 +22,7 @@ on:
         options: [minified, debug]
         default: minified
       autofill_class:
-        description: "a 잡에서 이 자동완성 테스트 클래스만 실행 (예: SaveRequestE2ETest, 비우면 전부)"
+        description: "a 잡에서 이 자동완성 테스트 클래스만 실행 (예: SaveRequestE2ETest, 비우면 전부). 생체인증 테스트는 비웠을 때만 함께 돌고, none이면 생체인증만 돈다"
         type: string
         default: ""
 

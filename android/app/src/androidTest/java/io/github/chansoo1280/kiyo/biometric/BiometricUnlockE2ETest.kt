@@ -43,6 +43,8 @@ class BiometricUnlockE2ETest {
         private const val DEVICE_PIN = "1234"
         private const val KEYSTORE_PROVIDER = "AndroidKeyStore"
         private const val MASTER_KEY_ALIAS = "kiyo_secure_master_key"
+        private const val SECURE_PREFS = "kiyo_secure_prefs"
+        private const val STORED_KEY = "encrypted_key"
         private const val SHORT_KEY_VALIDITY_SECONDS = 10
         private val DEVICE_PIN_PROMPT = Pattern.compile("(?i)(confirm your pin|re-enter your pin|enter your device pin.*)")
         private val ENROLL_DONE_TEXT = Pattern.compile("(?i)fingerprint added")
@@ -158,7 +160,8 @@ class BiometricUnlockE2ETest {
     private fun disableBiometricViaUi() {
         val ok = settingsPage.disableBiometricBestEffort(device)
         if (!ok) {
-            Log.wtf(TAG, "disableBiometric failed: biometric key may remain. Next test must handle '사용 중' state.")
+            Log.wtf(TAG, "disableBiometric failed: removing the stored key directly so later tests start clean.")
+            context.getSharedPreferences(SECURE_PREFS, Context.MODE_PRIVATE).edit().remove(STORED_KEY).commit()
         }
     }
 

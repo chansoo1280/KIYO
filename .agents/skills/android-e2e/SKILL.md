@@ -114,7 +114,8 @@ gh api 'repos/chansoo1280/KIYO/actions/workflows/android-e2e.yml/runs?branch=<�
 
 - `group`: `a`(자동완성·지문), `b`(그 밖), `both`, `passkey`(패스키는 이 값으로만 돈다)
 - `build`: 원인을 찾을 때는 `debug`, 병합 전 확인은 `minified`(릴리스 PR과 같은 빌드)
-- `inputs[autofill_class]=SaveRequestE2ETest`: a 묶음에서 이 클래스만 돈다
+- `inputs[autofill_class]=SaveRequestE2ETest`: a 묶음에서 이 클래스만 돈다. 생체인증 테스트도 빠지므로, 초록이어도 `biometric: PASS` 줄이 있는지 본다
+- `inputs[autofill_class]=none`: a 묶음에서 생체인증 테스트만 돈다
 - 같은 브랜치에서 같은 `build`로 다시 실행하면 앞 실행이 취소된다. a와 b를 따로 연달아 띄우지 말고 `both`를 쓴다.
 - 한 번에 20~30분 걸린다. 다시 돌리기 전에 로그로 원인을 좁히고, 필요한 진단 로그를 함께 넣어 한 번에 확인한다.
 
@@ -198,3 +199,5 @@ adb exec-out run-as io.github.chansoo1280.kiyo cat cache/<파일 이름> > failu
 - 디버깅용으로 넣은 덤프와 로그는 지운다.
 - 테스트 종류나 실행 방법이 바뀌면 `docs/specs/testing.md`를 같은 PR에서 고친다.
 - PR에 실행 번호, 묶음, 빌드 종류, 결과를 적는다.
+| `StaleObjectException` (자동완성 제안을 누를 때) | 찾은 뒤 누르기 전에 제안 창이 다시 그려짐 | 다시 찾아 누른다. `AutofillLoginPage.selectAutofillSuggestion` 사용 |
+| 지문을 새로 등록했는데 옛 키로 볼트가 그대로 열림 | 키 유효시간(30분) 안의 앞선 인증이 아직 유효함 | 유효시간이 짧은 키를 미리 만들어 둔다(`BiometricUnlockE2ETest.createMasterKeyWithShortValidity`) |
