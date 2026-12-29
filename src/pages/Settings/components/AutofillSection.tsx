@@ -12,6 +12,12 @@ import {
   type AutofillStatus,
   type ChromeAutofillState,
 } from "@/plugins/kiyoautofill";
+import {
+  isActiveAutofillService,
+  lastDeviceStatus,
+  readAutofillStatus,
+  readChromeAutofillStatus,
+} from "@/plugins/deviceStatus";
 import { selectUnsyncedAccounts } from "@/models/autofillEligibility";
 import { runAutofillSync, type AutofillSyncResult } from "@/persistence/autofillSync";
 import { useAccountStore } from "@/store/accountStore";
@@ -21,12 +27,11 @@ import { useAppResume } from "@/hooks/useAppResume";
 import { mapError } from "@/utils/mapError";
 import { recordError } from "@/errorLog";
 
-const isActiveService = (status: AutofillStatus | null): boolean =>
-  !!status?.enabled && status.isOurService;
-
 export const AutofillSection: React.FC = () => {
-  const [status, setStatus] = useState<AutofillStatus | null>(null);
-  const [chromeStatus, setChromeStatus] = useState<ChromeAutofillState>("notInstalled");
+  const [status, setStatus] = useState(() => lastDeviceStatus.autofill);
+  const [chromeStatus, setChromeStatus] = useState<ChromeAutofillState>(
+    () => lastDeviceStatus.chromeAutofill ?? "notInstalled",
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -53,28 +58,22 @@ export const AutofillSection: React.FC = () => {
   const checkStatus = useCallback(async () => {
     if (Capacitor.getPlatform() !== "android") return;
 
-    setLoading(true);
     setError(null);
     try {
-      const statusResult = await KiyoAutofill.isAutofillEnabled();
+      const statusResult = await readAutofillStatus();
       const becameActive =
         lastStatusRef.current !== null &&
-        !isActiveService(lastStatusRef.current) &&
-        isActiveService(statusResult);
+        !isActiveAutofillService(lastStatusRef.current) &&
+        isActiveAutofillService(statusResult);
       lastStatusRef.current = statusResult;
       setStatus(statusResult);
       if (becameActive) void runAutofillSync("open");
-      if (isActiveService(statusResult)) {
-        const chrome = await KiyoAutofill.getChromeAutofillStatus().catch(
-          () => ({ status: "unknown" }) as const,
-        );
-        setChromeStatus(chrome.status);
+      if (isActiveAutofillService(statusResult)) {
+        setChromeStatus(await readChromeAutofillStatus());
       }
     } catch (err) {
       recordError(err, "autofill-settings");
       setError(mapError(err));
-    } finally {
-      setLoading(false);
     }
   }, []);
 
@@ -177,6 +176,7 @@ export const AutofillSection: React.FC = () => {
       .replace(/\.$/, "");
   };
 
+  const checking = status === null && !error;
   const isEnabled = status?.enabled;
   const isOurService = status?.isOurService;
 
@@ -269,7 +269,9 @@ export const AutofillSection: React.FC = () => {
               <div className="flex flex-col gap-1 text-left">
                 <span className="font-medium">자동완성 서비스</span>
                 <span className="text-xs text-[var(--color-text-muted)]">
-                  {isOurService
+                  {checking
+                    ? "확인 중..."
+                    : isOurService
                     ? "KIYO 자동완성 활성화됨"
                     : isEnabled
                       ? "다른 자동완성 서비스 사용 중"
@@ -296,15 +298,15 @@ export const AutofillSection: React.FC = () => {
                 <Button
                   variant="primary"
                   onClick={requestEnable}
-                  loading={loading}
-                  disabled={loading}
-                  label={loading ? "확인 중..." : "활성화"}
+                  loading={loading || checking}
+                  disabled={loading || checking}
+                  label={loading || checking ? "확인 중..." : "활성화"}
                 />
               )}
             </div>
           </SettingsRow>
 
-          {isActiveService(status) && <ChromeAutofillRow status={chromeStatus} />}
+          {isActiveAutofillService(status) && <ChromeAutofillRow status={chromeStatus} />}
 
           <SettingsRow
             label={
