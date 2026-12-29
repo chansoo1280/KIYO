@@ -7,7 +7,7 @@ import { useAccountStore } from "@/store/accountStore";
 import { PasswordField } from "@/components/PasswordField";
 import { CopyValueButton } from "@/components/CopyValueButton";
 import { ConfirmDialog } from "@/components/dialogs/ConfirmDialog";
-import { ModalOverlay } from "@/components/dialogs/ModalOverlay";
+import { BottomSheet } from "@/components/dialogs/BottomSheet";
 import { mapError } from "@/utils/mapError";
 import { recordError } from "@/errorLog";
 import Button from "@/components/Button";
@@ -94,12 +94,12 @@ const AccountDetail = () => {
 
   if (!account) {
     return (
-      <ModalOverlay className="fixed inset-x-0 top-0 bottom-[calc(28px+env(safe-area-inset-bottom))] z-50 flex items-end justify-center overflow-hidden bg-[var(--color-overlay)]" labelledBy="account-sheet-missing" onClose={handleBack}>
-        <div className="w-full max-w-lg rounded-t-3xl bg-[var(--color-bg)] p-5 text-left" onClick={(event) => event.stopPropagation()}>
+      <BottomSheet key="missing" labelledBy="account-sheet-missing" onClosed={handleBack}>
+        {(close) => <>
           <p id="account-sheet-missing">계정 정보를 찾을 수 없습니다.</p>
-          <Button onClick={handleBack} label="닫기" variant="secondary" />
-        </div>
-      </ModalOverlay>
+          <Button onClick={close} label="닫기" variant="secondary" />
+        </>}
+      </BottomSheet>
     );
   }
 
@@ -157,9 +157,8 @@ const AccountDetail = () => {
 
   return (
     <>
-      <div inert={showDeleteConfirm || passkeyDialogOpen} aria-hidden={showDeleteConfirm || passkeyDialogOpen || undefined}><ModalOverlay className="fixed inset-x-0 top-0 bottom-[calc(28px+env(safe-area-inset-bottom))] z-50 flex items-end justify-center overflow-hidden bg-[var(--color-overlay)]" labelledBy="account-sheet-title" onClose={handleBack}>
-        <div className="flex max-h-[min(86svh,100%)] w-full max-w-lg flex-col rounded-t-3xl bg-[var(--color-bg)] px-5 pt-3 pb-3 text-left shadow-xl" onClick={(event) => event.stopPropagation()}>
-          <div aria-hidden="true" className="mx-auto mb-3 h-1 w-10 shrink-0 rounded-full bg-[var(--color-border)]" />
+      <BottomSheet labelledBy="account-sheet-title" covered={showDeleteConfirm || passkeyDialogOpen} onClosed={handleBack}>
+        {(close) => <>
           <header className="flex shrink-0 items-center justify-between gap-2 pb-3">
             <div className="flex min-w-0 items-center gap-3"><AccountAvatar account={account} /><h1 id="account-sheet-title" className="!m-0 !text-xl !font-semibold min-w-0 text-left [overflow-wrap:anywhere] text-[var(--color-text-h)]">{account.title}</h1></div>
             <div className="flex shrink-0 items-center gap-1">{favoriteButton}{editButton}</div>
@@ -167,10 +166,10 @@ const AccountDetail = () => {
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{fields}</div>
           <footer className="flex shrink-0 items-center justify-between border-t border-[var(--color-border)] pt-3">
             <button type="button" onClick={() => setShowDeleteConfirm(true)} aria-label="삭제" className="min-h-[44px] px-2 text-sm font-semibold text-[var(--color-error)]">계정 삭제</button>
-            <Button onClick={handleBack} variant="ghost" label="닫기" className="!min-h-[44px] !border !border-[var(--color-border)]" />
+            <Button onClick={close} variant="ghost" label="닫기" className="!min-h-[44px] !border !border-[var(--color-border)]" />
           </footer>
-        </div>
-      </ModalOverlay></div>
+        </>}
+      </BottomSheet>
 
       <ConfirmDialog
         open={showDeleteConfirm}
