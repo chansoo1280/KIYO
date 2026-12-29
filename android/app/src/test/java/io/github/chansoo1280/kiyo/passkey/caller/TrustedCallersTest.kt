@@ -41,14 +41,14 @@ class TrustedCallersTest {
         assertNull(list("debug").verify(valid, "other.test"))
     }
 
-    @Test fun trialBrowsersRequireTheirOwnReleaseSignature() {
-        val debug = list("debug")
+    @Test fun browsersRequireTheirOwnReleaseSignature() {
+        val lists = listOf("main", "debug").map(::list)
         val signature = fixture
         for (pkg in listOf(
-            "com.sec.android.app.sbrowser", "com.naver.whale", "com.microsoft.emmx", "org.mozilla.firefox",
+            "com.android.chrome", "com.sec.android.app.sbrowser", "com.naver.whale", "com.microsoft.emmx", "org.mozilla.firefox",
             "com.brave.browser", "com.opera.browser", "com.vivaldi.browser", "com.duckduckgo.mobile.android"
         )) {
-            assertNull(pkg, debug.verify(caller(pkg, signature), "example.test"))
+            for (trusted in lists) assertNull(pkg, trusted.verify(caller(pkg, signature), "example.test"))
         }
     }
 
