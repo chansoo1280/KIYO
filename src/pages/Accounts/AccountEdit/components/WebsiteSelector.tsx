@@ -90,14 +90,14 @@ const WebsiteSelector = ({
   }, [selectedPreset, onSelect, onClear, onClose]);
 
   const categoryLabels: Record<string, string> = {
-    email: "📧 이메일",
-    social: "💬 소셜",
-    development: "💻 개발",
-    entertainment: "🎮 엔터테인먼트",
-    gaming: "🎮 게임",
-    shopping: "🛒 쇼핑",
-    storage: "☁️ 스토리지",
-    other: "📦 기타",
+    email: "이메일",
+    social: "소셜",
+    development: "개발",
+    entertainment: "엔터테인먼트",
+    gaming: "게임",
+    shopping: "쇼핑",
+    storage: "스토리지",
+    other: "기타",
   };
 
   return (
