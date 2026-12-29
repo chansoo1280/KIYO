@@ -7,7 +7,7 @@ const synthetic = { title: '드래그 합성 계정', url: 'https://drag.example
 const rows = (page: Page) => page.getByTestId('account-field-editor');
 const row = (page: Page, label: string) => rows(page).filter({ has: page.getByRole('button', { name: `${label} 순서 드래그`, exact: true }) });
 const order = (page: Page) => rows(page).evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.fieldLabel));
-const ids = (page: Page) => rows(page).evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.accountFieldId));
+const ids = (page: Page) => rows(page).evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.fieldId));
 
 async function bounds(locator: Locator) {
   const rect = await locator.boundingBox();
@@ -45,7 +45,7 @@ test.describe('계정 항목 드래그와 저장', () => {
     const startY = (await bounds(source)).y;
     await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
     await page.mouse.down();
-    await page.mouse.move(a.x + a.width / 2, b.y + b.height - 4, { steps: 18 });
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2 + b.height, { steps: 18 });
     await expect(source).toHaveAttribute('data-dragging', 'true');
     await expect.poll(async () => (await bounds(source)).y).toBeGreaterThan(startY + 20);
     await expect.poll(async () => (await bounds(neighbor)).y).toBeLessThan(b.y - 20);
@@ -75,7 +75,7 @@ test.describe('계정 항목 드래그와 저장', () => {
     const b = await bounds(row(page, '비밀번호'));
     await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
     await page.mouse.down();
-    await page.mouse.move(a.x + a.width / 2, b.y + b.height - 4, { steps: 18 });
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2 + b.height, { steps: 18 });
     await expect(source).toHaveAttribute('data-dragging', 'true');
     await page.keyboard.press('Escape');
     await page.mouse.up();

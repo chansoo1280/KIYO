@@ -37,6 +37,7 @@
     "@capacitor/cli": "^8.7.1",
     "@capacitor/core": "^8.7.1",
     "@capacitor/filesystem": "^8.1.2",
+    "@dnd-kit/abstract": "0.5.4",
     "@dnd-kit/dom": "0.5.4",
     "@dnd-kit/react": "0.5.4",
     "@tanstack/react-virtual": "^3.14.34",
