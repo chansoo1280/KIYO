@@ -170,12 +170,15 @@ describe("AccountList (PR 1: useSessionStore.initialized 통합)", () => {
     const sort = screen.getByRole("button", { name: "Sort" });
     const titles = () => screen.getAllByTestId("account-title").map((el) => el.textContent);
     expect(titles()).toEqual(["Z", "B", "A"]);
+    expect(sort.textContent).toBe("");
     await user.click(sort);
-    expect(sort).toHaveTextContent("제목 오름차순");
+    expect(sort.textContent).toBe("오름차순");
     expect(titles()).toEqual(["Z", "A", "B"]);
     await user.click(sort);
-    expect(sort).toHaveTextContent("제목 내림차순");
+    expect(sort.textContent).toBe("내림차순");
     expect(titles()).toEqual(["Z", "B", "A"]);
+    await user.click(sort);
+    expect(sort.textContent).toBe("");
   });
 
   it("⑥ autoBackupEnabled=false + syncStatus='synced' → 인라인 메시지 미표시", () => {

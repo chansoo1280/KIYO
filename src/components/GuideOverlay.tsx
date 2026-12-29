@@ -137,6 +137,12 @@ export function GuideOverlay() {
       setRect((prev) => (sameRect(prev, next) ? prev : next));
     };
     measure();
+    let frame = 0;
+    const followSheet = () => {
+      measure();
+      frame = requestAnimationFrame(followSheet);
+    };
+    if (targetId === "template-list") frame = requestAnimationFrame(followSheet);
     window.addEventListener("scroll", measure, true);
     window.addEventListener("resize", measure);
     const target = document.querySelector(`[data-guide="${targetId}"]`);
@@ -148,6 +154,7 @@ export function GuideOverlay() {
       if (slot) resizeObserver.observe(slot);
     }
     return () => {
+      cancelAnimationFrame(frame);
       window.removeEventListener("scroll", measure, true);
       window.removeEventListener("resize", measure);
       resizeObserver?.disconnect();
@@ -260,8 +267,8 @@ export function GuideOverlay() {
       <div
         data-testid="guide-highlight"
         aria-hidden="true"
-        className={`pointer-events-none fixed rounded-2xl transition-all duration-200 motion-reduce:transition-none ${
-          isTemplateStep ? "z-[55]" : "z-40"
+        className={`pointer-events-none fixed rounded-2xl ${
+          isTemplateStep ? "z-[55]" : "z-40 transition-all duration-200 motion-reduce:transition-none"
         }`}
         style={{
           top: rect.top - 8,

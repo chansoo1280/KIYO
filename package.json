@@ -1,7 +1,7 @@
 {
   "name": "kiyo",
   "private": true,
-  "version": "0.7.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -32,11 +32,13 @@
     "test:all": "npm run check && npm run test:e2e"
   },
   "dependencies": {
+    "@base-ui/react": "^1.10.0",
     "@capacitor/android": "^8.7.1",
     "@capacitor/app": "^8.1.1",
     "@capacitor/cli": "^8.7.1",
     "@capacitor/core": "^8.7.1",
     "@capacitor/filesystem": "^8.1.2",
+    "@dnd-kit/abstract": "0.5.4",
     "@dnd-kit/dom": "0.5.4",
     "@dnd-kit/react": "0.5.4",
     "@tanstack/react-virtual": "^3.14.34",

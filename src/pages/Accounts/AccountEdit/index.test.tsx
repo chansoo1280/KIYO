@@ -156,7 +156,7 @@ describe("AccountEdit - 자동완성 사용 스위치 (FR-12)", () => {
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: /자동완성 설정/ }));
     const switchEl = screen.getByRole("switch", { name: /^자동완성 사용 (켜짐|꺼짐)$/ });
-    const picker = screen.getByRole("button", { name: /자주 쓰는 사이트에서 선택/ });
+    const picker = screen.getByRole("button", { name: "자주 쓰는 사이트에서 선택" });
     const urlInput = screen.getByLabelText(/웹사이트 URL/);
     expect(switchEl.compareDocumentPosition(picker) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(picker.compareDocumentPosition(urlInput) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -178,7 +178,7 @@ describe("AccountEdit - 자동완성 사용 스위치 (FR-12)", () => {
     await user.click(switchEl);
     expect(screen.queryByLabelText("웹사이트 URL (자동완성용)")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("안드로이드 패키지명 (자동완성용)")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /자주 쓰는 사이트에서 선택/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "자주 쓰는 사이트에서 선택" })).not.toBeInTheDocument();
   });
 
   it("③ 수정: 켜진 계정을 끄고 저장하면 updateAccount에 autofillEnabled: false, 원래 값 유지", async () => {
@@ -436,8 +436,9 @@ describe("AccountEdit - 자동완성 대상", () => {
     const user = userEvent.setup();
     renderPage("/accounts/1/edit");
     fireEvent.click(screen.getByRole("button", { name: /자동완성 설정/ }));
-    await user.click(screen.getByRole("button", { name: /자주 쓰는 사이트에서 선택/ }));
+    await user.click(screen.getByRole("button", { name: "자주 쓰는 사이트에서 선택" }));
     const dialog = screen.getByRole("dialog");
+    expect(dialog.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
     await user.click(within(dialog).getAllByRole("button", { name: /Naver/ })[0]);
     await user.click(within(dialog).getByRole("button", { name: "선택 완료" }));
     expect(screen.queryByText(/Naver에서 가져온 앱이에요/)).not.toBeInTheDocument();

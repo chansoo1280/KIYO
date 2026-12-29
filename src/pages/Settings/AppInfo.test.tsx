@@ -59,7 +59,7 @@ describe("AppInfo 페이지", () => {
     expect(screen.getByText("licenses-page")).toBeInTheDocument();
   });
 
-  it("GitHub 링크 옆에 외부 링크 아이콘을 붙인다", () => {
+  it("앱 밖에서 열리는 GitHub와 개인정보처리방침 링크에 외부 링크 아이콘을 붙인다", () => {
     render(
       <MemoryRouter initialEntries={["/settings/about"]}>
         <AppInfo />
@@ -68,6 +68,8 @@ describe("AppInfo 페이지", () => {
 
     const github = screen.getByRole("link", { name: "chansoo1280" });
     expect(github.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    const privacy = screen.getByRole("link", { name: "개인정보처리방침 보기" });
+    expect(privacy.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   });
 
   it("오류 기록이 없으면 오류 기록 행을 숨기고, 생기면 맨 아래에 보여 준다", () => {

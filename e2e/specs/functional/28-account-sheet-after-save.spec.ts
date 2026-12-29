@@ -68,6 +68,7 @@ test.describe('저장한 뒤 목록 위에 그 계정의 상세 시트가 열린
       await editTitle(page, '고친 계정');
 
       const rowBox = async () => (await row(page, id).boundingBox())!;
+      await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
       const panelTop = (await sheet(page, '고친 계정').locator('header').boundingBox())!.y;
       await expect.poll(async () => (await rowBox()).y).toBeGreaterThanOrEqual(0);
       await expect.poll(async () => (await rowBox()).y + (await rowBox()).height).toBeLessThan(panelTop);

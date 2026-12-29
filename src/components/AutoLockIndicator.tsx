@@ -20,9 +20,9 @@ export function AutoLockIndicator({ remainingSeconds }: { remainingSeconds: numb
   const suffix = lastDot > 0 ? fileName.slice(lastDot) : "";
 
   return (
-    <div data-testid="vault-status-strip" className="pointer-events-none fixed inset-x-0 bottom-0 z-40 bg-[var(--color-bg)] pb-[env(safe-area-inset-bottom)]">
+    <div data-testid="vault-status-strip" className="keyboard-open:hidden fixed inset-x-0 bottom-0 z-40 bg-[var(--color-bg)] pb-[env(safe-area-inset-bottom)]">
       <div className="mx-auto flex h-[28px] max-w-3xl items-center justify-between gap-3 px-5 text-xs text-[var(--color-text)]">
-        <span className="pointer-events-auto flex min-w-0 max-w-[65%] items-center" title={fileName} aria-label={fileName} data-testid="active-vault-name">
+        <span className="flex min-w-0 max-w-[65%] items-center" title={fileName} aria-label={fileName} data-testid="active-vault-name">
           <span className="min-w-0 truncate">{baseName}</span><span className="shrink-0">{suffix}</span>
         </span>
         {remainingSeconds > 0 && (
@@ -30,7 +30,7 @@ export function AutoLockIndicator({ remainingSeconds }: { remainingSeconds: numb
             <Lock size={12} aria-hidden="true" /> 자동잠금: {timeString}
           </span>
         )}
-        <span role="status" className="sr-only">{isWarning ? "자동잠금까지 10초 이하 남았습니다." : ""}</span>
+        <span role="status" aria-live="polite" className="sr-only">{isWarning ? "자동잠금까지 10초 이하 남았습니다." : ""}</span>
       </div>
     </div>
   );

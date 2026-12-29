@@ -10,8 +10,12 @@ import { ChromeAutofillRow } from "@/pages/Settings/components/ChromeAutofillRow
 import {
   KiyoAutofill,
   type AutofillStatus,
-  type ChromeAutofillState,
 } from "@/plugins/kiyoautofill";
+import {
+  isActiveAutofillService,
+  knownAutofillState,
+  readAutofillState,
+} from "@/plugins/deviceStatus";
 import { selectUnsyncedAccounts } from "@/models/autofillEligibility";
 import { runAutofillSync, type AutofillSyncResult } from "@/persistence/autofillSync";
 import { useAccountStore } from "@/store/accountStore";
@@ -21,12 +25,9 @@ import { useAppResume } from "@/hooks/useAppResume";
 import { mapError } from "@/utils/mapError";
 import { recordError } from "@/errorLog";
 
-const isActiveService = (status: AutofillStatus | null): boolean =>
-  !!status?.enabled && status.isOurService;
-
 export const AutofillSection: React.FC = () => {
-  const [status, setStatus] = useState<AutofillStatus | null>(null);
-  const [chromeStatus, setChromeStatus] = useState<ChromeAutofillState>("notInstalled");
+  const [deviceState, setDeviceState] = useState(knownAutofillState);
+  const status = deviceState?.status ?? null;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -53,28 +54,20 @@ export const AutofillSection: React.FC = () => {
   const checkStatus = useCallback(async () => {
     if (Capacitor.getPlatform() !== "android") return;
 
-    setLoading(true);
     setError(null);
     try {
-      const statusResult = await KiyoAutofill.isAutofillEnabled();
+      const nextState = await readAutofillState();
+      const statusResult = nextState.status;
       const becameActive =
         lastStatusRef.current !== null &&
-        !isActiveService(lastStatusRef.current) &&
-        isActiveService(statusResult);
+        !isActiveAutofillService(lastStatusRef.current) &&
+        isActiveAutofillService(statusResult);
       lastStatusRef.current = statusResult;
-      setStatus(statusResult);
+      setDeviceState(nextState);
       if (becameActive) void runAutofillSync("open");
-      if (isActiveService(statusResult)) {
-        const chrome = await KiyoAutofill.getChromeAutofillStatus().catch(
-          () => ({ status: "unknown" }) as const,
-        );
-        setChromeStatus(chrome.status);
-      }
     } catch (err) {
       recordError(err, "autofill-settings");
       setError(mapError(err));
-    } finally {
-      setLoading(false);
     }
   }, []);
 
@@ -177,6 +170,7 @@ export const AutofillSection: React.FC = () => {
       .replace(/\.$/, "");
   };
 
+  const checking = autofillEnabled && deviceState === null && !error;
   const isEnabled = status?.enabled;
   const isOurService = status?.isOurService;
 
@@ -196,6 +190,8 @@ export const AutofillSection: React.FC = () => {
       )}
     </>
   );
+  if (checking) return null;
+
   return (
     <SettingsSection>
       <SettingsRow
@@ -304,7 +300,7 @@ export const AutofillSection: React.FC = () => {
             </div>
           </SettingsRow>
 
-          {isActiveService(status) && <ChromeAutofillRow status={chromeStatus} />}
+          {deviceState && <ChromeAutofillRow status={deviceState.chrome} />}
 
           <SettingsRow
             label={

@@ -74,6 +74,21 @@ test.describe('온보딩 소개와 시작 안내', () => {
         expect(Math.abs(highlight!.y + 8 - target!.y)).toBeLessThan(2);
       }).toPass({ timeout: 3000 });
 
+      const lag = await page.evaluate(async () => {
+        const popup = document.querySelector<HTMLElement>('[role="dialog"]')!;
+        const target = document.querySelector('[data-guide="template-list"]')!;
+        const highlight = document.querySelector('[data-testid="guide-highlight"]')!;
+        const frame = () => new Promise(requestAnimationFrame);
+        popup.style.transition = 'none';
+        popup.style.transform = 'translateY(60px)';
+        for (let index = 0; index < 4; index += 1) await frame();
+        const distance = Math.abs(highlight.getBoundingClientRect().top + 8 - target.getBoundingClientRect().top);
+        popup.style.removeProperty('transform');
+        popup.style.removeProperty('transition');
+        return distance;
+      });
+      expect(lag).toBeLessThan(2);
+
       await picker.getByRole('button', { name: '로그인' }).click();
       await expect(page).toHaveURL(/\/accounts\/new$/);
       await expect(page.getByTestId('guide-bubble')).toContainText('제목과 내용을 적어요');

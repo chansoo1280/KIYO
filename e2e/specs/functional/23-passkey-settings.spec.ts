@@ -95,19 +95,65 @@ test('합성 Android 상태: 실제 설정 메뉴와 스위치가 이 파일만 
   const section = page.getByRole('region', { name: '저장된 패스키' });
   await expect(section).toContainText('사용이 꺼져 있어');
   await expect(section).toContainText('만든 날짜:');
+  await expect(section.getByRole('listitem')).toHaveText([/^1left\.example/, /^2keep\.example/]);
   await expect(section).not.toContainText('NOT_A_REAL_KEY_UI_TEST');
   await page.getByRole('button', { name: '삭제', exact: true }).click();
   await expect(page.getByRole('dialog')).toContainText('패스키도 함께 삭제');
   await page.getByRole('dialog').getByRole('button', { name: '취소' }).click();
-  await section.getByRole('button', { name: 'left.example 사용자 패스키 삭제' }).click();
+  await section.getByRole('button', { name: '1번 left.example 사용자 패스키 삭제' }).click();
+  await expect(page.getByRole('dialog')).toContainText('1번 left.example');
   await expect(page.getByRole('dialog')).toContainText('사이트 설정에서 따로 삭제');
   await page.getByRole('dialog').getByRole('button', { name: '삭제' }).click();
   await expect(section.getByText('left.example', { exact: true })).toHaveCount(0);
-  await expect(section.getByText('keep.example', { exact: true })).toBeVisible();
+  await expect(section.getByRole('listitem')).toHaveText([/^1keep\.example/]);
 
   await page.getByRole('dialog', { name: 'UI 시험 계정' }).getByRole('button', { name: '닫기', exact: true }).click();
   await moveToOtherFile(page);
   await page.getByRole('button', { name: 'ui-sample.json 삭제' }).click();
   await expect(page.getByRole('dialog')).toContainText('패스키가 있으면 함께 삭제');
   await page.getByRole('dialog').getByRole('button', { name: '취소' }).click();
+});
+
+test('패스키 행이 늦게 나타나도 윗줄 구분선이 처음부터 다른 구분선과 같은 색이다', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.addInitScript(() => {
+    let release: (status: { supported: boolean; enabled: boolean }) => void = () => undefined;
+    const status = new Promise(resolve => { release = resolve; });
+    Object.assign(window, {
+      releasePasskeyStatus: () => release({ supported: true, enabled: false }),
+      Capacitor: {
+        PluginHeaders: [{ name: 'KiyoPasskey', methods: [{ name: 'getStatus', rtype: 'promise' }] }],
+        nativePromise: () => status,
+      },
+    });
+  });
+  await page.goto('/');
+  await createVault(page, { fileName: 'late-row', encrypted: false });
+  await page.evaluate(() => {
+    (window as unknown as { Capacitor: { getPlatform(): string } }).Capacitor.getPlatform = () => 'android';
+  });
+  await openSettingsList(page);
+  const autofillRow = page.getByRole('link', { name: '비밀번호 자동완성' });
+  await expect(autofillRow).toBeVisible();
+  await expect(page.getByRole('link', { name: '패스키' })).toHaveCount(0);
+  const dividerColor = await page.getByRole('link', { name: '화면 표시' }).evaluate(row => getComputedStyle(row).borderBottomColor);
+
+  const colors = await autofillRow.evaluate(row => new Promise<string[]>(resolve => {
+    const seen = new Set<string>();
+    let frames = 0;
+    const sample = () => {
+      const style = getComputedStyle(row);
+      if (style.borderBottomWidth !== '0px') {
+        seen.add(style.borderBottomColor);
+        frames += 1;
+      }
+      if (frames < 20) requestAnimationFrame(sample);
+      else resolve([...seen]);
+    };
+    (window as unknown as { releasePasskeyStatus(): void }).releasePasskeyStatus();
+    requestAnimationFrame(sample);
+  }));
+
+  await expect(page.getByRole('link', { name: '패스키' })).toBeVisible();
+  expect(colors).toEqual([dividerColor]);
 });

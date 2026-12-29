@@ -1,10 +1,12 @@
 import { useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { Ref } from "react";
-import { ChevronDown, ChevronUp, Check, GripVertical, Pencil, Trash2, X } from "lucide-react";
+import { Check, Pencil, Trash2, X } from "lucide-react";
 import { PasswordField } from "@/components/PasswordField";
 import type { AccountField, FieldType } from "@/models/account";
 import { getFieldTypeLabel, getFieldTypePlaceholder, getSelectableFieldTypeOptions, valueFitsFieldType } from "@/models/fieldTypes";
 import { Input } from "@/components/inputs";
+import { SortableFieldCard } from "@/components/sortableFields/SortableFieldCard";
+import { fieldButtonClass } from "@/components/sortableFields/fieldButtonClass";
 import { fieldLabelInputId, hasUnnamedValue } from "../fieldLabel";
 
 export interface FieldMetadataIssue {
@@ -33,7 +35,8 @@ export interface FieldEditorProps {
   canMoveUp?: boolean;
   canMoveDown?: boolean;
   onMove?: (id: string, delta: -1 | 1) => void;
-  rootRef?: Ref<HTMLDivElement>;
+  slotRef?: Ref<HTMLDivElement>;
+  cardRef?: Ref<HTMLDivElement>;
   handleRef?: Ref<HTMLButtonElement>;
   dragging?: boolean;
   autoEdit?: boolean;
@@ -51,7 +54,8 @@ export function FieldEditor({
   canMoveUp = false,
   canMoveDown = false,
   onMove,
-  rootRef,
+  slotRef,
+  cardRef,
   handleRef,
   dragging = false,
   autoEdit = false,
@@ -129,8 +133,6 @@ export function FieldEditor({
       return { field: { ...field, label: name, type, value: nextValue }, issue, discardsValue: Boolean(originalValue && !nextValue) };
     },
   }), [showMetadata, draftLabel, draftType, field, setAsideValue]);
-
-  const fieldButtonClass = "flex min-h-[44px] w-[44px] shrink-0 items-center justify-center rounded-md text-[var(--color-text-muted)] hover:bg-[var(--color-border)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-30";
 
   const renderFieldInput = () => {
     switch (field.type) {
@@ -276,24 +278,20 @@ export function FieldEditor({
   };
 
   return (
-    <div ref={rootRef} data-testid={testId} data-account-field-id={field.id} data-field-label={field.label} data-dragging={dragging || undefined} className={`grid grid-cols-[44px_minmax(0,1fr)] gap-x-2 gap-y-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-code-bg)] p-2 ${dragging ? "shadow-lg ring-1 ring-[var(--color-accent)]" : ""}`}>
-      <button
-        type="button"
-        aria-label={`${fieldName} 순서 드래그`}
-        className={`${fieldButtonClass} touch-none cursor-grab active:cursor-grabbing`}
-        ref={handleRef}
-        aria-keyshortcuts="ArrowUp ArrowDown"
-        onKeyDown={(event) => {
-          if (dragging) return;
-          if (event.key === "ArrowUp" && canMoveUp) { event.preventDefault(); onMove?.(field.id, -1); }
-          if (event.key === "ArrowDown" && canMoveDown) { event.preventDefault(); onMove?.(field.id, 1); }
-        }}
-      >
-        <GripVertical size={17} aria-hidden="true" />
-      </button>
-
-      <div className="min-w-0 flex flex-wrap items-center gap-1">
-        {showMetadata ? (
+    <SortableFieldCard
+      fieldId={field.id}
+      fieldName={fieldName}
+      fieldLabel={field.label}
+      testId={testId}
+      slotRef={slotRef}
+      cardRef={cardRef}
+      handleRef={handleRef}
+      dragging={dragging}
+      canMoveUp={canMoveUp}
+      canMoveDown={canMoveDown}
+      onMove={(delta) => onMove?.(field.id, delta)}
+      header={
+        showMetadata ? (
           <>
             <Input id={labelInputId} variant={isNameMissing && !draftLabel.trim() ? "error" : "default"} errorId={labelErrorId}
               size="sm" value={draftLabel} onChange={(e) => { setDraftLabel(e.target.value); setLocalIssue(null); }} placeholder="항목 이름"
@@ -317,21 +315,21 @@ export function FieldEditor({
             <button type="button" ref={editButtonRef} className={`${fieldButtonClass} bg-[var(--color-utility-bg)]`} onClick={startEditing} aria-label={`${fieldName} 항목 수정`}><Pencil size={16} aria-hidden="true" /></button>
             <button type="button" className={`${fieldButtonClass} !text-[var(--color-error)]`} onClick={() => onRemove(field.id)} aria-label="필드 삭제"><Trash2 size={16} aria-hidden="true" /></button>
           </>
-        )}
-      </div>
-
-      {activeIssue?.kind === "type" && <p role="alert" className="col-start-2 text-xs text-[var(--color-error)]">{activeIssue.message}</p>}
-      {isNameMissing && <div className="col-start-2"><p id={labelErrorId} role="alert" className="text-left text-xs text-[var(--color-error)]">항목 이름을 입력해 주세요. 필요 없는 항목이면 삭제해 주세요.</p><button type="button" className="text-xs text-[var(--color-error)] underline" aria-label="필드 삭제" onClick={() => onRemove(field.id)}>필드 삭제</button></div>}
-      <div className="col-start-1 flex h-[44px] w-[44px] flex-col self-start">
-        <button type="button" className="flex h-1/2 items-center justify-center rounded-sm bg-[var(--color-utility-bg)] text-[var(--color-text-h)] hover:bg-[var(--color-border)] disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]" disabled={!canMoveUp} onClick={() => onMove?.(field.id, -1)} aria-label={`${fieldName} 위로 이동`}><ChevronUp size={15} aria-hidden="true" /></button>
-        <button type="button" className="flex h-1/2 items-center justify-center rounded-sm bg-[var(--color-utility-bg)] text-[var(--color-text-h)] hover:bg-[var(--color-border)] disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]" disabled={!canMoveDown} onClick={() => onMove?.(field.id, 1)} aria-label={`${fieldName} 아래로 이동`}><ChevronDown size={15} aria-hidden="true" /></button>
-      </div>
+        )
+      }
+      notice={
+        <>
+          {activeIssue?.kind === "type" && <p role="alert" className="col-start-2 text-xs text-[var(--color-error)]">{activeIssue.message}</p>}
+          {isNameMissing && <div className="col-start-2"><p id={labelErrorId} role="alert" className="text-left text-xs text-[var(--color-error)]">항목 이름을 입력해 주세요. 필요 없는 항목이면 삭제해 주세요.</p><button type="button" className="text-xs text-[var(--color-error)] underline" aria-label="필드 삭제" onClick={() => onRemove(field.id)}>필드 삭제</button></div>}
+        </>
+      }
+    >
       <div className="col-start-2 min-w-0 [&>div]:!mt-0 [&_input]:min-h-[44px] [&_select]:min-h-[44px]">{renderFieldInput()}</div>
       {setAsideValue && !field.value && (
         <p role="status" className="col-start-2 text-left text-xs text-[var(--color-text-muted)]">
           이 종류에는 넣을 수 없는 값이라 비웠어요. 종류를 되돌리면 이전 값이 다시 나와요.
         </p>
       )}
-    </div>
+    </SortableFieldCard>
   );
 }

@@ -1,6 +1,5 @@
-import { DragDropProvider } from "@dnd-kit/react";
-import { isSortable, useSortable } from "@dnd-kit/react/sortable";
-import { Accessibility, Feedback, PointerSensor } from "@dnd-kit/dom";
+import { SortableFieldList } from "@/components/sortableFields/SortableFieldList";
+import { useSortableField } from "@/components/sortableFields/useSortableField";
 import { FieldEditor } from "./FieldEditor";
 import type { FieldEditorMetadataHandle, FieldMetadataIssue, FieldEditorProps } from "./FieldEditor";
 import type { AccountField } from "@/models/account";
@@ -22,23 +21,8 @@ interface AccountFieldsSectionProps {
 }
 
 function SortableFieldEditor({ index, ...props }: FieldEditorProps & { index: number }) {
-  const { ref, handleRef, isDragging, isDropping } = useSortable({
-    id: props.field.id,
-    index,
-    transition: { duration: 180, easing: "ease-out", idle: false },
-    plugins: (defaults) => [...defaults, feedback],
-  });
-  return <FieldEditor {...props} rootRef={ref} handleRef={handleRef} dragging={isDragging || isDropping} />;
+  return <FieldEditor {...props} {...useSortableField(props.field.id, index)} />;
 }
-
-const feedback = Feedback.configure({ feedback: "move" });
-const accessibility = Accessibility.configure({
-  screenReaderInstructions: { draggable: "위 또는 아래 방향키로 항목을 한 칸 이동할 수 있어요." },
-  announcements: {
-    dragstart: () => "항목을 이동하고 있어요.",
-    dragend: () => "항목 이동을 종료했어요.",
-  },
-});
 
 export function AccountFieldsSection({
   fields,
@@ -70,38 +54,26 @@ export function AccountFieldsSection({
         </button>
       </div>
 
-      <DragDropProvider
-        sensors={[PointerSensor]}
-        plugins={(defaults) => defaults.map((plugin) => plugin === Accessibility ? accessibility : plugin)}
-        onDragEnd={({ operation, canceled }) => {
-          const { source } = operation;
-          if (!canceled && isSortable(source) && source.initialIndex !== source.index) {
-            onDropField(String(source.id), source.index);
-          }
-        }}
-      >
-        <div className="space-y-2" data-testid="account-field-editor-list">
-          {fields.map((field, index) => (
-            <SortableFieldEditor
-              key={field.id}
-              index={index}
-              testId="account-field-editor"
-              field={field}
-              autoEdit={field.id === autoEditFieldId}
-              metadataIssue={metadataIssue?.id === field.id ? metadataIssue : null}
-              metadataRef={(editor) => registerMetadataEditor(field.id, editor)}
-              canMoveUp={index > 0}
-              canMoveDown={index < fields.length - 1}
-              onMove={onMoveField}
-              showErrors={showErrors}
-              onUpdate={onUpdateField}
-              onRemove={onRemoveField}
-              onGeneratePassword={onOpenPasswordGenerator}
-            />
-          ))}
-        </div>
-      </DragDropProvider>
-      <p className="sr-only" aria-live="polite">{moveAnnouncement}</p>
+      <SortableFieldList testId="account-field-editor-list" moveAnnouncement={moveAnnouncement} onDropField={onDropField}>
+        {fields.map((field, index) => (
+          <SortableFieldEditor
+            key={field.id}
+            index={index}
+            testId="account-field-editor"
+            field={field}
+            autoEdit={field.id === autoEditFieldId}
+            metadataIssue={metadataIssue?.id === field.id ? metadataIssue : null}
+            metadataRef={(editor) => registerMetadataEditor(field.id, editor)}
+            canMoveUp={index > 0}
+            canMoveDown={index < fields.length - 1}
+            onMove={onMoveField}
+            showErrors={showErrors}
+            onUpdate={onUpdateField}
+            onRemove={onRemoveField}
+            onGeneratePassword={onOpenPasswordGenerator}
+          />
+        ))}
+      </SortableFieldList>
     </>
   );
 }

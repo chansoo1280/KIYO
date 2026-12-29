@@ -52,9 +52,10 @@ export function AppInfo() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="개인정보처리방침 보기"
-                className="inline-flex min-h-[44px] items-center justify-center rounded-md px-3 text-sm font-semibold text-[var(--color-text)] hover:bg-[var(--color-utility-bg)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-md px-4 text-sm font-semibold text-[var(--color-text-h)] hover:bg-[var(--color-code-bg)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
               >
                 보기
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
             </SettingsRow>
             <SettingsRow label="오픈소스 라이선스">

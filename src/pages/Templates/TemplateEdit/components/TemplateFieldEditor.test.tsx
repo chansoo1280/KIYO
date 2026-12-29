@@ -6,11 +6,10 @@ import type { TemplateField } from "@/models/template";
 const renderEditor = (field: TemplateField, onChange = vi.fn()) => {
   render(
     <TemplateFieldEditor
+      fieldKey="field-1"
       field={field}
       index={0}
       onChange={onChange}
-      onMoveUp={vi.fn()}
-      onMoveDown={vi.fn()}
       onDelete={vi.fn()}
       allLabels={[field.label]}
     />,
