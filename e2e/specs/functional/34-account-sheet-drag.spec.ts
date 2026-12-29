@@ -58,6 +58,23 @@ const center = async (locator: Locator) => {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 };
 
+const recordTops = (page: Page, selector: string) => page.evaluate((target) => {
+  const seen: number[] = [];
+  Object.assign(window, { seenSheetTops: seen });
+  const sample = () => {
+    const title = document.querySelector(target);
+    if (title) seen.push(title.getBoundingClientRect().top);
+    requestAnimationFrame(sample);
+  };
+  sample();
+}, selector);
+
+const expectRose = async (page: Page, resting: number) => {
+  const tops = await page.evaluate(() => (window as unknown as { seenSheetTops: number[] }).seenSheetTops);
+  expect(tops[0]).toBeGreaterThan(resting + 100);
+  expect(tops.filter((value) => value > resting + 5 && value < tops[0] - 5).length).toBeGreaterThan(2);
+};
+
 test.use({ viewport: { width: 384, height: 796 }, hasTouch: true });
 
 test.beforeEach(async ({ page }) => {
@@ -68,21 +85,10 @@ test.beforeEach(async ({ page }) => {
 
 test.describe('계정 상세 시트의 움직임과 드래그', () => {
   test('계정을 누르면 시트가 아래에서 올라온다', async ({ page }) => {
-    await page.evaluate(() => {
-      const seen: number[] = [];
-      Object.assign(window, { seenSheetTops: seen });
-      const sample = () => {
-        const title = document.querySelector('#account-sheet-title');
-        if (title) seen.push(title.getBoundingClientRect().top);
-        requestAnimationFrame(sample);
-      };
-      sample();
-    });
+    await recordTops(page, '#account-sheet-title');
     await openSheet(page, 1);
     const resting = await settledTop(page, 1);
-    const tops = await page.evaluate(() => (window as unknown as { seenSheetTops: number[] }).seenSheetTops);
-    expect(tops[0]).toBeGreaterThan(resting + 100);
-    expect(tops.filter((value) => value > resting + 5 && value < tops[0] - 5).length).toBeGreaterThan(2);
+    await expectRose(page, resting);
   });
 
   test('시트 윗부분을 끌면 손가락을 따라오고, 충분히 내려 놓으면 닫힌다', async ({ page }) => {
@@ -176,11 +182,11 @@ test.describe('템플릿 선택 시트의 움직임과 드래그', () => {
   };
 
   test('아래에서 올라오고, 윗부분을 끌어내리면 닫히고 연 버튼으로 포커스가 돌아온다', async ({ page }) => {
+    await recordTops(page, '#template-picker-title');
     await openPicker(page);
-    const moving = await page.evaluate(() => document.getAnimations().some((animation) => (animation as CSSTransition).transitionProperty === 'transform'));
-    expect(moving).toBe(true);
     await settled(page);
     const resting = await top(title(page));
+    await expectRose(page, resting);
 
     await drag(page, await center(title(page)), 40);
     await settled(page);
