@@ -10,6 +10,7 @@ import {
 } from "@/persistence/vaultPersistence";
 import { fileTable } from "@/database/fileTable";
 import { KiyoSecureKey } from "@/plugins/kiyosecurekey";
+import { lastDeviceStatus, readBiometricKeyExists, readBiometry } from "@/plugins/deviceStatus";
 import { MIN_PIN_LENGTH } from "@/crypto/pinStrength";
 import { mapError } from "@/utils/mapError";
 import { vaultEpoch } from "@/persistence/vaultWriteQueue";
@@ -61,8 +62,13 @@ const Auth = () => {
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
   const [isVerifying, setIsVerifying] = useState(false);
-  const [biometryAvailable, setBiometryAvailable] = useState<{ available: boolean; type: string }>({ available: false, type: "none" });
-  const [showBiometricButton, setShowBiometricButton] = useState(false);
+  const [biometryAvailable, setBiometryAvailable] = useState<{ available: boolean; type: string }>(
+    () => lastDeviceStatus.biometry ?? { available: false, type: "none" },
+  );
+  const [showBiometricButton, setShowBiometricButton] = useState(
+    () => !!lastDeviceStatus.biometricKeyExists && !!lastDeviceStatus.biometry?.available,
+  );
+  const [biometricReady, setBiometricReady] = useState(false);
   const [lockRemainingMs, setLockRemainingMs] = useState(() => getPinLockRemainingMs());
   const isPinLocked = lockRemainingMs > 0;
   const busyRef = useRef(false);
@@ -91,15 +97,12 @@ const Auth = () => {
 
       if (encrypted) {
         try {
-          const hasKeyResult = await KiyoSecureKey.hasKey();
-          if (hasKeyResult.exists) {
-            const bioResult = await KiyoSecureKey.isBiometryAvailable();
-            if (bioResult.available) {
-              setBiometryAvailable(bioResult);
-              setShowBiometricButton(true);
-            }
-          }
+          const bioResult = (await readBiometricKeyExists()) ? await readBiometry() : null;
+          if (bioResult?.available) setBiometryAvailable(bioResult);
+          setShowBiometricButton(!!bioResult?.available);
+          setBiometricReady(!!bioResult?.available);
         } catch (err) {
+          setShowBiometricButton(false);
           devLog.warn("Biometric check failed:", err);
         }
       }
@@ -198,7 +201,7 @@ const Auth = () => {
   }, [fileName, navigate]);
 
   useEffect(() => {
-    if (!showBiometricButton) return;
+    if (!biometricReady) return;
     let disposed = false;
     const tryAutoPrompt = () => {
       if (disposed || !autoPromptArmedRef.current || busyRef.current) return;
@@ -217,7 +220,7 @@ const Auth = () => {
       disposed = true;
       void listener.then((handle) => handle.remove());
     };
-  }, [showBiometricButton, handleBiometricLogin]);
+  }, [biometricReady, handleBiometricLogin]);
 
   const closeAndGoHome = async () => {
     await closeDataFile();
