@@ -2,6 +2,7 @@ package io.github.chansoo1280.kiyo.securekey
 
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.security.keystore.UserNotAuthenticatedException
 import android.util.Base64
@@ -38,6 +39,7 @@ class BiometricAuthHelper internal constructor(
     // 결정: docs/decisions/0002-biometric-no-cryptoobject.md
     suspend fun storeKey(cryptoKeyBase64: String): Result<Unit> = withContext(Dispatchers.IO) {
         try {
+            deleteInvalidatedMasterKey()
             val masterKey = getOrCreateMasterKey()
             val plainKeyBytes = Base64.decode(cryptoKeyBase64, Base64.NO_WRAP)
 
@@ -75,6 +77,9 @@ class BiometricAuthHelper internal constructor(
             Result.success(Base64.encodeToString(plainKeyBytes, Base64.NO_WRAP))
         } catch (e: AEADBadTagException) {
             Log.e(TAG, "Stored biometric key data is corrupted (GCM tag mismatch). Re-enrollment required.", e)
+            Result.failure(BiometricKeyCorruptedException())
+        } catch (e: KeyPermanentlyInvalidatedException) {
+            Log.e(TAG, "Biometric key was invalidated by a biometric enrollment change. Re-enrollment required.", e)
             Result.failure(BiometricKeyCorruptedException())
         } catch (e: Exception) {
             Log.e(TAG, "unlockKeyWithBiometric failed", e)
@@ -188,6 +193,21 @@ class BiometricAuthHelper internal constructor(
         } catch (e: Exception) {
             Log.e(TAG, "isBiometryAvailable failed", e)
             Result.failure(e)
+        }
+    }
+
+    // 참고: docs/specs/biometric-unlock.md 5장
+    private fun deleteInvalidatedMasterKey() {
+        val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER)
+        keyStore.load(null)
+        if (!keyStore.containsAlias(KEY_ALIAS)) return
+        try {
+            Cipher.getInstance(TRANSFORMATION).init(Cipher.ENCRYPT_MODE, getOrCreateMasterKey())
+        } catch (e: KeyPermanentlyInvalidatedException) {
+            Log.w(TAG, "Deleting the biometric key invalidated by a biometric enrollment change")
+            keyStore.deleteEntry(KEY_ALIAS)
+        } catch (e: UserNotAuthenticatedException) {
+            Log.d(TAG, "Biometric key is valid and waits for authentication")
         }
     }
 

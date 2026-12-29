@@ -46,6 +46,7 @@ param(
 $MarkerTag = "BIOMETRIC_E2E"
 $FingerId = "1"
 $WrongFingerId = "9"
+$NewFingerId = "2"
 
 Assert-EmulatorConnected
 
@@ -79,7 +80,7 @@ function Start-FingerprintWatcher {
     (링 버퍼가 넘쳐 오래된 마커가 밀려나도 이미 처리된 것이라 무시하면 됨)
     #>
     $job = Start-Job -ScriptBlock {
-        param($adbPath, $serial, $tag, $fingerId, $timeoutSec, $wrongFingerId)
+        param($adbPath, $serial, $tag, $fingerId, $timeoutSec, $wrongFingerId, $newFingerId)
         $adb = $adbPath
         & $adb -s $serial logcat -c 2>$null | Out-Null
         $processedMarkers = @{}
@@ -88,7 +89,7 @@ function Start-FingerprintWatcher {
             if ($lines) {
                 # logcat -s 출력은 "TAG: message" 형태로 태그 뒤 콜론이 붙는다 (2026-08-27 실측 버그:
                 # 콜론 미고려 정규식이라 마커가 절대 매칭되지 않아 주입이 안 일어났음)
-                $matchesFound = [regex]::Matches($lines, "$tag`:?\s+(\S+)\s+(AWAIT_FINGER|CANCEL_FINGER|WRONG_THEN_FINGER)")
+                $matchesFound = [regex]::Matches($lines, "$tag`:?\s+(\S+)\s+(AWAIT_FINGER|CANCEL_FINGER|WRONG_THEN_FINGER|NEW_FINGER)")
                 foreach ($m in $matchesFound) {
                     $marker = $m.Groups[1].Value
                     $action = $m.Groups[2].Value
@@ -112,6 +113,9 @@ function Start-FingerprintWatcher {
                         & $adb -s $serial emu "finger touch $fingerId" 2>$null | Out-Null
                         Start-Sleep -Milliseconds 800
                         & $adb -s $serial emu "finger touch $fingerId" 2>$null | Out-Null
+                    } elseif ($action -eq "NEW_FINGER") {
+                        Write-Output "[$marker] injecting new finger for enrollment"
+                        & $adb -s $serial emu "finger touch $newFingerId" 2>$null | Out-Null
                     } else {
                         Write-Output "[$marker] cancelling prompt (back key)"
                         & $adb -s $serial shell "input keyevent KEYCODE_BACK" 2>$null | Out-Null
@@ -120,7 +124,7 @@ function Start-FingerprintWatcher {
             }
             Start-Sleep -Milliseconds 500
         }
-    } -ArgumentList $adb, $Serial, $MarkerTag, $FingerId, $MarkerTimeoutSec, $WrongFingerId
+    } -ArgumentList $adb, $Serial, $MarkerTag, $FingerId, $MarkerTimeoutSec, $WrongFingerId, $NewFingerId
     return $job
 }
 
