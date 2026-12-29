@@ -200,4 +200,4 @@ adb exec-out run-as io.github.chansoo1280.kiyo cat cache/<파일 이름> > failu
 - 테스트 종류나 실행 방법이 바뀌면 `docs/specs/testing.md`를 같은 PR에서 고친다.
 - PR에 실행 번호, 묶음, 빌드 종류, 결과를 적는다.
 | `StaleObjectException` (자동완성 제안을 누를 때) | 찾은 뒤 누르기 전에 제안 창이 다시 그려짐 | 다시 찾아 누른다. `AutofillLoginPage.selectAutofillSuggestion` 사용 |
-| 지문을 새로 등록했는데 옛 키로 볼트가 그대로 열림 | 키 유효시간(30분) 안의 앞선 인증이 아직 유효함 | 유효시간이 짧은 키를 미리 만들어 둔다(`BiometricUnlockE2ETest.createMasterKeyWithShortValidity`) |
+| 지문을 새로 등록했는데 옛 키로 볼트가 그대로 열림 | 키 유효시간(1분) 안의 앞선 인증이 아직 유효함 | 1분 넘게 기다린 뒤 연다(`BiometricUnlockE2ETest`의 `KEY_VALIDITY_WAIT_MS`) |
