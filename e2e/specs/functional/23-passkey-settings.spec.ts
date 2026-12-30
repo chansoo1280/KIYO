@@ -20,7 +20,7 @@ test('합성 Android 상태: 실제 설정 메뉴와 스위치가 이 파일만 
     Object.assign(window, { Capacitor: {
       PluginHeaders: [{ name: 'KiyoPasskey', methods: [{ name: 'getStatus', rtype: 'promise' }, { name: 'openSettings', rtype: 'promise' }] }],
       nativePromise: async (_name: string, method: string) => {
-        if (method === 'getStatus') return { supported: true, enabled: false, appList: { expiresAt: '2027-06-28', expired: false, apps: ['네이버', 'Discord'] } };
+        if (method === 'getStatus') return { supported: true, enabled: false, appList: { verifiedAt: '2026-12-30', stale: false, apps: ['네이버', 'Discord'] } };
         if (method === 'openSettings') return { accepted: false };
         throw new Error('unexpected test method');
       },
@@ -40,7 +40,7 @@ test('합성 Android 상태: 실제 설정 메뉴와 스위치가 이 파일만 
   await expect(requestApp).toHaveAttribute('href', 'https://github.com/chansoo1280/KIYO/issues/new?template=passkey-app-request.yml');
   await expect(requestApp).toHaveAttribute('rel', 'noopener noreferrer');
   await expect(requestApp).toHaveAttribute('target', '_blank');
-  await expect(page.getByText('2027년 6월 28일까지')).toBeVisible();
+  await expect(page.getByText('2026년 12월 30일 기준')).toBeVisible();
   await page.getByRole('button', { name: '지원 앱 목록 보기' }).click();
   const apps = page.getByRole('dialog', { name: '지원 앱 목록' });
   await expect(apps.getByRole('listitem')).toHaveText(['네이버', 'Discord']);

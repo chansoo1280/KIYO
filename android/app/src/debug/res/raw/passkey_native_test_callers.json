@@ -2,7 +2,6 @@
   "schemaVersion": 1,
   "catalogVersion": "2026-12-30.2",
   "verifiedAt": "2026-12-30",
-  "expiresAt": "2027-06-28",
   "entries": [
     {
       "name": "Synthetic native caller",

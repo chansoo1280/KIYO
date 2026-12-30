@@ -115,7 +115,7 @@
      - **결과 문서화**: `docs/reviews/YYYY-MM-DD-<감사 이름>.md`(예: `2026-12-04-mutation-audit.md`)로 저장
      - 가짜·약한 테스트는 `dev` 대상 PR로 고치거나 GitHub 이슈로 남김
 2. `dev` 대상 PR로 `package.json`의 `version`을 릴리스 버전으로 바꾼다(예: `0.2.0-dev.3` → `0.2.0`). 1단계 검토 문서(**브라우저 자동화 사용성 검토 + 테스트 감사 문서**)도 이 PR에 넣는다.
-3. `dev` → `master` PR을 올리고, PR에서 자동으로 도는 CI와 `android-e2e`가 모두 통과했는지 확인한다. 일반 앱 패스키 목록은 앱 서명과 공식 사이트를 다시 확인해 날짜를 갱신하고, 갱신한 버전을 늦어도 만료 한 달 전까지 출시한다. 지금 목록은 2027-06-28에 만료되므로 2027-05-28까지다. 앱 화면이 사용자에게 이 시점을 안내한다([018](018-passkey/spec.md) FR-N05).
+3. `dev` → `master` PR을 올리고, PR에서 자동으로 도는 CI와 `android-e2e`가 모두 통과했는지 확인한다. 일반 앱 패스키 목록은 앱 서명과 공식 사이트를 다시 확인해 확인일을 갱신한다. 확인한 지 150일 이상 지난 목록은 이 PR의 검사에서 실패한다([018](018-passkey/spec.md) FR-N05).
 4. **실사용 검토(Android)**: 릴리스 PR 브랜치로 서명된 릴리스 APK를 만들어(`npm run android:release:apk`) 실제 기기에 설치하고, [device-checks.md](device-checks.md)의 "출시 전 필수"를 확인한다. 문제가 있으면 `dev`에서 고친 뒤 3단계부터 다시 한다.
 5. 이상이 없으면 merge commit으로 병합한다.
 6. 병합 커밋에 `v<버전>` 태그를 달고, `master`에서 서명된 AAB를 빌드한다(아래 "서명된 릴리스 빌드"). Play 테스트 트랙에 올린 뒤 [device-checks.md](device-checks.md)의 "Play에 처음 올린 뒤에만 할 수 있는 것"을 확인하고 공개한다.

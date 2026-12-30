@@ -87,22 +87,23 @@ describe("패스키 설정", () => {
     expect(screen.queryByText(/공개 이슈에 민감한 정보는/)).not.toBeInTheDocument();
     expect(KiyoPasskey.openSettings).not.toHaveBeenCalled();
   });
-  it("지원 앱 목록의 만료일과 갱신 방법을 알리고, 만료되면 앱에서 멈춘 이유를 알린다", async () => {
-    vi.mocked(KiyoPasskey.getStatus).mockResolvedValue({ supported: true, enabled: true, appList: { expiresAt: "2027-06-28", expired: false, apps: ["네이버", "Discord"] } });
+  it("지원 앱 목록의 확인일을 보이고, 오래되면 경고 없이 업데이트를 안내한다", async () => {
+    vi.mocked(KiyoPasskey.getStatus).mockResolvedValue({ supported: true, enabled: true, appList: { verifiedAt: "2026-12-30", stale: false, apps: ["네이버", "Discord"] } });
     mount("/settings/passkey");
-    expect(await screen.findByText("2027년 6월 28일까지")).toBeVisible();
-    expect(screen.getByText(/만료 한 달 전부터 KIYO를 업데이트하여 갱신할 수 있습니다/)).toBeVisible();
+    expect(await screen.findByText("2026년 12월 30일 기준")).toBeVisible();
+    expect(screen.queryByText(/KIYO를 업데이트하십시오/)).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
-    vi.mocked(KiyoPasskey.getStatus).mockResolvedValue({ supported: true, enabled: true, appList: { expiresAt: "2027-06-28", expired: true, apps: ["네이버", "Discord"] } });
+    vi.mocked(KiyoPasskey.getStatus).mockResolvedValue({ supported: true, enabled: true, appList: { verifiedAt: "2026-12-30", stale: true, apps: ["네이버", "Discord"] } });
     await act(async () => resume?.());
-    expect(screen.getByText("2027년 6월 28일 만료됨")).toBeVisible();
-    expect(screen.getByRole("alert")).toHaveTextContent("KIYO를 업데이트하십시오. 브라우저에서는 계속");
+    expect(screen.getByText("2026년 12월 30일 기준")).toBeVisible();
+    expect(screen.getByText(/KIYO를 업데이트하십시오. 앱에서 패스키는 계속 사용할 수 있습니다/)).toBeVisible();
+    expect(screen.queryByRole("alert")).toBeNull();
     vi.mocked(KiyoPasskey.getStatus).mockRejectedValue(new Error("bridge"));
     await act(async () => resume?.());
-    expect(screen.getByText("2027년 6월 28일 만료됨")).toBeVisible();
+    expect(screen.getByText("2026년 12월 30일 기준")).toBeVisible();
   });
   it("지원 앱 목록의 보기를 누르면 앱 이름이 창으로 나온다", async () => {
-    vi.mocked(KiyoPasskey.getStatus).mockResolvedValue({ supported: true, enabled: true, appList: { expiresAt: "2027-06-28", expired: false, apps: ["네이버", "Discord"] } });
+    vi.mocked(KiyoPasskey.getStatus).mockResolvedValue({ supported: true, enabled: true, appList: { verifiedAt: "2026-12-30", stale: false, apps: ["네이버", "Discord"] } });
     mount("/settings/passkey");
     await userEvent.click(await screen.findByRole("button", { name: "지원 앱 목록 보기" }));
     const dialog = screen.getByRole("dialog", { name: "지원 앱 목록" });

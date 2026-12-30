@@ -6,14 +6,12 @@ import io.github.chansoo1280.kiyo.BuildConfig
 import io.github.chansoo1280.kiyo.R
 import java.net.URI
 import java.security.MessageDigest
-import java.time.LocalDate
-import java.time.ZoneOffset
 import java.util.Locale
 
 internal data class VerifiedSite(val origin: String, val rpId: String, val native: NativeBinding? = null)
 
 internal class TrustedCallers(private val allowlist: String, private val native: NativeCatalog? = null,
-    private val nativeTest: NativeCatalog? = null, private val today: () -> LocalDate = { LocalDate.now(ZoneOffset.UTC) }) {
+    private val nativeTest: NativeCatalog? = null) {
     fun verify(caller: CallingAppInfo?, requestedRpId: String?): VerifiedSite? {
         if (caller == null) return null
         // 참고: docs/specs/018-passkey/spec.md FR-N02
@@ -35,10 +33,9 @@ internal class TrustedCallers(private val allowlist: String, private val native:
             val active = signing.apkContentsSigners?.singleOrNull() ?: return null
             MessageDigest.getInstance("SHA-256").digest(active.toByteArray())
         } catch (_: RuntimeException) { return null }
-        val date = today()
-        return native?.verify(caller.packageName, sha, requestedRpId, date)
+        return native?.verify(caller.packageName, sha, requestedRpId)
             ?: if (BuildConfig.DEBUG && caller.packageName == "io.github.chansoo1280.kiyo.passkeytest" &&
-                requestedRpId == "kiyo.test") nativeTest?.verify(caller.packageName, sha, requestedRpId, date) else null
+                requestedRpId == "kiyo.test") nativeTest?.verify(caller.packageName, sha, requestedRpId) else null
     }
 
     companion object {

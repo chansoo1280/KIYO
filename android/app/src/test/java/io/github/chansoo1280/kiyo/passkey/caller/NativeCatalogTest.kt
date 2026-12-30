@@ -12,7 +12,6 @@ import java.time.LocalDate
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [33])
 class NativeCatalogTest {
-    private val date = LocalDate.parse("2026-12-30")
     private fun source(variant: String, name: String): String {
         val file = "src/$variant/res/raw/$name.json"
         return listOf(File(file), File("app", file), File("android/app", file)).first { it.isFile }.readText()
@@ -35,17 +34,15 @@ class NativeCatalogTest {
             val rel = row.getJSONArray("associations")
             for (j in 0 until rel.length()) {
                 val rp = rel.getJSONObject(j).getString("rpId")
-                val site = requireNotNull(catalog.verify(pkg, signer, rp, date))
+                val site = requireNotNull(catalog.verify(pkg, signer, rp))
                 assertEquals(rp, site.rpId)
                 assertEquals(pkg, site.native?.packageName)
                 assertTrue(site.origin.startsWith("android:apk-key-hash:"))
-                assertNull(catalog.verify(pkg, ByteArray(32), rp, date))
-                assertNull(catalog.verify("$pkg.test", signer, rp, date))
-                assertNull(catalog.verify(pkg, signer, "sub.$rp", date))
-                assertNull(catalog.verify(pkg, signer, "$rp.other", date))
-                assertNull(catalog.verify(pkg, signer, rp.uppercase(), date))
-                assertNull(catalog.verify(pkg, signer, rp, date.minusDays(1)))
-                assertNull(catalog.verify(pkg, signer, rp, date.plusDays(181)))
+                assertNull(catalog.verify(pkg, ByteArray(32), rp))
+                assertNull(catalog.verify("$pkg.test", signer, rp))
+                assertNull(catalog.verify(pkg, signer, "sub.$rp"))
+                assertNull(catalog.verify(pkg, signer, "$rp.other"))
+                assertNull(catalog.verify(pkg, signer, rp.uppercase()))
             }
         }
         assertEquals(expected, actual)
@@ -57,29 +54,30 @@ class NativeCatalogTest {
         val catalog = requireNotNull(NativeCatalog.parse(raw))
         val naver = bytes("0b8b8523bb4aeffa346e4bdd4fbf7d193450569aa14aaad4adfd94a3f7b227bb")
         val amazon2 = bytes("7cac391937981b6134bdce1fd9834c253181f5abf91ded6078210d0f91ace360")
-        assertNotNull(catalog.verify("com.nhn.android.search", naver, "naver.com", date))
-        assertNotNull(catalog.verify("com.nhn.android.search", naver, "nid.naver.com", date))
-        assertNull(catalog.verify("com.nhn.android.search", naver, "www.naver.com", date))
-        assertNull(catalog.verify("com.nhn.android.search", naver, null, date))
-        assertNull(catalog.verify("com.amazon.mShop.android.shopping", amazon2, "www.amazon.com", date))
-        assertNull(catalog.verify("com.naverfin.payapp", bytes("89665e8ddb5a9b270c527fdea90d2a7071affa6624c3cd341f144d15c4f49647"), "naver.com", date))
+        assertNotNull(catalog.verify("com.nhn.android.search", naver, "naver.com"))
+        assertNotNull(catalog.verify("com.nhn.android.search", naver, "nid.naver.com"))
+        assertNull(catalog.verify("com.nhn.android.search", naver, "www.naver.com"))
+        assertNull(catalog.verify("com.nhn.android.search", naver, null))
+        assertNull(catalog.verify("com.amazon.mShop.android.shopping", amazon2, "www.amazon.com"))
+        assertNull(catalog.verify("com.naverfin.payapp", bytes("89665e8ddb5a9b270c527fdea90d2a7071affa6624c3cd341f144d15c4f49647"), "naver.com"))
     }
 
-    @Test fun reportedExpiryMatchesTheLastDayRequestsAreAccepted() {
-        val catalog = requireNotNull(NativeCatalog.parse(raw))
+    @Test fun oldListIsReportedStaleButStillAcceptsMatchingAppsAndRejectsChangedSigners() {
         val signer = bytes("0b8b8523bb4aeffa346e4bdd4fbf7d193450569aa14aaad4adfd94a3f7b227bb")
-        val last = catalog.expiresAt
-        assertEquals(LocalDate.parse(JSONObject(raw).getString("expiresAt")), last)
-        assertFalse(catalog.expiredOn(last))
-        assertNotNull(catalog.verify("com.nhn.android.search", signer, "naver.com", last))
-        assertTrue(catalog.expiredOn(last.plusDays(1)))
-        assertNull(catalog.verify("com.nhn.android.search", signer, "naver.com", last.plusDays(1)))
+        val current = requireNotNull(NativeCatalog.parse(raw))
+        assertEquals(LocalDate.parse(JSONObject(raw).getString("verifiedAt")), current.verifiedAt)
+        assertFalse(current.staleOn(current.verifiedAt.plusDays(180)))
+        assertTrue(current.staleOn(current.verifiedAt.plusDays(181)))
+        val old = requireNotNull(NativeCatalog.parse(raw.replace("\"verifiedAt\": \"${current.verifiedAt}\"", "\"verifiedAt\": \"2020-01-01\"")))
+        assertTrue(old.staleOn())
+        assertNotNull(old.verify("com.nhn.android.search", signer, "naver.com"))
+        assertNull(old.verify("com.nhn.android.search", ByteArray(32), "naver.com"))
     }
 
     @Test fun malformedProvenanceDatesOrRelationCannotBeParsed() {
         assertNull(NativeCatalog.parse(raw.replace("get_login_creds", "get_login_creds_fake")))
         assertNull(NativeCatalog.parse(raw.replace("https://naver.com/", "http://naver.com/")))
-        assertNull(NativeCatalog.parse(raw.replace("2027-06-28", "2028-06-28")))
+        assertNull(NativeCatalog.parse(raw.replaceFirst("2026-12-30\",", "2026-13-30\",")))
         assertNull(NativeCatalog.parse(raw.replace("\"schemaVersion\": 1", "\"schemaVersion\": 2")))
     }
 }

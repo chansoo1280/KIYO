@@ -44,9 +44,8 @@ class TrustedCallersTest {
     @Test fun absentOriginRequiresCurrentNativeSignerAndExactRpButRejectedOriginNeverFallsBack() {
         val native = requireNotNull(NativeCatalog.parse(source("src/debug/res/raw/passkey_native_test_callers.json").readText()))
         val prod = requireNotNull(NativeCatalog.parse(source("src/main/res/raw/passkey_native_callers.json").readText()))
-        val now = { java.time.LocalDate.parse("2026-12-30") }
-        val debug = TrustedCallers(source("src/debug/res/raw/passkey_trusted_callers.json").readText(), prod, native, now)
-        val release = TrustedCallers(source("src/main/res/raw/passkey_trusted_callers.json").readText(), prod, null, now)
+        val debug = TrustedCallers(source("src/debug/res/raw/passkey_trusted_callers.json").readText(), prod, native)
+        val release = TrustedCallers(source("src/main/res/raw/passkey_trusted_callers.json").readText(), prod)
         val normal = caller(testPackage, fixture, null)
         val accepted = requireNotNull(debug.verify(normal, "kiyo.test"))
         assertEquals(testPackage, accepted.native?.packageName)
