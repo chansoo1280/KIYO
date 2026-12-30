@@ -84,7 +84,9 @@ def main():
     expires = dt.date.fromisoformat(catalog["expiresAt"])
     assert 0 <= (expires - reviewed).days <= 180
     if online:
-        assert reviewed <= dt.datetime.now(dt.timezone.utc).date() <= expires, "native list expired; review and rebuild"
+        today = dt.datetime.now(dt.timezone.utc).date()
+        assert reviewed <= today, "native list is dated in the future"
+        assert (expires - today).days >= 31, "native list expires within a month; review it and renew the dates"
     entries = catalog["entries"]
     assert len(entries) == len(APPROVED)
     assert {x["packageName"] for x in entries} == APPROVED

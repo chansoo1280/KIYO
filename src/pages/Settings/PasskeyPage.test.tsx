@@ -91,7 +91,7 @@ describe("패스키 설정", () => {
     vi.mocked(KiyoPasskey.getStatus).mockResolvedValue({ supported: true, enabled: true, appList: { expiresAt: "2027-06-28", expired: false, apps: ["네이버", "Discord"] } });
     mount("/settings/passkey");
     expect(await screen.findByText("2027년 6월 28일까지")).toBeVisible();
-    expect(screen.getByText(/KIYO를 업데이트하면 갱신됩니다/)).toBeVisible();
+    expect(screen.getByText(/만료 한 달 전부터 KIYO를 업데이트하여 갱신할 수 있습니다/)).toBeVisible();
     expect(screen.queryByRole("alert")).toBeNull();
     vi.mocked(KiyoPasskey.getStatus).mockResolvedValue({ supported: true, enabled: true, appList: { expiresAt: "2027-06-28", expired: true, apps: ["네이버", "Discord"] } });
     await act(async () => resume?.());

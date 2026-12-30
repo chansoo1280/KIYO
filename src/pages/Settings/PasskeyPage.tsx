@@ -28,7 +28,7 @@ function SupportedApps({ expiresAt, expired, apps }: PasskeyAppList) {
       <span className="mt-1 block text-xs text-[var(--color-text)]">{koreanDate(expiresAt)}{expired ? " 만료됨" : "까지"}</span>
       <p role={expired ? "alert" : undefined} className={`mt-1 break-keep text-xs ${expired ? "text-[var(--color-error)]" : "text-[var(--color-text)]"}`}>{expired
         ? "만료되어 앱에서 패스키를 사용할 수 없습니다. KIYO를 업데이트하십시오. 브라우저에서는 계속 사용할 수 있습니다."
-        : "만료되면 앱에서 패스키를 사용할 수 없습니다. KIYO를 업데이트하면 갱신됩니다."}</p></>}>
+        : "만료 한 달 전부터 KIYO를 업데이트하여 갱신할 수 있습니다. 만료되면 앱에서 패스키를 사용할 수 없습니다."}</p></>}>
       <Button variant="ghost" label="보기" aria-label="지원 앱 목록 보기" onClick={() => setOpen(true)} />
       <BaseDialog open={open} title="지원 앱 목록" onClose={() => setOpen(false)}>
         <ul className="mt-3 divide-y divide-[var(--color-border)] text-base text-[var(--color-text-h)]">
