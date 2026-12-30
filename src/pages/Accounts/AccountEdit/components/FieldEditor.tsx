@@ -37,7 +37,7 @@ export interface FieldEditorProps {
   onMove?: (id: string, delta: -1 | 1) => void;
   slotRef?: Ref<HTMLDivElement>;
   cardRef?: Ref<HTMLDivElement>;
-  handleRef?: Ref<HTMLButtonElement>;
+  handleRef?: (element: HTMLButtonElement | null) => void;
   dragging?: boolean;
   autoEdit?: boolean;
   metadataIssue?: FieldMetadataIssue | null;
