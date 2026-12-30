@@ -3,11 +3,12 @@
 No credentials, no redirects, no app runtime access. Never auto-modify the allowlist.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import datetime as dt
 import json
 from pathlib import Path
 import re
-import urllib.error
+import time
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -38,7 +39,39 @@ def read_official(url):
         assert len(body) <= 2_000_000, url
         value = json.loads(body)
         assert isinstance(value, list), url
-        return value
+        return {
+            (relation, statement["target"].get("package_name"), fp.replace(":", "").lower())
+            for statement in value
+            if isinstance(statement, dict) and statement.get("target", {}).get("namespace") == "android_app"
+            for relation in statement.get("relation", [])
+            for fp in statement["target"].get("sha256_cert_fingerprints", [])
+        }
+
+def read_google(rp):
+    url = f"https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://{rp}"
+    for attempt in range(12):
+        if attempt:
+            time.sleep(3)
+        with urllib.request.urlopen(url, timeout=30) as response:
+            value = json.load(response)
+        if value.get("statements"):
+            break
+    else:
+        raise SystemExit(f"{rp}: neither the site nor Google's API returned statements; run again, or run this with --online from a network that can open the site")
+    published = set()
+    for statement in value.get("statements", []):
+        app = statement["target"].get("androidApp")
+        if app and statement["source"]["web"]["site"].rstrip(".") == f"https://{rp}":
+            published.add((statement["relation"], app["packageName"],
+                           app["certificate"]["sha256Fingerprint"].replace(":", "").lower()))
+    return published
+
+def read_published(rp, url):
+    try:
+        return read_official(url)
+    except OSError as error:
+        print(f"{rp}: site unreachable ({error}); using Google's Digital Asset Links API")
+        return read_google(rp)
 
 def main():
     parser = argparse.ArgumentParser()
@@ -56,7 +89,12 @@ def main():
     assert len(entries) == len(APPROVED)
     assert {x["packageName"] for x in entries} == APPROVED
     sources = {}
+    if online:
+        sites = {a["source"]: a["rpId"] for entry in entries for a in entry["associations"]}
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            sources = dict(zip(sites, pool.map(read_published, sites.values(), sites)))
     count = 0
+    failures = []
     for entry in entries:
         assert entry["verifiedAt"] == catalog["verifiedAt"]
         assert re.fullmatch(r"[a-f0-9]{64}", entry["sha256"])
@@ -73,19 +111,9 @@ def main():
             assert set(association["relations"]) == RELATIONS
             count += 1
             if online:
-                if url not in sources:
-                    sources[url] = read_official(url)
-                verified = [
-                    statement for statement in sources[url]
-                    if isinstance(statement, dict) and RELATIONS <= set(statement.get("relation", []))
-                    and statement.get("target", {}).get("namespace") == "android_app"
-                    and statement["target"].get("package_name") == entry["packageName"]
-                    and entry["sha256"] in {
-                        fp.replace(":", "").lower()
-                        for fp in statement["target"].get("sha256_cert_fingerprints", [])
-                    }
-                ]
-                assert verified, f"missing published association: {entry['packageName']} {rp}"
+                if not all((relation, entry["packageName"], entry["sha256"]) in sources[url] for relation in RELATIONS):
+                    failures.append(f"{entry['packageName']} {rp}")
+    assert not failures, "missing published association: " + ", ".join(failures)
     assert load(MAIN / "passkey_native_test_callers.json")["entries"] == [], "production must not contain fixture cert"
     fixture = load(DEBUG / "passkey_native_test_callers.json")["entries"]
     assert len(fixture) == 1
