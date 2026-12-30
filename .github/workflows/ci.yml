@@ -102,6 +102,8 @@ jobs:
 
       - name: Check release passkey caller allowlist
         run: python3 scripts/ci/check-passkey-release.py
+      - name: Validate native app trust catalog
+        run: python3 scripts/ci/check-passkey-native-source.py
 
       - name: Check debug logs are stripped from release
         run: ./scripts/ci/check-release-dex-logs.sh

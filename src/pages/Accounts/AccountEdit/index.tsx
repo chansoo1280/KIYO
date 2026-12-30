@@ -258,7 +258,7 @@ const AccountEditForm = () => {
     for (const field of fields) {
       const snapshot = metadataEditors.current.get(field.id)?.snapshot();
       if (!snapshot) {
-        setSaveError("항목 편집 상태를 확인하지 못했어요. 다시 저장해 주세요.");
+        setSaveError("항목 편집 상태를 확인하지 못했습니다. 다시 저장해 주십시오.");
         return;
       }
       snapshots.push(snapshot);
@@ -267,7 +267,7 @@ const AccountEditForm = () => {
     const pendingFields = snapshots.map((snapshot) => snapshot.field);
     const unnamedField = pendingFields.find(hasUnnamedValue);
     if (issue || unnamedField) {
-      const nextIssue = issue ?? { id: unnamedField!.id, kind: "name" as const, message: "항목 이름을 입력해 주세요. 필요 없는 항목이면 삭제해 주세요." };
+      const nextIssue = issue ?? { id: unnamedField!.id, kind: "name" as const, message: "항목 이름을 입력해 주십시오. 필요 없는 항목이면 삭제해 주십시오." };
       setMetadataIssue(nextIssue);
       setShowFieldErrors(true);
       const inputId = fieldLabelInputId(nextIssue.id) + (nextIssue.kind === "type" ? "-type" : "");
@@ -448,7 +448,7 @@ const AccountEditForm = () => {
       <ConfirmDialog
         open={showTypeLossConfirm}
         title="항목 종류 변경 확인"
-        message="새 종류로 저장하면 넣을 수 없는 기존 값이 삭제됩니다. 값을 유지하려면 취소하고 항목 종류를 되돌리세요."
+        message="새 종류로 저장하면 넣을 수 없는 기존 값이 삭제됩니다. 값을 유지하려면 취소하고 항목 종류를 되돌리십시오."
         onClose={() => setShowTypeLossConfirm(false)}
         onConfirm={() => void handleSave(true)}
         confirmLabel="값을 비우고 저장"
@@ -457,7 +457,7 @@ const AccountEditForm = () => {
       <ConfirmDialog
         open={showDeleteConfirm}
         title="계정 삭제"
-        message={account && ('"' + account.title + '" 계정을 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.' + (account.passkeys?.length ? " 이 계정의 패스키도 함께 삭제돼요." : ""))}
+        message={account && ('"' + account.title + '" 계정을 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.' + (account.passkeys?.length ? " 이 계정의 패스키도 함께 삭제됩니다." : ""))}
         onClose={handleDeleteDialogClose}
         onConfirm={handleDelete}
         confirmLabel="삭제"

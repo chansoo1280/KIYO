@@ -7,10 +7,10 @@ export type AutofillExclusionReason =
   | "disabled";
 
 export const AUTOFILL_EXCLUSION_MESSAGES: Record<AutofillExclusionReason, string> = {
-  saveFailed: "자동완성에 저장하지 못했어요. 다시 동기화해 주세요.",
-  missingUsername: "아이디가 없어요. 이메일이나 텍스트 필드에 아이디를 넣어 주세요.",
-  missingPassword: "비밀번호가 없어요. 비밀번호 필드에 값을 넣어 주세요.",
-  disabled: "이 계정의 자동완성 사용이 꺼져 있어요.",
+  saveFailed: "자동완성에 저장하지 못했습니다. 다시 동기화해 주십시오.",
+  missingUsername: "아이디가 없습니다. 이메일이나 텍스트 필드에 아이디를 넣어 주십시오.",
+  missingPassword: "비밀번호가 없습니다. 비밀번호 필드에 값을 넣어 주십시오.",
+  disabled: "이 계정의 자동완성 사용이 꺼져 있습니다.",
 };
 
 const REASON_ORDER: Record<AutofillExclusionReason, number> = {

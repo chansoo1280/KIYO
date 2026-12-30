@@ -23,7 +23,7 @@ export function ClipboardHistoryNotice() {
       className="fixed left-1/2 top-[calc(16px+env(safe-area-inset-top))] z-[60] flex w-[min(352px,calc(100vw-32px))] -translate-x-1/2 items-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] py-2 pl-4 pr-1 text-left text-sm text-[var(--color-text-h)] shadow-md"
     >
       <p className="min-w-0 flex-1">
-        삼성 키보드의 클립보드 기록에는 비밀번호가 남아요. 쓴 뒤에 키보드에서 지워 주세요.
+        삼성 키보드의 클립보드 기록에는 비밀번호가 남습니다. 쓴 뒤에 키보드에서 지워 주십시오.
       </p>
       <button
         type="button"

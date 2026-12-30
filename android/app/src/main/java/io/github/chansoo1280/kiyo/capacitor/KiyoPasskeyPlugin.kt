@@ -15,6 +15,7 @@ import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
+import io.github.chansoo1280.kiyo.passkey.caller.NativeCatalog
 import io.github.chansoo1280.kiyo.passkey.request.PasskeyGate
 import io.github.chansoo1280.kiyo.passkey.service.KiyoCredentialProviderService
 import io.github.chansoo1280.kiyo.passkey.service.PasskeyFailure
@@ -89,7 +90,12 @@ class KiyoPasskeyPlugin : Plugin() {
             context.getSystemService(CredentialManager::class.java)
                 ?.isEnabledCredentialProviderService(ComponentName(context, KiyoCredentialProviderService::class.java))
         } catch (_: RuntimeException) { null } else false
-        call.resolve(JSObject().put("supported", supported).put("enabled", enabled ?: JSONObject.NULL))
+        val appList = if (supported) NativeCatalog.bundled(context)?.let {
+            JSObject().put("verifiedAt", it.verifiedAt.toString()).put("stale", it.staleOn())
+                .put("apps", JSONArray(it.appNames))
+        } else null
+        call.resolve(JSObject().put("supported", supported).put("enabled", enabled ?: JSONObject.NULL)
+            .put("appList", appList ?: JSONObject.NULL))
     }
 
     @PluginMethod
@@ -161,7 +167,7 @@ class KiyoPasskeyPlugin : Plugin() {
         reply(call, PasskeyRuntime.complete(id, epoch, PasskeyGate.Kind.CREATE) { request ->
             Intent().apply {
                 PendingIntentHandler.setCreateCredentialResponse(this,
-                    CreatePublicKeyCredentialResponse(WebAuthn.registrationResponse(request.site.rpId, credentialId, x, y)))
+                    CreatePublicKeyCredentialResponse(WebAuthn.registrationResponse(request.site.rpId, credentialId, x, y, request.clientDataJson)))
             }
         })
     }
@@ -178,7 +184,7 @@ class KiyoPasskeyPlugin : Plugin() {
             require(rows.size == 1)
             Intent().apply {
                 PendingIntentHandler.setGetCredentialResponse(this,
-                    GetCredentialResponse(PublicKeyCredential(WebAuthn.assertionResponse(request.site.rpId, credentialId, handle, signature))))
+                    GetCredentialResponse(PublicKeyCredential(WebAuthn.assertionResponse(request.site.rpId, credentialId, handle, signature, request.clientDataJson))))
             }
         })
     }

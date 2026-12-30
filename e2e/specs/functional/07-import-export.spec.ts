@@ -114,7 +114,7 @@ test.describe('백업 내보내기 / 가져오기 (Import/Export)', () => {
 
     await dialog.getByTestId('restore-export-password').fill('wrong-password-1');
     await dialog.getByRole('button', { name: '열기' }).click();
-    await expect(dialog.locator('[role="alert"]')).toContainText('비밀번호가 맞지 않거나 파일이 손상됐어요', { timeout: 15000 });
+    await expect(dialog.locator('[role="alert"]')).toContainText('비밀번호가 맞지 않거나 파일이 손상되었습니다', { timeout: 15000 });
     await expect(dialog).toBeVisible();
 
     await dialog.getByTestId('restore-export-password').fill(EXPORT_PASSWORD);

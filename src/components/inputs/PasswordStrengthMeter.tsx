@@ -32,7 +32,7 @@ const PasswordStrengthMeter = ({ password, className = "" }: PasswordStrengthMet
       </p>
       {weak && (
         <p className="mt-0.5 text-xs text-[var(--color-text)]" data-testid="backup-password-weak">
-          약한 비밀번호예요. 백업 파일이 유출되면 쉽게 풀릴 수 있어요.
+          약한 비밀번호입니다. 백업 파일이 유출되면 쉽게 풀릴 수 있습니다.
         </p>
       )}
     </div>

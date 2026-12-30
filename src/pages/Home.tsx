@@ -197,7 +197,7 @@ const Home = () => {
         title="파일 삭제"
         message={
           pendingDeleteFileName
-            ? `"${pendingDeleteFileName}" 파일을 삭제하시겠습니까?` + (files.some(f => f.fileName === pendingDeleteFileName && f.encrypted) ? (passkeyStatus?.supported ? " 이 파일에 패스키가 있으면 함께 삭제돼요." : " 저장된 계정과 로그인 수단도 함께 삭제돼요.") : "")
+            ? `"${pendingDeleteFileName}" 파일을 삭제하시겠습니까?` + (files.some(f => f.fileName === pendingDeleteFileName && f.encrypted) ? (passkeyStatus?.supported ? " 이 파일에 패스키가 있으면 함께 삭제됩니다." : " 저장된 계정과 로그인 수단도 함께 삭제됩니다.") : "")
             : ""
         }
         confirmLabel="삭제"

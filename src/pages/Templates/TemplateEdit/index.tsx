@@ -83,7 +83,7 @@ const TemplateEditForm = () => {
     const newErrors: string[] = [];
 
     if (!form.name.trim()) {
-      newErrors.push("템플릿 이름을 입력해주세요.");
+      newErrors.push("템플릿 이름을 입력해 주십시오.");
     }
 
     if (form.fields.length === 0) {
@@ -97,7 +97,7 @@ const TemplateEditForm = () => {
     }
 
     if (form.fields.some(({ field }) => !field.label.trim())) {
-      newErrors.push("모든 필드에 이름을 입력해주세요.");
+      newErrors.push("모든 필드에 이름을 입력해 주십시오.");
     }
 
     setErrors(newErrors);
@@ -232,7 +232,7 @@ const TemplateEditForm = () => {
                   as="textarea"
                   value={form.description}
                   onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
-                  placeholder="이 템플릿에 대한 설명을 입력하세요."
+                  placeholder="이 템플릿에 대한 설명을 입력하십시오."
                   rows={2}
                   className="resize-none"
                 />

@@ -115,7 +115,7 @@ describe("FieldEditor - 종류 변경", () => {
     render(<Editor initial={{ type: "email", value: "me@example.test" }} />);
     changeType("number");
     expect(value()).toBe("");
-    expect(screen.getByRole("status")).toHaveTextContent("종류를 되돌리면 이전 값이 다시 나와요");
+    expect(screen.getByRole("status")).toHaveTextContent("종류를 되돌리면 이전 값이 다시 나옵니다");
     changeType("date");
     changeType("email");
     expect(value()).toBe("me@example.test");

@@ -70,7 +70,7 @@ describe("PIN 변경 뒤 생체인증 (biometric-unlock.md 3.1)", () => {
   it("인증하면 새 키를 저장해 생체인증으로 볼트가 열린다", async () => {
     await changePin();
 
-    expect(await screen.findByText(/생체인증도 새 PIN에 맞게 다시 등록했어요/)).toBeInTheDocument();
+    expect(await screen.findByText(/생체인증도 새 PIN에 맞게 다시 등록했습니다/)).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("switch", { name: "생체인증 로그인 켜짐" })).toBeInTheDocument();
 
@@ -84,8 +84,8 @@ describe("PIN 변경 뒤 생체인증 (biometric-unlock.md 3.1)", () => {
     const oldKey = device.key;
     await changePin();
 
-    expect(await screen.findByText(/생체인증을 확인하지 못해 껐어요/)).toBeInTheDocument();
-    expect(screen.queryByText(/다시 등록했어요/)).toBeNull();
+    expect(await screen.findByText(/생체인증을 확인하지 못해 껐습니다/)).toBeInTheDocument();
+    expect(screen.queryByText(/다시 등록했습니다/)).toBeNull();
     expect(screen.getByRole("switch", { name: "생체인증 로그인 꺼짐" })).toBeInTheDocument();
     expect(device.key).toBeNull();
     expect(await currentKey()).not.toBe(oldKey);
@@ -96,7 +96,7 @@ describe("PIN 변경 뒤 생체인증 (biometric-unlock.md 3.1)", () => {
     device.storeKey.mockRejectedValue(new Error("canceled"));
     await changePin();
 
-    expect(await screen.findByText(/껐다가 다시 켜 주세요/)).toBeInTheDocument();
+    expect(await screen.findByText(/껐다가 다시 켜 주십시오/)).toBeInTheDocument();
     expect(screen.getByRole("switch", { name: "생체인증 로그인 켜짐" })).toBeInTheDocument();
   });
 

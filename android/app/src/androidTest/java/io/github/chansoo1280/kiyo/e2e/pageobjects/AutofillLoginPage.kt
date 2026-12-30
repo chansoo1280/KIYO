@@ -19,7 +19,7 @@ class AutofillLoginPage(private val device: UiDevice) {
         const val EXTRA_DOMAIN_HINT = "domain_hint"
         private const val TAG = "AutofillLoginPage"
         private const val SUGGESTION_CLICK_ATTEMPTS = 3
-        private const val UNLOCK_TEXT = "잠금 해제하여 자동완성을 사용하세요"
+        private const val UNLOCK_TEXT = "잠금 해제하여 자동완성을 사용하십시오"
         private val LOGIN_BUTTON = java.util.regex.Pattern.compile("login", java.util.regex.Pattern.CASE_INSENSITIVE)
     }
 

@@ -34,7 +34,7 @@ export const PinConfirmDialog = ({
   };
 
   const handleSubmit = async () => {
-    if (!pin) throw new Error("PIN을 입력하세요.");
+    if (!pin) throw new Error("PIN을 입력하십시오.");
     setIsLoading(true);
     try {
       await onConfirmPin(pin);
@@ -51,7 +51,7 @@ export const PinConfirmDialog = ({
       await onBiometric();
       setPin("");
     } catch {
-      setBiometricError("생체인증에 실패했습니다. PIN을 입력하세요.");
+      setBiometricError("생체인증에 실패했습니다. PIN을 입력하십시오.");
     }
   };
 

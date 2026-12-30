@@ -123,7 +123,7 @@ const Auth = () => {
     }
 
     if (pin.length < MIN_PIN_LENGTH) {
-      setError(`PIN은 ${MIN_PIN_LENGTH}자 이상 입력해주세요.`);
+      setError(`PIN은 ${MIN_PIN_LENGTH}자 이상 입력해 주십시오.`);
       return;
     }
 
@@ -187,12 +187,12 @@ const Auth = () => {
         autoPromptArmedRef.current = true;
       } else if (anyErr?.data?.keyCorrupted) {
         recordError(err, "biometric");
-        setError("저장된 생체인증 키가 손상되었습니다. PIN으로 로그인한 뒤 설정에서 생체인증을 다시 등록해 주세요.");
+        setError("저장된 생체인증 키가 손상되었습니다. PIN으로 로그인한 뒤 설정에서 생체인증을 다시 등록해 주십시오.");
       } else {
         if (!BIOMETRIC_USER_CANCELED.includes(anyErr?.data?.errorCode ?? -1)) {
           recordError(err, "biometric");
         }
-        setError("생체인증에 실패했습니다. PIN으로 로그인해 주세요.");
+        setError("생체인증에 실패했습니다. PIN으로 로그인해 주십시오.");
       }
     } finally {
       busyRef.current = false;
@@ -264,7 +264,7 @@ const Auth = () => {
               role="status"
               data-testid="auto-lock-notice"
             >
-              사용하지 않는 동안 보안을 위해 자동으로 잠겼습니다. PIN을 입력해 다시 열어 주세요.
+              사용하지 않는 동안 보안을 위해 자동으로 잠겼습니다. PIN을 입력해 다시 열어 주십시오.
             </div>
           )}
 
@@ -295,7 +295,7 @@ const Auth = () => {
               role="status"
               data-testid="pin-lockout"
             >
-              PIN을 여러 번 틀렸어요. {formatRemaining(lockRemainingMs)} 뒤에 다시 시도해 주세요.
+              PIN을 여러 번 틀렸습니다. {formatRemaining(lockRemainingMs)} 뒤에 다시 시도해 주십시오.
             </div>
           )}
 

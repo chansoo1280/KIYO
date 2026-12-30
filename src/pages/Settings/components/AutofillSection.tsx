@@ -77,7 +77,7 @@ export const AutofillSection: React.FC = () => {
     try {
       await KiyoAutofill.requestAutofillEnable();
       await checkStatus();
-      setMessage("자동완성 설정 화면이 열렸습니다. KIYO 자동완성을 활성화해주세요.");
+      setMessage("자동완성 설정 화면이 열렸습니다. KIYO 자동완성을 활성화해 주십시오.");
     } catch (err) {
       recordError(err, "autofill-settings");
       setError(mapError(err));
@@ -92,7 +92,7 @@ export const AutofillSection: React.FC = () => {
         setMessage(`자동완성 계정 ${result.syncedCount}개 동기화 완료`);
         break;
       case "cleared":
-        setMessage("자동완성에서 계정을 모두 지웠어요.");
+        setMessage("자동완성에서 계정을 모두 지웠습니다.");
         break;
       case "partial":
         setMessage(`동기화 완료 (${result.errorCount}개 오류)`);
@@ -101,7 +101,7 @@ export const AutofillSection: React.FC = () => {
         setError("인증이 취소되거나 실패했습니다.");
         break;
       case "unsaved":
-        setError("아직 저장하지 못한 변경이 있어 동기화하지 않았어요. 먼저 저장해 주세요.");
+        setError("아직 저장하지 못한 변경이 있어 동기화하지 않았습니다. 먼저 저장해 주십시오.");
         break;
       case "failed":
         setMessage("동기화 실패");
@@ -199,7 +199,7 @@ export const AutofillSection: React.FC = () => {
           <div className="flex flex-col gap-1 text-left">
             <span className="font-medium">자동완성 사용</span>
             <span className="text-xs text-[var(--color-text-muted)]">
-              지금 열린 파일에만 적용돼요. 다른 파일은 따로 켜야 해요.
+              지금 열린 파일에만 적용됩니다. 다른 파일은 따로 켜야 합니다.
             </span>
           </div>
         }
@@ -214,7 +214,7 @@ export const AutofillSection: React.FC = () => {
         <SettingsRow
           label={
             <span className="text-xs text-[var(--color-text-muted)]">
-              자동완성에 지우지 못한 계정이 남아 있어요. 인증하면 지워요.
+              자동완성에 지우지 못한 계정이 남아 있습니다. 인증하면 지웁니다.
             </span>
           }
         >
@@ -230,7 +230,7 @@ export const AutofillSection: React.FC = () => {
                 <div className="flex flex-col gap-1 text-left">
                   <span className="font-medium">로그인할 때 저장 물어보기</span>
                   <span className="text-xs text-[var(--color-text-muted)]">
-                    다른 앱이나 웹에서 로그인하면 계정을 KIYO에 저장할지 물어봐요.
+                    다른 앱이나 웹에서 로그인하면 계정을 KIYO에 저장할지 묻습니다.
                   </span>
                 </div>
               }
@@ -248,7 +248,7 @@ export const AutofillSection: React.FC = () => {
                 <div className="flex flex-col gap-1 text-left">
                   <span className="font-medium">키보드 위에 추천 표시</span>
                   <span className="text-xs text-[var(--color-text-muted)]">
-                    키보드가 지원하면 추천을 키보드 위에 보여줘요. 추천이 안 보이면 꺼 주세요.
+                    키보드가 지원하면 추천을 키보드 위에 보여 줍니다. 추천이 안 보이면 꺼 주십시오.
                   </span>
                 </div>
               }
@@ -349,8 +349,8 @@ export const AutofillSection: React.FC = () => {
                 {showPending && (
                   <span className="text-xs text-[var(--color-error)]">
                     {autofillPending === "failed"
-                      ? "자동완성에 반영하지 못했어요. '동기화'를 눌러 다시 시도해 주세요."
-                      : "아직 자동완성에 반영되지 않은 변경이 있어요. '동기화'를 눌러 인증해 주세요."}
+                      ? "자동완성에 반영하지 못했습니다. '동기화'를 눌러 다시 시도해 주십시오."
+                      : "아직 자동완성에 반영되지 않은 변경이 있습니다. '동기화'를 눌러 인증해 주십시오."}
                   </span>
                 )}
               </div>

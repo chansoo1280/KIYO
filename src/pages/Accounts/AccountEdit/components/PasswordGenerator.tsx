@@ -37,12 +37,12 @@ export const PasswordGenerator = ({
     setErrorMessage("");
     const hasAnyCharSet = Object.values(charSets).some((enabled) => enabled);
     if (!hasAnyCharSet) {
-      setErrorMessage("최소 한 가지 문자 종류를 선택해주세요.");
+      setErrorMessage("최소 한 가지 문자 종류를 선택해 주십시오.");
       setGeneratedPassword("");
       return;
     }
     if (charSets.symbols && symbols.length === 0) {
-      setErrorMessage("사용할 특수문자를 한 개 이상 입력해주세요.");
+      setErrorMessage("사용할 특수문자를 한 개 이상 입력해 주십시오.");
       setGeneratedPassword("");
       return;
     }
@@ -94,7 +94,7 @@ export const PasswordGenerator = ({
     <FormDialog
       open={open}
       title="비밀번호 생성기"
-      description="강력한 비밀번호를 생성하여 계정 보안을 강화하세요."
+      description="강력한 비밀번호를 생성하여 계정 보안을 강화하십시오."
       onClose={handleClose}
       onSubmit={handleApply}
       submitLabel="적용"
@@ -169,7 +169,7 @@ export const PasswordGenerator = ({
               className="min-h-[44px] w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-2 text-sm font-mono text-[var(--color-text-h)] outline-none focus:border-[var(--color-accent)]"
             />
             <p className="!mt-1 text-xs text-[var(--color-text)]">
-              사이트가 받지 않는 문자는 지워 주세요. 영문, 숫자, 공백은 넣을 수 없어요.
+              사이트가 받지 않는 문자는 지워 주십시오. 영문, 숫자, 공백은 넣을 수 없습니다.
             </p>
           </div>
         )}

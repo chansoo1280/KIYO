@@ -30,11 +30,11 @@ export function mapError(err: unknown): string {
       case FileStorageErrorCode.PIN_MISMATCH:
         return "PIN 번호가 올바르지 않습니다.";
       case FileStorageErrorCode.BACKUP_PASSWORD_REQUIRED:
-        return "자동백업 파일입니다. 자동백업 비밀번호도 입력해 주세요.";
+        return "자동백업 파일입니다. 자동백업 비밀번호도 입력해 주십시오.";
       case FileStorageErrorCode.BACKUP_CREDENTIALS_MISMATCH:
         return "PIN 또는 자동백업 비밀번호가 올바르지 않습니다.";
       case FileStorageErrorCode.EXPORT_CREDENTIALS_MISMATCH:
-        return "비밀번호가 맞지 않거나 파일이 손상됐어요.";
+        return "비밀번호가 맞지 않거나 파일이 손상되었습니다.";
       case FileStorageErrorCode.INVALID_SALT:
       case FileStorageErrorCode.SALT_MISMATCH:
         return "암호화 솔트가 유효하지 않습니다.";
@@ -98,16 +98,16 @@ export function mapError(err: unknown): string {
       /Cannot read properties of undefined.*decrypt/i.test(err.message) ||
       /Cannot read properties of undefined.*getRandomValues/i.test(err.message)
     ) {
-      return "이 환경에서는 암호화 기능을 사용할 수 없습니다. HTTPS 또는 localhost로 접속해주세요.";
+      return "이 환경에서는 암호화 기능을 사용할 수 없습니다. HTTPS 또는 localhost로 접속해 주십시오.";
     }
     if (/[가-힣]/.test(err.message)) {
       return err.message;
     }
-    return "오류가 발생했습니다. 잠시 후 다시 시도해주세요.";
+    return "오류가 발생했습니다. 잠시 후 다시 시도해 주십시오.";
   }
 
   if (typeof err === "string") {
-    return /[가-힣]/.test(err) ? err : "오류가 발생했습니다. 잠시 후 다시 시도해주세요.";
+    return /[가-힣]/.test(err) ? err : "오류가 발생했습니다. 잠시 후 다시 시도해 주십시오.";
   }
 
   return "알 수 없는 오류가 발생했습니다.";

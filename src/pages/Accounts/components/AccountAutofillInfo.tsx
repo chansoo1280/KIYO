@@ -23,7 +23,7 @@ export function AccountAutofillInfo({ account }: AccountAutofillInfoProps) {
     ? reasons.map((reason) => AUTOFILL_EXCLUSION_MESSAGES[reason])
     : [];
   if (showNotices && !domain && packageNames.length === 0) {
-    notices.push("웹사이트나 앱이 없어 추천이 뜨지 않아요. 수정에서 넣어 주세요.");
+    notices.push("웹사이트나 앱이 없어 추천이 뜨지 않습니다. 수정에서 넣어 주십시오.");
   }
 
   return (

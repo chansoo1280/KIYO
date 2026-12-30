@@ -163,7 +163,7 @@ describe("Auth 생체인증 자동 요청", () => {
     renderAuth();
 
     await waitFor(() => expect(secureKeyMock.unlockKeyWithBiometric).toHaveBeenCalledTimes(1));
-    expect(await screen.findByRole("alert")).toHaveTextContent("PIN으로 로그인해 주세요");
+    expect(await screen.findByRole("alert")).toHaveTextContent("PIN으로 로그인해 주십시오");
   });
 
   it("저장한 키가 없으면 요청하지 않는다", async () => {

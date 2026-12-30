@@ -8,11 +8,15 @@ const feedback = Feedback.configure({ feedback: "move" });
 
 export function useSortableField(id: string, index: number) {
   const slot = useRef<HTMLDivElement | null>(null);
+  // 참고: docs/specs/ui.md FR-12
+  const supportsIdleMotion = typeof document !== "undefined" &&
+    typeof document.getAnimations === "function" &&
+    typeof Element !== "undefined" && typeof Element.prototype.animate === "function";
   const { ref, sourceRef, handleRef, isDragging, isDropping } = useSortable({
     id,
     index,
     collisionDetector: passedNeighbor,
-    transition: { duration: 180, easing: "ease-out", idle: false },
+    transition: { duration: 180, easing: "ease-out", idle: supportsIdleMotion },
     plugins: (defaults) => [...defaults, feedback],
   });
   const dragging = isDragging || isDropping;

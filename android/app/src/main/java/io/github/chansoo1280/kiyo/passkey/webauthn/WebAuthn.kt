@@ -26,6 +26,25 @@ internal object WebAuthn {
         return decoded
     }
 
+    internal data class ClientData(val json: ByteArray, val hash: ByteArray)
+
+    // 참고: docs/specs/018-passkey/spec.md FR-N03
+    fun clientData(nativeOrigin: String?, challenge: String, type: String, providedHash: ByteArray?): ClientData? {
+        if (type !in setOf("webauthn.create", "webauthn.get")) return null
+        return try {
+            decode(challenge, 65535)
+            if (nativeOrigin == null) {
+                if (providedHash?.size != 32) return null
+                return ClientData("{}".toByteArray(Charsets.UTF_8), providedHash.copyOf())
+            }
+            if (providedHash != null || !nativeOrigin.startsWith("android:apk-key-hash:") ||
+                decode(nativeOrigin.removePrefix("android:apk-key-hash:"), 32).size != 32) return null
+            val json = JSONObject().put("type", type).put("challenge", challenge)
+                .put("origin", nativeOrigin).put("crossOrigin", false).toString().toByteArray(Charsets.UTF_8)
+            ClientData(json, MessageDigest.getInstance("SHA-256").digest(json))
+        } catch (_: IllegalArgumentException) { null }
+    }
+
     private fun prefix(rpId: String, attested: Boolean): ByteArray {
         require(rpId.isNotEmpty())
         val hash = MessageDigest.getInstance("SHA-256").digest(rpId.toByteArray(Charsets.UTF_8))
@@ -73,22 +92,22 @@ internal object WebAuthn {
             .generatePublic(ECPublicKeySpec(point, params.getParameterSpec(ECParameterSpec::class.java))).encoded
     }
 
-    fun registrationResponse(rpId: String, id: String, publicX: String, publicY: String): String {
+    fun registrationResponse(rpId: String, id: String, publicX: String, publicY: String, clientDataJson: ByteArray = "{}".toByteArray(Charsets.UTF_8)): String {
         val x = decode(publicX, 32)
         val y = decode(publicY, 32)
         val auth = registrationAuthData(rpId, decode(id, 32), x, y)
-        return envelope(id, JSONObject().put("clientDataJSON", encode("{}".toByteArray()))
+        return envelope(id, JSONObject().put("clientDataJSON", encode(clientDataJson))
             .put("attestationObject", encode(attestation(auth))).put("authenticatorData", encode(auth))
             .put("publicKeyAlgorithm", -7).put("publicKey", encode(spki(x, y)))
             .put("transports", JSONArray().put("internal").put("hybrid")))
     }
 
-    fun assertionResponse(rpId: String, id: String, userHandle: String, derSignature: String): String {
+    fun assertionResponse(rpId: String, id: String, userHandle: String, derSignature: String, clientDataJson: ByteArray = "{}".toByteArray(Charsets.UTF_8)): String {
         require(decode(id, 32).size == 32)
         decode(userHandle, 64)
         val signature = decode(derSignature, 72)
         require(signature.size >= 8 && signature[0] == 0x30.toByte() && signature[1].toInt() == signature.size - 2)
-        return envelope(id, JSONObject().put("clientDataJSON", encode("{}".toByteArray()))
+        return envelope(id, JSONObject().put("clientDataJSON", encode(clientDataJson))
             .put("authenticatorData", encode(prefix(rpId, false)))
             .put("signature", derSignature).put("userHandle", userHandle))
     }

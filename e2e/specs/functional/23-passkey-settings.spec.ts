@@ -20,7 +20,7 @@ test('합성 Android 상태: 실제 설정 메뉴와 스위치가 이 파일만 
     Object.assign(window, { Capacitor: {
       PluginHeaders: [{ name: 'KiyoPasskey', methods: [{ name: 'getStatus', rtype: 'promise' }, { name: 'openSettings', rtype: 'promise' }] }],
       nativePromise: async (_name: string, method: string) => {
-        if (method === 'getStatus') return { supported: true, enabled: false };
+        if (method === 'getStatus') return { supported: true, enabled: false, appList: { verifiedAt: '2026-12-30', stale: false, apps: ['네이버', 'Discord'] } };
         if (method === 'openSettings') return { accepted: false };
         throw new Error('unexpected test method');
       },
@@ -35,20 +35,38 @@ test('합성 Android 상태: 실제 설정 메뉴와 스위치가 이 파일만 
   await openSettingsList(page);
   await page.getByRole('link', { name: '패스키' }).click();
   await expect(page.getByRole('switch', { name: '패스키 사용 켜짐' })).toBeVisible();
+  const requestApp = page.getByRole('link', { name: '지원 앱 추가 요청' });
+  await expect(requestApp).toBeVisible();
+  await expect(requestApp).toHaveAttribute('href', 'https://github.com/chansoo1280/KIYO/issues/new?template=passkey-app-request.yml');
+  await expect(requestApp).toHaveAttribute('rel', 'noopener noreferrer');
+  await expect(requestApp).toHaveAttribute('target', '_blank');
+  await expect(page.getByText('2026년 12월 30일 기준')).toBeVisible();
+  await page.getByRole('button', { name: '지원 앱 목록 보기' }).click();
+  const apps = page.getByRole('dialog', { name: '지원 앱 목록' });
+  await expect(apps.getByRole('listitem')).toHaveText(['네이버', 'Discord']);
+  await apps.getByRole('button', { name: '닫기' }).click();
+  await expect(apps).toHaveCount(0);
+  await expect(page.getByText('미지원 앱')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2 })).toHaveCount(0);
+  await expect(page.getByText(/공개 이슈에 민감한 정보는/)).toHaveCount(0);
   await page.getByRole('switch').focus();
   await page.keyboard.press('Space');
   await expect(page.getByRole('switch')).toHaveAttribute('aria-checked', 'false');
-  await expect(page.getByRole('status', { name: 'Android 저장소 상태' })).toContainText('꺼져 있어');
+  await expect(page.getByRole('status', { name: 'Android 저장소 상태' })).toContainText('꺼져 있');
   await page.getByRole('button', { name: 'Android 설정 열기' }).click();
-  await expect(page.getByRole('alert')).toContainText('열지 못했어요');
+  await expect(page.getByRole('alert')).toContainText('열지 못했습니다');
   await page.getByRole('button', { name: '뒤로 가기' }).click();
   await page.getByRole('link', { name: '사용자 가이드' }).click();
-  await page.getByText('패스키는 어디에서 쓰고 어떻게 백업하나요?').click();
+  await page.getByText('패스키는 어디에서 쓰고 어떻게 백업합니까?').click();
   await expect(page.getByText(/백업 없이 폰을 잃으면/)).toBeVisible();
+  await page.getByText('앱에서 패스키를 사용할 수 없습니다').click();
+  await expect(page.getByText(/모든 앱에서 자동으로 사용할 수 있는 건 아닙니다/)).toBeVisible();
+  await expect(page.getByText(/인터넷 연결 없이 앱과 사이트의 관계를 확인합니다/)).toBeVisible();
+  await expect(page.getByText(/설정 > 패스키 > 지원 앱 추가 요청/)).toBeVisible();
   await page.getByRole('button', { name: '뒤로 가기' }).click();
   await moveToOtherFile(page);
   const restore = await openRestoreDialog(page);
-  await expect(restore.getByText('백업한 뒤에 만든 패스키는 이 파일에 없어요.')).toBeVisible();
+  await expect(restore.getByText('백업한 뒤에 만든 패스키는 이 파일에 없습니다.')).toBeVisible();
 
   const encrypted = await page.evaluate(async (pin) => {
     const path = '/src/crypto/encryption.ts';

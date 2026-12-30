@@ -122,7 +122,7 @@ describe("AutofillSection", () => {
     useSessionStore.setState({ activeFileName: "b.json", autofillSource: null });
     await renderSection();
     const toggle = screen.getByRole("switch", { name: "자동완성 사용 꺼짐" });
-    expect(screen.getByText(/지금 열린 파일에만 적용돼요/)).toBeInTheDocument();
+    expect(screen.getByText(/지금 열린 파일에만 적용됩니다/)).toBeInTheDocument();
 
     await act(async () => {
       fireEvent.click(toggle);
@@ -139,17 +139,17 @@ describe("AutofillSection", () => {
     });
     expect(vi.mocked(KiyoAutofill.syncAccountsFromReact).mock.calls[0][0].accountsJson).toBe("[]");
     expect(useSessionStore.getState().autofillSource).toBeNull();
-    expect(screen.getByText("자동완성에서 계정을 모두 지웠어요.")).toBeInTheDocument();
+    expect(screen.getByText("자동완성에서 계정을 모두 지웠습니다.")).toBeInTheDocument();
   });
 
   it("반영 대기와 실패를 마지막 동기화 항목에 보인다", async () => {
     useSessionStore.setState({ autofillPending: "waiting" });
     await renderSection();
-    expect(screen.getByText(/아직 자동완성에 반영되지 않은 변경이 있어요/)).toBeInTheDocument();
+    expect(screen.getByText(/아직 자동완성에 반영되지 않은 변경이 있습니다/)).toBeInTheDocument();
     expect(KiyoAutofill.syncAccountsFromReact).not.toHaveBeenCalled();
 
     act(() => useSessionStore.setState({ autofillPending: "failed" }));
-    expect(screen.getByText(/자동완성에 반영하지 못했어요/)).toBeInTheDocument();
+    expect(screen.getByText(/자동완성에 반영하지 못했습니다/)).toBeInTheDocument();
   });
 
   it("인증을 취소하면 알리고, 앱으로 돌아온 것만으로 다시 묻지 않는다", async () => {
@@ -172,12 +172,12 @@ describe("AutofillSection", () => {
   it("꺼진 파일에 지우지 못한 계정이 남았으면 지우기 버튼을 보인다", async () => {
     useSessionStore.setState({ activeFileName: "b.json", autofillPending: "waiting" });
     await renderSection();
-    expect(screen.getByText(/지우지 못한 계정이 남아 있어요/)).toBeInTheDocument();
+    expect(screen.getByText(/지우지 못한 계정이 남아 있습니다/)).toBeInTheDocument();
 
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "지우기" }));
     });
-    expect(screen.queryByText(/지우지 못한 계정이 남아 있어요/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/지우지 못한 계정이 남아 있습니다/)).not.toBeInTheDocument();
   });
 
   it("KIYO를 자동완성 서비스로 고르고 돌아오면 동기화하고 Chrome 항목이 나타난다", async () => {
@@ -190,12 +190,12 @@ describe("AutofillSection", () => {
 
     setService(true);
     await resumeApp();
-    expect(screen.getByText(/Chrome에서는 KIYO 추천이 뜨지 않아요/)).toBeInTheDocument();
+    expect(screen.getByText(/Chrome에서는 KIYO 추천이 뜨지 않습니다/)).toBeInTheDocument();
     await waitFor(() => expect(useSessionStore.getState().autofillSource).toBe("a.json"));
 
     vi.mocked(KiyoAutofill.getChromeAutofillStatus).mockResolvedValue({ status: "on" });
     await resumeApp();
-    expect(screen.getByText("Chrome에서 KIYO를 쓸 수 있어요.")).toBeInTheDocument();
+    expect(screen.getByText("Chrome에서 KIYO를 쓸 수 있습니다.")).toBeInTheDocument();
   });
 
   it("Chrome이 없거나 자동완성 사용이 꺼져 있으면 Chrome 항목이 없다", async () => {
@@ -211,7 +211,7 @@ describe("AutofillSection", () => {
   it("Chrome 상태를 읽지 못하면 꺼짐으로 단정하지 않는다", async () => {
     vi.mocked(KiyoAutofill.getChromeAutofillStatus).mockRejectedValue(new Error("x"));
     await renderSection();
-    expect(screen.getByText(/Chrome 설정 상태를 확인할 수 없어요/)).toBeInTheDocument();
+    expect(screen.getByText(/Chrome 설정 상태를 확인할 수 없습니다/)).toBeInTheDocument();
   });
 
   it("저장 물어보기 스위치는 Android 9 이상에서 자동완성이 켜져 있을 때만 보인다", async () => {
@@ -272,7 +272,7 @@ describe("AutofillSection", () => {
       fail();
       await pressSync();
       expect(screen.getByText("동기화 실패")).toBeInTheDocument();
-      expect(screen.getByText(/자동완성에 반영하지 못했어요/)).toBeInTheDocument();
+      expect(screen.getByText(/자동완성에 반영하지 못했습니다/)).toBeInTheDocument();
       expect(useSessionStore.getState().lastSyncTime).toBeNull();
       expectNoSuccess();
 
@@ -280,7 +280,7 @@ describe("AutofillSection", () => {
       vi.mocked(KiyoAutofill.syncAccountsFromReact).mockResolvedValue({ success: true, syncedCount: 1, errorCount: 0 });
       await pressSync();
       expect(screen.queryByText("동기화 실패")).not.toBeInTheDocument();
-      expect(screen.queryByText(/자동완성에 반영하지 못했어요/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/자동완성에 반영하지 못했습니다/)).not.toBeInTheDocument();
       expect(screen.getByText("자동완성 계정 1개 동기화 완료")).toBeInTheDocument();
     });
 
@@ -288,7 +288,7 @@ describe("AutofillSection", () => {
       useUnsavedChangesStore.setState({ saveFailed: true });
       await renderSection();
       await pressSync();
-      expect(screen.getByText(/저장하지 못한 변경이 있어 동기화하지 않았어요/)).toBeInTheDocument();
+      expect(screen.getByText(/저장하지 못한 변경이 있어 동기화하지 않았습니다/)).toBeInTheDocument();
       expect(KiyoAutofill.syncAccountsFromReact).not.toHaveBeenCalled();
       expectNoSuccess();
     });
@@ -303,7 +303,7 @@ describe("AutofillSection", () => {
       await renderSection();
       await pressSync();
       expect(screen.getByText("동기화 완료 (1개 오류)")).toBeInTheDocument();
-      expect(screen.getByText(/자동완성에 반영하지 못했어요/)).toBeInTheDocument();
+      expect(screen.getByText(/자동완성에 반영하지 못했습니다/)).toBeInTheDocument();
     });
 
     it("끄면서 목록을 비우지 못하면 실패를 알리고 남은 계정을 지울 버튼을 보인다", async () => {
@@ -313,7 +313,7 @@ describe("AutofillSection", () => {
         fireEvent.click(screen.getByRole("switch", { name: "자동완성 사용 켜짐" }));
       });
       expect(screen.getByText("동기화 실패")).toBeInTheDocument();
-      expect(screen.queryByText("자동완성에서 계정을 모두 지웠어요.")).not.toBeInTheDocument();
+      expect(screen.queryByText("자동완성에서 계정을 모두 지웠습니다.")).not.toBeInTheDocument();
       expect(screen.getByRole("button", { name: "지우기" })).toBeInTheDocument();
     });
   });

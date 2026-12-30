@@ -24,13 +24,13 @@ describe("SecuritySection 자동잠금", () => {
   it("PIN이 없으면 자동잠금을 비활성화하고 안내 문구를 보여 준다", () => {
     render(<SecuritySection />);
     expect((screen.getByLabelText("자동잠금 시간 선택") as HTMLSelectElement).disabled).toBe(true);
-    expect(screen.getByTestId("autolock-pin-hint").textContent).toBe("PIN을 설정한 파일에서만 쓸 수 있어요.");
+    expect(screen.getByTestId("autolock-pin-hint").textContent).toBe("PIN을 설정한 파일에서만 쓸 수 있습니다.");
   });
 
   it("PIN이 없을 때 자동잠금을 누르면 PIN 설정 방법을 알려 준다", () => {
     render(<SecuritySection />);
     fireEvent.click(screen.getByTestId("autolock-control"));
-    expect(screen.getByText(/자동잠금은 PIN을 설정한 파일에서만 쓸 수 있어요/)).toBeTruthy();
+    expect(screen.getByText(/자동잠금은 PIN을 설정한 파일에서만 쓸 수 있습니다/)).toBeTruthy();
   });
 
   it("PIN이 있으면 안내 없이 자동잠금을 바꿀 수 있다", () => {

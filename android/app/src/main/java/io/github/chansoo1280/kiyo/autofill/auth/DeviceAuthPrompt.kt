@@ -13,7 +13,7 @@ object DeviceAuthPrompt {
     fun show(activity: AppCompatActivity, onSuccess: () -> Unit, onCancel: () -> Unit) {
         val promptInfo = BiometricPrompt.PromptInfo.Builder()
             .setTitle("KIYO 잠금 해제")
-            .setSubtitle("자동완성을 사용하려면 인증하세요")
+            .setSubtitle("자동완성을 사용하려면 인증하십시오")
             .setAllowedAuthenticators(
                 BiometricManager.Authenticators.BIOMETRIC_STRONG or
                     BiometricManager.Authenticators.DEVICE_CREDENTIAL

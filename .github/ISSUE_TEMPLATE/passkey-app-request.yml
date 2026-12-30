@@ -1,0 +1,33 @@
+name: 패스키 지원 앱 추가 요청
+description: 아직 지원되지 않는 Android 앱을 요청합니다.
+title: "[패스키 앱 지원] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        이 이슈는 공개됩니다. 계정명, 이메일, 비밀번호, 패스키 ID·개인키·복구 정보, 민감한 화면이나 로그를 올리지 마십시오.
+        앱 이름과 공개 정보만으로 검토를 시작합니다. 요청이 승인이나 지원을 보장하지는 않습니다.
+  - type: input
+    id: app-name
+    attributes:
+      label: 앱 이름
+      description: 공개된 앱의 이름
+    validations:
+      required: true
+  - type: input
+    id: public-store
+    attributes:
+      label: 공식 앱 스토어 또는 개발사 공개 링크
+      description: 공개된 링크만 입력하십시오.
+  - type: input
+    id: rp-domain
+    attributes:
+      label: 공개 로그인 도메인 (알고 있다면)
+      description: 도메인만 입력하십시오. 개인 URL이나 토큰은 포함하지 마십시오.
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: 공개 정보 확인
+      options:
+        - label: 계정 정보나 비밀 데이터 등 개인정보를 포함하지 않았습니다.
+          required: true

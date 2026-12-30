@@ -15,7 +15,7 @@ describe("ClipboardHistoryNotice", () => {
     expect(screen.queryByRole("status")).toBeNull();
 
     act(() => useClipboardNoticeStore.getState().show());
-    expect(screen.getByRole("status")).toHaveTextContent("삼성 키보드의 클립보드 기록에는 비밀번호가 남아요");
+    expect(screen.getByRole("status")).toHaveTextContent("삼성 키보드의 클립보드 기록에는 비밀번호가 남습니다");
 
     act(() => void vi.advanceTimersByTime(9_999));
     expect(screen.getByRole("status")).toBeInTheDocument();

@@ -32,7 +32,7 @@ describe("AccountAutofillInfo", () => {
     expect(screen.getByText("nid.naver.com")).toBeInTheDocument();
     expect(screen.getByText("Naver (com.nhn.android.search)")).toBeInTheDocument();
     expect(screen.getByText("com.example.app")).toBeInTheDocument();
-    expect(screen.queryByText(/추천이 뜨지 않아요/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/추천이 뜨지 않습니다/)).not.toBeInTheDocument();
   });
 
   it("꺼져 있으면 대상을 보이지 않는다", () => {
@@ -43,8 +43,8 @@ describe("AccountAutofillInfo", () => {
 
   it("대상이나 비밀번호가 없으면 추천되지 않는 이유를 알린다", () => {
     render(<AccountAutofillInfo account={account({ fields: [] })} />);
-    expect(screen.getByText(/웹사이트나 앱이 없어 추천이 뜨지 않아요/)).toBeInTheDocument();
-    expect(screen.getByText(/비밀번호가 없어요/)).toBeInTheDocument();
+    expect(screen.getByText(/웹사이트나 앱이 없어 추천이 뜨지 않습니다/)).toBeInTheDocument();
+    expect(screen.getByText(/비밀번호가 없습니다/)).toBeInTheDocument();
   });
 
   it("패스키만 있는 계정에는 비밀번호를 넣으라고 안내하지 않는다", () => {
@@ -54,8 +54,8 @@ describe("AccountAutofillInfo", () => {
     }];
     const { rerender } = render(<AccountAutofillInfo account={account({ fields: [], domain: "example.test", passkeys })} />);
     expect(screen.getByText("example.test")).toBeInTheDocument();
-    expect(screen.queryByText(/없어요/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/없습니다/)).not.toBeInTheDocument();
     rerender(<AccountAutofillInfo account={account({ passkeys })} />);
-    expect(screen.getByText(/웹사이트나 앱이 없어 추천이 뜨지 않아요/)).toBeInTheDocument();
+    expect(screen.getByText(/웹사이트나 앱이 없어 추천이 뜨지 않습니다/)).toBeInTheDocument();
   });
 });

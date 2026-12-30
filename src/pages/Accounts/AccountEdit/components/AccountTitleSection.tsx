@@ -181,7 +181,7 @@ export function AccountTitleSection({
                     placeholder="com.example.app, com.example.debug"
                     helperText={
                       packageSourceName
-                        ? `${packageSourceName}에서 가져온 앱이에요. 다른 앱이면 고치거나 지워 주세요.`
+                        ? `${packageSourceName}에서 가져온 앱입니다. 다른 앱이면 고치거나 지워 주십시오.`
                         : "쉼표(,)로 구분하여 여러 개 입력 가능"
                     }
                     data-field-value="true"

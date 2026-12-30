@@ -125,7 +125,7 @@ test.describe('비밀번호 생성기 (Password Generator)', () => {
 
     await page.getByRole('button', { name: '새로 생성' }).click();
 
-    await expect(page.locator('text=최소 한 가지 문자 종류를 선택해주세요.')).toBeVisible({ timeout: 5000 });
+    await expect(page.locator('text=최소 한 가지 문자 종류를 선택해 주십시오.')).toBeVisible({ timeout: 5000 });
 
     await expect(page.getByRole('button', { name: '적용' })).toBeDisabled();
 
@@ -161,7 +161,7 @@ test.describe('비밀번호 생성기 (Password Generator)', () => {
     await expect(passwordInput).toHaveValue(/^[A-Za-z0-9!@#$%^&*\-_]{16}$/);
 
     await symbolsInput.fill('');
-    await expect(page.locator('text=사용할 특수문자를 한 개 이상 입력해주세요.')).toBeVisible();
+    await expect(page.locator('text=사용할 특수문자를 한 개 이상 입력해 주십시오.')).toBeVisible();
     await expect(page.getByRole('button', { name: '적용' })).toBeDisabled();
 
     await symbolsInput.fill('a1 !');

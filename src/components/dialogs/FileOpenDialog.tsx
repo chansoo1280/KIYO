@@ -77,14 +77,14 @@ const FileOpenDialog = ({
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!file) {
-      throw new Error("파일을 선택해주세요.");
+      throw new Error("파일을 선택해 주십시오.");
     }
 
     if (encrypted && pin.length < minSecretLength) {
       throw new Error(
         isExportFile
-          ? `비밀번호는 ${EXPORT_PASSWORD_MIN_LENGTH}자 이상 입력해주세요.`
-          : `PIN은 ${MIN_PIN_LENGTH}자 이상 입력해주세요.`,
+          ? `비밀번호는 ${EXPORT_PASSWORD_MIN_LENGTH}자 이상 입력해 주십시오.`
+          : `PIN은 ${MIN_PIN_LENGTH}자 이상 입력해 주십시오.`,
       );
     }
 
@@ -124,7 +124,7 @@ const FileOpenDialog = ({
       setPasswordSetAt(json.passwordSetAt);
     }
     if (!kind) {
-      setFileError("지원하지 않는 형식이에요. KIYO 볼트 파일이나 백업 파일을 골라 주세요.");
+      setFileError("지원하지 않는 형식입니다. KIYO 볼트 파일이나 백업 파일을 골라 주십시오.");
     }
   };
 
@@ -137,7 +137,7 @@ const FileOpenDialog = ({
       submitLabel="열기"
       disabled={confirmDisabled}
     >
-      {showPasskeyNotice && <p className="mt-3 text-sm">백업한 뒤에 만든 패스키는 이 파일에 없어요.</p>}
+      {showPasskeyNotice && <p className="mt-3 text-sm">백업한 뒤에 만든 패스키는 이 파일에 없습니다.</p>}
       <input
         ref={inputRef}
         type="file"
@@ -205,7 +205,7 @@ const FileOpenDialog = ({
             data-testid="restore-export-password"
           />
           <p className="mt-2 text-xs text-[var(--color-text-muted)]" data-testid="restore-export-pin-hint">
-            가져오면 이 비밀번호가 볼트 PIN이 돼요. 설정 &gt; 보안 &gt; PIN 변경에서 짧은 PIN으로 바꿀 수 있어요.
+            가져오면 이 비밀번호가 볼트 PIN이 됩니다. 설정 &gt; 보안 &gt; PIN 변경에서 짧은 PIN으로 바꿀 수 있습니다.
           </p>
         </div>
       )}
@@ -243,7 +243,7 @@ const FileOpenDialog = ({
                   className="mt-2 text-xs text-[var(--color-text-muted)]"
                   data-testid="restore-backup-password-hint"
                 >
-                  {formatPasswordSetAt(passwordSetAt)}에 설정한 자동백업 비밀번호로 만든 파일이에요.
+                  {formatPasswordSetAt(passwordSetAt)}에 설정한 자동백업 비밀번호로 만든 파일입니다.
                 </p>
               )}
             </>

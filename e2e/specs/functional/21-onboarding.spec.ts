@@ -37,7 +37,7 @@ test.describe('온보딩 소개와 시작 안내', () => {
     await page.getByRole('button', { name: '시작하기' }).click();
     await expect(page).toHaveURL(/\/home$/);
     await expect(page.getByTestId('guide-bubble')).toContainText(
-      '먼저 정보를 담을 파일을 만들어요',
+      '먼저 정보를 담을 파일을 만드십시오',
     );
 
     await page.reload();
@@ -46,7 +46,7 @@ test.describe('온보딩 소개와 시작 안내', () => {
       page.getByRole('heading', { name: 'KIYO를 소개합니다' }),
     ).toHaveCount(0);
     await expect(page.getByTestId('guide-bubble')).toContainText(
-      '먼저 정보를 담을 파일을 만들어요',
+      '먼저 정보를 담을 파일을 만드십시오',
     );
   });
 
@@ -91,7 +91,7 @@ test.describe('온보딩 소개와 시작 안내', () => {
 
       await picker.getByRole('button', { name: '로그인' }).click();
       await expect(page).toHaveURL(/\/accounts\/new$/);
-      await expect(page.getByTestId('guide-bubble')).toContainText('제목과 내용을 적어요');
+      await expect(page.getByTestId('guide-bubble')).toContainText('제목과 내용을 적으십시오');
     });
   }
 
@@ -106,14 +106,14 @@ test.describe('온보딩 소개와 시작 안내', () => {
     await page.getByTestId('create-vault-pin-input').fill(TEST_PIN);
     await page.getByTestId('create-vault-submit').click();
     await expect(page).toHaveURL(/\/accounts$/);
-    await expect(page.getByTestId('guide-bubble')).toContainText("'계정 추가'를 눌러요");
+    await expect(page.getByTestId('guide-bubble')).toContainText("'계정 추가'를 누르십시오");
 
     await page.getByRole('button', { name: '계정 추가' }).click();
     await expect(page.getByTestId('guide-bubble')).toContainText('어떤 정보를 넣을지');
 
     await page.getByRole('button', { name: /직접 입력/ }).click();
     await expect(page).toHaveURL(/\/accounts\/new$/);
-    await expect(page.getByTestId('guide-bubble')).toContainText('제목과 내용을 적어요');
+    await expect(page.getByTestId('guide-bubble')).toContainText('제목과 내용을 적으십시오');
 
     await page
       .getByTestId('guide-bubble')
@@ -125,8 +125,8 @@ test.describe('온보딩 소개와 시작 안내', () => {
     await expect(page).toHaveURL(/\/accounts\/\d+$/);
     await page.getByRole('dialog').getByRole('button', { name: '닫기' }).click();
     await expect(page).toHaveURL(/\/accounts$/);
-    await expect(page.getByTestId('guide-bubble')).toContainText('첫 계정이 저장됐어요');
-    await expect(page.getByTestId('guide-bubble')).toContainText('준비가 끝났어요');
+    await expect(page.getByTestId('guide-bubble')).toContainText('첫 계정이 저장되었습니다');
+    await expect(page.getByTestId('guide-bubble')).toContainText('준비가 끝났습니다');
 
     await page
       .getByTestId('guide-bubble')

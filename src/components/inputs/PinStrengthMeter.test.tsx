@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import PinStrengthMeter from "@/components/inputs/PinStrengthMeter";
 
 describe("PinStrengthMeter (Plan-4 §7.1)", () => {
-  it("① pin=\"\" → 바 0% + '매우 약함' + 'PIN을 4자 이상 입력하세요'", () => {
+  it("① pin=\"\" → 바 0% + '매우 약함' + 'PIN을 4자 이상 입력하십시오'", () => {
     render(<PinStrengthMeter pin="" />);
     const label = screen.getByTestId("pin-strength-label");
     expect(label.textContent).toBe("매우 약함");
@@ -12,21 +12,21 @@ describe("PinStrengthMeter (Plan-4 §7.1)", () => {
     expect(bar.style.width).toBe("0%");
     const hint = screen.getByTestId("pin-strength-hint");
     expect(hint.getAttribute("data-pin-hint")).toBe("min-length");
-    expect(hint.textContent).toBe("PIN을 4자 이상 입력하세요");
+    expect(hint.textContent).toBe("PIN을 4자 이상 입력하십시오");
   });
 
   it("①-bis pin=\"1\" → 바 10% + '매우 약함' + 안내 (1자리)", () => {
     render(<PinStrengthMeter pin="1" />);
     expect(screen.getByTestId("pin-strength-label").textContent).toBe("매우 약함");
     expect(screen.getByTestId("pin-strength-bar").style.width).toBe("10%");
-    expect(screen.getByTestId("pin-strength-hint").textContent).toBe("PIN을 4자 이상 입력하세요");
+    expect(screen.getByTestId("pin-strength-hint").textContent).toBe("PIN을 4자 이상 입력하십시오");
   });
 
   it("①-ter pin=\"123\" → 바 10% + '매우 약함' + 안내 (MIN 직전)", () => {
     render(<PinStrengthMeter pin="123" />);
     expect(screen.getByTestId("pin-strength-label").textContent).toBe("매우 약함");
     expect(screen.getByTestId("pin-strength-bar").style.width).toBe("10%");
-    expect(screen.getByTestId("pin-strength-hint").textContent).toBe("PIN을 4자 이상 입력하세요");
+    expect(screen.getByTestId("pin-strength-hint").textContent).toBe("PIN을 4자 이상 입력하십시오");
   });
 
   it("② pin=\"1234\" → 바 20% + '매우 약함' (강도 라벨만, 안내 없음)", () => {
@@ -56,13 +56,13 @@ describe("PinStrengthMeter (Plan-4 §7.1)", () => {
     expect(screen.getByTestId("pin-strength-label").textContent).toBe("매우 강함");
   });
 
-  it("⑤ 12자 → 3자 줄어들면 '매우 강함' → '매우 약함' + 'PIN을 4자 이상 입력하세요' 안내 추가", () => {
+  it("⑤ 12자 → 3자 줄어들면 '매우 강함' → '매우 약함' + 'PIN을 4자 이상 입력하십시오' 안내 추가", () => {
     const { rerender } = render(<PinStrengthMeter pin="MyVault2024!" />);
     expect(screen.getByTestId("pin-strength-label").textContent).toBe("매우 강함");
     expect(screen.queryByTestId("pin-strength-hint")).not.toBeInTheDocument();
 
     rerender(<PinStrengthMeter pin="123" />);
     expect(screen.getByTestId("pin-strength-label").textContent).toBe("매우 약함");
-    expect(screen.getByTestId("pin-strength-hint").textContent).toBe("PIN을 4자 이상 입력하세요");
+    expect(screen.getByTestId("pin-strength-hint").textContent).toBe("PIN을 4자 이상 입력하십시오");
   });
 });

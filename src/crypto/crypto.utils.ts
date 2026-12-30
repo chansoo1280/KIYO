@@ -11,7 +11,7 @@ export const isCryptoAvailable = (): boolean => {
 export const assertCryptoAvailable = (): void => {
   if (!isCryptoAvailable()) {
     throw new CryptoUnavailableError(
-      "Web Crypto API를 사용할 수 없는 환경입니다. HTTPS 또는 localhost로 접속해주세요.",
+      "Web Crypto API를 사용할 수 없는 환경입니다. HTTPS 또는 localhost로 접속해 주십시오.",
     );
   }
 };

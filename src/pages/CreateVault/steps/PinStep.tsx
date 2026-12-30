@@ -85,7 +85,7 @@ export const PinStep = ({
           aria-describedby="skip-pin-warning"
         />
         <p id="skip-pin-warning" className="px-1 text-xs leading-5 text-[var(--color-text-muted)]">
-          PIN 없이 만들면 파일이 암호화되지 않아요. 중요한 정보를 넣을 파일이면 PIN을 설정하세요.
+          PIN 없이 만들면 파일이 암호화되지 않습니다. 중요한 정보를 넣을 파일이면 PIN을 설정하십시오.
         </p>
       </div>
 

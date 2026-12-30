@@ -264,14 +264,14 @@ const WebsiteSelector = ({
         {searchQuery.trim() && searchResults.length === 0 && (
           <div className="py-6 text-center text-[var(--color-text)]">
             <p className="text-sm">검색 결과가 없습니다.</p>
-            <p className="text-xs mt-1">직접 URL을 입력하거나 다른 키워드로 검색해보세요.</p>
+            <p className="text-xs mt-1">직접 URL을 입력하거나 다른 키워드로 검색해 보십시오.</p>
           </div>
         )}
 
         {!searchQuery.trim() && (
           <div>
             <p className="text-left text-xs text-[var(--color-text)]">
-              원하는 사이트가 없으신가요? 아래 URL 입력란에 직접 입력하실 수 있습니다.
+              원하는 사이트가 없습니까? 아래 URL 입력란에 직접 입력하실 수 있습니다.
             </p>
           </div>
         )}

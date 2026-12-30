@@ -4,7 +4,7 @@ import { saveStoresToFile } from "@/persistence/vaultPersistence";
 import { useSessionStore } from "@/store/sessionStore";
 import { useUnsavedChangesStore } from "@/store/unsavedChangesStore";
 
-export const LOST_ON_LOCK_MESSAGE = "저장하지 못한 변경이 있어 사라졌어요.";
+export const LOST_ON_LOCK_MESSAGE = "저장하지 못한 변경이 있어 사라졌습니다.";
 
 const bannerButton =
   "inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-md px-2 py-1 text-[var(--color-text-h)] transition hover:bg-[var(--color-utility-bg)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]";
@@ -59,7 +59,7 @@ export function SaveFailureBanner() {
       className="flex items-center justify-between gap-2 border-l-4 border-[var(--color-error)] bg-[var(--color-bg)] px-3 py-2 text-sm font-medium text-[var(--color-text-h)] shadow-sm"
     >
       <span className="flex-1">
-        저장하지 못했어요. {saveError ?? ""} 바뀐 내용은 앱을 닫거나 잠그기 전에 다시 저장해야 남아요.
+        저장하지 못했습니다. {saveError ?? ""} 바뀐 내용은 앱을 닫거나 잠그기 전에 다시 저장해야 남습니다.
       </span>
       <button
         type="button"

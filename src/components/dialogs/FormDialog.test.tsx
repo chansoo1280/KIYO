@@ -21,7 +21,7 @@ describe("FormDialog (Plan-4 follow-up: 에러 표시)", () => {
 
   it("onSubmit이 일반 Error throw → 에러 메시지를 다이얼로그 안에 표시", async () => {
     const user = userEvent.setup();
-    const onSubmit = vi.fn().mockRejectedValue(new Error("파일 이름을 입력해주세요."));
+    const onSubmit = vi.fn().mockRejectedValue(new Error("파일 이름을 입력해 주십시오."));
     render(
       <FormDialog open={true} title="테스트" onClose={() => {}} onSubmit={onSubmit}>
         <input />
@@ -31,7 +31,7 @@ describe("FormDialog (Plan-4 follow-up: 에러 표시)", () => {
     await user.click(screen.getByRole("button", { name: "확인" }));
 
     const errorEl = await screen.findByTestId("form-dialog-error");
-    expect(errorEl.textContent).toBe("파일 이름을 입력해주세요.");
+    expect(errorEl.textContent).toBe("파일 이름을 입력해 주십시오.");
     expect(errorEl.getAttribute("role")).toBe("alert");
   });
 
@@ -51,7 +51,7 @@ describe("FormDialog (Plan-4 follow-up: 에러 표시)", () => {
 
     const errorEl = await screen.findByTestId("form-dialog-error");
     expect(errorEl.textContent).toBe(
-      "이 환경에서는 암호화 기능을 사용할 수 없습니다. HTTPS 또는 localhost로 접속해주세요.",
+      "이 환경에서는 암호화 기능을 사용할 수 없습니다. HTTPS 또는 localhost로 접속해 주십시오.",
     );
   });
 
@@ -72,7 +72,7 @@ describe("FormDialog (Plan-4 follow-up: 에러 표시)", () => {
 
     const errorEl = await screen.findByTestId("form-dialog-error");
     expect(errorEl.textContent).toBe(
-      "이 환경에서는 암호화 기능을 사용할 수 없습니다. HTTPS 또는 localhost로 접속해주세요.",
+      "이 환경에서는 암호화 기능을 사용할 수 없습니다. HTTPS 또는 localhost로 접속해 주십시오.",
     );
   });
 

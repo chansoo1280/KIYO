@@ -41,6 +41,33 @@ class TrustedCallersTest {
         assertNull(list("debug").verify(valid, "other.test"))
     }
 
+    @Test fun absentOriginRequiresCurrentNativeSignerAndExactRpButRejectedOriginNeverFallsBack() {
+        val native = requireNotNull(NativeCatalog.parse(source("src/debug/res/raw/passkey_native_test_callers.json").readText()))
+        val prod = requireNotNull(NativeCatalog.parse(source("src/main/res/raw/passkey_native_callers.json").readText()))
+        val debug = TrustedCallers(source("src/debug/res/raw/passkey_trusted_callers.json").readText(), prod, native)
+        val release = TrustedCallers(source("src/main/res/raw/passkey_trusted_callers.json").readText(), prod)
+        val normal = caller(testPackage, fixture, null)
+        val accepted = requireNotNull(debug.verify(normal, "kiyo.test"))
+        assertEquals(testPackage, accepted.native?.packageName)
+        assertTrue(accepted.origin.startsWith("android:apk-key-hash:"))
+        assertTrue(debug.matchesFinal(normal, "kiyo.test", testPackage, accepted))
+        assertFalse(debug.matchesFinal(normal, "other.test", testPackage, accepted))
+        assertFalse(debug.matchesFinal(normal, "kiyo.test", "org.example.other", accepted))
+        assertFalse(debug.matchesFinal(caller(testPackage, Signature(byteArrayOf(1, 2, 3)), null), "kiyo.test", testPackage, accepted))
+        assertFalse(debug.matchesFinal(caller(testPackage, fixture, "https://kiyo.test"), "kiyo.test", testPackage, accepted))
+        assertFalse(debug.matchesFinal(normal, "kiyo.test", testPackage,
+            accepted.copy(native = requireNotNull(accepted.native).copy(catalogVersion = "2026-12-30.99"))))
+        assertFalse(release.matchesFinal(normal, "kiyo.test", testPackage, accepted))
+        assertNull(release.verify(normal, "kiyo.test"))
+        assertNull(debug.verify(normal, "accounts.kiyo.test"))
+        assertNull(debug.verify(normal, null))
+        assertNull(debug.verify(caller("org.example.other", fixture, null), "kiyo.test"))
+        assertNull(debug.verify(caller(testPackage, Signature(byteArrayOf(1, 2, 3)), null), "kiyo.test"))
+        assertNull(debug.verify(caller(testPackage, fixture, "android:apk-key-hash:forged"), "kiyo.test"))
+        val signing = Shadow.newInstanceOf(SigningInfo::class.java)
+        Shadow.extract<ShadowSigningInfo>(signing).setSignatures(arrayOf(fixture, Signature(byteArrayOf(1, 2, 3))))
+        assertNull(debug.verify(CallingAppInfo(testPackage, signing, null), "kiyo.test"))
+    }
     @Test fun browsersRequireTheirOwnReleaseSignature() {
         val lists = listOf("main", "debug").map(::list)
         val signature = fixture

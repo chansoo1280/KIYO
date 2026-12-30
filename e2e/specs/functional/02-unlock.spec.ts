@@ -59,7 +59,7 @@ test.describe('PIN 언락 (PIN Unlock)', () => {
 
     await page.getByRole('button', { name: '확인' }).click();
 
-    await expect(page.locator('[role="alert"]').filter({ hasText: 'PIN은 4자 이상 입력해주세요.' })).toBeVisible({ timeout: 5000 });
+    await expect(page.locator('[role="alert"]').filter({ hasText: 'PIN은 4자 이상 입력해 주십시오.' })).toBeVisible({ timeout: 5000 });
 
     await expect(page).toHaveURL(/\/auth/);
   });

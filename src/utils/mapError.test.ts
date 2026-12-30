@@ -45,7 +45,7 @@ describe("mapError (Plan-A1)", () => {
     const err = new Error("Cannot read properties of undefined (reading 'crypto')");
     err.name = "CryptoUnavailableError";
     expect(mapError(err)).toBe(
-      "이 환경에서는 암호화 기능을 사용할 수 없습니다. HTTPS 또는 localhost로 접속해주세요.",
+      "이 환경에서는 암호화 기능을 사용할 수 없습니다. HTTPS 또는 localhost로 접속해 주십시오.",
     );
   });
 
@@ -56,7 +56,7 @@ describe("mapError (Plan-A1)", () => {
 
   it("⑪ 영문 Error → fallback 한국어", () => {
     const err = new Error("Some unexpected error");
-    expect(mapError(err)).toBe("오류가 발생했습니다. 잠시 후 다시 시도해주세요.");
+    expect(mapError(err)).toBe("오류가 발생했습니다. 잠시 후 다시 시도해 주십시오.");
   });
 
   it("⑫ string err (한국어) → 그대로", () => {
@@ -66,7 +66,7 @@ describe("mapError (Plan-A1)", () => {
   });
 
   it("⑬ string err (영문) → fallback", () => {
-    expect(mapError("Invalid PIN")).toBe("오류가 발생했습니다. 잠시 후 다시 시도해주세요.");
+    expect(mapError("Invalid PIN")).toBe("오류가 발생했습니다. 잠시 후 다시 시도해 주십시오.");
   });
 
   it("⑭ number err → fallback 메시지", () => {

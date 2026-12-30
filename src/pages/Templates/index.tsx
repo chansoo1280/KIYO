@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
-import { FileText, ChevronRight } from "lucide-react";
+import { FileText, ChevronRight, Plus } from "lucide-react";
 import BottomTabs from "@/components/BottomTabs";
-import AddButton from "@/components/AddButton";
+import Button from "@/components/Button";
 import { PageShell } from "@/components/PageShell";
 import { PageHeader } from "@/components/PageHeader";
 import { useTemplateStore } from "@/store/templateStore";
@@ -43,7 +43,12 @@ const TemplateList = () => {
         <PageHeader
           title="템플릿 관리"
           actions={
-            <AddButton label="템플릿 추가" onClick={handleNewTemplate} />
+            <Button
+              onClick={handleNewTemplate}
+              label={<Plus className="h-6 w-6 shrink-0" aria-hidden="true" />}
+              aria-label="템플릿 추가"
+              className="!size-[44px] !p-0"
+            />
           }
         />
       </div>

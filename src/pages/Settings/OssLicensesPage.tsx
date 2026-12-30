@@ -30,7 +30,7 @@ export function OssLicensesPage({ data = ossLicenses }: OssLicensesPageProps) {
       />
 
       <p className="text-left text-sm text-[var(--color-text)]">
-        KIYO는 아래 오픈소스 소프트웨어를 사용합니다. 항목을 누르면 라이선스 전문을 볼 수 있어요.
+        KIYO는 아래 오픈소스 소프트웨어를 사용합니다. 항목을 누르면 라이선스 전문을 볼 수 있습니다.
       </p>
 
       {GROUPS.map(({ group, title }) => {

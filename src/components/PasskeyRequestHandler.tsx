@@ -2,9 +2,9 @@ import { usePasskeyRequest } from "@/hooks/usePasskeyRequest";
 
 export function PasskeyRequestHandler() {
   const { progress, notice, cancel, closeNotice } = usePasskeyRequest();
-  const message = progress === "creating" ? "패스키를 저장하고 있어요."
-    : progress === "signing" ? "패스키로 로그인하고 있어요."
-      : progress === "unlocking" ? "패스키를 확인하고 있어요." : null;
+  const message = progress === "creating" ? "패스키를 저장하고 있습니다."
+    : progress === "signing" ? "패스키로 로그인하고 있습니다."
+      : progress === "unlocking" ? "패스키를 확인하고 있습니다." : null;
 
   return (
     <>
@@ -18,7 +18,7 @@ export function PasskeyRequestHandler() {
       )}
       {progress === "waiting" && (
         <div role="status" className="fixed inset-x-4 bottom-[calc(16px+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md items-center gap-3 rounded-xl bg-[var(--color-action)] p-3 text-white shadow-md">
-          <span className="flex-1">패스키를 사용하려면 볼트 잠금을 풀어 주세요.</span>
+          <span className="flex-1">패스키를 사용하려면 볼트 잠금을 풀어 주십시오.</span>
           <button type="button" onClick={cancel} className="min-h-[44px] shrink-0 rounded-lg border border-white/60 px-3 py-1">취소</button>
         </div>
       )}
