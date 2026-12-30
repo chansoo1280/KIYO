@@ -18,6 +18,7 @@ Android 쪽은 요청을 받고, 브라우저를 확인하고, 기기 인증을 
 | --- | --- | --- |
 | Android `passkey/service` | `KiyoCredentialProviderService` | 선택 창 항목 만들기. 디스크 볼트를 읽지 않는다 |
 | Android `passkey/caller` | `TrustedCallers` | 신뢰 목록, 주소와 사이트 비교 |
+| Android `passkey/caller` | `NativeCatalog` | 일반 앱 목록(이름, 서명, 사이트)과 만료일 확인([spec.md](spec.md) 12장) |
 | Android `passkey/request` | `PasskeyGate` | 요청 하나의 상태와 제한 시간. 메모리에만 둔다 |
 | Android `passkey/ui` | `PasskeyCreateActivity`, `PasskeyGetActivity`, `PasskeyUnlockActivity` | 중계 화면. `exported=false` |
 | Android `passkey/webauthn` | 인증기 데이터, CBOR, 응답 JSON | 순수 함수 |
@@ -167,7 +168,7 @@ Android 15의 한 번에 만들기(`BiometricPromptData`)는 이번에 쓰지 �
 | 상태 표시 | 사용자 확인함, BE=1, BS=0 |
 | 서명 횟수 | 항상 0 |
 | 증명 | `none`. FR-026에 따라 `WebAuthn.kt`에 고정한 KIYO 제품 식별자를 모든 빌드에서 쓴다. 등록 응답에만 네트워크 바이트 순서로 넣는다. 공개 제품 식별자 외에 키 저장·인증·권한 변경은 없다. |
-| `clientDataJSON` | 브라우저가 해시를 주므로 자리만 채운다 |
+| `clientDataJSON` | 브라우저는 해시를 주므로 자리만 채운다. 일반 앱은 KIYO가 앱 서명으로 만든 출처를 넣어 만들고, 돌려준 값의 해시에 서명한다(FR-N03) |
 
 ## 화면
 
@@ -175,9 +176,9 @@ Android 15의 한 번에 만들기(`BiometricPromptData`)는 이번에 쓰지 �
 | --- | --- |
 | 계정 상세 | 패스키 목록(사이트, 아이디, 만든 날짜)과 삭제. "패스키 사용"이 꺼져 있으면 쓸 수 없다고 알림 |
 | 계정·볼트 삭제 확인 | 패스키도 지워진다는 문장 |
-| 설정 > 패스키(`/settings/passkey`) | 볼트별 스위치, Android 설정 상태와 버튼, 기본 저장소 안내. Android 14 미만이면 메뉴를 보이지 않음 |
-| 내보내기 | 암호화를 끄면 "패스키 N개는 파일에 들어가지 않아요" |
-| 불러오기 | "백업한 뒤에 만든 패스키는 이 파일에 없어요" |
+| 설정 > 패스키(`/settings/passkey`) | 볼트별 스위치, Android 설정 상태와 버튼, 지원 앱 목록의 만료일, 지원 앱 추가 요청 링크. 기본 저장소 안내는 사용자 가이드에 둔다. Android 14 미만이면 메뉴를 보이지 않음 |
+| 내보내기 | 암호화를 끄면 "패스키 N개는 파일에 들어가지 않습니다" |
+| 불러오기 | "백업한 뒤에 만든 패스키는 이 파일에 없습니다" |
 | 사용자 가이드 | FR-020의 내용 |
 
 스위치는 꺼 둔 볼트의 이름만 `settingsStore`의 `passkeyDisabledFiles`에 적는다. 기본이 켜짐이기 때문이다. 이름을 바꾸면 따라가고, 지우거나 새로 만들거나 가져오면 목록에서 뺀다.

@@ -28,8 +28,10 @@ export type PasskeyOutcome = "pending" | "completed" | "rejected" | "unknown";
 export interface PasskeyResult extends Result { outcome: PasskeyOutcome }
 interface Completion { id: string; epoch: string }
 
+export interface PasskeyAppList { expiresAt: string; expired: boolean }
+
 export interface KiyoPasskeyPlugin {
-  getStatus(): Promise<{ supported: boolean; enabled: boolean | null }>;
+  getStatus(): Promise<{ supported: boolean; enabled: boolean | null; appList?: PasskeyAppList | null }>;
   openSettings(): Promise<Result>;
   getPendingRequest(): Promise<{ request: PasskeyRequest | null }>;
   getRequestOutcome(options: { id: string }): Promise<{ outcome: PasskeyOutcome }>;

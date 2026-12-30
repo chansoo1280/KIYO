@@ -85,7 +85,6 @@ test('템플릿 위아래 버튼은 두 항목이 움직이며 순서를 바꾸�
   await expect.poll(() => order(page)).toEqual(fieldNames);
   await expect(arrow(page, fieldNames[0], '위로')).toBeDisabled();
   await expect(handle(page, fieldNames[0])).toBeFocused();
-  // Keyboard operation and immediate save preserve the new order.
   await handle(page, fieldNames[0]).press('ArrowDown');
   await expect.poll(() => order(page)).toEqual(['비밀번호', '아이디/이메일', '메모']);
   await expect(handle(page, fieldNames[0])).toBeFocused();

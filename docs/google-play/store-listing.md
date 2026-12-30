@@ -29,7 +29,7 @@ KIYO는 인터넷 권한이 없는 오프라인 비밀번호 관리자입니다.
 
 - PIN으로 잠그는 암호화 데이터 파일, 여러 파일을 나눠 관리
 - Android 자동완성으로 앱과 웹사이트 로그인 화면에 아이디·비밀번호 채우기
-- Android 14 이상에서 Chrome, 삼성 인터넷 등 주요 브라우저의 패스키 저장과 로그인
+- Android 14 이상에서 Chrome, 삼성 인터넷 등 주요 브라우저와 지원하는 앱의 패스키 저장과 로그인
 - 지문·얼굴 생체인증으로 잠금 해제 (선택)
 - 정해 둔 시간이 지나면 자동 잠금
 - 복사한 비밀번호는 30초 뒤 또는 잠글 때 클립보드에서 자동 삭제
@@ -56,7 +56,7 @@ Leave blank.
 
 **Other access information**
 
-This app has no accounts, no login and no server. On first launch, tap “파일 생성” (Create file), enter any file name, then set any PIN of 4–20 characters. All features are available after that. Biometric unlock is optional and can be turned on in Settings > 보안 (Security). To test autofill, open Android Settings > Passwords & accounts (or Autofill service), choose KIYO, save an account in KIYO, then focus a login field in another app or browser.
+This app has no accounts, no login and no server. On first launch, tap “파일 생성” (Create file), enter any file name, then set any PIN of 4–20 characters. All features are available after that. Biometric unlock is optional and can be turned on in Settings > 잠금·인증 (Lock & authentication). To test autofill, open Android Settings > Passwords & accounts (or Autofill service), choose KIYO, save an account in KIYO, then focus a login field in another app or browser.
 
 ## 앱 콘텐츠
 

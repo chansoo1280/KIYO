@@ -1,11 +1,13 @@
 package io.github.chansoo1280.kiyo.passkey.caller
 
+import android.content.Context
+import io.github.chansoo1280.kiyo.R
 import io.github.chansoo1280.kiyo.passkey.webauthn.WebAuthn
 import org.json.JSONObject
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-/** Reviewed, exact host-only native associations. Never a privileged origin allowlist. */
+// 참고: docs/specs/018-passkey/spec.md FR-N01, FR-N02
 internal data class NativeBinding(
     val packageName: String, val sha256: String, val catalogVersion: String,
     val verifiedAt: LocalDate, val expiresAt: LocalDate,
@@ -14,13 +16,14 @@ internal data class NativeBinding(
 }
 
 internal class NativeCatalog private constructor(
-    private val version: String, private val verifiedAt: LocalDate, private val expiresAt: LocalDate,
+    private val version: String, private val verifiedAt: LocalDate, val expiresAt: LocalDate,
     private val entries: Set<Triple<String, String, String>>,
 ) {
+    fun expiredOn(today: LocalDate = LocalDate.now(ZoneOffset.UTC)) = today > expiresAt
+
     fun verify(packageName: String, currentSigner: ByteArray, requestedRpId: String?, today: LocalDate): VerifiedSite? {
         if (today < verifiedAt || today > expiresAt || currentSigner.size != 32) return null
         val rp = requestedRpId ?: return null
-        // Native RP IDs are exact and canonical; no host/domain inference or suffix matching.
         if (!validRp(rp)) return null
         val sha = currentSigner.joinToString("") { "%02x".format(it.toInt() and 255) }
         if (Triple(packageName, sha, rp) !in entries) return null
@@ -29,6 +32,9 @@ internal class NativeCatalog private constructor(
     }
 
     companion object {
+        fun bundled(context: Context): NativeCatalog? =
+            parse(context.resources.openRawResource(R.raw.passkey_native_callers).bufferedReader().use { it.readText() })
+
         private val digest = Regex("[0-9a-f]{64}")
         private val packagePattern = Regex("[a-zA-Z0-9_]+(?:\\.[a-zA-Z0-9_]+)+")
         private val label = Regex("[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")

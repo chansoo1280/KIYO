@@ -10,12 +10,17 @@ import { SettingsSection } from "@/components/SettingsSection";
 import { Switch } from "@/components/Switch";
 import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
 import { usePasskeyStatus } from "@/hooks/usePasskeyStatus";
-import { KiyoPasskey } from "@/plugins/kiyopasskey";
+import { KiyoPasskey, type PasskeyAppList } from "@/plugins/kiyopasskey";
 import { usePasskeySyncStore } from "@/store/passkeySyncStore";
 import { useSessionStore } from "@/store/sessionStore";
 import { isPasskeyEnabledForFile, useSettingsStore } from "@/store/settingsStore";
 
-function PasskeySettings({ systemEnabled }: { systemEnabled: boolean | null }) {
+const koreanDate = (iso: string) => {
+  const [year, month, day] = iso.split("-").map(Number);
+  return `${year}년 ${month}월 ${day}일`;
+};
+
+function PasskeySettings({ systemEnabled, appList }: { systemEnabled: boolean | null; appList: PasskeyAppList | null }) {
   useFileAuthGuard();
   const navigate = useNavigate();
   const file = useSessionStore(state => state.activeFileName);
@@ -54,6 +59,11 @@ function PasskeySettings({ systemEnabled }: { systemEnabled: boolean | null }) {
       </SettingsSection>
         {error && <p role="alert" className="text-left text-sm text-[var(--color-error)]">설정을 열지 못했습니다. 기기의 설정에서 패스키 저장소를 확인하십시오.</p>}
       <SettingsSection>
+        {appList && <SettingsRow label={<><span>지원 앱 목록</span><p role={appList.expired ? "alert" : undefined} className={`mt-1 text-xs ${appList.expired ? "text-[var(--color-error)]" : "text-[var(--color-text)]"}`}>{appList.expired
+          ? "만료되어 앱에서 패스키를 사용할 수 없습니다. KIYO를 업데이트하십시오. 브라우저에서는 계속 사용할 수 있습니다."
+          : "만료되면 앱에서 패스키를 사용할 수 없습니다. KIYO를 업데이트하면 갱신됩니다."}</p></>}>
+          <span>{koreanDate(appList.expiresAt)}{appList.expired ? " 만료됨" : "까지"}</span>
+        </SettingsRow>}
         <SettingsRow label="미지원 앱">
           <a href="https://github.com/chansoo1280/KIYO/issues/new?template=passkey-app-request.yml"
             target="_blank" rel="noopener noreferrer"
@@ -71,5 +81,5 @@ export default function PasskeyPage() {
   const status = usePasskeyStatus(true);
   if (status === null) return null;
   if (!status.supported) return <Navigate to="/settings" replace />;
-  return <PasskeySettings systemEnabled={status.enabled} />;
+  return <PasskeySettings systemEnabled={status.enabled} appList={status.appList ?? null} />;
 }

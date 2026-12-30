@@ -28,8 +28,7 @@ internal object WebAuthn {
 
     internal data class ClientData(val json: ByteArray, val hash: ByteArray)
 
-    // An origin validated by TrustedCallers is the only native origin accepted here.
-    // Privileged browser mode preserves the provider-supplied hash and placeholder.
+    // 참고: docs/specs/018-passkey/spec.md FR-N03
     fun clientData(nativeOrigin: String?, challenge: String, type: String, providedHash: ByteArray?): ClientData? {
         if (type !in setOf("webauthn.create", "webauthn.get")) return null
         return try {
