@@ -107,6 +107,6 @@ KIYO는 Android 14 이상에서 `CredentialProviderService`를 제공합니다. 
 
 - 기능 그래픽: `images/feature-graphic.png` — 1024×500, 24비트 PNG
 - 앱 아이콘: `images/app-icon.png` — 512×512, 24비트 PNG
-- 휴대전화 스크린샷: `images/phone-*.png` — 각각 780×1386, 9:16, 4장
+- 휴대전화 스크린샷: `images/phone-*.png` — 각각 1080×1920, 9:16, 4장
 
 앱 아이콘과 기능 그래픽은 스토어 등록용 이미지입니다. 휴대전화 스크린샷은 실제 앱 화면을 웹 프리뷰에서 캡처한 것이며, 별도의 화면을 만들어 넣지 않았습니다. 화면 속 계정은 예시 데이터입니다.
