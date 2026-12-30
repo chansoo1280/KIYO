@@ -39,9 +39,12 @@ class PasskeyTestActivity : Activity() {
         }
         button("Create fixture A") { create("fixture-a") }
         button("Create fixture B") { create("fixture-b") }
+        button("Create native A") { create("fixture-a", native = true) }
+        button("Create native untrusted") { create("fixture-a", native = true, rpId = "other.test") }
         button("Create unsupported") { create("fixture-unsupported", -257) }
         button("Get fixture A") { get("fixture-a") }
         button("Get fixture B") { get("fixture-b") }
+        button("Get native A") { get("fixture-a", native = true) }
         button("Get any") { get(null) }
         button("Get unknown") { get(null, true) }
         button("Cancel pending") { active?.cancel() }
@@ -59,13 +62,13 @@ class PasskeyTestActivity : Activity() {
         status.text = label
     }
 
-    private fun create(name: String, algorithm: Int = -7) {
+    private fun create(name: String, algorithm: Int = -7, native: Boolean = false, rpId: String = SyntheticRp.RP_ID) {
         val cancellation = begin() ?: return
-        val request = SyntheticRp.create(name, algorithm)
+        val request = SyntheticRp.create(name, algorithm, native, rpId)
         try {
             manager.createCredentialAsync(this, CreatePublicKeyCredentialRequest(
-                requestJson = request.json, clientDataHash = request.clientDataHash,
-                origin = SyntheticRp.ORIGIN, preferImmediatelyAvailableCredentials = true
+                requestJson = request.json, clientDataHash = request.clientDataHash.takeUnless { native },
+                origin = SyntheticRp.ORIGIN.takeUnless { native }, preferImmediatelyAvailableCredentials = true
             ), cancellation, mainExecutor, object : CredentialManagerCallback<CreateCredentialResponse, CreateCredentialException> {
                 override fun onResult(result: CreateCredentialResponse) {
                     try {
@@ -84,19 +87,19 @@ class PasskeyTestActivity : Activity() {
         }
     }
 
-    private fun get(name: String?, unknown: Boolean = false) {
+    private fun get(name: String?, unknown: Boolean = false, native: Boolean = false) {
         if (name != null && name !in registered) {
             done("LOCAL FIXTURE MISSING")
             return
         }
         val cancellation = begin() ?: return
-        val request = SyntheticRp.get(registered[name], unknown)
+        val request = SyntheticRp.get(registered[name], unknown, native)
         try {
             val option = GetPublicKeyCredentialOption(
-                requestJson = request.json, clientDataHash = request.clientDataHash, allowedProviders = setOf(provider)
+                requestJson = request.json, clientDataHash = request.clientDataHash.takeUnless { native }, allowedProviders = if (native) emptySet() else setOf(provider)
             )
             val getRequest = GetCredentialRequest(
-                credentialOptions = listOf(option), origin = SyntheticRp.ORIGIN, preferImmediatelyAvailableCredentials = true
+                credentialOptions = listOf(option), origin = SyntheticRp.ORIGIN.takeUnless { native }, preferImmediatelyAvailableCredentials = true
             )
             manager.getCredentialAsync(this, getRequest, cancellation, mainExecutor,
                 object : CredentialManagerCallback<GetCredentialResponse, GetCredentialException> {

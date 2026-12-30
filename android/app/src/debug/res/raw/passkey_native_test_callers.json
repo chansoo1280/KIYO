@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "catalogVersion": "2026-12-30.2",
+  "verifiedAt": "2026-12-30",
+  "expiresAt": "2027-06-28",
+  "entries": [
+    {
+      "name": "Synthetic native caller",
+      "packageName": "io.github.chansoo1280.kiyo.passkeytest",
+      "sha256": "4650b29fca4bc263e93002c077312cb984a2d1551e0cadbf6d18b1e6b7233440",
+      "versionName": "1.0-test-only",
+      "versionCode": 1,
+      "verifiedAt": "2026-12-30",
+      "associations": [
+        {
+          "rpId": "kiyo.test",
+          "source": "https://kiyo.test/.well-known/assetlinks.json",
+          "relations": [
+            "delegate_permission/common.get_login_creds",
+            "delegate_permission/common.handle_all_urls"
+          ]
+        }
+      ]
+    }
+  ]
+}

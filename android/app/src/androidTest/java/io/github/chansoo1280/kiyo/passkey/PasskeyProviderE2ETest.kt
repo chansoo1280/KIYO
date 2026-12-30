@@ -322,7 +322,7 @@ class PasskeyProviderE2ETest {
 
     private fun hostClick(label: String) {
         require(label in setOf("Create fixture A", "Create fixture B", "Create unsupported",
-            "Get fixture A", "Get fixture B", "Get unknown"))
+            "Get fixture A", "Get fixture B", "Get unknown", "Create native A", "Get native A", "Create native untrusted"))
         launchHost()
         waitForVaultIndex(expectedVaultStatus, expectedVaultOpen)
         if (createProbeArmed) PasskeyCreateProbe.disarm()
@@ -801,6 +801,30 @@ class PasskeyProviderE2ETest {
         verifyBridgeLoggingOff("BRIDGE_LOGGING_OFF")
     }
 
+    /** Optional targeted native test for a fresh isolated AVD. CI also runs this flow in the full test below. */
+    @Test
+    fun nativeProviderEndToEnd() {
+        assertIsolatedFixture()
+        enableProviderIfNeeded(context.getSystemService(CredentialManager::class.java))
+        createVault()
+        try {
+            create(true, "Create native A")
+            mark("TARGETED_NATIVE_CREATE")
+            openGet("Get native A", "fixture-a")
+            mark("TARGETED_NATIVE_GET")
+            hostClick("Create native untrusted")
+            expectError("CREATE ERROR")
+            mark("TARGETED_NATIVE_WRONG_RP_REJECTED")
+            openGet("Get fixture A", "fixture-a")
+            mark("TARGETED_BROWSER_GET_NATIVE_CREATED")
+            mark("TARGETED_NATIVE_PROVIDER_VERIFIED")
+        } finally {
+            if (createProbeArmed) {
+                observeCreateProbe()
+                PasskeyCreateProbe.disarm()
+            }
+        }
+    }
     @Test
     fun productProviderEndToEnd() {
         try {
@@ -828,6 +852,18 @@ class PasskeyProviderE2ETest {
         // a provider name or an ambiguous Android 14 framework enablement probe.
         mark("PROVIDER_CONFIRMED_BY_FRAMEWORK")
         mark("OPEN_GET")
+        // Same RP, ordinary app call without privileged origin or browser-provided clientDataHash.
+        openGet("Get native A", "fixture-a")
+        mark("NATIVE_GET_BROWSER_CREATED")
+        create(true, "Create native A")
+        mark("NATIVE_CREATE")
+        openGet("Get native A", "fixture-a")
+        mark("NATIVE_GET")
+        openGet("Get fixture A", "fixture-a")
+        mark("BROWSER_GET_NATIVE_CREATED")
+        hostClick("Create native untrusted")
+        expectError("CREATE ERROR")
+        mark("NATIVE_WRONG_RP_REJECTED")
         requestsWhileEditing()
 
         hostClick("Get unknown")

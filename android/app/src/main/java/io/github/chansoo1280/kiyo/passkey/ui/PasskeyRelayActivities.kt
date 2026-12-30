@@ -83,8 +83,7 @@ abstract class PasskeyRelayActivity : AppCompatActivity() {
     }
 
     private fun matches(candidate: SelectionRegistry.Candidate, caller: CallingAppInfo?, rpId: String?, json: String): Boolean =
-        caller != null && caller.packageName == candidate.caller &&
-            TrustedCallers.bundled(this).verify(caller, rpId) == candidate.site &&
+        TrustedCallers.bundled(this).matchesFinal(caller, rpId, candidate.caller, candidate.site) &&
             SelectionRegistry.fingerprint(json) == candidate.challenge
 
     private fun readRequest(candidate: SelectionRegistry.Candidate): PendingUiRequest? = when (kind) {
@@ -97,9 +96,10 @@ abstract class PasskeyRelayActivity : AppCompatActivity() {
         val request = PendingIntentHandler.retrieveProviderCreateCredentialRequest(intent) ?: return null
         val publicKey = request.callingRequest as? CreatePublicKeyCredentialRequest ?: return null
         val options = PasskeyOptions.create(publicKey.requestJson) ?: return null
-        if (publicKey.clientDataHash?.size != 32 ||
-            !matches(candidate, request.callingAppInfo, options.rpId, publicKey.requestJson)) return null
-        return PendingUiRequest(kind, candidate.site, candidate.caller, create = options)
+        if (!matches(candidate, request.callingAppInfo, options.rpId, publicKey.requestJson)) return null
+        val client = WebAuthn.clientData(candidate.site.origin.takeIf { candidate.site.native != null },
+            options.challenge, "webauthn.create", publicKey.clientDataHash) ?: return null
+        return PendingUiRequest(kind, candidate.site, candidate.caller, create = options, clientDataJson = client.json)
     }
 
     private fun readGet(candidate: SelectionRegistry.Candidate): PendingUiRequest? {
@@ -107,11 +107,12 @@ abstract class PasskeyRelayActivity : AppCompatActivity() {
         val publicKey = request.credentialOptions.singleOrNull() as? GetPublicKeyCredentialOption ?: return null
         val options = PasskeyOptions.get(publicKey.requestJson) ?: return null
         val credentialId = candidate.credentialId ?: return null
-        val hash = publicKey.clientDataHash ?: return null
-        if (hash.size != 32 || !matches(candidate, request.callingAppInfo, options.rpId, publicKey.requestJson) ||
+        if (!matches(candidate, request.callingAppInfo, options.rpId, publicKey.requestJson) ||
             (options.allowed.isNotEmpty() && credentialId !in options.allowed)) return null
+        val client = WebAuthn.clientData(candidate.site.origin.takeIf { candidate.site.native != null },
+            options.challenge, "webauthn.get", publicKey.clientDataHash) ?: return null
         return PendingUiRequest(kind, candidate.site, candidate.caller, credentialId = credentialId,
-            signatureBase = WebAuthn.encode(WebAuthn.signatureBase(candidate.site.rpId, hash)))
+            signatureBase = WebAuthn.encode(WebAuthn.signatureBase(candidate.site.rpId, client.hash)), clientDataJson = client.json)
     }
 
     private fun readUnlock(candidate: SelectionRegistry.Candidate): PendingUiRequest? {

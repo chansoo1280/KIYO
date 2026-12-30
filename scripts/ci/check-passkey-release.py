@@ -70,6 +70,10 @@ if not fixture["signatures"]:
 forbidden = [fixture["package_name"].encode()] + [
     sig["cert_fingerprint_sha256"].encode() for sig in fixture["signatures"]
 ]
+native_expected = json.loads((root / "android/app/src/main/res/raw/passkey_native_callers.json").read_text(encoding="utf-8"))
+native_fixture = json.loads((root / "android/app/src/debug/res/raw/passkey_native_test_callers.json").read_text(encoding="utf-8"))
+forbidden += [entry["sha256"].encode() for entry in native_fixture["entries"]]
+native_matches = []
 matches = []
 with zipfile.ZipFile(apks[0]) as apk:
     for item in apk.infolist():
@@ -82,7 +86,7 @@ with zipfile.ZipFile(apks[0]) as apk:
         raw = apk.read(item)
         if any(marker in raw for marker in forbidden):
             sys.exit("Debug caller package or certificate present in release APK")
-        if not raw.lstrip().startswith(b"{") or b"cert_fingerprint_sha256" not in raw:
+        if not raw.lstrip().startswith(b"{"):
             continue
         try:
             doc = json.loads(raw)
@@ -90,6 +94,10 @@ with zipfile.ZipFile(apks[0]) as apk:
             continue
         if isinstance(doc, dict) and "apps" in doc:
             matches.append(doc)
+        if isinstance(doc, dict) and "catalogVersion" in doc and doc.get("entries"):
+            native_matches.append(doc)
+if native_matches != [native_expected]:
+    sys.exit("Packaged release native trust missing, duplicated, or different")
 if matches != [expected]:
     sys.exit("Packaged release allowlist missing, duplicated, or different")
 # 참고: docs/specs/018-passkey/spec.md FR-001
@@ -111,4 +119,4 @@ for name in ["passkey_provider_enabled", "passkey_biometric_reuse_enabled"]:
     values = dict(re.findall(r"^\s*\(([^)]*)\)\s+(\S+)", resource.group(1), re.MULTILINE))
     if values != {"": "false", "v34": "true"}:
         sys.exit(f"Release APK gate must be on for Android 14 and later only: {name} {values}")
-print("Release verified: provider and biometric reuse on for Android 14 and later only; supported browsers and Google Play services only; no INTERNET")
+print("Release verified: provider and biometric reuse on for Android 14 and later only; supported browsers, Google Play services, and reviewed exact native trust; no INTERNET")

@@ -6,8 +6,9 @@ export interface FaqItem {
 export const PASSKEY_FAQ: FaqItem = {
   question: "패스키는 어디에서 쓰고 어떻게 백업하나요?",
   answer: [
-    "Android 14 이상에서 브라우저로 연 웹사이트의 패스키를 저장하고 로그인할 수 있어요. 일반 앱의 로그인에는 사용할 수 없어요.",
+    "Android 14 이상에서 브라우저와 신뢰 목록에 있는 일반 앱의 패스키를 저장하고 로그인할 수 있어요.",
     "지원하는 브라우저는 Chrome, 삼성 인터넷, 웨일, Edge, Firefox, Brave, Opera, Vivaldi, DuckDuckGo예요.",
+    "공식 앱 서명이 확인된 앱은 네이버, 파파고, 네이버 카페, 네이버페이, 네이버 웹툰, 카카오톡, 쿠팡, 쿠팡이츠, 11번가, Discord, Amazon Shopping, Dropbox, LinkedIn이에요. 앱마다 실제 로그인 지원 여부는 다를 수 있어요. 목록이 오래되면 앱 업데이트가 필요해요.",
     "설정 > 패스키에서 'Android 설정 열기'를 눌러 KIYO를 켜 주세요. PIN이 있는 파일에만 저장할 수 있어요.",
     "컴퓨터에서 QR 코드로 로그인할 때는 KIYO 잠금을 먼저 풀어 두세요. 시간이 오래 걸리면 연결이 끊겨요.",
     "패스키를 만든 뒤 암호화한 백업을 폰 밖의 안전한 곳에 보관하세요. 백업 없이 폰을 잃으면 패스키도 잃어요.",

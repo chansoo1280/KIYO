@@ -81,6 +81,22 @@ class PasskeyRuntimeTest {
         return started.requestId
     }
 
+    @Test fun expiredNativeBindingCannotCompleteOrReturnAnyResult() {
+        val today = java.time.LocalDate.now(java.time.ZoneOffset.UTC)
+        val expired = io.github.chansoo1280.kiyo.passkey.caller.NativeBinding(
+            "trusted", "0".repeat(64), "2026-12-30.1", today.minusDays(2), today.minusDays(1))
+        val native = VerifiedSite("android:apk-key-hash:synthetic", site.rpId, expired)
+        for (kind in listOf(PasskeyGate.Kind.CREATE, PasskeyGate.Kind.GET)) {
+            val relay = Relay()
+            publish(true)
+            val chosen = SelectionRegistry.Candidate(kind, "trusted", native, "challenge-hash", epoch, credentialId = row.id)
+            val id = requireNotNull(PasskeyRuntime.start(context, PendingUiRequest(kind, native, "trusted"), chosen, relay)).requestId
+            assertTrue(PasskeyRuntime.verified(id, PasskeyGate.Verification.DEVICE_CREDENTIAL))
+            assertFalse(PasskeyRuntime.complete(id, epoch, kind) { throw AssertionError("expired binding must not reach response construction") })
+            assertEquals(0, relay.replies)
+            assertEquals(RequestOutcome.REJECTED, PasskeyRuntime.outcome(id))
+        }
+    }
     @Test fun unlockBuildCrossingDeadlineCannotReturnChooserOrLeaveEntries() {
         val relay = Relay()
         val id = start(PasskeyGate.Kind.UNLOCK, relay)

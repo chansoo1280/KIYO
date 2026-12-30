@@ -58,6 +58,36 @@ class WebAuthnTest {
         assertArrayEquals(hex(hash + "0d00000000"), WebAuthn.decode(get.getString("authenticatorData"), 37))
     }
 
+    @Test fun nativeClientDataIsGeneratedFromChallengeAndVerifiedOriginAndSignedAsReturned() {
+        val native = "android:apk-key-hash:" + WebAuthn.encode(ByteArray(32) { 4 })
+        val create = requireNotNull(WebAuthn.clientData(native, "AQ", "webauthn.create", null))
+        val get = requireNotNull(WebAuthn.clientData(native, "Ag", "webauthn.get", null))
+        assertEquals("webauthn.create", JSONObject(create.json.toString(Charsets.UTF_8)).getString("type"))
+        val data = JSONObject(get.json.toString(Charsets.UTF_8))
+        assertEquals("webauthn.get", data.getString("type"))
+        assertEquals(native, data.getString("origin")); assertEquals("Ag", data.getString("challenge"))
+        assertFalse(data.getBoolean("crossOrigin"))
+        assertArrayEquals(java.security.MessageDigest.getInstance("SHA-256").digest(get.json), get.hash)
+        val credentialId = WebAuthn.encode(hex(id))
+        val registered = JSONObject(WebAuthn.registrationResponse("example.com", credentialId, WebAuthn.encode(hex(x)), WebAuthn.encode(hex(y)), create.json))
+        assertArrayEquals(create.json, WebAuthn.decode(registered.getJSONObject("response").getString("clientDataJSON"), 65535))
+        val key = java.security.KeyPairGenerator.getInstance("EC").apply { initialize(java.security.spec.ECGenParameterSpec("secp256r1")) }.generateKeyPair()
+        val signer = java.security.Signature.getInstance("SHA256withECDSA")
+        signer.initSign(key.private); signer.update(WebAuthn.signatureBase("example.com", get.hash))
+        val sig = WebAuthn.encode(signer.sign())
+        val response = JSONObject(WebAuthn.assertionResponse("example.com", credentialId, "YQ", sig, get.json)).getJSONObject("response")
+        val returned = WebAuthn.decode(response.getString("clientDataJSON"), 65535)
+        assertArrayEquals(get.json, returned)
+        signer.initVerify(key.public)
+        signer.update(WebAuthn.decode(response.getString("authenticatorData"), 37) + java.security.MessageDigest.getInstance("SHA-256").digest(returned))
+        assertTrue(signer.verify(WebAuthn.decode(response.getString("signature"), 72)))
+        assertNull(WebAuthn.clientData(native, "Ag", "webauthn.get", ByteArray(32)))
+        assertNull(WebAuthn.clientData("https://example.com", "Ag", "webauthn.get", null))
+        assertNull(WebAuthn.clientData(native, "!", "webauthn.get", null))
+        assertNull(WebAuthn.clientData(null, "Ag", "webauthn.get", null))
+        val browser = requireNotNull(WebAuthn.clientData(null, "Ag", "webauthn.get", ByteArray(32) { 6 }))
+        assertEquals("{}", browser.json.toString(Charsets.UTF_8)); assertArrayEquals(ByteArray(32) { 6 }, browser.hash)
+    }
     @Test fun optionsHonorEs256ExclusionAndAllowedCredentialFilters() {
         val options = """{"challenge":"AQ","rp":{"id":"example.com","name":"Demo"},"user":{"id":"Ag","name":"User"},"pubKeyCredParams":[{"type":"public-key","alg":-7}],"excludeCredentials":[{"type":"public-key","id":"Aw"}]}"""
         val create = PasskeyOptions.create(options)!!

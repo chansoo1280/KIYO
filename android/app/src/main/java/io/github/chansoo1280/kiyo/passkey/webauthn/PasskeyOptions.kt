@@ -3,8 +3,8 @@ package io.github.chansoo1280.kiyo.passkey.webauthn
 import org.json.JSONException
 import org.json.JSONObject
 
-internal data class CreateOptions(val rpId: String?, val rpName: String, val userHandle: String, val userName: String, val excluded: Set<String>)
-internal data class GetOptions(val rpId: String?, val allowed: Set<String>)
+internal data class CreateOptions(val rpId: String?, val rpName: String, val userHandle: String, val userName: String, val excluded: Set<String>, val challenge: String)
+internal data class GetOptions(val rpId: String?, val allowed: Set<String>, val challenge: String)
 
 internal object PasskeyOptions {
     private fun JSONObject.requiredString(key: String) = (opt(key) as? String)?.takeIf { it.isNotEmpty() } ?: throw JSONException("invalid field")
@@ -40,8 +40,8 @@ internal object PasskeyOptions {
         })
         val handle = user.requiredString("id")
         WebAuthn.decode(handle, 64)
-        CreateOptions(rp.optionalString("id"), rp.requiredString("name"), handle, user.requiredString("name"), body.ids("excludeCredentials"))
+        CreateOptions(rp.optionalString("id"), rp.requiredString("name"), handle, user.requiredString("name"), body.ids("excludeCredentials"), body.requiredString("challenge"))
     }
 
-    fun get(json: String): GetOptions? = parse(json) { GetOptions(it.optionalString("rpId"), it.ids("allowCredentials")) }
+    fun get(json: String): GetOptions? = parse(json) { GetOptions(it.optionalString("rpId"), it.ids("allowCredentials"), it.requiredString("challenge")) }
 }

@@ -41,6 +41,7 @@ internal class PendingUiRequest(
     val signatureBase: String? = null,
     val allowed: Set<String> = emptySet(),
     val option: BeginGetPublicKeyCredentialOption? = null,
+    val clientDataJson: ByteArray = "{}".toByteArray(Charsets.UTF_8),
 )
 
 internal interface RelayResult {
@@ -195,6 +196,7 @@ internal object PasskeyRuntime {
         if (current.id != id || current.request.kind != kind ||
             current.epoch != epoch || index?.epoch != epoch || index?.open != true ||
             index?.status != VaultStatus.READY || !current.relay.live() ||
+            current.request.site.native?.validOn() == false ||
             gate.pendingAppRequest()?.first != id) return null
         return current
     }

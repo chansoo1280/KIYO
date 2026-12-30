@@ -25,6 +25,7 @@ const mount = (path = "/settings") => render(<MemoryRouter initialEntries={[path
 
 describe("패스키 설정", () => {
   beforeEach(() => {
+    vi.clearAllMocks();
     vi.mocked(Capacitor.getPlatform).mockReturnValue("android");
     usePasskeySyncStore.setState({ phase: "synced", revision: 0 });
     vi.mocked(KiyoPasskey.getStatus).mockResolvedValue({ supported: true, enabled: null });
@@ -61,6 +62,16 @@ describe("패스키 설정", () => {
     expect(screen.getByText(/반영하는 중/)).toBeVisible();
     expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "false");
     expect(usePasskeySyncStore.getState().revision).toBe(1);
+  });
+  it("지원 앱 추가 요청은 볼트 데이터 없이 공개 GitHub 이슈에 연결한다", async () => {
+    mount();
+    await userEvent.click(await screen.findByRole("link", { name: "패스키" }));
+    const link = await screen.findByRole("link", { name: "지원 앱 추가 요청" });
+    expect(link).toHaveAttribute("href", "https://github.com/chansoo1280/KIYO/issues/new?template=passkey-app-request.yml");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(screen.getByText(/계정·비밀번호·패스키 정보나 민감한 화면은 올리지 마세요/)).toBeVisible();
+    expect(KiyoPasskey.openSettings).not.toHaveBeenCalled();
   });
   it("PIN 없는 볼트에서는 이유를 표시하고 켤 수 없다", async () => {
     useSessionStore.setState({ cryptoKey: null });

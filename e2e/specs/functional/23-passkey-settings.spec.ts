@@ -35,6 +35,12 @@ test('합성 Android 상태: 실제 설정 메뉴와 스위치가 이 파일만 
   await openSettingsList(page);
   await page.getByRole('link', { name: '패스키' }).click();
   await expect(page.getByRole('switch', { name: '패스키 사용 켜짐' })).toBeVisible();
+  const requestApp = page.getByRole('link', { name: '지원 앱 추가 요청' });
+  await expect(requestApp).toBeVisible();
+  await expect(requestApp).toHaveAttribute('href', 'https://github.com/chansoo1280/KIYO/issues/new?template=passkey-app-request.yml');
+  await expect(requestApp).toHaveAttribute('rel', 'noopener noreferrer');
+  await expect(requestApp).toHaveAttribute('target', '_blank');
+  await expect(page.getByText(/계정·비밀번호·패스키 정보나 민감한 화면은 올리지 마세요/)).toBeVisible();
   await page.getByRole('switch').focus();
   await page.keyboard.press('Space');
   await expect(page.getByRole('switch')).toHaveAttribute('aria-checked', 'false');

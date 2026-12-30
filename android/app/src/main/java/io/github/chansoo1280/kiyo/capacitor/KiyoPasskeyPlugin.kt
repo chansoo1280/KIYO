@@ -161,7 +161,7 @@ class KiyoPasskeyPlugin : Plugin() {
         reply(call, PasskeyRuntime.complete(id, epoch, PasskeyGate.Kind.CREATE) { request ->
             Intent().apply {
                 PendingIntentHandler.setCreateCredentialResponse(this,
-                    CreatePublicKeyCredentialResponse(WebAuthn.registrationResponse(request.site.rpId, credentialId, x, y)))
+                    CreatePublicKeyCredentialResponse(WebAuthn.registrationResponse(request.site.rpId, credentialId, x, y, request.clientDataJson)))
             }
         })
     }
@@ -178,7 +178,7 @@ class KiyoPasskeyPlugin : Plugin() {
             require(rows.size == 1)
             Intent().apply {
                 PendingIntentHandler.setGetCredentialResponse(this,
-                    GetCredentialResponse(PublicKeyCredential(WebAuthn.assertionResponse(request.site.rpId, credentialId, handle, signature))))
+                    GetCredentialResponse(PublicKeyCredential(WebAuthn.assertionResponse(request.site.rpId, credentialId, handle, signature, request.clientDataJson))))
             }
         })
     }

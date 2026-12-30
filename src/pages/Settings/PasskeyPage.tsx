@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ExternalLink } from "lucide-react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { BackButton } from "@/components/BackButton";
 import Button from "@/components/Button";
@@ -53,6 +54,16 @@ function PasskeySettings({ systemEnabled }: { systemEnabled: boolean | null }) {
       </SettingsSection>
         {error && <p role="alert" className="text-left text-sm text-[var(--color-error)]">설정을 열지 못했어요. 기기의 설정에서 패스키 저장소를 확인하세요.</p>}
         <p className="text-left text-sm text-[var(--color-text)]">다른 저장소가 먼저 보이면 선택 창에서 KIYO를 고르세요. 기본 저장소는 기기 설정에서만 바꿀 수 있고, 바꾸면 비밀번호 자동완성 앱도 달라질 수 있어요.</p>
+      <SettingsSection title="앱 지원">
+        <SettingsRow label={<><span>지원하지 않는 앱이 있나요?</span><p className="mt-1 text-xs text-[var(--color-text)]">공개 GitHub 이슈에 앱 지원을 요청할 수 있어요. 계정·비밀번호·패스키 정보나 민감한 화면은 올리지 마세요.</p></>}>
+          <a href="https://github.com/chansoo1280/KIYO/issues/new?template=passkey-app-request.yml"
+            target="_blank" rel="noopener noreferrer"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-md px-2 text-sm font-semibold text-[var(--color-text-h)] hover:bg-[var(--color-code-bg)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]">
+            지원 앱 추가 요청
+            <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          </a>
+        </SettingsRow>
+      </SettingsSection>
     </PageShell>
   );
 }
