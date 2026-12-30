@@ -61,9 +61,19 @@ describe("패스키 설정", () => {
     mount("/settings/passkey");
     expect(await screen.findByRole("alert")).toHaveTextContent("이전 항목이 남아");
     await userEvent.click(screen.getByRole("button", { name: "반영 다시 시도" }));
-    expect(screen.getByText(/반영 중/)).toBeVisible();
+    expect(screen.getByRole("alert")).toHaveTextContent("이전 항목이 남아");
+    expect(screen.getByRole("button", { name: "반영 다시 시도" })).toBeDisabled();
     expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "false");
     expect(usePasskeySyncStore.getState().revision).toBe(1);
+    act(() => usePasskeySyncStore.setState({ phase: "synced" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+  it("평소 반영하는 동안에는 문구를 넣지 않아 화면이 움직이지 않는다", async () => {
+    mount("/settings/passkey");
+    await screen.findByRole("switch");
+    const before = document.body.innerHTML;
+    act(() => usePasskeySyncStore.setState({ phase: "pending" }));
+    expect(document.body.innerHTML).toBe(before);
   });
   it("지원 앱 추가 요청은 볼트 데이터 없이 공개 GitHub 이슈에 연결한다", async () => {
     mount();
