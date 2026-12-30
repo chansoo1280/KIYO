@@ -3,6 +3,7 @@ import { ExternalLink } from "lucide-react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { BackButton } from "@/components/BackButton";
 import Button from "@/components/Button";
+import { BaseDialog } from "@/components/dialogs/BaseDialog";
 import { PageHeader } from "@/components/PageHeader";
 import { PageShell } from "@/components/PageShell";
 import { SettingsRow } from "@/components/SettingsRow";
@@ -20,6 +21,22 @@ const koreanDate = (iso: string) => {
   return `${year}년 ${month}월 ${day}일`;
 };
 
+function SupportedApps({ verifiedAt, stale, apps }: PasskeyAppList) {
+  const [open, setOpen] = useState(false);
+  return (
+    <SettingsRow label={<><span>지원 앱 목록</span>
+      <span className="mt-1 block text-xs text-[var(--color-text)]">{koreanDate(verifiedAt)} 기준</span>
+      {stale && <p className="mt-1 break-keep text-xs text-[var(--color-text)]">확인한 지 오래된 목록입니다. KIYO를 업데이트하십시오. 앱에서 패스키는 계속 사용할 수 있습니다.</p>}</>}>
+      <Button variant="ghost" label="보기" aria-label="지원 앱 목록 보기" onClick={() => setOpen(true)} />
+      <BaseDialog open={open} title="지원 앱 목록" onClose={() => setOpen(false)}>
+        <ul className="mt-3 divide-y divide-[var(--color-border)] text-base text-[var(--color-text-h)]">
+          {apps.map(app => <li key={app} className="py-2.5">{app}</li>)}
+        </ul>
+      </BaseDialog>
+    </SettingsRow>
+  );
+}
+
 function PasskeySettings({ systemEnabled, appList }: { systemEnabled: boolean | null; appList: PasskeyAppList | null }) {
   useFileAuthGuard();
   const navigate = useNavigate();
@@ -27,6 +44,8 @@ function PasskeySettings({ systemEnabled, appList }: { systemEnabled: boolean | 
   const unlockedPinVault = useSessionStore(state => !!state.cryptoKey && state.initialized);
   const enabled = useSettingsStore(state => isPasskeyEnabledForFile(state, file));
   const phase = usePasskeySyncStore(state => state.phase);
+  const [settled, setSettled] = useState<"synced" | "failed">("synced");
+  if (phase !== "pending" && phase !== settled) setSettled(phase);
   const [error, setError] = useState(false);
   const openSystem = async () => {
     try { setError(!(await KiyoPasskey.openSettings()).accepted); }
@@ -46,10 +65,9 @@ function PasskeySettings({ systemEnabled, appList }: { systemEnabled: boolean | 
             }} />
         </SettingsRow>
       </SettingsSection>
-        {phase === "pending" && <p aria-live="polite" className="text-left text-sm text-[var(--color-text)]">설정을 반영 중입니다.</p>}
-        {phase === "failed" && <div className="space-y-2 text-left">
+        {settled === "failed" && <div className="space-y-2 text-left">
           <p role="alert" className="text-sm text-[var(--color-error)]">Android 선택 창에 반영됐는지 확인할 수 없습니다. 이전 항목이 남아 보일 수 있습니다.</p>
-          <Button variant="ghost" label="반영 다시 시도" onClick={() => usePasskeySyncStore.getState().retry()} />
+          <Button variant="ghost" label="반영 다시 시도" loading={phase === "pending"} onClick={() => usePasskeySyncStore.getState().retry()} />
         </div>}
       <SettingsSection>
         <SettingsRow label={<><span>Android 패스키 저장소</span><p role="status" aria-label="Android 저장소 상태" className="mt-1 text-xs text-[var(--color-text)]">{systemEnabled === null ? "상태를 확인할 수 없습니다."
@@ -59,11 +77,7 @@ function PasskeySettings({ systemEnabled, appList }: { systemEnabled: boolean | 
       </SettingsSection>
         {error && <p role="alert" className="text-left text-sm text-[var(--color-error)]">설정을 열지 못했습니다. 기기의 설정에서 패스키 저장소를 확인하십시오.</p>}
       <SettingsSection>
-        {appList && <SettingsRow label={<><span>지원 앱 목록</span><p role={appList.expired ? "alert" : undefined} className={`mt-1 text-xs ${appList.expired ? "text-[var(--color-error)]" : "text-[var(--color-text)]"}`}>{appList.expired
-          ? "만료되어 앱에서 패스키를 사용할 수 없습니다. KIYO를 업데이트하십시오. 브라우저에서는 계속 사용할 수 있습니다."
-          : "만료되면 앱에서 패스키를 사용할 수 없습니다. KIYO를 업데이트하면 갱신됩니다."}</p></>}>
-          <span>{koreanDate(appList.expiresAt)}{appList.expired ? " 만료됨" : "까지"}</span>
-        </SettingsRow>}
+        {appList && <SupportedApps {...appList} />}
         <SettingsRow label="미지원 앱">
           <a href="https://github.com/chansoo1280/KIYO/issues/new?template=passkey-app-request.yml"
             target="_blank" rel="noopener noreferrer"

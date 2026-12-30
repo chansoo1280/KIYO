@@ -8,27 +8,23 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 
 // 참고: docs/specs/018-passkey/spec.md FR-N01, FR-N02
-internal data class NativeBinding(
-    val packageName: String, val sha256: String, val catalogVersion: String,
-    val verifiedAt: LocalDate, val expiresAt: LocalDate,
-) {
-    fun validOn(today: LocalDate = LocalDate.now(ZoneOffset.UTC)) = today >= verifiedAt && today <= expiresAt
-}
+internal data class NativeBinding(val packageName: String, val sha256: String, val catalogVersion: String)
 
 internal class NativeCatalog private constructor(
-    private val version: String, private val verifiedAt: LocalDate, val expiresAt: LocalDate,
-    private val entries: Set<Triple<String, String, String>>,
+    private val version: String, val verifiedAt: LocalDate,
+    private val entries: Set<Triple<String, String, String>>, val appNames: List<String>,
 ) {
-    fun expiredOn(today: LocalDate = LocalDate.now(ZoneOffset.UTC)) = today > expiresAt
+    // 참고: docs/specs/018-passkey/spec.md FR-N05, FR-N08
+    fun staleOn(today: LocalDate = LocalDate.now(ZoneOffset.UTC)) = today > verifiedAt.plusDays(180)
 
-    fun verify(packageName: String, currentSigner: ByteArray, requestedRpId: String?, today: LocalDate): VerifiedSite? {
-        if (today < verifiedAt || today > expiresAt || currentSigner.size != 32) return null
+    fun verify(packageName: String, currentSigner: ByteArray, requestedRpId: String?): VerifiedSite? {
+        if (currentSigner.size != 32) return null
         val rp = requestedRpId ?: return null
         if (!validRp(rp)) return null
         val sha = currentSigner.joinToString("") { "%02x".format(it.toInt() and 255) }
         if (Triple(packageName, sha, rp) !in entries) return null
         return VerifiedSite("android:apk-key-hash:" + WebAuthn.encode(currentSigner), rp,
-            NativeBinding(packageName, sha, version, verifiedAt, expiresAt))
+            NativeBinding(packageName, sha, version))
     }
 
     companion object {
@@ -48,10 +44,9 @@ internal class NativeCatalog private constructor(
             val version = obj.getString("catalogVersion")
             require(version.matches(Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}\\.[0-9]+")))
             val verified = LocalDate.parse(obj.getString("verifiedAt"))
-            val expiry = LocalDate.parse(obj.getString("expiresAt"))
-            require(!expiry.isBefore(verified) && !expiry.isAfter(verified.plusDays(180)))
             val rows = obj.getJSONArray("entries")
             val seen = mutableSetOf<String>()
+            val names = mutableListOf<String>()
             val entries = buildSet {
                 for (i in 0 until rows.length()) {
                     val row = rows.getJSONObject(i)
@@ -59,7 +54,8 @@ internal class NativeCatalog private constructor(
                     val sha = row.getString("sha256")
                     require(packagePattern.matches(pkg) && digest.matches(sha) && seen.add(pkg))
                     require(row.getString("verifiedAt") == verified.toString())
-                    require(row.getString("name").isNotBlank() && row.getString("versionName").isNotBlank() && row.getLong("versionCode") > 0L)
+                    names.add(row.getString("name").also { require(it.isNotBlank()) })
+                    require(row.getString("versionName").isNotBlank() && row.getLong("versionCode") > 0L)
                     val associations = row.getJSONArray("associations")
                     require(associations.length() > 0)
                     for (j in 0 until associations.length()) {
@@ -72,7 +68,7 @@ internal class NativeCatalog private constructor(
                     }
                 }
             }
-            NativeCatalog(version, verified, expiry, entries)
+            NativeCatalog(version, verified, entries, names)
         } catch (_: Exception) { null }
     }
 }

@@ -2,10 +2,9 @@
   "schemaVersion": 1,
   "catalogVersion": "2026-12-30.1",
   "verifiedAt": "2026-12-30",
-  "expiresAt": "2027-06-28",
   "entries": [
     {
-      "name": "NAVER",
+      "name": "네이버",
       "packageName": "com.nhn.android.search",
       "sha256": "0b8b8523bb4aeffa346e4bdd4fbf7d193450569aa14aaad4adfd94a3f7b227bb",
       "versionName": "12.24.72",
@@ -31,7 +30,7 @@
       ]
     },
     {
-      "name": "Papago",
+      "name": "파파고",
       "packageName": "com.naver.labs.translator",
       "sha256": "0b8b8523bb4aeffa346e4bdd4fbf7d193450569aa14aaad4adfd94a3f7b227bb",
       "versionName": "1.13.1",
@@ -57,7 +56,7 @@
       ]
     },
     {
-      "name": "NAVER Cafe",
+      "name": "네이버 카페",
       "packageName": "com.nhn.android.navercafe",
       "sha256": "0b8b8523bb4aeffa346e4bdd4fbf7d193450569aa14aaad4adfd94a3f7b227bb",
       "versionName": "26.1214.2",
@@ -83,7 +82,7 @@
       ]
     },
     {
-      "name": "NAVER Pay",
+      "name": "네이버페이",
       "packageName": "com.naverfin.payapp",
       "sha256": "0b8b8523bb4aeffa346e4bdd4fbf7d193450569aa14aaad4adfd94a3f7b227bb",
       "versionName": "3.11.1",
@@ -109,7 +108,7 @@
       ]
     },
     {
-      "name": "NAVER Webtoon",
+      "name": "네이버 웹툰",
       "packageName": "com.nhn.android.webtoon",
       "sha256": "0b8b8523bb4aeffa346e4bdd4fbf7d193450569aa14aaad4adfd94a3f7b227bb",
       "versionName": "2.50.0",
@@ -135,7 +134,7 @@
       ]
     },
     {
-      "name": "KakaoTalk",
+      "name": "카카오톡",
       "packageName": "com.kakao.talk",
       "sha256": "2b06cc3d47782d7c497c07f17cb5f859cd6bbcb66829f3e67b96b7a44820d2ce",
       "versionName": "26.11.1",
@@ -169,7 +168,7 @@
       ]
     },
     {
-      "name": "Coupang",
+      "name": "쿠팡",
       "packageName": "com.coupang.mobile",
       "sha256": "b29fdc6c3b016d552febe507b88add895316305c8b2d4f23f619753b1ede74e7",
       "versionName": "9.5.6",
@@ -195,7 +194,7 @@
       ]
     },
     {
-      "name": "Coupang Eats",
+      "name": "쿠팡이츠",
       "packageName": "com.coupang.mobile.eats",
       "sha256": "b29fdc6c3b016d552febe507b88add895316305c8b2d4f23f619753b1ede74e7",
       "versionName": "1.28.0",
@@ -221,7 +220,7 @@
       ]
     },
     {
-      "name": "11st",
+      "name": "11번가",
       "packageName": "com.elevenst",
       "sha256": "068e7f2c3e7af5851c0b5b8d352c7b89778526111374a11e81aad73ac637d1cd",
       "versionName": "10.4.8",

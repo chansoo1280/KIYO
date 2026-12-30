@@ -18,7 +18,7 @@ Android 쪽은 요청을 받고, 브라우저를 확인하고, 기기 인증을 
 | --- | --- | --- |
 | Android `passkey/service` | `KiyoCredentialProviderService` | 선택 창 항목 만들기. 디스크 볼트를 읽지 않는다 |
 | Android `passkey/caller` | `TrustedCallers` | 신뢰 목록, 주소와 사이트 비교 |
-| Android `passkey/caller` | `NativeCatalog` | 일반 앱 목록(이름, 서명, 사이트)과 만료일 확인([spec.md](spec.md) 12장) |
+| Android `passkey/caller` | `NativeCatalog` | 일반 앱 목록(이름, 서명, 사이트) 확인([spec.md](spec.md) 12장) |
 | Android `passkey/request` | `PasskeyGate` | 요청 하나의 상태와 제한 시간. 메모리에만 둔다 |
 | Android `passkey/ui` | `PasskeyCreateActivity`, `PasskeyGetActivity`, `PasskeyUnlockActivity` | 중계 화면. `exported=false` |
 | Android `passkey/webauthn` | 인증기 데이터, CBOR, 응답 JSON | 순수 함수 |
@@ -176,7 +176,7 @@ Android 15의 한 번에 만들기(`BiometricPromptData`)는 이번에 쓰지 �
 | --- | --- |
 | 계정 상세 | 패스키 목록(사이트, 아이디, 만든 날짜)과 삭제. "패스키 사용"이 꺼져 있으면 쓸 수 없다고 알림 |
 | 계정·볼트 삭제 확인 | 패스키도 지워진다는 문장 |
-| 설정 > 패스키(`/settings/passkey`) | 볼트별 스위치, Android 설정 상태와 버튼, 지원 앱 목록의 만료일, 지원 앱 추가 요청 링크. 기본 저장소 안내는 사용자 가이드에 둔다. Android 14 미만이면 메뉴를 보이지 않음 |
+| 설정 > 패스키(`/settings/passkey`) | 볼트별 스위치, Android 설정 상태와 버튼, 지원 앱 목록의 확인일과 앱 이름, 지원 앱 추가 요청 링크. 기본 저장소 안내는 사용자 가이드에 둔다. Android 14 미만이면 메뉴를 보이지 않음 |
 | 내보내기 | 암호화를 끄면 "패스키 N개는 파일에 들어가지 않습니다" |
 | 불러오기 | "백업한 뒤에 만든 패스키는 이 파일에 없습니다" |
 | 사용자 가이드 | FR-020의 내용 |

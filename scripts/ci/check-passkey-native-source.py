@@ -81,10 +81,10 @@ def main():
     assert catalog["schemaVersion"] == 1
     assert re.fullmatch(r"\d{4}-\d{2}-\d{2}\.\d+", catalog["catalogVersion"])
     reviewed = dt.date.fromisoformat(catalog["verifiedAt"])
-    expires = dt.date.fromisoformat(catalog["expiresAt"])
-    assert 0 <= (expires - reviewed).days <= 180
     if online:
-        assert reviewed <= dt.datetime.now(dt.timezone.utc).date() <= expires, "native list expired; review and rebuild"
+        today = dt.datetime.now(dt.timezone.utc).date()
+        assert reviewed <= today, "native list is dated in the future"
+        assert (today - reviewed).days < 150, "native list was reviewed 150 or more days ago; review it and renew the dates"
     entries = catalog["entries"]
     assert len(entries) == len(APPROVED)
     assert {x["packageName"] for x in entries} == APPROVED

@@ -91,7 +91,8 @@ class KiyoPasskeyPlugin : Plugin() {
                 ?.isEnabledCredentialProviderService(ComponentName(context, KiyoCredentialProviderService::class.java))
         } catch (_: RuntimeException) { null } else false
         val appList = if (supported) NativeCatalog.bundled(context)?.let {
-            JSObject().put("expiresAt", it.expiresAt.toString()).put("expired", it.expiredOn())
+            JSObject().put("verifiedAt", it.verifiedAt.toString()).put("stale", it.staleOn())
+                .put("apps", JSONArray(it.appNames))
         } else null
         call.resolve(JSObject().put("supported", supported).put("enabled", enabled ?: JSONObject.NULL)
             .put("appList", appList ?: JSONObject.NULL))

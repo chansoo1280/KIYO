@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { Capacitor } from "@capacitor/core";
 import Settings from "@/pages/Settings";
+import nativeCatalog from "../../../android/app/src/main/res/raw/passkey_native_callers.json";
+import { PASSKEY_FAQ } from "@/pages/Settings/guideFaq";
 import PasskeyPage from "./PasskeyPage";
 import { KiyoPasskey } from "@/plugins/kiyopasskey";
 import { usePasskeySyncStore } from "@/store/passkeySyncStore";
@@ -59,9 +61,19 @@ describe("패스키 설정", () => {
     mount("/settings/passkey");
     expect(await screen.findByRole("alert")).toHaveTextContent("이전 항목이 남아");
     await userEvent.click(screen.getByRole("button", { name: "반영 다시 시도" }));
-    expect(screen.getByText(/반영 중/)).toBeVisible();
+    expect(screen.getByRole("alert")).toHaveTextContent("이전 항목이 남아");
+    expect(screen.getByRole("button", { name: "반영 다시 시도" })).toBeDisabled();
     expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "false");
     expect(usePasskeySyncStore.getState().revision).toBe(1);
+    act(() => usePasskeySyncStore.setState({ phase: "synced" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+  it("평소 반영하는 동안에는 문구를 넣지 않아 화면이 움직이지 않는다", async () => {
+    mount("/settings/passkey");
+    await screen.findByRole("switch");
+    const before = document.body.innerHTML;
+    act(() => usePasskeySyncStore.setState({ phase: "pending" }));
+    expect(document.body.innerHTML).toBe(before);
   });
   it("지원 앱 추가 요청은 볼트 데이터 없이 공개 GitHub 이슈에 연결한다", async () => {
     mount();
@@ -75,19 +87,33 @@ describe("패스키 설정", () => {
     expect(screen.queryByText(/공개 이슈에 민감한 정보는/)).not.toBeInTheDocument();
     expect(KiyoPasskey.openSettings).not.toHaveBeenCalled();
   });
-  it("지원 앱 목록의 만료일과 갱신 방법을 알리고, 만료되면 앱에서 멈춘 이유를 알린다", async () => {
-    vi.mocked(KiyoPasskey.getStatus).mockResolvedValue({ supported: true, enabled: true, appList: { expiresAt: "2027-06-28", expired: false } });
+  it("지원 앱 목록의 확인일을 보이고, 오래되면 경고 없이 업데이트를 안내한다", async () => {
+    vi.mocked(KiyoPasskey.getStatus).mockResolvedValue({ supported: true, enabled: true, appList: { verifiedAt: "2026-12-30", stale: false, apps: ["네이버", "Discord"] } });
     mount("/settings/passkey");
-    expect(await screen.findByText("2027년 6월 28일까지")).toBeVisible();
-    expect(screen.getByText(/KIYO를 업데이트하면 갱신됩니다/)).toBeVisible();
+    expect(await screen.findByText("2026년 12월 30일 기준")).toBeVisible();
+    expect(screen.queryByText(/KIYO를 업데이트하십시오/)).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
-    vi.mocked(KiyoPasskey.getStatus).mockResolvedValue({ supported: true, enabled: true, appList: { expiresAt: "2027-06-28", expired: true } });
+    vi.mocked(KiyoPasskey.getStatus).mockResolvedValue({ supported: true, enabled: true, appList: { verifiedAt: "2026-12-30", stale: true, apps: ["네이버", "Discord"] } });
     await act(async () => resume?.());
-    expect(screen.getByText("2027년 6월 28일 만료됨")).toBeVisible();
-    expect(screen.getByRole("alert")).toHaveTextContent("KIYO를 업데이트하십시오. 브라우저에서는 계속");
+    expect(screen.getByText("2026년 12월 30일 기준")).toBeVisible();
+    expect(screen.getByText(/KIYO를 업데이트하십시오. 앱에서 패스키는 계속 사용할 수 있습니다/)).toBeVisible();
+    expect(screen.queryByRole("alert")).toBeNull();
     vi.mocked(KiyoPasskey.getStatus).mockRejectedValue(new Error("bridge"));
     await act(async () => resume?.());
-    expect(screen.getByText("2027년 6월 28일 만료됨")).toBeVisible();
+    expect(screen.getByText("2026년 12월 30일 기준")).toBeVisible();
+  });
+  it("지원 앱 목록의 보기를 누르면 앱 이름이 창으로 나온다", async () => {
+    vi.mocked(KiyoPasskey.getStatus).mockResolvedValue({ supported: true, enabled: true, appList: { verifiedAt: "2026-12-30", stale: false, apps: ["네이버", "Discord"] } });
+    mount("/settings/passkey");
+    await userEvent.click(await screen.findByRole("button", { name: "지원 앱 목록 보기" }));
+    const dialog = screen.getByRole("dialog", { name: "지원 앱 목록" });
+    expect(within(dialog).getAllByRole("listitem").map(item => item.textContent)).toEqual(["네이버", "Discord"]);
+    await userEvent.click(within(dialog).getByRole("button", { name: "닫기" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+  it("사용자 가이드의 앱 이름이 실제 신뢰 목록과 같다", () => {
+    const guide = PASSKEY_FAQ.answer.find(text => text.startsWith("공식 앱 서명이 확인된 앱은"));
+    expect(guide).toContain(`앱은 ${nativeCatalog.entries.map(entry => entry.name).join(", ")}입니다.`);
   });
   it("PIN 없는 볼트에서는 이유를 표시하고 켤 수 없다", async () => {
     useSessionStore.setState({ cryptoKey: null });
