@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { Capacitor } from "@capacitor/core";
@@ -91,17 +91,14 @@ describe("패스키 설정", () => {
     await act(async () => resume?.());
     expect(screen.getByText("2027년 6월 28일 만료됨")).toBeVisible();
   });
-  it("지원 앱 목록을 누르면 앱 이름이 나오고 다시 누르면 닫힌다", async () => {
+  it("지원 앱 목록의 보기를 누르면 앱 이름이 창으로 나온다", async () => {
     vi.mocked(KiyoPasskey.getStatus).mockResolvedValue({ supported: true, enabled: true, appList: { expiresAt: "2027-06-28", expired: false, apps: ["네이버", "Discord"] } });
     mount("/settings/passkey");
-    const toggle = await screen.findByRole("button", { name: /지원 앱 목록/ });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByRole("list", { name: "지원 앱" })).toBeNull();
-    await userEvent.click(toggle);
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getAllByRole("listitem").map(item => item.textContent)).toEqual(["네이버", "Discord"]);
-    await userEvent.click(toggle);
-    expect(screen.queryByRole("list", { name: "지원 앱" })).toBeNull();
+    await userEvent.click(await screen.findByRole("button", { name: "지원 앱 목록 보기" }));
+    const dialog = screen.getByRole("dialog", { name: "지원 앱 목록" });
+    expect(within(dialog).getAllByRole("listitem").map(item => item.textContent)).toEqual(["네이버", "Discord"]);
+    await userEvent.click(within(dialog).getByRole("button", { name: "닫기" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
   it("사용자 가이드의 앱 이름이 실제 신뢰 목록과 같다", () => {
     const guide = PASSKEY_FAQ.answer.find(text => text.startsWith("공식 앱 서명이 확인된 앱은"));

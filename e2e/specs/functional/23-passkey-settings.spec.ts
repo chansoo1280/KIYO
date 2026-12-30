@@ -41,8 +41,11 @@ test('합성 Android 상태: 실제 설정 메뉴와 스위치가 이 파일만 
   await expect(requestApp).toHaveAttribute('rel', 'noopener noreferrer');
   await expect(requestApp).toHaveAttribute('target', '_blank');
   await expect(page.getByText('2027년 6월 28일까지')).toBeVisible();
-  await page.getByRole('button', { name: /지원 앱 목록/ }).click();
-  await expect(page.getByRole('list', { name: '지원 앱', exact: true }).getByRole('listitem')).toHaveText(['네이버', 'Discord']);
+  await page.getByRole('button', { name: '지원 앱 목록 보기' }).click();
+  const apps = page.getByRole('dialog', { name: '지원 앱 목록' });
+  await expect(apps.getByRole('listitem')).toHaveText(['네이버', 'Discord']);
+  await apps.getByRole('button', { name: '닫기' }).click();
+  await expect(apps).toHaveCount(0);
   await expect(page.getByText('미지원 앱')).toBeVisible();
   await expect(page.getByRole('heading', { level: 2 })).toHaveCount(0);
   await expect(page.getByText(/공개 이슈에 민감한 정보는/)).toHaveCount(0);

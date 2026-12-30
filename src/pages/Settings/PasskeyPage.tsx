@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { ChevronDown, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { BackButton } from "@/components/BackButton";
 import Button from "@/components/Button";
+import { BaseDialog } from "@/components/dialogs/BaseDialog";
 import { PageHeader } from "@/components/PageHeader";
 import { PageShell } from "@/components/PageShell";
 import { SettingsRow } from "@/components/SettingsRow";
@@ -23,20 +24,18 @@ const koreanDate = (iso: string) => {
 function SupportedApps({ expiresAt, expired, apps }: PasskeyAppList) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="px-1 py-1 text-sm text-[var(--color-text)]">
-      <button type="button" aria-expanded={open} aria-controls="passkey-supported-apps" onClick={() => setOpen(!open)}
-        className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-3 rounded-md text-left focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]">
-        <span className="min-w-0 flex-1 text-base font-medium text-[var(--color-text-h)]">지원 앱 목록</span>
-        <span>{koreanDate(expiresAt)}{expired ? " 만료됨" : "까지"}</span>
-        <ChevronDown aria-hidden="true" className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
-      </button>
-      <p role={expired ? "alert" : undefined} className={`break-keep pb-2 text-xs ${expired ? "text-[var(--color-error)]" : ""}`}>{expired
+    <SettingsRow label={<><span>지원 앱 목록</span>
+      <span className="mt-1 block text-xs text-[var(--color-text)]">{koreanDate(expiresAt)}{expired ? " 만료됨" : "까지"}</span>
+      <p role={expired ? "alert" : undefined} className={`mt-1 break-keep text-xs ${expired ? "text-[var(--color-error)]" : "text-[var(--color-text)]"}`}>{expired
         ? "만료되어 앱에서 패스키를 사용할 수 없습니다. KIYO를 업데이트하십시오. 브라우저에서는 계속 사용할 수 있습니다."
-        : "만료되면 앱에서 패스키를 사용할 수 없습니다. KIYO를 업데이트하면 갱신됩니다."}</p>
-      <ul id="passkey-supported-apps" aria-label="지원 앱" hidden={!open} className="space-y-1.5 pb-2 text-[var(--color-text-h)]">
-        {apps.map(app => <li key={app}>{app}</li>)}
-      </ul>
-    </div>
+        : "만료되면 앱에서 패스키를 사용할 수 없습니다. KIYO를 업데이트하면 갱신됩니다."}</p></>}>
+      <Button variant="ghost" label="보기" aria-label="지원 앱 목록 보기" onClick={() => setOpen(true)} />
+      <BaseDialog open={open} title="지원 앱 목록" onClose={() => setOpen(false)}>
+        <ul className="mt-3 divide-y divide-[var(--color-border)] text-base text-[var(--color-text-h)]">
+          {apps.map(app => <li key={app} className="py-2.5">{app}</li>)}
+        </ul>
+      </BaseDialog>
+    </SettingsRow>
   );
 }
 
