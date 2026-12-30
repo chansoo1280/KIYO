@@ -3,6 +3,9 @@ import { render, screen, fireEvent, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { GuidePage } from "@/pages/Settings/GuidePage";
 import Settings from "@/pages/Settings";
+import { usePasskeyStatus } from "@/hooks/usePasskeyStatus";
+
+vi.mock("@/hooks/usePasskeyStatus", () => ({ usePasskeyStatus: vi.fn() }));
 
 vi.mock("@/hooks/useFileAuthGuard", () => ({
   useFileAuthGuard: () => undefined,
@@ -14,6 +17,7 @@ vi.mock("@/components/BottomTabs", () => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(usePasskeyStatus).mockReturnValue(null);
 });
 
 describe("GuidePage", () => {
@@ -30,6 +34,24 @@ describe("GuidePage", () => {
     expect(screen.getByTestId("intro-route")).toBeInTheDocument();
   });
 
+  it("지원되는 Android에서 일반 앱 패스키와 지원 요청 안내를 확인할 수 있다", () => {
+    vi.mocked(usePasskeyStatus).mockReturnValue({ supported: true, enabled: true });
+    render(
+      <MemoryRouter initialEntries={["/settings/guide"]}>
+        <Routes>
+          <Route path="/settings/guide" element={<GuidePage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const faq = screen.getByRole("region", { name: "자주 묻는 질문" });
+    const answer = within(faq).getByText(/모든 앱에서 자동으로 사용할 수 있는 건 아니에요/);
+    expect(answer).not.toBeVisible();
+    fireEvent.click(within(faq).getByText("앱에서 패스키를 사용할 수 없어요"));
+    expect(answer).toBeVisible();
+    expect(within(faq).getByText(/인터넷 연결 없이 앱과 사이트의 관계를 확인해요/)).toBeVisible();
+    expect(within(faq).getByText(/실제 앱과 사이트에서도 패스키 로그인을 지원해야/)).toBeVisible();
+    expect(within(faq).getByText(/설정 > 패스키 > 지원 앱 추가 요청/)).toBeVisible();
+  });
   it("제목은 사용자 가이드다", () => {
     render(
       <MemoryRouter initialEntries={["/settings/guide"]}>

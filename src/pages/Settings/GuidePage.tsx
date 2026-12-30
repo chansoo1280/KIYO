@@ -8,11 +8,11 @@ import Button from "@/components/Button";
 import { SettingsSection } from "@/components/SettingsSection";
 import { SettingsRow } from "@/components/SettingsRow";
 import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
-import { FAQ_ITEMS, PASSKEY_FAQ } from "@/pages/Settings/guideFaq";
+import { APP_PASSKEY_FAQ, FAQ_ITEMS, PASSKEY_FAQ } from "@/pages/Settings/guideFaq";
 
 export function GuidePage() {
   const status = usePasskeyStatus();
-  const items = status?.supported ? [...FAQ_ITEMS, PASSKEY_FAQ] : FAQ_ITEMS;
+  const items = status?.supported ? [...FAQ_ITEMS, PASSKEY_FAQ, APP_PASSKEY_FAQ] : FAQ_ITEMS;
   const navigate = useNavigate();
   useFileAuthGuard();
   return (

@@ -70,7 +70,7 @@ describe("패스키 설정", () => {
     expect(link).toHaveAttribute("href", "https://github.com/chansoo1280/KIYO/issues/new?template=passkey-app-request.yml");
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
-    expect(screen.getByText(/계정·비밀번호·패스키 정보나 민감한 화면은 올리지 마세요/)).toBeVisible();
+    expect(screen.getByText(/공개 이슈에 민감한 정보는 올리지 마세요/)).toBeVisible();
     expect(KiyoPasskey.openSettings).not.toHaveBeenCalled();
   });
   it("PIN 없는 볼트에서는 이유를 표시하고 켤 수 없다", async () => {

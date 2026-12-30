@@ -40,7 +40,7 @@ test('합성 Android 상태: 실제 설정 메뉴와 스위치가 이 파일만 
   await expect(requestApp).toHaveAttribute('href', 'https://github.com/chansoo1280/KIYO/issues/new?template=passkey-app-request.yml');
   await expect(requestApp).toHaveAttribute('rel', 'noopener noreferrer');
   await expect(requestApp).toHaveAttribute('target', '_blank');
-  await expect(page.getByText(/계정·비밀번호·패스키 정보나 민감한 화면은 올리지 마세요/)).toBeVisible();
+  await expect(page.getByText(/공개 이슈에 민감한 정보는 올리지 마세요/)).toBeVisible();
   await page.getByRole('switch').focus();
   await page.keyboard.press('Space');
   await expect(page.getByRole('switch')).toHaveAttribute('aria-checked', 'false');
@@ -51,6 +51,10 @@ test('합성 Android 상태: 실제 설정 메뉴와 스위치가 이 파일만 
   await page.getByRole('link', { name: '사용자 가이드' }).click();
   await page.getByText('패스키는 어디에서 쓰고 어떻게 백업하나요?').click();
   await expect(page.getByText(/백업 없이 폰을 잃으면/)).toBeVisible();
+  await page.getByText('앱에서 패스키를 사용할 수 없어요').click();
+  await expect(page.getByText(/모든 앱에서 자동으로 사용할 수 있는 건 아니에요/)).toBeVisible();
+  await expect(page.getByText(/인터넷 연결 없이 앱과 사이트의 관계를 확인해요/)).toBeVisible();
+  await expect(page.getByText(/설정 > 패스키 > 지원 앱 추가 요청/)).toBeVisible();
   await page.getByRole('button', { name: '뒤로 가기' }).click();
   await moveToOtherFile(page);
   const restore = await openRestoreDialog(page);
