@@ -17,7 +17,7 @@ internal data class NativeBinding(
 
 internal class NativeCatalog private constructor(
     private val version: String, private val verifiedAt: LocalDate, val expiresAt: LocalDate,
-    private val entries: Set<Triple<String, String, String>>,
+    private val entries: Set<Triple<String, String, String>>, val appNames: List<String>,
 ) {
     fun expiredOn(today: LocalDate = LocalDate.now(ZoneOffset.UTC)) = today > expiresAt
 
@@ -52,6 +52,7 @@ internal class NativeCatalog private constructor(
             require(!expiry.isBefore(verified) && !expiry.isAfter(verified.plusDays(180)))
             val rows = obj.getJSONArray("entries")
             val seen = mutableSetOf<String>()
+            val names = mutableListOf<String>()
             val entries = buildSet {
                 for (i in 0 until rows.length()) {
                     val row = rows.getJSONObject(i)
@@ -59,7 +60,8 @@ internal class NativeCatalog private constructor(
                     val sha = row.getString("sha256")
                     require(packagePattern.matches(pkg) && digest.matches(sha) && seen.add(pkg))
                     require(row.getString("verifiedAt") == verified.toString())
-                    require(row.getString("name").isNotBlank() && row.getString("versionName").isNotBlank() && row.getLong("versionCode") > 0L)
+                    names.add(row.getString("name").also { require(it.isNotBlank()) })
+                    require(row.getString("versionName").isNotBlank() && row.getLong("versionCode") > 0L)
                     val associations = row.getJSONArray("associations")
                     require(associations.length() > 0)
                     for (j in 0 until associations.length()) {
@@ -72,7 +74,7 @@ internal class NativeCatalog private constructor(
                     }
                 }
             }
-            NativeCatalog(version, verified, expiry, entries)
+            NativeCatalog(version, verified, expiry, entries, names)
         } catch (_: Exception) { null }
     }
 }

@@ -49,6 +49,7 @@ class NativeCatalogTest {
             }
         }
         assertEquals(expected, actual)
+        assertEquals((0 until entries.length()).map { entries.getJSONObject(it).getString("name") }, catalog.appNames)
         assertEquals(0, JSONObject(source("main", "passkey_native_test_callers")).getJSONArray("entries").length())
     }
 

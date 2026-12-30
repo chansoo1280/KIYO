@@ -4,6 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { Capacitor } from "@capacitor/core";
 import Settings from "@/pages/Settings";
+import nativeCatalog from "../../../android/app/src/main/res/raw/passkey_native_callers.json";
+import { PASSKEY_FAQ } from "@/pages/Settings/guideFaq";
 import PasskeyPage from "./PasskeyPage";
 import { KiyoPasskey } from "@/plugins/kiyopasskey";
 import { usePasskeySyncStore } from "@/store/passkeySyncStore";
@@ -76,18 +78,34 @@ describe("패스키 설정", () => {
     expect(KiyoPasskey.openSettings).not.toHaveBeenCalled();
   });
   it("지원 앱 목록의 만료일과 갱신 방법을 알리고, 만료되면 앱에서 멈춘 이유를 알린다", async () => {
-    vi.mocked(KiyoPasskey.getStatus).mockResolvedValue({ supported: true, enabled: true, appList: { expiresAt: "2027-06-28", expired: false } });
+    vi.mocked(KiyoPasskey.getStatus).mockResolvedValue({ supported: true, enabled: true, appList: { expiresAt: "2027-06-28", expired: false, apps: ["네이버", "Discord"] } });
     mount("/settings/passkey");
     expect(await screen.findByText("2027년 6월 28일까지")).toBeVisible();
     expect(screen.getByText(/KIYO를 업데이트하면 갱신됩니다/)).toBeVisible();
     expect(screen.queryByRole("alert")).toBeNull();
-    vi.mocked(KiyoPasskey.getStatus).mockResolvedValue({ supported: true, enabled: true, appList: { expiresAt: "2027-06-28", expired: true } });
+    vi.mocked(KiyoPasskey.getStatus).mockResolvedValue({ supported: true, enabled: true, appList: { expiresAt: "2027-06-28", expired: true, apps: ["네이버", "Discord"] } });
     await act(async () => resume?.());
     expect(screen.getByText("2027년 6월 28일 만료됨")).toBeVisible();
     expect(screen.getByRole("alert")).toHaveTextContent("KIYO를 업데이트하십시오. 브라우저에서는 계속");
     vi.mocked(KiyoPasskey.getStatus).mockRejectedValue(new Error("bridge"));
     await act(async () => resume?.());
     expect(screen.getByText("2027년 6월 28일 만료됨")).toBeVisible();
+  });
+  it("지원 앱 목록을 누르면 앱 이름이 나오고 다시 누르면 닫힌다", async () => {
+    vi.mocked(KiyoPasskey.getStatus).mockResolvedValue({ supported: true, enabled: true, appList: { expiresAt: "2027-06-28", expired: false, apps: ["네이버", "Discord"] } });
+    mount("/settings/passkey");
+    const toggle = await screen.findByRole("button", { name: /지원 앱 목록/ });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("list", { name: "지원 앱" })).toBeNull();
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getAllByRole("listitem").map(item => item.textContent)).toEqual(["네이버", "Discord"]);
+    await userEvent.click(toggle);
+    expect(screen.queryByRole("list", { name: "지원 앱" })).toBeNull();
+  });
+  it("사용자 가이드의 앱 이름이 실제 신뢰 목록과 같다", () => {
+    const guide = PASSKEY_FAQ.answer.find(text => text.startsWith("공식 앱 서명이 확인된 앱은"));
+    expect(guide).toContain(`앱은 ${nativeCatalog.entries.map(entry => entry.name).join(", ")}입니다.`);
   });
   it("PIN 없는 볼트에서는 이유를 표시하고 켤 수 없다", async () => {
     useSessionStore.setState({ cryptoKey: null });

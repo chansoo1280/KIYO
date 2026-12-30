@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ExternalLink } from "lucide-react";
+import { ChevronDown, ExternalLink } from "lucide-react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { BackButton } from "@/components/BackButton";
 import Button from "@/components/Button";
@@ -19,6 +19,26 @@ const koreanDate = (iso: string) => {
   const [year, month, day] = iso.split("-").map(Number);
   return `${year}년 ${month}월 ${day}일`;
 };
+
+function SupportedApps({ expiresAt, expired, apps }: PasskeyAppList) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="px-1 py-1 text-sm text-[var(--color-text)]">
+      <button type="button" aria-expanded={open} aria-controls="passkey-supported-apps" onClick={() => setOpen(!open)}
+        className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-3 rounded-md text-left focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]">
+        <span className="min-w-0 flex-1 text-base font-medium text-[var(--color-text-h)]">지원 앱 목록</span>
+        <span>{koreanDate(expiresAt)}{expired ? " 만료됨" : "까지"}</span>
+        <ChevronDown aria-hidden="true" className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      <p role={expired ? "alert" : undefined} className={`break-keep pb-2 text-xs ${expired ? "text-[var(--color-error)]" : ""}`}>{expired
+        ? "만료되어 앱에서 패스키를 사용할 수 없습니다. KIYO를 업데이트하십시오. 브라우저에서는 계속 사용할 수 있습니다."
+        : "만료되면 앱에서 패스키를 사용할 수 없습니다. KIYO를 업데이트하면 갱신됩니다."}</p>
+      <ul id="passkey-supported-apps" aria-label="지원 앱" hidden={!open} className="space-y-1.5 pb-2 text-[var(--color-text-h)]">
+        {apps.map(app => <li key={app}>{app}</li>)}
+      </ul>
+    </div>
+  );
+}
 
 function PasskeySettings({ systemEnabled, appList }: { systemEnabled: boolean | null; appList: PasskeyAppList | null }) {
   useFileAuthGuard();
@@ -59,11 +79,7 @@ function PasskeySettings({ systemEnabled, appList }: { systemEnabled: boolean | 
       </SettingsSection>
         {error && <p role="alert" className="text-left text-sm text-[var(--color-error)]">설정을 열지 못했습니다. 기기의 설정에서 패스키 저장소를 확인하십시오.</p>}
       <SettingsSection>
-        {appList && <SettingsRow label={<><span>지원 앱 목록</span><p role={appList.expired ? "alert" : undefined} className={`mt-1 text-xs ${appList.expired ? "text-[var(--color-error)]" : "text-[var(--color-text)]"}`}>{appList.expired
-          ? "만료되어 앱에서 패스키를 사용할 수 없습니다. KIYO를 업데이트하십시오. 브라우저에서는 계속 사용할 수 있습니다."
-          : "만료되면 앱에서 패스키를 사용할 수 없습니다. KIYO를 업데이트하면 갱신됩니다."}</p></>}>
-          <span>{koreanDate(appList.expiresAt)}{appList.expired ? " 만료됨" : "까지"}</span>
-        </SettingsRow>}
+        {appList && <SupportedApps {...appList} />}
         <SettingsRow label="미지원 앱">
           <a href="https://github.com/chansoo1280/KIYO/issues/new?template=passkey-app-request.yml"
             target="_blank" rel="noopener noreferrer"
