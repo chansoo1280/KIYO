@@ -64,6 +64,17 @@ class NativeCatalogTest {
         assertNull(catalog.verify("com.naverfin.payapp", bytes("89665e8ddb5a9b270c527fdea90d2a7071affa6624c3cd341f144d15c4f49647"), "naver.com", date))
     }
 
+    @Test fun reportedExpiryMatchesTheLastDayRequestsAreAccepted() {
+        val catalog = requireNotNull(NativeCatalog.parse(raw))
+        val signer = bytes("0b8b8523bb4aeffa346e4bdd4fbf7d193450569aa14aaad4adfd94a3f7b227bb")
+        val last = catalog.expiresAt
+        assertEquals(LocalDate.parse(JSONObject(raw).getString("expiresAt")), last)
+        assertFalse(catalog.expiredOn(last))
+        assertNotNull(catalog.verify("com.nhn.android.search", signer, "naver.com", last))
+        assertTrue(catalog.expiredOn(last.plusDays(1)))
+        assertNull(catalog.verify("com.nhn.android.search", signer, "naver.com", last.plusDays(1)))
+    }
+
     @Test fun malformedProvenanceDatesOrRelationCannotBeParsed() {
         assertNull(NativeCatalog.parse(raw.replace("get_login_creds", "get_login_creds_fake")))
         assertNull(NativeCatalog.parse(raw.replace("https://naver.com/", "http://naver.com/")))

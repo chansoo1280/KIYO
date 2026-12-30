@@ -75,6 +75,20 @@ describe("패스키 설정", () => {
     expect(screen.queryByText(/공개 이슈에 민감한 정보는/)).not.toBeInTheDocument();
     expect(KiyoPasskey.openSettings).not.toHaveBeenCalled();
   });
+  it("지원 앱 목록의 만료일과 갱신 방법을 알리고, 만료되면 앱에서 멈춘 이유를 알린다", async () => {
+    vi.mocked(KiyoPasskey.getStatus).mockResolvedValue({ supported: true, enabled: true, appList: { expiresAt: "2027-06-28", expired: false } });
+    mount("/settings/passkey");
+    expect(await screen.findByText("2027년 6월 28일까지")).toBeVisible();
+    expect(screen.getByText(/KIYO를 업데이트하면 갱신됩니다/)).toBeVisible();
+    expect(screen.queryByRole("alert")).toBeNull();
+    vi.mocked(KiyoPasskey.getStatus).mockResolvedValue({ supported: true, enabled: true, appList: { expiresAt: "2027-06-28", expired: true } });
+    await act(async () => resume?.());
+    expect(screen.getByText("2027년 6월 28일 만료됨")).toBeVisible();
+    expect(screen.getByRole("alert")).toHaveTextContent("KIYO를 업데이트하십시오. 브라우저에서는 계속");
+    vi.mocked(KiyoPasskey.getStatus).mockRejectedValue(new Error("bridge"));
+    await act(async () => resume?.());
+    expect(screen.getByText("2027년 6월 28일 만료됨")).toBeVisible();
+  });
   it("PIN 없는 볼트에서는 이유를 표시하고 켤 수 없다", async () => {
     useSessionStore.setState({ cryptoKey: null });
     mount("/settings/passkey");

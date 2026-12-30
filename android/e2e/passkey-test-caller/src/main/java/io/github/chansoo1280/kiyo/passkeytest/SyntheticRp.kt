@@ -20,7 +20,7 @@ import org.json.JSONObject
 internal object SyntheticRp {
     const val RP_ID = "kiyo.test"
     const val ORIGIN = "https://login.kiyo.test"
-    // Public synthetic test signer, never an installed production app signature.
+    // 참고: docs/specs/018-passkey/spec.md FR-N07
     private val NATIVE_ORIGIN = "android:apk-key-hash:" +
         b64("4650b29fca4bc263e93002c077312cb984a2d1551e0cadbf6d18b1e6b7233440".chunked(2).map { it.toInt(16).toByte() }.toByteArray())
     private val KIYO_AAGUID = UUID.fromString("3a662a79-e250-47d2-bfc5-6c27cfbc3956")

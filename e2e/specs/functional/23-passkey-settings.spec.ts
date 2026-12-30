@@ -20,7 +20,7 @@ test('합성 Android 상태: 실제 설정 메뉴와 스위치가 이 파일만 
     Object.assign(window, { Capacitor: {
       PluginHeaders: [{ name: 'KiyoPasskey', methods: [{ name: 'getStatus', rtype: 'promise' }, { name: 'openSettings', rtype: 'promise' }] }],
       nativePromise: async (_name: string, method: string) => {
-        if (method === 'getStatus') return { supported: true, enabled: false };
+        if (method === 'getStatus') return { supported: true, enabled: false, appList: { expiresAt: '2027-06-28', expired: false } };
         if (method === 'openSettings') return { accepted: false };
         throw new Error('unexpected test method');
       },
@@ -40,6 +40,7 @@ test('합성 Android 상태: 실제 설정 메뉴와 스위치가 이 파일만 
   await expect(requestApp).toHaveAttribute('href', 'https://github.com/chansoo1280/KIYO/issues/new?template=passkey-app-request.yml');
   await expect(requestApp).toHaveAttribute('rel', 'noopener noreferrer');
   await expect(requestApp).toHaveAttribute('target', '_blank');
+  await expect(page.getByText('2027년 6월 28일까지')).toBeVisible();
   await expect(page.getByText('미지원 앱')).toBeVisible();
   await expect(page.getByRole('heading', { level: 2 })).toHaveCount(0);
   await expect(page.getByText(/공개 이슈에 민감한 정보는/)).toHaveCount(0);

@@ -15,6 +15,7 @@ import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
+import io.github.chansoo1280.kiyo.passkey.caller.NativeCatalog
 import io.github.chansoo1280.kiyo.passkey.request.PasskeyGate
 import io.github.chansoo1280.kiyo.passkey.service.KiyoCredentialProviderService
 import io.github.chansoo1280.kiyo.passkey.service.PasskeyFailure
@@ -89,7 +90,11 @@ class KiyoPasskeyPlugin : Plugin() {
             context.getSystemService(CredentialManager::class.java)
                 ?.isEnabledCredentialProviderService(ComponentName(context, KiyoCredentialProviderService::class.java))
         } catch (_: RuntimeException) { null } else false
-        call.resolve(JSObject().put("supported", supported).put("enabled", enabled ?: JSONObject.NULL))
+        val appList = if (supported) NativeCatalog.bundled(context)?.let {
+            JSObject().put("expiresAt", it.expiresAt.toString()).put("expired", it.expiredOn())
+        } else null
+        call.resolve(JSObject().put("supported", supported).put("enabled", enabled ?: JSONObject.NULL)
+            .put("appList", appList ?: JSONObject.NULL))
     }
 
     @PluginMethod

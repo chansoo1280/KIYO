@@ -801,7 +801,6 @@ class PasskeyProviderE2ETest {
         verifyBridgeLoggingOff("BRIDGE_LOGGING_OFF")
     }
 
-    /** Optional targeted native test for a fresh isolated AVD. CI also runs this flow in the full test below. */
     @Test
     fun nativeProviderEndToEnd() {
         assertIsolatedFixture()
@@ -852,7 +851,7 @@ class PasskeyProviderE2ETest {
         // a provider name or an ambiguous Android 14 framework enablement probe.
         mark("PROVIDER_CONFIRMED_BY_FRAMEWORK")
         mark("OPEN_GET")
-        // Same RP, ordinary app call without privileged origin or browser-provided clientDataHash.
+        // 참고: docs/specs/018-passkey/spec.md FR-N07
         openGet("Get native A", "fixture-a")
         mark("NATIVE_GET_BROWSER_CREATED")
         create(true, "Create native A")

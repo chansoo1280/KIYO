@@ -51,8 +51,7 @@ export function SortableFieldCard({
     onMove(delta);
   };
 
-  // The keyed DOM card moves synchronously. Restore only focus from that move;
-  // when an arrow becomes disabled at a boundary, continue via its drag handle.
+  // 참고: docs/specs/ui.md FR-12
   useLayoutEffect(() => {
     const button = pendingMoveFocus.current;
     if (!button) return;

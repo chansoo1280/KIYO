@@ -8,7 +8,7 @@ const feedback = Feedback.configure({ feedback: "move" });
 
 export function useSortableField(id: string, index: number) {
   const slot = useRef<HTMLDivElement | null>(null);
-  // Older WebViews must still reorder immediately without Web Animations APIs.
+  // 참고: docs/specs/ui.md FR-12
   const supportsIdleMotion = typeof document !== "undefined" &&
     typeof document.getAnimations === "function" &&
     typeof Element !== "undefined" && typeof Element.prototype.animate === "function";
@@ -16,7 +16,6 @@ export function useSortableField(id: string, index: number) {
     id,
     index,
     collisionDetector: passedNeighbor,
-    // dnd-kit animates index changes even without a drag; it also respects reduced motion.
     transition: { duration: 180, easing: "ease-out", idle: supportsIdleMotion },
     plugins: (defaults) => [...defaults, feedback],
   });

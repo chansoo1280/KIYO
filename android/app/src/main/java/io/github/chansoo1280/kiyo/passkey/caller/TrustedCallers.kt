@@ -16,8 +16,7 @@ internal class TrustedCallers(private val allowlist: String, private val native:
     private val nativeTest: NativeCatalog? = null, private val today: () -> LocalDate = { LocalDate.now(ZoneOffset.UTC) }) {
     fun verify(caller: CallingAppInfo?, requestedRpId: String?): VerifiedSite? {
         if (caller == null) return null
-        // A supplied privileged origin must pass existing browser verification. Never
-        // fall back to native trust when a caller-supplied origin was rejected.
+        // 참고: docs/specs/018-passkey/spec.md FR-N02
         if (!caller.isOriginPopulated()) return verifyNative(caller, requestedRpId)
         val origin = try { caller.getOrigin(allowlist) } catch (_: RuntimeException) { null } ?: return null
         val site = matchOrigin(origin, requestedRpId) ?: return null
@@ -26,7 +25,7 @@ internal class TrustedCallers(private val allowlist: String, private val native:
         return site
     }
 
-    // Revalidate the immutable query decision with framework caller information at selection.
+    // 참고: docs/specs/018-passkey/spec.md FR-N03
     fun matchesFinal(caller: CallingAppInfo?, requestedRpId: String?, expectedPackage: String, expected: VerifiedSite): Boolean =
         caller != null && caller.packageName == expectedPackage && verify(caller, requestedRpId) == expected
     private fun verifyNative(caller: CallingAppInfo, requestedRpId: String?): VerifiedSite? {
@@ -45,7 +44,7 @@ internal class TrustedCallers(private val allowlist: String, private val native:
     companion object {
         fun bundled(context: Context) = TrustedCallers(
             context.resources.openRawResource(R.raw.passkey_trusted_callers).bufferedReader().use { it.readText() },
-            NativeCatalog.parse(context.resources.openRawResource(R.raw.passkey_native_callers).bufferedReader().use { it.readText() }),
+            NativeCatalog.bundled(context),
             if (BuildConfig.DEBUG) NativeCatalog.parse(context.resources.openRawResource(R.raw.passkey_native_test_callers).bufferedReader().use { it.readText() }) else null,
         )
 

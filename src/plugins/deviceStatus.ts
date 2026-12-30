@@ -4,12 +4,13 @@ import {
   type AutofillStatus,
   type ChromeAutofillState,
 } from "@/plugins/kiyoautofill";
-import { KiyoPasskey } from "@/plugins/kiyopasskey";
+import { KiyoPasskey, type PasskeyAppList } from "@/plugins/kiyopasskey";
 import { KiyoSecureKey, type BiometryAvailability } from "@/plugins/kiyosecurekey";
 
 export interface PasskeyStatus {
   supported: boolean;
   enabled: boolean | null;
+  appList?: PasskeyAppList | null;
 }
 
 interface DeviceStatus {
@@ -62,7 +63,7 @@ export async function readPasskeyStatus(): Promise<PasskeyStatus> {
     return lastDeviceStatus.passkey;
   } catch {
     return lastDeviceStatus.passkey?.supported
-      ? { supported: true, enabled: null }
+      ? { ...lastDeviceStatus.passkey, enabled: null }
       : PASSKEY_UNAVAILABLE;
   }
 }
