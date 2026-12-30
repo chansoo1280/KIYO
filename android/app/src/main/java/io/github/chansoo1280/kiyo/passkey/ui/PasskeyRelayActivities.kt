@@ -145,7 +145,7 @@ abstract class PasskeyRelayActivity : AppCompatActivity() {
         })
         try {
             prompt?.authenticate(BiometricPrompt.PromptInfo.Builder()
-                .setTitle("KIYO 패스키").setSubtitle("기기 인증을 진행하세요")
+                .setTitle("KIYO 패스키").setSubtitle("기기 인증을 진행하십시오")
                 .setAllowedAuthenticators(authenticators).build())
         } catch (_: RuntimeException) {
             PasskeyRuntime.end(id, PasskeyFailure.INVALID)

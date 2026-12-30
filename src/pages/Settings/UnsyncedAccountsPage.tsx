@@ -29,11 +29,11 @@ export function UnsyncedAccountsPage() {
       />
       {autoSyncActive === false && (
         <p className="text-left text-sm text-[var(--color-text)]">
-          계정을 고친 뒤 '동기화'를 눌러야 자동완성에 반영돼요.
+          계정을 고친 뒤 '동기화'를 눌러야 자동완성에 반영됩니다.
         </p>
       )}
       {unsynced.length === 0 ? (
-        <p className="py-6 text-center text-sm text-[var(--color-text)]">동기화되지 않는 계정이 없어요.</p>
+        <p className="py-6 text-center text-sm text-[var(--color-text)]">동기화되지 않는 계정이 없습니다.</p>
       ) : (
         <ul aria-label="동기화되지 않는 계정 목록" className="divide-y divide-[var(--color-border)] rounded-xl border border-[var(--color-border)] text-left">
           {unsynced.map(({ account, reasons }) => (

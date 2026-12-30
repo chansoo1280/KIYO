@@ -22,14 +22,14 @@ interface Callbacks {
 
 const messages: Record<PasskeyFailure, string> = {
   duplicate: "이미 저장된 패스키입니다.",
-  locked: "볼트가 잠겼습니다. 잠금을 푼 뒤 다시 시도해 주세요.",
-  vaultChanged: "열린 볼트가 바뀌었습니다. 다시 시도해 주세요.",
-  noPin: "패스키를 쓰려면 볼트에 PIN을 설정해 주세요.",
-  noVault: "패스키를 쓰려면 볼트를 먼저 열어 주세요.",
+  locked: "볼트가 잠겼습니다. 잠금을 푼 뒤 다시 시도해 주십시오.",
+  vaultChanged: "열린 볼트가 바뀌었습니다. 다시 시도해 주십시오.",
+  noPin: "패스키를 쓰려면 볼트에 PIN을 설정해 주십시오.",
+  noVault: "패스키를 쓰려면 볼트를 먼저 열어 주십시오.",
   disabled: "이 볼트의 패스키 사용이 꺼져 있습니다.",
   noCredential: "이 사이트에서 사용할 패스키가 없습니다.",
   cancelled: "패스키 요청이 취소되었습니다.",
-  timeout: "요청 시간이 지났습니다. 다시 시도해 주세요.",
+  timeout: "요청 시간이 지났습니다. 다시 시도해 주십시오.",
   saveFailed: "패스키를 저장하지 못했습니다.",
   signFailed: "패스키로 로그인하지 못했습니다.",
   invalidRequest: "패스키 요청을 처리하지 못했습니다.",
@@ -244,7 +244,7 @@ export function startPasskeyRequests(callbacks: Callbacks): { stop: () => void; 
         if (outcome === "unknown") {
           if (live) callbacks.notice(request.kind === "create"
             ? "볼트에는 패스키가 저장되어 있지만 사이트 등록 여부를 확인하지 못했습니다."
-            : "패스키 응답 결과를 확인하지 못했습니다. 다시 시도해 주세요.");
+            : "패스키 응답 결과를 확인하지 못했습니다. 다시 시도해 주십시오.");
           recordError({ errorCode: "PASSKEY_RESULT_UNKNOWN" }, "passkey");
           return request.kind === "create";
         }

@@ -139,7 +139,7 @@ export const TemplateFieldEditor = ({
               as="textarea"
               value={field.defaultValue || ""}
               onChange={(e) => onChange(index, { defaultValue: e.target.value })}
-              placeholder="내용을 입력하세요"
+              placeholder="내용을 입력하십시오"
               aria-label={`${fieldName} 기본값`}
               rows={3}
               className="resize-none"

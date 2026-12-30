@@ -35,15 +35,15 @@ export const PinChangeDialog = ({
     event.preventDefault();
 
     if (isEncrypted && !currentPin) {
-      throw new Error("현재 PIN을 입력하세요.");
+      throw new Error("현재 PIN을 입력하십시오.");
     }
 
     if (!newPin) {
-      throw new Error("새 PIN을 입력하세요.");
+      throw new Error("새 PIN을 입력하십시오.");
     }
 
     if (newPin.length < 4 || newPin.length > 20) {
-      throw new Error("PIN은 4~20자로 입력해 주세요.");
+      throw new Error("PIN은 4~20자로 입력해 주십시오.");
     }
 
     if (newPin !== confirmPin) {
@@ -51,7 +51,7 @@ export const PinChangeDialog = ({
     }
 
     if (isEncrypted && currentPin === newPin) {
-      throw new Error("현재 PIN과 다른 PIN을 입력하세요.");
+      throw new Error("현재 PIN과 다른 PIN을 입력하십시오.");
     }
 
     const { fileData } = await fileTable.getFileInfo(fileName);
@@ -72,8 +72,8 @@ export const PinChangeDialog = ({
       title={isEncrypted ? "PIN 변경" : "PIN 설정"}
       description={
         isEncrypted
-          ? "현재 PIN을 확인하고 새 PIN을 설정하세요."
-          : "새 PIN을 설정하여 암호화를 활성화하세요."
+          ? "현재 PIN을 확인하고 새 PIN을 설정하십시오."
+          : "새 PIN을 설정하여 암호화를 활성화하십시오."
       }
       onClose={handleClose}
       onSubmit={handleSubmit}

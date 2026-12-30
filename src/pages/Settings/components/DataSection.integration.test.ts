@@ -138,18 +138,18 @@ describe("외부 백업 완료와 취소 표시", () => {
     await selectBackupFolder();
     await waitFor(() => expect(mocks.writeToUri).toHaveBeenCalledTimes(1), { timeout: 5000 });
     await waitFor(() => expect(screen.queryByRole("button", { name: "폴더 선택" })).not.toBeInTheDocument());
-    expect(await screen.findByText(/백업 폴더의 저장 공간이 부족해요/)).toBeVisible();
+    expect(await screen.findByText(/백업 폴더의 저장 공간이 부족합니다/)).toBeVisible();
     expect(useAutoBackupStatusStore.getState().status).toBe("noSpace");
     expect(useUnsavedChangesStore.getState().saveFailed).toBe(false);
     expect(screen.queryByText(/첫 백업이 완료되었습니다/)).not.toBeInTheDocument();
-    expect(screen.getByText(/첫 백업은 아직 하지 못했어요/)).toBeVisible();
+    expect(screen.getByText(/첫 백업은 아직 하지 못했습니다/)).toBeVisible();
   });
 
   it("앱 안의 저장이 실패하면 첫 백업 완료라고 표시하지 않는다", async () => {
     await setup();
     vi.spyOn(fileTable, "upsertFileRecord").mockRejectedValue(new Error("write failed"));
     await selectBackupFolder();
-    expect(await screen.findByText(/첫 백업은 아직 하지 못했어요/, {}, { timeout: 5000 })).toBeVisible();
+    expect(await screen.findByText(/첫 백업은 아직 하지 못했습니다/, {}, { timeout: 5000 })).toBeVisible();
     expect(mocks.writeToUri).not.toHaveBeenCalled();
   });
 
@@ -165,7 +165,7 @@ describe("외부 백업 완료와 취소 표시", () => {
     await setup();
     mocks.pickBackupFolder.mockResolvedValue({ success: false, errorCode: "PERSIST_FAILED" });
     await selectBackupFolder();
-    expect(await screen.findByText(/다른 폴더를 골라 주세요/)).toBeVisible();
+    expect(await screen.findByText(/다른 폴더를 골라 주십시오/)).toBeVisible();
     expect(screen.getByRole("switch", { name: "자동 백업 꺼짐" })).toBeInTheDocument();
     expect(mocks.writeToUri).not.toHaveBeenCalled();
     expect(mocks.secrets.size).toBe(0);

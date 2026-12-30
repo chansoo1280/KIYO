@@ -11,10 +11,10 @@ interface SortableFieldListProps {
 }
 
 const accessibility = Accessibility.configure({
-  screenReaderInstructions: { draggable: "위 또는 아래 방향키로 항목을 한 칸 이동할 수 있어요." },
+  screenReaderInstructions: { draggable: "위 또는 아래 방향키로 항목을 한 칸 이동할 수 있습니다." },
   announcements: {
-    dragstart: () => "항목을 이동하고 있어요.",
-    dragend: () => "항목 이동을 종료했어요.",
+    dragstart: () => "항목을 이동하고 있습니다.",
+    dragend: () => "항목 이동을 종료했습니다.",
   },
 });
 

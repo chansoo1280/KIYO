@@ -37,7 +37,7 @@ describe("패스키 설정", () => {
     mount();
     await user.click(await screen.findByRole("link", { name: "패스키" }));
     const toggle = await screen.findByRole("switch", { name: "패스키 사용 켜짐" });
-    expect(screen.getByRole("status")).toHaveTextContent("확인할 수 없어요");
+    expect(screen.getByRole("status")).toHaveTextContent("확인할 수 없습니다");
     expect(KiyoPasskey.openSettings).not.toHaveBeenCalled();
     await user.click(toggle);
     expect(toggle).toHaveAttribute("aria-checked", "false");
@@ -45,13 +45,13 @@ describe("패스키 설정", () => {
     expect(useSettingsStore.getState().autofillEnabledFiles).toEqual(["other.json"]);
     vi.mocked(KiyoPasskey.openSettings).mockResolvedValue({ accepted: false });
     await user.click(screen.getByRole("button", { name: "Android 설정 열기" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("설정을 열지 못했어요");
+    expect(await screen.findByRole("alert")).toHaveTextContent("설정을 열지 못했습니다");
     vi.mocked(KiyoPasskey.getStatus).mockResolvedValue({ supported: true, enabled: false });
     await act(async () => resume?.());
-    expect(screen.getByRole("status")).toHaveTextContent("꺼져 있어");
+    expect(screen.getByRole("status")).toHaveTextContent("꺼져 있");
     vi.mocked(KiyoPasskey.getStatus).mockResolvedValue({ supported: true, enabled: true });
     await act(async () => resume?.());
-    expect(screen.getByRole("status")).toHaveTextContent("켜져 있어");
+    expect(screen.getByRole("status")).toHaveTextContent("켜져 있");
   });
   it("운영체제 반영 실패와 대기를 구분하며 사용자의 꺼짐 선택을 되돌리지 않는다", async () => {
     useSettingsStore.getState().setPasskeyEnabled("active.json", false);
@@ -59,7 +59,7 @@ describe("패스키 설정", () => {
     mount("/settings/passkey");
     expect(await screen.findByRole("alert")).toHaveTextContent("이전 항목이 남아");
     await userEvent.click(screen.getByRole("button", { name: "반영 다시 시도" }));
-    expect(screen.getByText(/반영하는 중/)).toBeVisible();
+    expect(screen.getByText(/반영 중/)).toBeVisible();
     expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "false");
     expect(usePasskeySyncStore.getState().revision).toBe(1);
   });
@@ -70,7 +70,9 @@ describe("패스키 설정", () => {
     expect(link).toHaveAttribute("href", "https://github.com/chansoo1280/KIYO/issues/new?template=passkey-app-request.yml");
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
-    expect(screen.getByText(/공개 이슈에 민감한 정보는 올리지 마세요/)).toBeVisible();
+    expect(screen.getByText("미지원 앱")).toBeVisible();
+    expect(screen.getAllByRole("heading").map(heading => heading.textContent)).toEqual(["패스키"]);
+    expect(screen.queryByText(/공개 이슈에 민감한 정보는/)).not.toBeInTheDocument();
     expect(KiyoPasskey.openSettings).not.toHaveBeenCalled();
   });
   it("PIN 없는 볼트에서는 이유를 표시하고 켤 수 없다", async () => {

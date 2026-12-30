@@ -82,7 +82,7 @@ export function ErrorLogPage() {
       });
     } catch (err) {
       recordError(err, "error-report");
-      setSendError("메일을 보낼 앱을 찾지 못했어요.");
+      setSendError("메일을 보낼 앱을 찾지 못했습니다.");
     } finally {
       setIsSending(false);
     }
@@ -99,12 +99,12 @@ export function ErrorLogPage() {
 
       <section className="space-y-4 text-left">
         <p className="text-sm text-[var(--color-text)]">
-          이 기록에는 계정이나 파일 내용이 들어 있지 않아요. 앱에서 난 오류의 종류와 위치만 남아요.
+          이 기록에는 계정이나 파일 내용이 들어 있지 않습니다. 앱에서 난 오류의 종류와 위치만 남습니다.
         </p>
 
         {isEmpty ? (
           <p className="py-8 text-center text-sm text-[var(--color-text)]">
-            기록된 오류가 없어요.
+            기록된 오류가 없습니다.
           </p>
         ) : (
           <pre
@@ -142,7 +142,7 @@ export function ErrorLogPage() {
       <ConfirmDialog
         open={confirmClear}
         title="오류 기록 지우기"
-        message="기록된 오류를 모두 지울까요?"
+        message="기록된 오류를 모두 삭제하시겠습니까?"
         onClose={() => setConfirmClear(false)}
         onConfirm={handleClear}
         confirmLabel="지우기"

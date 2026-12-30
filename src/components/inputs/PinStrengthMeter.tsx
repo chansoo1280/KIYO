@@ -61,7 +61,7 @@ const PinStrengthMeter = ({
           data-testid={`${testId}-hint`}
           data-pin-hint="min-length"
         >
-          PIN을 {MIN_PIN_LENGTH}자 이상 입력하세요
+          PIN을 {MIN_PIN_LENGTH}자 이상 입력하십시오
         </p>
       )}
     </div>

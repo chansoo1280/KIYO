@@ -96,7 +96,7 @@ class BiometricAuthHelper internal constructor(
         }
     }
 
-    class BiometricKeyCorruptedException : Exception("저장된 생체인증 키가 손상되었습니다. 설정에서 생체인증을 다시 등록해 주세요.")
+    class BiometricKeyCorruptedException : Exception("저장된 생체인증 키가 손상되었습니다. 설정에서 생체인증을 다시 등록해 주십시오.")
 
     private suspend fun <T> authenticateWithPrompt(
         title: String,
@@ -107,7 +107,7 @@ class BiometricAuthHelper internal constructor(
         val promptInfo = BiometricPrompt.PromptInfo.Builder()
             .setTitle(title)
             .setSubtitle(subtitle)
-            .setDescription("지문 또는 얼굴 인증으로 확인하세요")
+            .setDescription("지문 또는 얼굴 인증으로 확인하십시오")
             .setNegativeButtonText("취소")
             .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
             .build()

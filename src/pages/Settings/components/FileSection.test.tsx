@@ -51,7 +51,7 @@ describe("FileSection", () => {
 
       fireEvent.click(screen.getByRole("button", { name: "이동" }));
       const dialog = screen.getByRole("dialog");
-      expect(within(dialog).getByText("저장되지 않은 변경이 사라져요")).toBeVisible();
+      expect(within(dialog).getByText("저장되지 않은 변경이 사라집니다")).toBeVisible();
       expect(within(dialog).getByRole("button", { name: "다시 저장" })).toBeVisible();
 
       fireEvent.click(within(dialog).getByRole("button", { name: "취소" }));

@@ -53,7 +53,7 @@ object FillResponseBuilder {
             ).apply {
                 setTextViewText(
                     R.id.tv_message,
-                    "🔒 잠금 해제하여 자동완성을 사용하세요."
+                    "🔒 잠금 해제하여 자동완성을 사용하십시오."
                 )
             }
 

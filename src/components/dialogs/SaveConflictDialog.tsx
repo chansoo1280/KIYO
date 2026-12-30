@@ -25,8 +25,8 @@ export function SaveConflictDialog({
   return (
     <BaseDialog
       open
-      title="같은 아이디의 계정이 있어요"
-      description="기존 계정의 비밀번호를 바꿀까요, 새 계정으로 저장할까요?"
+      title="같은 아이디의 계정이 있습니다"
+      description="기존 계정의 비밀번호를 변경하시겠습니까? 아니면 새 계정으로 저장하시겠습니까?"
       onClose={onClose}
       showCloseButton={false}
     >

@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        이 이슈는 공개됩니다. 계정명, 이메일, 비밀번호, 패스키 ID·개인키·복구 정보, 민감한 화면이나 로그를 올리지 마세요.
+        이 이슈는 공개됩니다. 계정명, 이메일, 비밀번호, 패스키 ID·개인키·복구 정보, 민감한 화면이나 로그를 올리지 마십시오.
         앱 이름과 공개 정보만으로 검토를 시작합니다. 요청이 승인이나 지원을 보장하지는 않습니다.
   - type: input
     id: app-name
@@ -18,12 +18,12 @@ body:
     id: public-store
     attributes:
       label: 공식 앱 스토어 또는 개발사 공개 링크
-      description: 공개된 링크만 입력하세요.
+      description: 공개된 링크만 입력하십시오.
   - type: input
     id: rp-domain
     attributes:
       label: 공개 로그인 도메인 (알고 있다면)
-      description: 도메인만 입력하세요. 개인 URL이나 토큰은 포함하지 마세요.
+      description: 도메인만 입력하십시오. 개인 URL이나 토큰은 포함하지 마십시오.
   - type: checkboxes
     id: safety
     attributes:

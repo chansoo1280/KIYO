@@ -28,9 +28,9 @@ export function UnsavedChangesDialog({ open, onClose, onContinue }: UnsavedChang
   };
 
   return (
-    <BaseDialog open={open} title="저장되지 않은 변경이 사라져요" onClose={onClose} showCloseButton={false}>
+    <BaseDialog open={open} title="저장되지 않은 변경이 사라집니다" onClose={onClose} showCloseButton={false}>
       <p className="mt-4 text-[var(--color-text)]">
-        마지막으로 바꾼 내용을 저장하지 못했어요. 지금 계속하면 그 변경은 사라져요. 다시 저장해 볼까요?
+        마지막으로 바꾼 내용을 저장하지 못했습니다. 지금 계속하면 그 변경은 사라집니다. 다시 저장하시겠습니까?
       </p>
       {error && (
         <p

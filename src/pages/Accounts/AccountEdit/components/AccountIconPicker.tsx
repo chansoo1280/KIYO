@@ -65,7 +65,7 @@ const AccountIconPicker = ({
     <BaseDialog
       open={open}
       title="아이콘 선택"
-      description="계정에 표시할 아이콘을 선택하세요. 자동을 선택하면 웹사이트 도메인에 맞는 아이콘이 자동으로 적용됩니다."
+      description="계정에 표시할 아이콘을 선택하십시오. 자동을 선택하면 웹사이트 도메인에 맞는 아이콘이 자동으로 적용됩니다."
       onClose={onClose}
       showCloseButton={false}
     >

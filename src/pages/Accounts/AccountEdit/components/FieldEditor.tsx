@@ -79,12 +79,12 @@ export function FieldEditor({
   const finishEditing = () => {
     const value = field.value || setAsideValue;
     if (!draftLabel.trim() && (field.label.trim() || value)) {
-      setLocalIssue({ id: field.id, kind: "name", message: "항목 이름을 입력해 주세요. 필요 없는 항목이면 삭제해 주세요." });
+      setLocalIssue({ id: field.id, kind: "name", message: "항목 이름을 입력해 주십시오. 필요 없는 항목이면 삭제해 주십시오." });
       document.getElementById(labelInputId)?.focus();
       return;
     }
     if (!getSelectableFieldTypeOptions(field.type).some((option) => option.value === draftType)) {
-      setLocalIssue({ id: field.id, kind: "type", message: "사용할 수 있는 항목 종류를 선택해 주세요." });
+      setLocalIssue({ id: field.id, kind: "type", message: "사용할 수 있는 항목 종류를 선택해 주십시오." });
       document.getElementById(`${labelInputId}-type`)?.focus();
       return;
     }
@@ -126,9 +126,9 @@ export function FieldEditor({
       const nextValue = type === field.type ? field.value : valueFitsFieldType(type, originalValue, field.options) ? originalValue : "";
       let issue: FieldMetadataIssue | undefined;
       if (!name.trim() && (field.label.trim() || originalValue)) {
-        issue = { id: field.id, kind: "name", message: "항목 이름을 입력해 주세요. 필요 없는 항목이면 삭제해 주세요." };
+        issue = { id: field.id, kind: "name", message: "항목 이름을 입력해 주십시오. 필요 없는 항목이면 삭제해 주십시오." };
       } else if (!getSelectableFieldTypeOptions(field.type).some((option) => option.value === type)) {
-        issue = { id: field.id, kind: "type", message: "사용할 수 있는 항목 종류를 선택해 주세요." };
+        issue = { id: field.id, kind: "type", message: "사용할 수 있는 항목 종류를 선택해 주십시오." };
       }
       return { field: { ...field, label: name, type, value: nextValue }, issue, discardsValue: Boolean(originalValue && !nextValue) };
     },
@@ -320,14 +320,14 @@ export function FieldEditor({
       notice={
         <>
           {activeIssue?.kind === "type" && <p role="alert" className="col-start-2 text-xs text-[var(--color-error)]">{activeIssue.message}</p>}
-          {isNameMissing && <div className="col-start-2"><p id={labelErrorId} role="alert" className="text-left text-xs text-[var(--color-error)]">항목 이름을 입력해 주세요. 필요 없는 항목이면 삭제해 주세요.</p><button type="button" className="text-xs text-[var(--color-error)] underline" aria-label="필드 삭제" onClick={() => onRemove(field.id)}>필드 삭제</button></div>}
+          {isNameMissing && <div className="col-start-2"><p id={labelErrorId} role="alert" className="text-left text-xs text-[var(--color-error)]">항목 이름을 입력해 주십시오. 필요 없는 항목이면 삭제해 주십시오.</p><button type="button" className="text-xs text-[var(--color-error)] underline" aria-label="필드 삭제" onClick={() => onRemove(field.id)}>필드 삭제</button></div>}
         </>
       }
     >
       <div className="col-start-2 min-w-0 [&>div]:!mt-0 [&_input]:min-h-[44px] [&_select]:min-h-[44px]">{renderFieldInput()}</div>
       {setAsideValue && !field.value && (
         <p role="status" className="col-start-2 text-left text-xs text-[var(--color-text-muted)]">
-          이 종류에는 넣을 수 없는 값이라 비웠어요. 종류를 되돌리면 이전 값이 다시 나와요.
+          이 종류에는 넣을 수 없는 값이라 비웠습니다. 종류를 되돌리면 이전 값이 다시 나옵니다.
         </p>
       )}
     </SortableFieldCard>

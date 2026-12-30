@@ -106,7 +106,7 @@ test.describe('저장 공간 부족 (Storage full)', () => {
     await expect(page.getByRole('heading', { name: '파일 관리' })).toBeVisible();
     await page.getByRole('button', { name: '이동', exact: true }).click();
     const dialog = page.getByRole('dialog');
-    await expect(dialog.getByText('저장되지 않은 변경이 사라져요')).toBeVisible();
+    await expect(dialog.getByText('저장되지 않은 변경이 사라집니다')).toBeVisible();
 
     await setStorageFull(page, false);
     await dialog.getByRole('button', { name: '다시 저장' }).click();
@@ -142,7 +142,7 @@ test.describe('저장 공간 부족 (Storage full)', () => {
       await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 10000 });
 
       const notice = page.getByTestId('save-lost-notice');
-      await expect(notice).toContainText('저장하지 못한 변경이 있어 사라졌어요.');
+      await expect(notice).toContainText('저장하지 못한 변경이 있어 사라졌습니다.');
       await expect(page.locator('article[role="button"]').filter({ hasText: '사라질 계정' })).toHaveCount(0);
       await notice.getByRole('button', { name: '확인' }).click();
       await expect(notice).toHaveCount(0);

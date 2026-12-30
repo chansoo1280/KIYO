@@ -78,7 +78,7 @@ describe("GuideOverlay", () => {
   it("guide 상태에서 말풍선 문구와 강조 요소가 보인다", async () => {
     renderOverlay("/home");
     expect(await screen.findByTestId("guide-bubble")).toHaveTextContent(
-      "먼저 정보를 담을 파일을 만들어요",
+      "먼저 정보를 담을 파일을 만드십시오",
     );
     expect(screen.getByTestId("guide-highlight")).toBeInTheDocument();
     expect(screen.getByTestId("guide-highlight").style.boxShadow).toContain("0.2");
@@ -129,7 +129,7 @@ describe("GuideOverlay", () => {
     useAccountStore.setState({ accounts: [{ id: 1 }] as Account[] });
     renderOverlay("/accounts/abc");
     expect(await screen.findByTestId("guide-bubble")).toHaveTextContent(
-      "준비가 끝났어요",
+      "준비가 끝났습니다",
     );
     expect(localStorage.getItem(ONBOARDING_STORAGE_KEY)).toBe("done");
     fireEvent.click(screen.getByRole("button", { name: "확인" }));
@@ -141,12 +141,12 @@ describe("GuideOverlay", () => {
   it("/accounts/new에서 다음 → account-save 문구로 바뀐다", async () => {
     renderOverlay("/accounts/new");
     expect(await screen.findByTestId("guide-bubble")).toHaveTextContent(
-      "제목과 내용을 적어요",
+      "제목과 내용을 적으십시오",
     );
     fireEvent.click(screen.getByRole("button", { name: "다음" }));
     await waitFor(() => {
       expect(screen.getByTestId("guide-bubble")).toHaveTextContent(
-        "위의 '저장'을 눌러 첫 계정을 저장해요",
+        "위의 '저장'을 눌러 첫 계정을 저장하십시오",
       );
     });
   });

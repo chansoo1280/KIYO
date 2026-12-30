@@ -56,7 +56,7 @@ test.describe('템플릿으로 계정 생성 (Template to Account)', () => {
     await page.getByRole('button', { name: /자동완성 설정/ }).click();
     await page.fill('input[placeholder="https://www.example.com/login"]', 'https://test.com');
 
-    await fieldEditors.nth(0).locator('input[placeholder="입력하세요"]').fill('1111 2222 3333 4444');
+    await fieldEditors.nth(0).locator('input[placeholder="입력하십시오"]').fill('1111 2222 3333 4444');
     await fieldEditors.nth(1).locator('input[type="date"]').fill('2025-12-31');
     await fieldEditors.nth(2).locator('input[type="number"]').fill('123');
     await fieldEditors.nth(3).locator('select[data-field-value="true"]').selectOption('Visa');

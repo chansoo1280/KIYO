@@ -59,7 +59,7 @@ describe("TemplatePicker - Component Tests", () => {
     renderWithRouter(<TemplatePicker open={true} onClose={vi.fn()} />);
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "계정 생성 - 템플릿 선택" })).toBeInTheDocument();
-    expect(screen.getByText("기본 항목을 선택한 뒤 내용을 입력하세요.")).toBeInTheDocument();
+    expect(screen.getByText("기본 항목을 선택한 뒤 내용을 입력하십시오.")).toBeInTheDocument();
   });
 
   it("직접 입력(빈 양식)이 항상 첫 번째에 표시됨", () => {

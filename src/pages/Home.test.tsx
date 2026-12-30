@@ -186,7 +186,7 @@ describe("Home (Plan-D PR 1)", () => {
 
   it.each([
     [FileStorageErrorCode.BACKUP_CREDENTIALS_MISMATCH, "PIN 또는 자동백업 비밀번호가 올바르지 않습니다."],
-    [FileStorageErrorCode.BACKUP_PASSWORD_REQUIRED, "자동백업 파일입니다. 자동백업 비밀번호도 입력해 주세요."],
+    [FileStorageErrorCode.BACKUP_PASSWORD_REQUIRED, "자동백업 파일입니다. 자동백업 비밀번호도 입력해 주십시오."],
   ])("⑦ 자동 백업 파일을 열지 못하면(%s) 무엇을 고칠지 알려 준다", async (code, message) => {
     hoisted.mockOpenImportedDataFile.mockRejectedValue(FileStorageError.create(code, "내부 문구"));
     renderWithRouter(<Home />);

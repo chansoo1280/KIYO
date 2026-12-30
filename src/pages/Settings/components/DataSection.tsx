@@ -35,7 +35,7 @@ import PinConfirmDialog from "./PinConfirmDialog";
 import { devLog } from "@/utils/devLog";
 
 const FIRST_BACKUP_MISSING_MESSAGE =
-  "자동 백업 위치는 설정했지만 첫 백업은 아직 하지 못했어요.";
+  "자동 백업 위치는 설정했지만 첫 백업은 아직 하지 못했습니다.";
 
 async function assertActivePin(pin: string): Promise<string> {
   const activeFileName = useSessionStore.getState().activeFileName;
@@ -105,7 +105,7 @@ export function DataSection() {
       }
     }
     if (encrypted && !password) {
-      throw new Error("비밀번호를 입력하세요");
+      throw new Error("비밀번호를 입력하십시오");
     }
     try {
       await backupDataFile(backupFileName, encrypted ? password : undefined);
@@ -182,7 +182,7 @@ export function DataSection() {
       await setAutoBackupEnabled(false);
       await clearBackupSecrets();
       if (result.errorCode === "PERSIST_FAILED") {
-        setDataMessage("이 폴더에는 계속 쓸 수 있는 권한을 받지 못했어요. 다른 폴더를 골라 주세요.");
+        setDataMessage("이 폴더에는 계속 쓸 수 있는 권한을 받지 못했습니다. 다른 폴더를 골라 주십시오.");
       }
     }
     setShowAutoBackupFolderDialog(false);
@@ -261,7 +261,7 @@ export function DataSection() {
             <span title={autoBackupUri ?? undefined} className="break-words">{getAutoBackupStatus()}</span>
             {nativeAvailable && !isEncryptedVault && (
               <p className="mt-1 text-xs text-[var(--color-text-muted)]" data-testid="auto-backup-pin-hint">
-                PIN 없이 만든 파일은 자동 백업을 켤 수 없어요. 설정의 잠금·인증에서 PIN을 정하면 켤 수 있습니다.
+                PIN 없이 만든 파일은 자동 백업을 켤 수 없습니다. 설정의 잠금·인증에서 PIN을 정하면 켤 수 있습니다.
               </p>
             )}
           </>
@@ -300,7 +300,7 @@ export function DataSection() {
               >
                 <p className="break-all font-mono text-[var(--color-text-h)]">{revealedPassword}</p>
                 <p className="mt-2 text-xs text-[var(--color-text-muted)]">
-                  기기를 잃어버리면 이 비밀번호를 다시 볼 수 없어요. 따로 적어 두세요. (30초 뒤 숨김)
+                  기기를 잃어버리면 이 비밀번호를 다시 볼 수 없습니다. 따로 적어 두십시오. (30초 뒤 숨김)
                 </p>
               </div>
             )}
@@ -308,7 +308,7 @@ export function DataSection() {
         )}
       </SettingsSection>
       <p className="text-left text-sm text-[var(--color-text)]" data-testid="restore-guide">
-        백업 파일을 복원하려면 설정 &gt; 파일 관리의 '다른 파일로 이동'으로 첫 화면에 간 뒤 '파일 선택'을 눌러 주세요.
+        백업 파일을 복원하려면 설정 &gt; 파일 관리의 '다른 파일로 이동'으로 첫 화면에 간 뒤 '파일 선택'을 눌러 주십시오.
       </p>
       {dataMessage && (
         <p role="status" className="text-sm font-medium text-[var(--color-text)]">
@@ -348,7 +348,7 @@ export function DataSection() {
           <div className="bg-[var(--color-bg)] rounded-xl p-5 w-full max-w-sm max-h-[calc(100dvh-32px)] overflow-y-auto">
             <h3 id="auto-backup-folder-title" className="text-lg font-semibold mb-2">자동 백업 폴더 선택</h3>
             <p className="text-sm text-[var(--color-text-muted)] mb-4">
-              자동 백업이 저장될 폴더를 선택하세요. 한 번 선택하면 이후 자동으로 백업됩니다.
+              자동 백업이 저장될 폴더를 선택하십시오. 한 번 선택하면 이후 자동으로 백업됩니다.
             </p>
             <div className="flex gap-2 justify-end">
               <Button variant="ghost" onClick={handleFolderDialogCancel} label="취소" className="min-h-[44px]" />

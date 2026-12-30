@@ -61,7 +61,7 @@ export const VaultRenameDialog = ({
     <FormDialog
       open={open}
       title="파일 이름 변경"
-      description="이 파일의 새 이름을 입력하세요. JSON 확장자는 자동으로 붙습니다."
+      description="이 파일의 새 이름을 입력하십시오. JSON 확장자는 자동으로 붙습니다."
       onClose={onClose}
       onSubmit={handleSubmit}
       submitLabel="변경"

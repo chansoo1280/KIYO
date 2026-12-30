@@ -25,7 +25,7 @@ const AutofillTestLogin = () => {
         </h2>
         <p className="mt-3 text-sm leading-6 text-[var(--color-text)]">
           Android AutofillService 테스트용 임시 로그인 화면입니다. 저장된 계정
-          정보로 자동완성 기능을 테스트하세요.
+          정보로 자동완성 기능을 테스트하십시오.
         </p>
 
         <form autoComplete="on" className="mt-6 space-y-4">

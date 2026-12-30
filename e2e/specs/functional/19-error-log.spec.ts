@@ -15,7 +15,7 @@ test.describe('오류 기록', () => {
     await expect(page.getByRole('button', { name: '파일 만들기' })).toBeVisible();
     await expect(page.getByRole('link', { name: '오류 기록' })).toHaveCount(0);
     await page.goto('/error-log');
-    await expect(page.getByText('기록된 오류가 없어요.')).toBeVisible();
+    await expect(page.getByText('기록된 오류가 없습니다.')).toBeVisible();
     await expect(page.getByRole('button', { name: '메일로 보내기' })).toBeDisabled();
   });
 
@@ -35,7 +35,7 @@ test.describe('오류 기록', () => {
 
     await page.getByRole('button', { name: '기록 지우기' }).click();
     await page.getByRole('button', { name: '지우기', exact: true }).click();
-    await expect(page.getByText('기록된 오류가 없어요.')).toBeVisible();
+    await expect(page.getByText('기록된 오류가 없습니다.')).toBeVisible();
 
     await page.getByRole('button', { name: '뒤로 가기' }).first().click();
     await page.waitForURL(/\/(home)?$/);

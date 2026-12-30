@@ -35,7 +35,7 @@ describe("ErrorLogPage", () => {
 
   it("기록이 없으면 빈 상태를 보이고 버튼을 막는다", async () => {
     renderPage();
-    expect(screen.getByText("기록된 오류가 없어요.")).toBeInTheDocument();
+    expect(screen.getByText("기록된 오류가 없습니다.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "메일로 보내기" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "기록 지우기" })).toBeDisabled();
     await waitFor(() => expect(getEnvironment).toHaveBeenCalled());
@@ -73,7 +73,7 @@ describe("ErrorLogPage", () => {
     recordError(new TypeError("x"), "global");
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: "메일로 보내기" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("메일을 보낼 앱을 찾지 못했어요.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("메일을 보낼 앱을 찾지 못했습니다.");
   });
 
   it("확인한 뒤에만 기록을 지운다", async () => {
@@ -85,12 +85,12 @@ describe("ErrorLogPage", () => {
       fireEvent.click(screen.getByRole("button", { name: "지우기" }));
     });
     expect(readErrorLog()).toEqual([]);
-    expect(screen.getByText("기록된 오류가 없어요.")).toBeInTheDocument();
+    expect(screen.getByText("기록된 오류가 없습니다.")).toBeInTheDocument();
   });
 
   it("다른 곳에서 새 오류가 기록되면 화면이 바뀐다", async () => {
     renderPage();
-    expect(screen.getByText("기록된 오류가 없어요.")).toBeInTheDocument();
+    expect(screen.getByText("기록된 오류가 없습니다.")).toBeInTheDocument();
     act(() => recordError(new RangeError("x"), "global"));
     expect(screen.getByTestId("error-log-report")).toHaveTextContent("RangeError");
   });

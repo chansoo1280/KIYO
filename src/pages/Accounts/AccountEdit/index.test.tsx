@@ -91,7 +91,7 @@ describe("AccountEdit (Plan-A1)", () => {
       expect(screen.getByTestId("account-edit-error")).toBeInTheDocument();
     });
     expect(screen.getByTestId("account-edit-error")).toHaveTextContent(
-      "오류가 발생했습니다. 잠시 후 다시 시도해주세요.",
+      "오류가 발생했습니다. 잠시 후 다시 시도해 주십시오.",
     );
   });
 
@@ -441,13 +441,13 @@ describe("AccountEdit - 자동완성 대상", () => {
     expect(dialog.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
     await user.click(within(dialog).getAllByRole("button", { name: /Naver/ })[0]);
     await user.click(within(dialog).getByRole("button", { name: "선택 완료" }));
-    expect(screen.queryByText(/Naver에서 가져온 앱이에요/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Naver에서 가져온 앱입니다/)).not.toBeInTheDocument();
     await user.clear(urlInput());
     await user.type(urlInput(), "https://other.example");
-    expect(screen.getByText(/Naver에서 가져온 앱이에요/)).toBeInTheDocument();
+    expect(screen.getByText(/Naver에서 가져온 앱입니다/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "선택 취소" })).not.toBeInTheDocument();
     await user.clear(packageInput());
-    expect(screen.queryByText(/Naver에서 가져온 앱이에요/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Naver에서 가져온 앱입니다/)).not.toBeInTheDocument();
   });
 });
 
@@ -474,7 +474,7 @@ describe("AccountEdit - 이름이 빈 항목", () => {
     expect(mockUpdateAccount).not.toHaveBeenCalled();
     await waitFor(() => expect(name).toHaveFocus());
     expect(name).toBeInvalid();
-    expect(name).toHaveAccessibleDescription(/항목 이름을 입력해 주세요/);
+    expect(name).toHaveAccessibleDescription(/항목 이름을 입력해 주십시오/);
     expect(screen.getByDisplayValue("지키기")).toBeInTheDocument();
 
     await user.type(name, "메모");
@@ -552,7 +552,7 @@ describe("AccountEdit - 새 순서와 삭제", () => {
     await user.clear(name);
     await user.click(screen.getByRole("button", { name: "저장" }));
     expect(mockUpdateAccount).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert")).toHaveTextContent("항목 이름을 입력해 주세요");
+    expect(screen.getByRole("alert")).toHaveTextContent("항목 이름을 입력해 주십시오");
     await waitFor(() => expect(name).toHaveFocus());
     expect(screen.getByLabelText("첫 항목 내용")).toHaveValue("A");
   });
@@ -565,7 +565,7 @@ describe("AccountEdit - 새 순서와 삭제", () => {
     await user.clear(name);
     await user.click(screen.getByRole("button", { name: "항목 변경 완료" }));
     expect(name).toHaveFocus();
-    expect(screen.getByRole("alert")).toHaveTextContent("항목 이름을 입력해 주세요");
+    expect(screen.getByRole("alert")).toHaveTextContent("항목 이름을 입력해 주십시오");
     expect(screen.getByLabelText("첫 항목 내용")).toHaveValue("A");
     expect(mockUpdateAccount).not.toHaveBeenCalled();
   });
@@ -593,7 +593,7 @@ describe("AccountEdit - 새 순서와 삭제", () => {
     const user = userEvent.setup();
     renderPage("/accounts/1/edit");
     await user.click(screen.getByRole("button", { name: "계정 삭제" }));
-    expect(screen.getByRole("dialog")).toHaveTextContent("패스키도 함께 삭제돼요");
+    expect(screen.getByRole("dialog")).toHaveTextContent("패스키도 함께 삭제됩니다");
     await user.click(screen.getByRole("button", { name: "취소" }));
     expect(mockDeleteAccount).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "계정 삭제" }));

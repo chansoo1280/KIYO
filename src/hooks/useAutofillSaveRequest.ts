@@ -20,15 +20,15 @@ const ENTRY_PATHS = ["/", "/home", "/auth", "/create-vault", "/onboarding"];
 const EDIT_PATH = /^\/(accounts|templates)\/(?:new|([^/]+)\/edit)$/;
 
 const MESSAGES = {
-  saved: "계정을 저장했어요.",
-  savedWithoutUsername: "계정을 저장했어요. 아이디는 읽지 못했으니 '수정'을 눌러 넣어 주세요.",
-  passwordReplaced: "비밀번호를 바꿨어요.",
-  alreadySaved: "이미 저장된 계정이에요.",
-  expired: "시간이 지나 로그인한 계정을 저장하지 않았어요.",
-  fileChanged: "다른 파일로 바꿔서 로그인한 계정을 저장하지 않았어요.",
-  noFile: "열린 파일이 없어 로그인한 계정을 저장하지 않았어요.",
-  locked: "KIYO가 잠겨서 로그인한 계정을 저장하지 않았어요.",
-  dismissed: "로그인한 계정을 저장하지 않았어요.",
+  saved: "계정을 저장했습니다.",
+  savedWithoutUsername: "계정을 저장했습니다. 아이디는 읽지 못했으니 '수정'을 눌러 넣어 주십시오.",
+  passwordReplaced: "비밀번호를 바꿨습니다.",
+  alreadySaved: "이미 저장된 계정입니다.",
+  expired: "시간이 지나 로그인한 계정을 저장하지 않았습니다.",
+  fileChanged: "다른 파일로 바꿔서 로그인한 계정을 저장하지 않았습니다.",
+  noFile: "열린 파일이 없어 로그인한 계정을 저장하지 않았습니다.",
+  locked: "KIYO가 잠겨서 로그인한 계정을 저장하지 않았습니다.",
+  dismissed: "로그인한 계정을 저장하지 않았습니다.",
 };
 
 const isUnlocked = (session: SessionState): boolean =>

@@ -341,7 +341,7 @@ const AccountList = ({ openAccountId }: { openAccountId?: number }) => {
                 검색 결과가 없습니다.
               </p>
               <p className="text-xs text-[var(--color-text-muted)]">
-                다른 키워드로 검색해보세요.
+                다른 키워드로 검색해 보십시오.
               </p>
             </>
           ) : (

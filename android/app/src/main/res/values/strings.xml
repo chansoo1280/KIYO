@@ -7,6 +7,6 @@
     <string name="autofill_service_description">KIYO Password Manager Autofill Service</string>
     <string name="autofill_service_settings_title">KIYO Autofill Settings</string>
     <string name="autofill_site_icon">사이트 아이콘</string>
-    <string name="autofill_save_failed">계정을 저장하지 못했어요. KIYO에서 직접 추가해 주세요.</string>
+    <string name="autofill_save_failed">계정을 저장하지 못했습니다. KIYO에서 직접 추가해 주십시오.</string>
     <string name="autofill_picker_title">KIYO 계정 선택</string>
 </resources>

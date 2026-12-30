@@ -11,9 +11,9 @@ describe("ChromeAutofillRow", () => {
   });
 
   it.each([
-    ["on", /Chrome에서 KIYO를 쓸 수 있어요/, true],
-    ["off", /'다른 서비스를 사용하여 자동 완성'을 켜 주세요/, true],
-    ["unknown", /상태를 확인할 수 없어요/, true],
+    ["on", /Chrome에서 KIYO를 쓸 수 있습니다/, true],
+    ["off", /'다른 서비스를 사용하여 자동 완성'을 켜 주십시오/, true],
+    ["unknown", /상태를 확인할 수 없습니다/, true],
     ["unsupported", /최신 버전으로 업데이트/, false],
   ] as const)("%s: 문구와 버튼", (status, text, hasButton) => {
     render(<ChromeAutofillRow status={status} />);
@@ -30,6 +30,6 @@ describe("ChromeAutofillRow", () => {
 
     vi.mocked(KiyoAutofill.openChromeAutofillSettings).mockRejectedValue(new Error("x"));
     fireEvent.click(screen.getByRole("button", BUTTON));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Chrome 설정을 열지 못했어요");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Chrome 설정을 열지 못했습니다");
   });
 });

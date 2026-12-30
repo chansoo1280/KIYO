@@ -70,7 +70,7 @@ describe("기기 상태 미리 읽기", () => {
     expect(screen.getByText("KIYO 자동완성 활성화됨")).toBeInTheDocument();
     expect(screen.getByRole("switch", { name: /로그인할 때 저장 물어보기/ })).toBeInTheDocument();
     expect(screen.getByRole("switch", { name: /키보드 위에 추천 표시/ })).toBeInTheDocument();
-    expect(screen.getByText("Chrome에서 KIYO를 쓸 수 있어요.")).toBeInTheDocument();
+    expect(screen.getByText("Chrome에서 KIYO를 쓸 수 있습니다.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "설정" })).toBeEnabled();
   });
 
@@ -99,7 +99,7 @@ describe("기기 상태 미리 읽기", () => {
     const active = { enabled: true, isOurService: true } as never;
     await act(async () => { answerPreload(active); answer(active); });
     expect(screen.getByText("KIYO 자동완성 활성화됨")).toBeInTheDocument();
-    expect(screen.getByText("Chrome에서 KIYO를 쓸 수 있어요.")).toBeInTheDocument();
+    expect(screen.getByText("Chrome에서 KIYO를 쓸 수 있습니다.")).toBeInTheDocument();
   });
 
   it("Chrome이 늦게 답해도 줄이 나중에 끼어들지 않고, 답이 없으면 1.5초 뒤 확인할 수 없다고 보인다", async () => {
@@ -111,7 +111,7 @@ describe("기기 상태 미리 읽기", () => {
       expect(screen.queryByText("자동완성 서비스")).not.toBeInTheDocument();
       await act(async () => { await vi.advanceTimersByTimeAsync(200); });
       expect(screen.getByText("자동완성 서비스")).toBeInTheDocument();
-      expect(screen.getByText(/Chrome 설정 상태를 확인할 수 없어요/)).toBeInTheDocument();
+      expect(screen.getByText(/Chrome 설정 상태를 확인할 수 없습니다/)).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }

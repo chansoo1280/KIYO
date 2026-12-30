@@ -11,21 +11,21 @@ import io.github.chansoo1280.kiyo.passkey.request.PasskeyGate
 import io.github.chansoo1280.kiyo.passkey.webauthn.CreateOptions
 
 internal enum class PasskeyFailure(val code: String, val message: String) {
-    DUPLICATE("duplicate", "이미 저장된 패스키가 있어요."),
-    LOCKED("locked", "KIYO가 잠겨 요청을 끝내지 못했어요."),
-    VAULT_CHANGED("vaultChanged", "볼트가 바뀌어 요청을 취소했어요."),
-    NO_PIN("noPin", "패스키를 사용하려면 볼트 PIN을 설정하세요."),
-    NO_VAULT("noVault", "먼저 KIYO에서 볼트를 열어 주세요."),
-    DISABLED("disabled", "이 볼트의 패스키 사용이 꺼져 있어요."),
-    NO_CREDENTIAL("noCredential", "이 사이트에 사용할 수 있는 패스키가 없어요."),
-    CANCELLED("cancelled", "패스키 요청을 취소했어요."),
-    TIMEOUT("timeout", "시간이 지나 패스키 요청을 취소했어요."),
-    SAVE_FAILED("saveFailed", "패스키를 저장하지 못했어요."),
-    SIGN_FAILED("signFailed", "패스키로 로그인하지 못했어요."),
-    INVALID("invalidRequest", "이 패스키 요청을 처리할 수 없어요."),
-    NO_SCREEN_LOCK("noScreenLock", "패스키를 사용하려면 기기 화면 잠금을 설정하세요."),
-    BUSY("busy", "이미 패스키 요청을 처리하고 있어요."),
-    SELECTION_EXPIRED("selectionExpired", "패스키 선택 창이 만료되었어요. 다시 시도해 주세요.");
+    DUPLICATE("duplicate", "이미 저장된 패스키가 있습니다."),
+    LOCKED("locked", "KIYO가 잠겨 요청을 끝내지 못했습니다."),
+    VAULT_CHANGED("vaultChanged", "볼트가 바뀌어 요청을 취소했습니다."),
+    NO_PIN("noPin", "패스키를 사용하려면 볼트 PIN을 설정하십시오."),
+    NO_VAULT("noVault", "먼저 KIYO에서 볼트를 열어 주십시오."),
+    DISABLED("disabled", "이 볼트의 패스키 사용이 꺼져 있습니다."),
+    NO_CREDENTIAL("noCredential", "이 사이트에 사용할 수 있는 패스키가 없습니다."),
+    CANCELLED("cancelled", "패스키 요청을 취소했습니다."),
+    TIMEOUT("timeout", "시간이 지나 패스키 요청을 취소했습니다."),
+    SAVE_FAILED("saveFailed", "패스키를 저장하지 못했습니다."),
+    SIGN_FAILED("signFailed", "패스키로 로그인하지 못했습니다."),
+    INVALID("invalidRequest", "이 패스키 요청을 처리할 수 없습니다."),
+    NO_SCREEN_LOCK("noScreenLock", "패스키를 사용하려면 기기 화면 잠금을 설정하십시오."),
+    BUSY("busy", "이미 패스키 요청을 처리하고 있습니다."),
+    SELECTION_EXPIRED("selectionExpired", "패스키 선택 창이 만료되었습니다. 다시 시도해 주십시오.");
 
     companion object {
         fun parse(value: String?) = entries.find { it.code == value } ?: INVALID

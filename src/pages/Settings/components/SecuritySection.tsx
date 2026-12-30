@@ -24,10 +24,10 @@ import { toBase64 } from "@/crypto/crypto.utils";
 import { devLog } from "@/utils/devLog";
 import { recordError } from "@/errorLog";
 
-const AUTO_LOCK_NEEDS_PIN = "자동잠금은 PIN을 설정한 파일에서만 쓸 수 있어요. 위의 PIN 버튼으로 PIN을 먼저 설정하세요.";
-const BIOMETRIC_RENEWED = "PIN이 변경되었습니다. 생체인증도 새 PIN에 맞게 다시 등록했어요.";
-const BIOMETRIC_TURNED_OFF = "PIN이 변경되었습니다. 생체인증을 확인하지 못해 껐어요. 쓰려면 위에서 다시 켜 주세요.";
-const BIOMETRIC_STALE = "PIN이 변경되었습니다. 생체인증을 다시 등록하지 못했어요. 생체인증 로그인을 껐다가 다시 켜 주세요.";
+const AUTO_LOCK_NEEDS_PIN = "자동잠금은 PIN을 설정한 파일에서만 쓸 수 있습니다. 위의 PIN 버튼으로 PIN을 먼저 설정하십시오.";
+const BIOMETRIC_RENEWED = "PIN이 변경되었습니다. 생체인증도 새 PIN에 맞게 다시 등록했습니다.";
+const BIOMETRIC_TURNED_OFF = "PIN이 변경되었습니다. 생체인증을 확인하지 못해 껐습니다. 쓰려면 위에서 다시 켜 주십시오.";
+const BIOMETRIC_STALE = "PIN이 변경되었습니다. 생체인증을 다시 등록하지 못했습니다. 생체인증 로그인을 껐다가 다시 켜 주십시오.";
 
 const registerBiometricKey = async (key: CryptoKey) => {
   await storeBiometricKey(toBase64(await exportKey(key)));
@@ -167,7 +167,7 @@ export function SecuritySection() {
 
   const handleBiometricSetupConfirm = useCallback(async () => {
     if (!cryptoKey) {
-      setSecurityMessage("암호화 키가 없습니다. PIN으로 먼저 잠금 해제하세요.");
+      setSecurityMessage("암호화 키가 없습니다. PIN으로 먼저 잠금 해제하십시오.");
       setShowBiometricSetupDialog(false);
       return;
     }
@@ -209,7 +209,7 @@ export function SecuritySection() {
               자동잠금
               {!isEncrypted && (
                 <p className="mt-1 text-xs text-[var(--color-text-muted)]" data-testid="autolock-pin-hint">
-                  PIN을 설정한 파일에서만 쓸 수 있어요.
+                  PIN을 설정한 파일에서만 쓸 수 있습니다.
                 </p>
               )}
             </>
@@ -247,7 +247,7 @@ export function SecuritySection() {
                 생체인증 로그인
                 {!isEncrypted && (
                   <p className="mt-1 text-xs text-[var(--color-text-muted)]" data-testid="biometric-pin-hint">
-                    PIN을 설정한 파일에서만 쓸 수 있어요.
+                    PIN을 설정한 파일에서만 쓸 수 있습니다.
                   </p>
                 )}
               </>
@@ -290,7 +290,7 @@ export function SecuritySection() {
             </h3>
             <p className="mt-2 text-sm text-[var(--color-text)]">
               현재 PIN으로 잠금 해제된 상태에서 생체인증을 등록합니다.
-              생체인증 프롬프트가 표시되면 지문 또는 얼굴을 인증해 주세요.
+              생체인증 프롬프트가 표시되면 지문 또는 얼굴을 인증해 주십시오.
             </p>
             <div className="mt-5 flex justify-end gap-2">
               <Button variant="ghost" onClick={() => setShowBiometricSetupDialog(false)} label="취소" className="min-h-[44px]" />

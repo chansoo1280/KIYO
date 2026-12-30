@@ -52,7 +52,7 @@ class BackupRestoreE2ETest {
         private const val NEW_PIN = "2468"
         private const val OVERWRITE_ROUNDS = 10
         private const val WRONG_PIN = "9999"
-        private const val REVOKED_NOTICE = "백업 폴더 접근 권한이 없어져 자동백업을 껐어요."
+        private const val REVOKED_NOTICE = "백업 폴더 접근 권한이 없어져 자동백업을 껐습니다."
         private const val EXPORT_PASSWORD = "Kiyo-Export-2026!"
     }
 

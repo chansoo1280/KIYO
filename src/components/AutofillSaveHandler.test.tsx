@@ -125,7 +125,7 @@ describe("AutofillSaveHandler", () => {
     expect(save).toHaveBeenCalledTimes(1);
     expect(accounts()).toHaveLength(1);
     expect(passwordOf(1)).toBe("marker-pw");
-    expect(notice()).toContain("계정을 저장했어요.");
+    expect(notice()).toContain("계정을 저장했습니다.");
 
     await go("/accounts");
     expect(notice()).toBeNull();
@@ -216,7 +216,7 @@ describe("AutofillSaveHandler", () => {
     expect(passwordOf(7)).toBe("marker-pw");
     expect(accounts()).toHaveLength(1);
     expect(path()).toBe("/accounts/7");
-    expect(notice()).toContain("비밀번호를 바꿨어요.");
+    expect(notice()).toContain("비밀번호를 바꿨습니다.");
   });
 
   it("여러 개면 고른 계정만 바꾸고, 고르기 전에는 바꿀 수 없다", async () => {
@@ -249,7 +249,7 @@ describe("AutofillSaveHandler", () => {
     arrive("r1");
     await renderAt("/accounts");
     await act(async () => fireEvent.click(await screen.findByText("취소")));
-    expect(notice()).toContain("저장하지 않았어요");
+    expect(notice()).toContain("저장하지 않았습니다");
 
     arrive("r2");
     await fireRequest();
@@ -277,7 +277,7 @@ describe("AutofillSaveHandler", () => {
     arrive("r1");
     await renderAt("/accounts/3/edit");
 
-    await waitFor(() => expect(notice()).toContain("계정을 저장했어요."));
+    await waitFor(() => expect(notice()).toContain("계정을 저장했습니다."));
     expect(path()).toBe("/accounts/3/edit");
     expect(accounts()).toHaveLength(2);
   });
