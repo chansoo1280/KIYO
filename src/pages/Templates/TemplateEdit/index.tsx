@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Button from "@/components/Button";
 import { Plus } from "lucide-react";
@@ -39,9 +39,14 @@ const toTemplateInput = ({ fields, ...rest }: TemplateForm) => ({
   fields: fields.map(({ field }) => field),
 });
 
-function SortableTemplateFieldEditor(props: TemplateFieldEditorProps) {
-  return <TemplateFieldEditor {...props} {...useSortableField(props.fieldKey, props.index)} />;
-}
+const SortableTemplateFieldEditor = memo(function SortableTemplateFieldEditor({
+  onMoveTo, ...props
+}: TemplateFieldEditorProps & { onMoveTo: (key: string, targetIndex: number) => void }) {
+  const onMove = useCallback((delta: -1 | 1) => {
+    onMoveTo(props.fieldKey, props.index + delta);
+  }, [onMoveTo, props.fieldKey, props.index]);
+  return <TemplateFieldEditor {...props} onMove={onMove} {...useSortableField(props.fieldKey, props.index)} />;
+});
 
 const TemplateEditForm = () => {
   const navigate = useNavigate();
@@ -133,7 +138,7 @@ const TemplateEditForm = () => {
     }));
   };
 
-  const updateField = (index: number, patch: Partial<TemplateField>) => {
+  const updateField = useCallback((index: number, patch: Partial<TemplateField>) => {
     setForm((prev) => {
       const newFields = [...prev.fields];
       const { key, field: previous } = newFields[index];
@@ -144,23 +149,32 @@ const TemplateEditForm = () => {
       newFields[index] = { key, field };
       return { ...prev, fields: newFields };
     });
-  };
+  }, []);
 
-  const moveFieldTo = (key: string, targetIndex: number) => {
-    const index = form.fields.findIndex((item) => item.key === key);
-    const reordered = moveItem(form.fields, index, targetIndex);
+  const committedFields = useRef(form.fields);
+  useLayoutEffect(() => { committedFields.current = form.fields; }, [form.fields]);
+  const moveFieldTo = useCallback((key: string, targetIndex: number) => {
+    const current = committedFields.current;
+    const index = current.findIndex((item) => item.key === key);
+    const reordered = moveItem(current, index, targetIndex);
     if (!reordered) return;
     setForm((prev) => ({ ...prev, fields: reordered }));
-    setMoveAnnouncement(fieldMovedMessage(form.fields[index].field.label, targetIndex));
-  };
+    setMoveAnnouncement(fieldMovedMessage(current[index].field.label, targetIndex));
+  }, []);
 
-  const deleteField = (index: number) => {
-    if (form.fields.length <= 1) return;
-    setForm((prev) => ({
+  const deleteField = useCallback((index: number) => {
+    setForm((prev) => prev.fields.length <= 1 ? prev : ({
       ...prev,
       fields: prev.fields.filter((_, i) => i !== index),
     }));
-  };
+  }, []);
+  const labelCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const { field } of form.fields) {
+      counts.set(field.label, (counts.get(field.label) ?? 0) + 1);
+    }
+    return counts;
+  }, [form.fields]);
 
   const handleIconSelect = (icon: string) => {
     setForm((prev) => ({ ...prev, icon }));
@@ -290,9 +304,10 @@ const TemplateEditForm = () => {
                   field={field}
                   index={index}
                   onChange={updateField}
-                  onMove={(delta) => moveFieldTo(key, index + delta)}
+                  onMoveTo={moveFieldTo}
                   onDelete={deleteField}
-                  allLabels={form.fields.map((f) => f.field.label)}
+                  fieldCount={form.fields.length}
+                  isDuplicateLabel={(labelCounts.get(field.label) ?? 0) > 1}
                 />
               ))}
             </SortableFieldList>

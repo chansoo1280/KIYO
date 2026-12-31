@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useDragDropMonitor } from "@dnd-kit/react";
-import { useSortable } from "@dnd-kit/react/sortable";
+import { useSortable, type UseSortableInput } from "@dnd-kit/react/sortable";
 import { Feedback } from "@dnd-kit/dom";
 import { passedNeighbor } from "./passedNeighbor";
+import { animateFieldDrop } from "./animateFieldDrop";
 
-const feedback = Feedback.configure({ feedback: "move" });
+const feedback = Feedback.configure({ feedback: "move", dropAnimation: animateFieldDrop });
+const sortablePlugins: UseSortableInput["plugins"] = (defaults) => [...defaults, feedback];
 
 export function useSortableField(id: string, index: number) {
   const slot = useRef<HTMLDivElement | null>(null);
@@ -17,7 +19,7 @@ export function useSortableField(id: string, index: number) {
     index,
     collisionDetector: passedNeighbor,
     transition: { duration: 180, easing: "ease-out", idle: supportsIdleMotion },
-    plugins: (defaults) => [...defaults, feedback],
+    plugins: sortablePlugins,
   });
   const dragging = isDragging || isDropping;
 

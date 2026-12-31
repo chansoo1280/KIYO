@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useCallback } from "react";
+import type { ReactNode, ComponentProps } from "react";
 import { DragDropProvider } from "@dnd-kit/react";
 import { isSortable } from "@dnd-kit/react/sortable";
 import { Accessibility, PointerSensor } from "@dnd-kit/dom";
@@ -18,18 +19,23 @@ const accessibility = Accessibility.configure({
   },
 });
 
+const sensors = [PointerSensor];
+const plugins: ComponentProps<typeof DragDropProvider>["plugins"] = (defaults) =>
+  defaults.map((plugin) => plugin === Accessibility ? accessibility : plugin);
+
 export function SortableFieldList({ testId, moveAnnouncement, onDropField, children }: SortableFieldListProps) {
+  const handleDragEnd = useCallback<NonNullable<ComponentProps<typeof DragDropProvider>["onDragEnd"]>>(({ operation, canceled }) => {
+    const { source } = operation;
+    if (!canceled && isSortable(source) && source.initialIndex !== source.index) {
+      onDropField(String(source.id), source.index);
+    }
+  }, [onDropField]);
   return (
     <>
       <DragDropProvider
-        sensors={[PointerSensor]}
-        plugins={(defaults) => defaults.map((plugin) => plugin === Accessibility ? accessibility : plugin)}
-        onDragEnd={({ operation, canceled }) => {
-          const { source } = operation;
-          if (!canceled && isSortable(source) && source.initialIndex !== source.index) {
-            onDropField(String(source.id), source.index);
-          }
-        }}
+        sensors={sensors}
+        plugins={plugins}
+        onDragEnd={handleDragEnd}
       >
         <div className="space-y-2" data-testid={testId}>{children}</div>
       </DragDropProvider>

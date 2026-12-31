@@ -14,7 +14,8 @@ export interface TemplateFieldEditorProps extends Pick<SortableFieldCardProps, "
   index: number;
   onChange: (index: number, patch: Partial<TemplateField>) => void;
   onDelete: (index: number) => void;
-  allLabels: string[];
+  fieldCount: number;
+  isDuplicateLabel: boolean;
 }
 
 export const TemplateFieldEditor = ({
@@ -24,7 +25,8 @@ export const TemplateFieldEditor = ({
   onChange,
   onMove,
   onDelete,
-  allLabels,
+  fieldCount,
+  isDuplicateLabel,
   testId,
   slotRef,
   cardRef,
@@ -47,7 +49,7 @@ export const TemplateFieldEditor = ({
   };
 
   const fieldName = field.label.trim() || "이름 없는 항목";
-  const isDuplicateLabel = allLabels.filter((l) => l === field.label).length > 1;
+
 
   return (
     <SortableFieldCard
@@ -60,7 +62,7 @@ export const TemplateFieldEditor = ({
       handleRef={handleRef}
       dragging={dragging}
       canMoveUp={index > 0}
-      canMoveDown={index < allLabels.length - 1}
+      canMoveDown={index < fieldCount - 1}
       onMove={onMove}
       header={
         <>
@@ -78,7 +80,7 @@ export const TemplateFieldEditor = ({
           <button
             type="button"
             onClick={() => onDelete(index)}
-            disabled={allLabels.length <= 1}
+            disabled={fieldCount <= 1}
             className={`${fieldButtonClass} !text-[var(--color-error)]`}
             aria-label="필드 삭제"
           >
