@@ -1,6 +1,6 @@
 import { usePasskeyStatus } from "@/hooks/usePasskeyStatus";
 import { AccountPasskeys } from "@/pages/Accounts/components/AccountPasskeys";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import type { Account, AccountField } from "@/models/account";
 import { useAccountStore } from "@/store/accountStore";
@@ -16,8 +16,19 @@ import { TagChip } from "@/components/TagChip";
 import { AccountAvatar } from "@/components/AccountAvatar";
 import { AccountAutofillInfo } from "@/pages/Accounts/components/AccountAutofillInfo";
 
-const AccountDetail = () => {
+// Only a real passkey section needs the Android status check and its own
+// asynchronous re-render. All native authorization still happens natively.
+function DetailPasskeys({ account, onDialogOpenChange }: {
+  account: Account;
+  onDialogOpenChange: (open: boolean) => void;
+}) {
   const passkeyStatus = usePasskeyStatus();
+  return passkeyStatus?.supported
+    ? <div className="py-3"><AccountPasskeys account={account} onDialogOpenChange={onDialogOpenChange} /></div>
+    : null;
+}
+
+const AccountDetail = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { id } = useParams();
@@ -32,7 +43,13 @@ const AccountDetail = () => {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [passkeyDialogOpen, setPasskeyDialogOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const { deleteAccount, updateAccount } = useAccountStore();
+  const deleteAccount = useAccountStore((state) => state.deleteAccount);
+  const updateAccount = useAccountStore((state) => state.updateAccount);
+  const accountFields = account?.fields;
+  const sortedFields = useMemo(
+    () => accountFields ? [...accountFields].sort((a, b) => a.order - b.order) : [],
+    [accountFields],
+  );
 
   const mountedRef = useRef(true);
   useEffect(() => {
@@ -103,10 +120,6 @@ const AccountDetail = () => {
     );
   }
 
-  const sortedFields = [...account.fields].sort(
-    (a, b) => a.order - b.order,
-  );
-
   const handleDelete = async () => {
     setDeletingAccount(account);
     try {
@@ -151,7 +164,7 @@ const AccountDetail = () => {
         {renderFieldValue(field)}
       </div>)}
       <div className="py-3"><AccountAutofillInfo account={account} /></div>
-      {passkeyStatus?.supported && Boolean(account.passkeys?.length) && <div className="py-3"><AccountPasskeys key={account.id} account={account} onDialogOpenChange={setPasskeyDialogOpen} /></div>}
+      {Boolean(account.passkeys?.length) && <DetailPasskeys key={account.id} account={account} onDialogOpenChange={setPasskeyDialogOpen} />}
     </div>
   </>;
 

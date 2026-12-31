@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useMemo, useEffect, useRef } from "react";
+import { lazy, Suspense, useState, useMemo, useEffect, useRef, useCallback, useLayoutEffect } from "react";
 import { Search, ArrowUp, ArrowDown, ArrowUpDown, Plus } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { Account } from "@/models/account";
@@ -22,6 +22,7 @@ import { findEmailField } from "./findEmailField";
 import { useVirtualizedListFlag } from "@/hooks/useVirtualizedListFlag";
 import { BOTTOM_TABS_OCCLUSION_PX } from "@/constants/layout";
 import { createAccountSheetState } from "./accountSheetNavigation";
+import { scheduleAccountDetailPreload } from "./accountDetailLoader";
 
 const TemplatePicker = lazy(() => import("./components/TemplatePicker"));
 
@@ -62,10 +63,24 @@ const AccountList = ({ openAccountId }: { openAccountId?: number }) => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const handleAccountClick = (account: Account) => {
+  // The background Routes location is reconstructed on sheet navigation. Stable
+  // callbacks keep all unaffected memoized rows out of each route commit.
+  const navigation = useRef({ navigate, location, activeFileName });
+  useLayoutEffect(() => {
+    navigation.current = { navigate, location, activeFileName };
+  }, [navigate, location, activeFileName]);
+
+  const hasAccounts = accounts.length > 0;
+  useEffect(() => {
+    if (!initialized || !hasAccounts) return;
+    return scheduleAccountDetailPreload();
+  }, [initialized, hasAccounts]);
+
+  const handleAccountClick = useCallback((account: Account) => {
+    const { navigate, location, activeFileName } = navigation.current;
     tappedAccountId.current = account.id;
     navigate(`/accounts/${account.id}`, { state: createAccountSheetState(activeFileName, location) });
-  };
+  }, []);
 
   const availableTags = useMemo(() => {
     const filteredByTags =
@@ -176,12 +191,14 @@ const AccountList = ({ openAccountId }: { openAccountId?: number }) => {
     return () => observer.disconnect();
   }, [showBigAddButton]);
 
-  const { copy, copied } = useClipboard();
+  const { copy, copied } = useClipboard({ trackRemainingTime: false });
   const [copiedTarget, setCopiedTarget] = useState<string | null>(null);
-  const copyField = async (target: string, value: string, secret = false) => {
-    if (await copy(value, { secret })) setCopiedTarget(target);
-  };
-  const isCopied = (target: string) => copied && copiedTarget === target;
+  const copyField = useCallback((target: string, value: string, secret = false) => {
+    void copy(value, { secret }).then((success) => {
+      if (success) setCopiedTarget(target);
+    });
+  }, [copy]);
+  const isCopied = useCallback((target: string) => copied && copiedTarget === target, [copied, copiedTarget]);
 
   if (!initialized) {
     return (
@@ -307,7 +324,7 @@ const AccountList = ({ openAccountId }: { openAccountId?: number }) => {
               ref={virtualListRef}
               accounts={filteredAccounts}
               onOpen={handleAccountClick}
-              onCopy={(target, value, secret) => void copyField(target, value, secret)}
+              onCopy={copyField}
               isCopied={isCopied}
             />
           ) : (
@@ -317,7 +334,7 @@ const AccountList = ({ openAccountId }: { openAccountId?: number }) => {
                 account={account}
                 className={index === filteredAccounts.length - 1 ? "!border-b-0" : ""}
                 onOpen={handleAccountClick}
-                onCopy={(target, value, secret) => void copyField(target, value, secret)}
+                onCopy={copyField}
                 isCopied={isCopied}
               />
             ))

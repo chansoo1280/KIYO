@@ -1,6 +1,8 @@
 import { lazy, Suspense, useLayoutEffect, useRef } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { useSessionStore } from "@/store/sessionStore";
+import { loadAccountDetail } from "@/pages/Accounts/accountDetailLoader";
+import { useShallow } from "zustand/react/shallow";
 import { isAccountSheetPath, isCurrentSheetToken, isCurrentSheetVault } from "@/pages/Accounts/accountSheetNavigation";
 import type { AccountSheetRouteState } from "@/pages/Accounts/accountSheetNavigation";
 import Home from "@/pages/Home";
@@ -9,7 +11,7 @@ import Auth from "@/pages/Auth";
 import RootRedirect from "@/pages/RootRedirect";
 import { SplashScreen } from "@/components/SplashScreen";
 
-const AccountDetail = lazy(() => import("@/pages/Accounts/AccountDetail"));
+const AccountDetail = lazy(loadAccountDetail);
 const AccountEdit = lazy(() => import("@/pages/Accounts/AccountEdit"));
 const Settings = lazy(() => import("@/pages/Settings"));
 const TemplateList = lazy(() => import("@/pages/Templates"));
@@ -49,7 +51,7 @@ const AutofillTestLogin = import.meta.env.DEV
 
 export function AppRoutes() {
   const location = useLocation();
-  const session = useSessionStore((state) => state);
+  const session = useSessionStore(useShallow(({ initialized, activeFileName, cryptoKey, salt }) => ({ initialized, activeFileName, cryptoKey, salt })));
   const state = location.state as AccountSheetRouteState | null;
   const sheetPath = isAccountSheetPath(location.pathname);
   const requestedSheet = sheetPath && isCurrentSheetToken(state?.sheetToken) && state?.accountListBackground?.pathname === "/accounts";
@@ -124,8 +126,13 @@ export function AppRoutes() {
   );
 }
 
-function App() {
+// Keep the one-second display update local; lock timing and global session invalidation are unchanged.
+function AutoLockStatus() {
   const { remainingSeconds } = useAutoLock();
+  return <AutoLockIndicator remainingSeconds={remainingSeconds} />;
+}
+
+function App() {
   useKeyboardSuggestionSetting();
   useDeviceStatusPreload();
   useKeyboardOpen();
@@ -139,7 +146,7 @@ function App() {
         <AppRoutes />
       </Suspense>
       </AppErrorBoundary>
-      <AutoLockIndicator remainingSeconds={remainingSeconds} />
+      <AutoLockStatus />
       <GuideOverlay />
       <ClipboardHistoryNotice />
       <div aria-live="polite" className="fixed inset-x-0 top-0 z-50 flex flex-col">
