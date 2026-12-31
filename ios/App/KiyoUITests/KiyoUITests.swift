@@ -236,32 +236,46 @@ final class KiyoUITests: XCTestCase {
         XCTAssertTrue(button(app, "계정 추가").waitForExistence(timeout: 20), "PIN fallback must still work")
     }
     private func cancelNativePicker(_ app: XCUIApplication, next: XCUIElement) {
-        // In iOS 26 a nested save location shows a visible back chevron, not
-        // Cancel. Navigate out to Locations before pressing the actual Cancel.
-        // The remote view can report a phantom Cancel over the More menu.
-        // Wait for the animated native presentation before checking the covered web control.
-        Thread.sleep(forTimeInterval: 2)
+        // The covered WKWebView reports its own Cancel as hittable even while
+        // the remote UIKit document sheet is displayed. Require evidence that
+        // the native presentation actually appeared and has been dismissed.
+        let grabber = app.buttons["Sheet Grabber"].firstMatch
+        let nativeBar = app.navigationBars.matching(NSPredicate(format: "identifier CONTAINS %@", "FullDocumentManagerViewControllerNavigationBar")).firstMatch
+        let nativeCancel = app.navigationBars.buttons["Cancel"].firstMatch
+        let presented = { grabber.exists || nativeBar.exists || nativeCancel.exists }
+        let presentation = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in presented() }, object: app)
+        XCTAssertEqual(XCTWaiter.wait(for: [presentation], timeout: 15), .completed, "Actual native Files modal must appear")
+        let dismissed = { !presented() && next.exists && next.isHittable }
+        let waitDismissed = { (timeout: TimeInterval) -> Bool in
+            let expectation = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in dismissed() }, object: app)
+            return XCTWaiter.wait(for: [expectation], timeout: timeout) == .completed
+        }
         let deadline = Date().addingTimeInterval(20)
         while Date() < deadline {
-            if next.exists && next.isHittable { return }
+            // Scope Cancel to the actual native navigation bar; never tap
+            // the background Korean web dialog's Cancel.
+            if nativeCancel.exists && nativeCancel.isHittable {
+                nativeCancel.tap()
+                if waitDismissed(4) { return }
+                break
+            }
             let labels = ["On My iPhone", "Locations", "Browse", "Back"]
             if let back = labels.map({ app.navigationBars.buttons[$0].firstMatch }).first(where: { $0.exists && $0.isHittable }) {
                 back.tap()
                 Thread.sleep(forTimeInterval: 0.7)
                 continue
             }
-            if let control = app.buttons.matching(NSPredicate(format: "label == %@", "Cancel")).allElementsBoundByIndex.first(where: { $0.exists && $0.isHittable }) {
-                control.tap()
-                if next.waitForExistence(timeout: 4) && next.isHittable { return }
-            }
             break
         }
-        // The native Files sheet also has an explicit visible grabber. A drag
-        // exercises the UIKit adaptive presentation delegate, not a shortcut.
-        let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.085))
-        let bottom = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.82))
-        top.press(forDuration: 0.15, thenDragTo: bottom)
-        XCTAssertTrue(next.waitForExistence(timeout: 15) && next.isHittable, "The actual Files picker must be dismissed: \(app.debugDescription)")
+        // Native Files export can expose only the visible sheet grabber.
+        // Exercise its actual UIKit swipe dismissal and verify the native
+        // modal disappears before touching the covered web dialog.
+        if grabber.exists && grabber.isHittable {
+            let top = grabber.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            let bottom = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.82))
+            top.press(forDuration: 0.15, thenDragTo: bottom)
+        }
+        XCTAssertTrue(waitDismissed(15), "The actual Files picker must be dismissed: \(app.debugDescription)")
     }
     private func row(_ app: XCUIApplication, _ title: String) -> XCUIElement {
         let link = app.links.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
