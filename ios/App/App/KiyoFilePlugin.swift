@@ -25,6 +25,8 @@ public class KiyoFilePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelega
         activePicker = picker
         picker.delegate = self
         picker.allowsMultipleSelection = false
+        picker.modalPresentationStyle = .pageSheet
+        picker.sheetPresentationController?.prefersGrabberVisible = true
         controller.present(picker, animated: true)
         picker.presentationController?.delegate = self
     }

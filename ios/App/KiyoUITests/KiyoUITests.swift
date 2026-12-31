@@ -114,29 +114,6 @@ final class KiyoUITests: XCTestCase {
         fill(pinAfterChange, "295837")
         waitTap(button(app, "확인"))
         XCTAssertTrue(accountVisible(app, "Edited simulator account"))
-        // Open actual Files picker and cancel; user data remains unchanged.
-        waitTap(button(app, "설정"))
-        waitTap(row(app, "백업"))
-        waitTap(button(app, "저장"))
-        fill(labeled(app.secureTextFields, "내보내기 비밀번호"), "SyntheticBackup2026!")
-        fill(labeled(app.secureTextFields, "비밀번호 확인"), "SyntheticBackup2026!")
-        // Export uses the native UIDocumentPicker, not an HTML download.
-        waitTap(button(app, "저장"))
-        cancelNativePicker(app, next: button(app, "뒤로 가기"))
-        XCTAssertFalse(app.staticTexts["백업 파일을 저장했습니다."].exists)
-        // Navigation to Files import from the actual home screen also supports safe cancellation.
-        waitTap(button(app, "뒤로 가기"))
-        waitTap(row(app, "파일 관리"))
-        waitTap(button(app, "이동"))
-        waitTap(button(app, "이동"))
-        waitTap(button(app, "파일 선택"))
-        waitTap(button(app, "파일 선택"))
-        cancelNativePicker(app, next: button(app, "취소"))
-        waitTap(button(app, "취소"))
-        waitTap(button(app, vaultName + ".json 선택"))
-        fill(app.secureTextFields.firstMatch, "295837")
-        waitTap(button(app, "확인"))
-        XCTAssertTrue(accountVisible(app, "Edited simulator account"))
         // Select the product's shortest actual timeout, then background the actual app.
         waitTap(button(app, "설정"))
         waitTap(row(app, "잠금·인증"))
@@ -163,6 +140,29 @@ final class KiyoUITests: XCTestCase {
         fill(app.secureTextFields.firstMatch, "295837")
         waitTap(button(app, "확인"))
         XCTAssertTrue(accountVisible(app, "Edited simulator account"))
+        // Open actual Files picker and cancel; user data remains unchanged.
+        waitTap(button(app, "설정"))
+        waitTap(row(app, "백업"))
+        waitTap(button(app, "저장"))
+        fill(labeled(app.secureTextFields, "내보내기 비밀번호"), "SyntheticBackup2026!")
+        fill(labeled(app.secureTextFields, "비밀번호 확인"), "SyntheticBackup2026!")
+        // Export uses the native UIDocumentPicker, not an HTML download.
+        waitTap(button(app, "저장"))
+        cancelNativePicker(app, next: button(app, "뒤로 가기"))
+        XCTAssertFalse(app.staticTexts["백업 파일을 저장했습니다."].exists)
+        // Navigation to Files import from the actual home screen also supports safe cancellation.
+        waitTap(button(app, "뒤로 가기"))
+        waitTap(row(app, "파일 관리"))
+        waitTap(button(app, "이동"))
+        waitTap(button(app, "이동"))
+        waitTap(button(app, "파일 선택"))
+        waitTap(button(app, "파일 선택"))
+        cancelNativePicker(app, next: button(app, "취소"))
+        waitTap(button(app, "취소"))
+        waitTap(button(app, vaultName + ".json 선택"))
+        fill(app.secureTextFields.firstMatch, "295837")
+        waitTap(button(app, "확인"))
+        XCTAssertTrue(accountVisible(app, "Edited simulator account"))
         // System provider is deliberately unavailable rather than falsely enabled.
         waitTap(button(app, "설정"))
         waitTap(row(app, "비밀번호 자동완성"))
@@ -185,22 +185,29 @@ final class KiyoUITests: XCTestCase {
     }
 
     private func cancelNativePicker(_ app: XCUIApplication, next: XCUIElement) {
-        // iOS 26 may expose cancellation as a transient button, a menu item,
-        // or the actual dismissible sheet. Do not treat tapping an item as success.
-        let predicate = NSPredicate(format: "label == %@", "Cancel")
+        // In iOS 26 a nested save location shows a visible back chevron, not
+        // Cancel. Navigate out to Locations before pressing the actual Cancel.
+        // The remote view can report a phantom Cancel over the More menu.
+        // Wait for the animated native presentation before checking the covered web control.
+        Thread.sleep(forTimeInterval: 2)
         let deadline = Date().addingTimeInterval(20)
         while Date() < deadline {
-            if let control = app.descendants(matching: .any).matching(predicate).allElementsBoundByIndex.first(where: { $0.exists && $0.isHittable }) {
+            if next.exists && next.isHittable { return }
+            let labels = ["On My iPhone", "Locations", "Browse", "Back"]
+            if let back = labels.map({ app.navigationBars.buttons[$0].firstMatch }).first(where: { $0.exists && $0.isHittable }) {
+                back.tap()
+                Thread.sleep(forTimeInterval: 0.7)
+                continue
+            }
+            if let control = app.buttons.matching(NSPredicate(format: "label == %@", "Cancel")).allElementsBoundByIndex.first(where: { $0.exists && $0.isHittable }) {
                 control.tap()
                 if next.waitForExistence(timeout: 4) && next.isHittable { return }
-            } else if app.buttons["More"].exists && app.buttons["More"].isHittable {
-                app.buttons["More"].tap()
             }
-            Thread.sleep(forTimeInterval: 0.4)
+            break
         }
-        // A user can also dismiss a presented document sheet using its visible top edge.
-        // This exercises the UIKit adaptive presentation delegate, not a programmatic shortcut.
-        let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.095))
+        // The native Files sheet also has an explicit visible grabber. A drag
+        // exercises the UIKit adaptive presentation delegate, not a shortcut.
+        let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.085))
         let bottom = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.82))
         top.press(forDuration: 0.15, thenDragTo: bottom)
         XCTAssertTrue(next.waitForExistence(timeout: 15) && next.isHittable, "The actual Files picker must be dismissed: \(app.debugDescription)")
