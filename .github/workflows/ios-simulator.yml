@@ -147,11 +147,7 @@ jobs:
           python3 scripts/ios/serve-autofill-fixture.py "$tls/server.pem" "$tls/server.key" > "$RUNNER_TEMP/kiyo-loopback.log" 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true; rm -f "$tls"/ca.key "$tls"/ca.pem "$tls"/ca.srl "$tls"/server.key "$tls"/server.csr "$tls"/server.pem "$tls"/server.ext; rmdir "$tls"' EXIT
-          for try in {1..20}; do
-            curl --cacert "$tls/ca.pem" -fsS https://127.0.0.1:18765/password-autofill.html > /dev/null && break
-            sleep 1
-          done
-          curl --cacert "$tls/ca.pem" -fsS https://127.0.0.1:18765/password-autofill.html > /dev/null
+          node scripts/ios/verify-fixture-tls.mjs "$tls/ca.pem"
           # Both real Safari journeys run independently; a failing password test
           # must not suppress the WebAuthn registration and signed assertion test.
           password_status=0
