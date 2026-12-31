@@ -9,6 +9,9 @@ final class KiyoUITests: XCTestCase {
     }
     private func waitTap(_ element: XCUIElement, timeout: TimeInterval = 20, file: StaticString = #filePath, line: UInt = #line) {
         let exists = element.waitForExistence(timeout: timeout)
+        let application = XCUIApplication()
+        let done = application.toolbars.buttons["Done"].firstMatch
+        if exists && element.elementType == .button && application.keyboards.firstMatch.exists && done.exists && done.isHittable { done.tap() }
         if !exists { print("KIYO accessibility after missing control:\n\(XCUIApplication().debugDescription)") }
         XCTAssertTrue(exists, "Expected visible control: \(element)", file: file, line: line)
         element.tap()
@@ -188,8 +191,13 @@ final class KiyoProviderUITests: XCTestCase {
     private func button(_ app: XCUIApplication, _ title: String) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
     }
-    private func tap(_ element: XCUIElement, timeout: TimeInterval = 20) {
-        XCTAssertTrue(element.waitForExistence(timeout: timeout), "Missing visible control: \(element)")
+    private func tap(_ element: XCUIElement, timeout: TimeInterval = 20, file: StaticString = #filePath, line: UInt = #line) {
+        let exists = element.waitForExistence(timeout: timeout)
+        let app = XCUIApplication()
+        let done = app.toolbars.buttons["Done"].firstMatch
+        if exists && element.elementType == .button && app.keyboards.firstMatch.exists && done.exists && done.isHittable { done.tap() }
+        if !exists { print(app.debugDescription) }
+        XCTAssertTrue(exists, "Missing visible control: \(element)", file: file, line: line)
         element.tap()
     }
     func testActualSystemProviderActivationAndRevoke() throws {
@@ -245,8 +253,13 @@ final class KiyoFilesUITests: XCTestCase {
     private func button(_ app: XCUIApplication, _ title: String) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", title, title + " ")).firstMatch
     }
-    private func tap(_ element: XCUIElement, timeout: TimeInterval = 30) {
-        XCTAssertTrue(element.waitForExistence(timeout: timeout), "Expected user-facing control \(element)")
+    private func tap(_ element: XCUIElement, timeout: TimeInterval = 30, file: StaticString = #filePath, line: UInt = #line) {
+        let exists = element.waitForExistence(timeout: timeout)
+        let app = XCUIApplication()
+        let done = app.toolbars.buttons["Done"].firstMatch
+        if exists && element.elementType == .button && app.keyboards.firstMatch.exists && done.exists && done.isHittable { done.tap() }
+        if !exists { print(app.debugDescription) }
+        XCTAssertTrue(exists, "Expected user-facing control \(element)", file: file, line: line)
         element.tap()
     }
     private func fill(_ element: XCUIElement, _ text: String, replace: Bool = false) {

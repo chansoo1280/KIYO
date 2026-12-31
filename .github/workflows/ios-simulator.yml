@@ -54,24 +54,57 @@ jobs:
           set -o pipefail
           xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" build-for-testing | tee "$RUNNER_TEMP/kiyo-build.log"
       - name: Native security core XCTest
+        id: native_core
         if: ${{ !cancelled() && steps.native_build.outcome == 'success' }}
         run: |
           set -o pipefail
           xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:VaultCoreTests -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 240 -resultBundlePath "$RUNNER_TEMP/KiyoCore.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test-without-building | tee "$RUNNER_TEMP/kiyo-core.log"
+      - name: Upload core failure evidence immediately
+        if: ${{ !cancelled() && steps.native_core.outcome == 'failure' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: kiyo-ios-core-failure
+          path: |
+            ${{ runner.temp }}/KiyoCore.xcresult
+            ${{ runner.temp }}/kiyo-core.log
+          retention-days: 3
       - name: Application user-visible XCUITest
+        id: app_ui
         if: ${{ !cancelled() && steps.native_build.outcome == 'success' }}
         run: |
           set -o pipefail
           xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:KiyoUITests/KiyoUITests -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 480 -maximum-test-execution-time-allowance 600 -resultBundlePath "$RUNNER_TEMP/Kiyo.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test-without-building | tee "$RUNNER_TEMP/kiyo-ios.log"
+      - name: Upload app UI failure evidence immediately
+        if: ${{ !cancelled() && steps.app_ui.outcome == 'failure' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: kiyo-ios-app-ui-failure
+          path: |
+            ${{ runner.temp }}/Kiyo.xcresult
+            ${{ runner.temp }}/kiyo-ios.log
+          retention-days: 3
       - name: Actual local Files encrypted export and restore
+        id: files_ui
         if: ${{ !cancelled() && steps.native_build.outcome == 'success' }}
         run: |
           set -o pipefail
           xcrun simctl uninstall "$SIMULATOR_ID" io.github.chansoo1280.kiyo || true
           xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:KiyoUITests/KiyoFilesUITests -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 480 -maximum-test-execution-time-allowance 600 -resultBundlePath "$RUNNER_TEMP/KiyoFiles.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test-without-building | tee "$RUNNER_TEMP/kiyo-files.log"
+      - name: Upload Files UI failure evidence immediately
+        if: ${{ !cancelled() && steps.files_ui.outcome == 'failure' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: kiyo-ios-files-ui-failure
+          path: |
+            ${{ runner.temp }}/KiyoFiles.xcresult
+            ${{ runner.temp }}/kiyo-files.log
+          retention-days: 3
       - name: Configure simulator-only real provider (no provisioning profile)
+        id: provider_config
+        if: ${{ !cancelled() && steps.native_build.outcome == 'success' }}
         run: ruby scripts/ios/configure-provider-simulator.rb
       - name: Test actual OS provider activation and revoke
+        if: ${{ !cancelled() && steps.provider_config.outcome == 'success' }}
         run: |
           set -o pipefail
           xcrun simctl uninstall "$SIMULATOR_ID" io.github.chansoo1280.kiyo || true
@@ -82,13 +115,7 @@ jobs:
         with:
           name: kiyo-ios-failures
           path: |
-            ${{ runner.temp }}/KiyoCore.xcresult
-            ${{ runner.temp }}/kiyo-core.log
             ${{ runner.temp }}/kiyo-build.log
-            ${{ runner.temp }}/Kiyo.xcresult
-            ${{ runner.temp }}/kiyo-ios.log
-            ${{ runner.temp }}/KiyoFiles.xcresult
-            ${{ runner.temp }}/kiyo-files.log
             ${{ runner.temp }}/KiyoProvider.xcresult
             ${{ runner.temp }}/kiyo-provider.log
           retention-days: 3
