@@ -41,6 +41,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v5
@@ -56,6 +58,25 @@ jobs:
 
       - name: Run web e2e (Playwright)
         run: npm run test:e2e -- --project=chromium --project=seed-verification
+
+      - name: Install consistent Korean font for visual comparison
+        if: github.event_name == 'pull_request'
+        run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk
+
+      - name: Compare all web UI states with the PR base
+        if: github.event_name == 'pull_request'
+        env:
+          VISUAL_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: npm run test:visual -- --base "$VISUAL_BASE_SHA"
+
+      - name: Upload visual comparison (expected, actual, diff and reports)
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-regression
+          path: e2e-results/visual/
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload Playwright report
         if: failure()
