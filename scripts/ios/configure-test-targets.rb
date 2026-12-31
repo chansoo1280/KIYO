@@ -27,6 +27,12 @@ end
 unless project.targets.any? { |target| target.name == "VaultCoreTests" }
   core = project.new_target(:unit_test_bundle, "VaultCoreTests", :ios, "17.0")
   configuration(core, "io.github.chansoo1280.kiyo.coretests")
+  # Actual Keychain APIs require the app-hosted process entitlement, not a bare xctest.
+  core.build_configurations.each do |config|
+    config.build_settings["TEST_HOST"] = "$(BUILT_PRODUCTS_DIR)/App.app/App"
+    config.build_settings["BUNDLE_LOADER"] = "$(TEST_HOST)"
+  end
+  core.add_dependency(app)
   tests = project.main_group.new_group("VaultCoreTests", "VaultCoreTests")
   core.add_file_references(shared + [tests.new_file("VaultCoreTests.swift")])
 end

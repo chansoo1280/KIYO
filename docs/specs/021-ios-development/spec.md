@@ -1,6 +1,6 @@
 # iOS 개발 검증 스펙 (021)
 
-- 상태: 구현 초안, Windows에서 공통 코드 검증 중. Xcode/Simulator 및 실기기 검증 전.
+- 상태: iOS 실제 Xcode 빌드/확장 컴파일 완료, Simulator 보안 코어 9/10 통과. App-host Keychain 및 사용자 화면 E2E 재검증 중. 실기기 미검증.
 - 사용자 결정: App Store 출시·실기기 서명은 보류하고 iOS 개발/Simulator E2E를 진행한다.
 - 원칙: `docs/reviews/2026-12-31-ios-support-feasibility.md` 조사, 기존 Android 보안 정책 유지. 별도 iOS 작업 브랜치에서만 변경.
 
@@ -84,3 +84,8 @@ Apple DTS는 Simulator가 provisioning profile을 통한 entitlement 승인 강�
 실험 화면에서 현재 암호화 볼트를 PIN으로 재인증해 선택하고, 공식 [ASSettingsHelper](https://developer.apple.com/documentation/authenticationservices/assettingshelper)의 사용자 동의 시스템 활성화 프롬프트를 호출한다. `ASCredentialIdentityStore.getState().isEnabled`가 실제 활성화됨을 반환했을 때만 성공 판정한다([Apple DTS 관련 설명](https://developer.apple.com/forums/thread/828372)). 공급자 화면에 표시된 것만으로 성공 판정하지 않는다. PINless 데이터, 평문 개인키, 자동 identity export를 허용하지 않는다. 현재 볼트 변경/이동 시 로컬 제공을 해제한다. 해제는 해당 볼트 제공 정책을 끄는 것이며 OS 전체 공급자 토글을 조용히 변경하지 않는다. 실제 OS 등록/설정 활성화와 로컬 선택/해제 시험은 별도의 `KiyoProviderUITests`로 분리한다. 실제 사이트 credential fill과 passkey 등록/assertion 연결은 아직 구현·검증 완료가 아니다.
 
 이 실험은 기존 private 앱 E2E가 성공한 뒤에만 진행하며, 테스트용 합성 PIN/신규 볼트만 이용한다. CI 기록에서 시스템 프롬프트 API가 Simulator에서 실제로 동작하는지 확인한 후 추가 로컬 Safari 폼과 RP 요청 검증을 수행한다. 별도 실기기, 유료 가입, 배포, 실제 사용자 데이터 테스트는 범위 밖이다.
+### 실제 Simulator 검증 증거 (2026-12-31)
+
+[run 52913122054](https://github.com/chansoo1280/KIYO/actions/runs/52913122054), Xcode 26.2, 실제 Simulator: app/extension 빌드 성공. XCTest 10개 중 9개 통과 (실제 encrypted file, generation rotation, revision concurrent winner, WebCrypto envelope, strict domain matching, PIN limiter 및 portable PKCS8 signature 등). `testRealSimulatorKeychainRoundTripAndRemoval` 1개는 hostless xctest process에서 실제 Keychain이 inaccessible로 실패했다. App binary에는 Xcode가 `application-identifier=FAKETEAMID.io.github.chansoo1280.kiyo`를 넣은 반면 test bundle은 app host 없이 서명되었다. 제품 Keychain 보호를 낮추지 않고 앱 호스트 `TEST_HOST/BUNDLE_LOADER`로 다시 검증하며 OSStatus만 진단에 제공한다.
+
+XCUITest는 최초 `파일 만들기` 접근 실패. 실제 `.xcresult` 접근성 snapshot에는 준비가 늦은 WKWebView 화면(처음에는 내용 없음, 이후 실제 온보딩의 `건너뛰기` 버튼)가 확인됐다. 사용자-visible 온보딩이 늦게 표시될 때도 실제 버튼으로 진행하도록 cold launch 대기 상한을 변경했다. 이는 locator를 약화하거나 초기 화면을 직접 건너뛰는 우회가 아니다. 이전 결과는 실패로 유지하고 다음 run에서 다시 검증한다.

@@ -6,6 +6,7 @@ import Darwin
 
 enum VaultCoreError: Error {
     case invalidRecord, staleRevision, missingRecord, duplicateRecord, inaccessible, invalidKey, unauthorized, invalidCredential
+    case keychainStatus(OSStatus)
 }
 
 struct VaultRecord: Codable, Equatable {
@@ -85,7 +86,8 @@ struct KiyoKeychain {
         var result: CFTypeRef?
         let status = SecItemCopyMatching(q as CFDictionary, &result)
         if status == errSecItemNotFound { return nil }
-        guard status == errSecSuccess, let data = result as? Data else { throw VaultCoreError.inaccessible }
+        guard status == errSecSuccess else { throw VaultCoreError.keychainStatus(status) }
+        guard let data = result as? Data else { throw VaultCoreError.inaccessible }
         return data
     }
 
@@ -98,15 +100,14 @@ struct KiyoKeychain {
         if status == errSecDuplicateItem {
             var patch: [String: Any] = [kSecValueData as String: data]
             if let accessControl { patch[kSecAttrAccessControl as String] = accessControl }
-            guard SecItemUpdate(query(account) as CFDictionary, patch as CFDictionary) == errSecSuccess else {
-                throw VaultCoreError.inaccessible
-            }
-        } else if status != errSecSuccess { throw VaultCoreError.inaccessible }
+            let updateStatus = SecItemUpdate(query(account) as CFDictionary, patch as CFDictionary)
+            guard updateStatus == errSecSuccess else { throw VaultCoreError.keychainStatus(updateStatus) }
+        } else if status != errSecSuccess { throw VaultCoreError.keychainStatus(status) }
     }
 
     func remove(_ account: String) throws {
         let status = SecItemDelete(query(account) as CFDictionary)
-        guard status == errSecSuccess || status == errSecItemNotFound else { throw VaultCoreError.inaccessible }
+        guard status == errSecSuccess || status == errSecItemNotFound else { throw VaultCoreError.keychainStatus(status) }
     }
 
     func accounts() throws -> [String] {
@@ -116,7 +117,8 @@ struct KiyoKeychain {
         var result: CFTypeRef?
         let status = SecItemCopyMatching(q as CFDictionary, &result)
         if status == errSecItemNotFound { return [] }
-        guard status == errSecSuccess, let rows = result as? [[String: Any]] else { throw VaultCoreError.inaccessible }
+        guard status == errSecSuccess else { throw VaultCoreError.keychainStatus(status) }
+        guard let rows = result as? [[String: Any]] else { throw VaultCoreError.inaccessible }
         return rows.compactMap { $0[kSecAttrAccount as String] as? String }
     }
 }

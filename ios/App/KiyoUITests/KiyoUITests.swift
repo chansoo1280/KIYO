@@ -8,7 +8,9 @@ final class KiyoUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", label, label + " ")).firstMatch
     }
     private func waitTap(_ element: XCUIElement, timeout: TimeInterval = 20, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(element.waitForExistence(timeout: timeout), "Expected visible control: \(element)", file: file, line: line)
+        let exists = element.waitForExistence(timeout: timeout)
+        if !exists { print("KIYO accessibility after missing control:\n\(XCUIApplication().debugDescription)") }
+        XCTAssertTrue(exists, "Expected visible control: \(element)", file: file, line: line)
         element.tap()
     }
     func testEncryptedVaultCreationAccountAndRelaunchPIN() throws {
@@ -17,11 +19,11 @@ final class KiyoUITests: XCTestCase {
         app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         let skip = button(app, "건너뛰기")
-        if skip.waitForExistence(timeout: 8) { skip.tap() }
+        if skip.waitForExistence(timeout: 45) { skip.tap() }
         let guide = button(app, "안내 그만 보기")
-        if guide.waitForExistence(timeout: 4) { guide.tap() }
+        if guide.waitForExistence(timeout: 15) { guide.tap() }
         let create = button(app, "파일 만들기")
-        waitTap(create)
+        waitTap(create, timeout: 45)
         let name = app.textFields.firstMatch
         XCTAssertTrue(name.waitForExistence(timeout: 10))
         name.tap()
@@ -195,9 +197,9 @@ final class KiyoProviderUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
-        if button(app, "건너뛰기").waitForExistence(timeout: 8) { button(app, "건너뛰기").tap() }
-        if button(app, "안내 그만 보기").waitForExistence(timeout: 4) { button(app, "안내 그만 보기").tap() }
-        tap(button(app, "파일 만들기"))
+        if button(app, "건너뛰기").waitForExistence(timeout: 45) { button(app, "건너뛰기").tap() }
+        if button(app, "안내 그만 보기").waitForExistence(timeout: 15) { button(app, "안내 그만 보기").tap() }
+        tap(button(app, "파일 만들기"), timeout: 45)
         let name = app.textFields.firstMatch
         tap(name)
         name.typeText("Provider-simulator-" + String(UUID().uuidString.prefix(8)))
