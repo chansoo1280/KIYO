@@ -16,6 +16,25 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
         prepareList(for: [credentialIdentity.serviceIdentifier])
     }
 
+    // iOS 17+ AuthenticationServices request API. Keep the older password overload
+    // for compatibility; non-password requests remain explicitly unavailable.
+    override func provideCredentialWithoutUserInteraction(for credentialRequest: any ASCredentialRequest) {
+        guard credentialRequest is ASPasswordCredentialRequest else {
+            extensionContext.cancelRequest(withError: NSError(domain: ASExtensionErrorDomain, code: ASExtensionError.credentialIdentityNotFound.rawValue))
+            return
+        }
+        extensionContext.cancelRequest(withError: NSError(domain: ASExtensionErrorDomain, code: ASExtensionError.userInteractionRequired.rawValue))
+    }
+
+    override func prepareInterfaceToProvideCredential(for credentialRequest: any ASCredentialRequest) {
+        guard let passwordRequest = credentialRequest as? ASPasswordCredentialRequest,
+              let identity = passwordRequest.credentialIdentity as? ASPasswordCredentialIdentity else {
+            finishError(.credentialIdentityNotFound)
+            return
+        }
+        prepareInterfaceToProvideCredential(for: identity)
+    }
+
     override func prepareCredentialList(for serviceIdentifiers: [ASCredentialServiceIdentifier]) {
         requestedIdentity = nil
         prepareList(for: serviceIdentifiers)

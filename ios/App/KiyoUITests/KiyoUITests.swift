@@ -218,9 +218,7 @@ final class KiyoProviderUITests: XCTestCase {
         XCTAssertTrue(exists, "Missing visible control: \(element)", file: file, line: line)
         element.tap()
     }
-    func testActualSystemProviderActivationAndRevoke() throws {
-        continueAfterFailure = false
-        let app = XCUIApplication()
+    private func openProviderVault(_ app: XCUIApplication) {
         app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         if button(app, "건너뛰기").waitForExistence(timeout: 45) { button(app, "건너뛰기").tap() }
@@ -234,6 +232,8 @@ final class KiyoProviderUITests: XCTestCase {
         tap(pin)
         pin.typeText("184726")
         tap(button(app, "생성"))
+    }
+    private func activateProvider(_ app: XCUIApplication) {
         tap(button(app, "설정"))
         let autofill = app.links.matching(NSPredicate(format: "label BEGINSWITH %@", "비밀번호 자동완성")).firstMatch
         tap(autofill)
@@ -245,7 +245,7 @@ final class KiyoProviderUITests: XCTestCase {
         tap(button(app, "사용"))
         XCTAssertTrue(button(app, "해제").waitForExistence(timeout: 20))
         // This is Apple's actual enable prompt, not a synthetic provider response.
-        tap(button(app, "시스템 공급자 활성화"))
+        if !app.staticTexts["시스템 활성화됨"].exists { tap(button(app, "시스템 공급자 활성화")) }
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let allowedLabels = ["Turn On", "Enable", "Allow", "Continue", "켜기", "허용"]
         let deadline = Date().addingTimeInterval(20)
@@ -261,9 +261,101 @@ final class KiyoProviderUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.5)
         }
         XCTAssertTrue(app.staticTexts["시스템 활성화됨"].waitForExistence(timeout: 20), "Only ASCredentialIdentityStore.getState.isEnabled is accepted as successful activation")
+    }
+    func testActualSystemProviderActivationAndRevoke() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        openProviderVault(app)
+        activateProvider(app)
         tap(button(app, "해제"))
         XCTAssertTrue(button(app, "사용").waitForExistence(timeout: 15))
     }
+
+    func testActualSafariPasswordAutoFill() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        openProviderVault(app)
+        tap(button(app, "계정 추가"))
+        tap(button(app, "로그인"))
+        func fill(_ query: XCUIElementQuery, label: String, value: String) {
+            let field = query.matching(NSPredicate(format: "label == %@", label)).firstMatch
+            tap(field)
+            field.typeText(value)
+        }
+        fill(app.textFields, label: "제목", value: "Local AutoFill fixture")
+        tap(button(app, "자동완성 설정"))
+        let url = app.textFields.matching(NSPredicate(format: "label == %@", "웹사이트 URL (자동완성용)")).firstMatch
+        if !url.exists {
+            tap(app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "자동완성 사용")).firstMatch)
+        }
+        fill(app.textFields, label: "웹사이트 URL (자동완성용)", value: "http://127.0.0.1:18765")
+        fill(app.textFields, label: "아이디/이메일 내용", value: "fixture-autofill@example.invalid")
+        fill(app.secureTextFields, label: "비밀번호 내용", value: "SimulatorOnlyPass182!")
+        tap(button(app, "저장"))
+        tap(button(app, "닫기"))
+        activateProvider(app)
+
+        // Use only the synthetic loopback webpage on the disposable CI simulator.
+        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        safari.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        safari.launch()
+        if safari.buttons["Continue"].exists { safari.buttons["Continue"].tap() }
+        let address = safari.textFields.matching(NSPredicate(format: "label CONTAINS[c] %@ OR label CONTAINS[c] %@ OR label CONTAINS[c] %@", "Address", "Search", "website")).firstMatch
+        XCTAssertTrue(address.waitForExistence(timeout: 30), "Safari address field must be available: \(safari.debugDescription)")
+        address.tap()
+        address.typeText("http://127.0.0.1:18765/password-autofill.html\n")
+        XCTAssertTrue(safari.staticTexts["Local AutoFill fixture"].waitForExistence(timeout: 30), "Local fixture page did not load")
+        let field = safari.secureTextFields.matching(NSPredicate(format: "label CONTAINS %@", "Fixture password")).firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 20))
+        field.tap()
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let systemLabels = ["Passwords", "AutoFill Password", "AutoFill", "Password AutoFill", "Other Passwords"]
+        func findSystemControl(_ labels: [String]) -> XCUIElement? {
+            for target in [safari, springboard] {
+                for label in labels {
+                    let candidate = target.buttons.matching(NSPredicate(format: "label ==[c] %@", label)).firstMatch
+                    if candidate.exists && candidate.isHittable { return candidate }
+                    let menu = target.menuItems.matching(NSPredicate(format: "label ==[c] %@", label)).firstMatch
+                    if menu.exists && menu.isHittable { return menu }
+                }
+            }
+            return nil
+        }
+        var menu = findSystemControl(systemLabels)
+        if menu == nil {
+            field.press(forDuration: 1.1)
+            menu = findSystemControl(systemLabels)
+        }
+        try XCTUnwrap(menu, "Native password AutoFill menu unavailable: \(safari.debugDescription)").tap()
+        if let passwords = findSystemControl(["Passwords", "Other Passwords"]) { passwords.tap() }
+        let provider = findSystemControl(["KIYO"])
+        if let provider { provider.tap() }
+        let providerPIN = safari.secureTextFields.matching(NSPredicate(format: "label == %@", "PIN 번호")).firstMatch
+        let systemPIN = springboard.secureTextFields.matching(NSPredicate(format: "label == %@", "PIN 번호")).firstMatch
+        let visiblePIN: XCUIElement
+        if providerPIN.waitForExistence(timeout: 12) { visiblePIN = providerPIN }
+        else { visiblePIN = systemPIN }
+        XCTAssertTrue(visiblePIN.waitForExistence(timeout: 15), "Actual provider PIN prompt missing: \(safari.debugDescription)")
+        visiblePIN.tap()
+        visiblePIN.typeText("184726")
+        let confirm = try XCTUnwrap(findSystemControl(["확인"]), "Provider PIN confirmation missing")
+        confirm.tap()
+        let candidate = NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "fixture-autofill@example.invalid", "127.0.0.1")
+        let fromSafari = safari.buttons.matching(candidate).firstMatch
+        let fromSystem = springboard.buttons.matching(candidate).firstMatch
+        let selection = fromSafari.waitForExistence(timeout: 15) ? fromSafari : fromSystem
+        XCTAssertTrue(selection.waitForExistence(timeout: 15), "Only exact requested domain candidate is accepted")
+        selection.tap()
+        // Do not submit credentials to a server: JS compares synthetic values only in local page.
+        let check = safari.buttons["Check synthetic credentials"].firstMatch
+        XCTAssertTrue(check.waitForExistence(timeout: 15))
+        check.tap()
+        XCTAssertTrue(safari.staticTexts["Synthetic credentials matched"].waitForExistence(timeout: 20), "Both fields must be filled by the actual OS provider")
+        app.activate()
+        tap(button(app, "해제"))
+        XCTAssertTrue(button(app, "사용").waitForExistence(timeout: 15))
+    }
+
 }
 // Actual UIDocumentPicker + device-local Files provider. No direct file seeding,
 // no HTML upload substitution, no private test identifiers. CI uses a disposable simulator.

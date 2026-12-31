@@ -104,11 +104,26 @@ jobs:
         if: ${{ !cancelled() && steps.native_build.outcome == 'success' }}
         run: ruby scripts/ios/configure-provider-simulator.rb
       - name: Test actual OS provider activation and revoke
+        id: provider_ui
         if: ${{ !cancelled() && steps.provider_config.outcome == 'success' }}
         run: |
           set -o pipefail
           xcrun simctl uninstall "$SIMULATOR_ID" io.github.chansoo1280.kiyo || true
-          xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:KiyoUITests/KiyoProviderUITests -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 420 -resultBundlePath "$RUNNER_TEMP/KiyoProvider.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test | tee "$RUNNER_TEMP/kiyo-provider.log"
+          xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:KiyoUITests/KiyoProviderUITests/testActualSystemProviderActivationAndRevoke -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 420 -resultBundlePath "$RUNNER_TEMP/KiyoProvider.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test | tee "$RUNNER_TEMP/kiyo-provider.log"
+      - name: Actual Safari password AutoFill using loopback fixture
+        if: ${{ !cancelled() && steps.provider_ui.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          xcrun simctl uninstall "$SIMULATOR_ID" io.github.chansoo1280.kiyo || true
+          python3 -m http.server 18765 --bind 127.0.0.1 --directory scripts/ios/fixtures > "$RUNNER_TEMP/kiyo-loopback.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for try in {1..20}; do
+            curl -fsS http://127.0.0.1:18765/password-autofill.html > /dev/null && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:18765/password-autofill.html > /dev/null
+          xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:KiyoUITests/KiyoProviderUITests/testActualSafariPasswordAutoFill -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 420 -resultBundlePath "$RUNNER_TEMP/KiyoSafari.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test-without-building | tee "$RUNNER_TEMP/kiyo-safari.log"
       - name: Upload failure evidence
         if: failure()
         uses: actions/upload-artifact@v4
@@ -118,5 +133,8 @@ jobs:
             ${{ runner.temp }}/kiyo-build.log
             ${{ runner.temp }}/KiyoProvider.xcresult
             ${{ runner.temp }}/kiyo-provider.log
+            ${{ runner.temp }}/KiyoSafari.xcresult
+            ${{ runner.temp }}/kiyo-safari.log
+            ${{ runner.temp }}/kiyo-loopback.log
           retention-days: 3
           if-no-files-found: ignore
