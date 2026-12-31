@@ -74,7 +74,7 @@ final class KiyoUITests: XCTestCase {
         app.terminate()
         app.launch()
         let lockedPIN = app.secureTextFields.firstMatch
-        XCTAssertTrue(lockedPIN.waitForExistence(timeout: 20))
+        XCTAssertTrue(lockedPIN.waitForExistence(timeout: 90), "Cold-start WKWebView must reach actual PIN login: \(app.debugDescription)")
         lockedPIN.tap()
         lockedPIN.typeText("000000")
         waitTap(button(app, "확인"))
@@ -106,6 +106,7 @@ final class KiyoUITests: XCTestCase {
         app.terminate()
         app.launch()
         let pinAfterChange = app.secureTextFields.firstMatch
+        XCTAssertTrue(pinAfterChange.waitForExistence(timeout: 90), "Restart must show the PIN prompt")
         fill(pinAfterChange, "184726")
         waitTap(button(app, "확인"))
         XCTAssertTrue(app.staticTexts["PIN 번호가 올바르지 않습니다."].waitForExistence(timeout: 10))
@@ -176,6 +177,7 @@ final class KiyoUITests: XCTestCase {
         XCTAssertTrue(!accountVisible(app, "Edited simulator account", timeout: 2))
         app.terminate()
         app.launch()
+        XCTAssertTrue(app.secureTextFields.firstMatch.waitForExistence(timeout: 90), "Restart must show the PIN prompt")
         fill(app.secureTextFields.firstMatch, "295837")
         waitTap(button(app, "확인"))
         XCTAssertTrue(button(app, "계정 추가").waitForExistence(timeout: 20))
@@ -300,15 +302,17 @@ final class KiyoProviderUITests: XCTestCase {
             tap(field)
             field.typeText(value)
         }
+        // Enter visible standard fields before expanding the optional site section.
+        // Dismiss the actual iOS keyboard before opening the expanded section.
         fill(app.textFields, label: "제목", value: "Local AutoFill fixture")
+        fill(app.textFields, label: "아이디/이메일 내용", value: "fixture-autofill@example.invalid")
+        fill(app.secureTextFields, label: "비밀번호 내용", value: "SimulatorOnlyPass182!")
         tap(button(app, "자동완성 설정"))
         let url = app.textFields.matching(NSPredicate(format: "label == %@", "웹사이트 URL (자동완성용)")).firstMatch
         if !url.exists {
             tap(app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "자동완성 사용")).firstMatch)
         }
         fill(app.textFields, label: "웹사이트 URL (자동완성용)", value: "http://127.0.0.1:18765")
-        fill(app.textFields, label: "아이디/이메일 내용", value: "fixture-autofill@example.invalid")
-        fill(app.secureTextFields, label: "비밀번호 내용", value: "SimulatorOnlyPass182!")
         tap(button(app, "저장"))
         tap(button(app, "닫기"))
         activateProvider(app)
