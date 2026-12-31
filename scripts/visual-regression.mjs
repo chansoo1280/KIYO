@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { buildVisualGallery } from "./visual-report.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const baseArg = process.argv.indexOf("--base");
@@ -60,6 +61,17 @@ try {
   console.error(error);
   process.exitCode = 1;
 } finally {
+  try {
+    manifest.gallery = buildVisualGallery(results, manifest);
+    if (manifest.status === "equal" && manifest.gallery.changedCount !== 0) {
+      throw new Error("Equal result unexpectedly contains changed states");
+    }
+  } catch (error) {
+    manifest.galleryError = "Visual gallery generation failed";
+    manifest.status = "failed";
+    console.error(error);
+    process.exitCode = 1;
+  }
   saveManifest();
   if (added) {
     try { git(["worktree", "remove", "--force", worktree], { stdio: "inherit" }); }

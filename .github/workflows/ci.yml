@@ -37,6 +37,18 @@ jobs:
 
   e2e-web:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      visual_artifact_id: ${{ steps.upload_visual.outputs.artifact-id }}
+      visual_artifact_url: ${{ steps.upload_visual.outputs.artifact-url }}
+      visual_status: ${{ steps.visual_compare.outputs.visual_status }}
+      visual_expected_count: ${{ steps.visual_compare.outputs.visual_expected_count }}
+      visual_candidate_count: ${{ steps.visual_compare.outputs.visual_candidate_count }}
+      visual_changed_count: ${{ steps.visual_compare.outputs.visual_changed_count }}
+      visual_missing_count: ${{ steps.visual_compare.outputs.visual_missing_count }}
+      visual_added_count: ${{ steps.visual_compare.outputs.visual_added_count }}
+      visual_changed_names: ${{ steps.visual_compare.outputs.visual_changed_names }}
 
     steps:
       - name: Checkout
@@ -63,13 +75,19 @@ jobs:
         if: github.event_name == 'pull_request'
         run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk
 
+      - name: Test changed-only visual gallery report
+        if: github.event_name == 'pull_request'
+        run: node --test scripts/visual-report.test.mjs scripts/visual-pr-comment.test.mjs
+
       - name: Compare all web UI states with the PR base
+        id: visual_compare
         if: github.event_name == 'pull_request'
         env:
           VISUAL_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: npm run test:visual -- --base "$VISUAL_BASE_SHA"
 
       - name: Upload visual comparison (expected, actual, diff and reports)
+        id: upload_visual
         if: always() && github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4
         with:
@@ -77,6 +95,12 @@ jobs:
           path: e2e-results/visual/
           if-no-files-found: ignore
           retention-days: 7
+
+      - name: Link visual artifact in workflow summary
+        if: always() && github.event_name == 'pull_request' && steps.upload_visual.outputs.artifact-url != ''
+        env:
+          VISUAL_ARTIFACT_URL: ${{ steps.upload_visual.outputs.artifact-url }}
+        run: printf '\n[Download visual comparison artifact (open gallery/index.html)](%s)\n' "$VISUAL_ARTIFACT_URL" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload Playwright report
         if: failure()
@@ -88,6 +112,77 @@ jobs:
             test-results/
           retention-days: 7
 
+  visual-pr-comment:
+    needs: e2e-web
+    if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.e2e-web.outputs.visual_artifact_id != ''
+    runs-on: ubuntu-latest
+    concurrency:
+      group: visual-pr-comment-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    permissions:
+      pull-requests: write
+    steps:
+      # No checkout, downloaded artifacts, package install or candidate code in the write-token job.
+      - name: Upsert visual comparison summary
+        uses: actions/github-script@v7
+        env:
+          ARTIFACT_ID: ${{ needs.e2e-web.outputs.visual_artifact_id }}
+          ARTIFACT_URL: ${{ needs.e2e-web.outputs.visual_artifact_url }}
+          STATUS: ${{ needs.e2e-web.outputs.visual_status }}
+          EXPECTED_COUNT: ${{ needs.e2e-web.outputs.visual_expected_count }}
+          CANDIDATE_COUNT: ${{ needs.e2e-web.outputs.visual_candidate_count }}
+          CHANGED_COUNT: ${{ needs.e2e-web.outputs.visual_changed_count }}
+          MISSING_COUNT: ${{ needs.e2e-web.outputs.visual_missing_count }}
+          ADDED_COUNT: ${{ needs.e2e-web.outputs.visual_added_count }}
+          CHANGED_NAMES: ${{ needs.e2e-web.outputs.visual_changed_names }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          CANDIDATE_SHA: ${{ github.sha }}
+        with:
+          script: |
+            const marker = '<!-- kiyo-visual-comparison-v1 -->';
+            const pr = context.payload.pull_request;
+            if (!pr || !Number.isSafeInteger(pr.number) || pr.number <= 0 || pr.head.repo.full_name !== context.payload.repository.full_name) return;
+            const { owner, repo } = context.repo;
+            if (!/^[A-Za-z0-9_.-]+$/.test(owner) || !/^[A-Za-z0-9_.-]+$/.test(repo)) return;
+            if (!/^\d{1,20}$/.test(process.env.ARTIFACT_ID || '') || !Number.isSafeInteger(context.runId)) return;
+            const artifactUrl = 'https://github.com/' + owner + '/' + repo + '/actions/runs/' + context.runId + '/artifacts/' + process.env.ARTIFACT_ID;
+            if (process.env.ARTIFACT_URL !== artifactUrl) return core.warning('Visual artifact URL did not match the current official GitHub run.');
+            const sha = value => /^[a-f0-9]{40}$/i.test(value || '') ? value.slice(0, 10) : '?';
+            const count = value => /^\d{1,4}$/.test(value || '') && Number(value) <= 1000 ? Number(value) : null;
+            const status = ['equal', 'different-or-test-failed', 'failed'].includes(process.env.STATUS) ? process.env.STATUS : 'failed';
+            const expected = count(process.env.EXPECTED_COUNT);
+            const candidate = count(process.env.CANDIDATE_COUNT);
+            const changed = count(process.env.CHANGED_COUNT);
+            const missing = count(process.env.MISSING_COUNT);
+            const added = count(process.env.ADDED_COUNT);
+            const rawNames = process.env.CHANGED_NAMES || '[]';
+            let names = [];
+            if (rawNames.length <= 4600) {
+              try {
+                const parsed = JSON.parse(rawNames);
+                if (Array.isArray(parsed)) names = parsed.slice(0, 12).filter(name => typeof name === 'string' && name.length <= 400 && /^[A-Za-z0-9][A-Za-z0-9_.-]{0,119}(\/[A-Za-z0-9][A-Za-z0-9_.-]{0,119}){1,3}$/.test(name) && !name.split('/').includes('..'));
+              } catch { /* Ignore malformed untrusted output. */ }
+            }
+            // Actions outputs are candidate-controlled; never use them as code or links.
+            const number = value => value === null ? '?' : String(value);
+            const body = [marker, '### KIYO visual regression', '',
+              'Base: `' + sha(process.env.BASE_SHA) + '` · Candidate: `' + sha(process.env.CANDIDATE_SHA) + '`',
+              'Status: **' + status + '** · Before ' + number(expected) + ' · After ' + number(candidate) + ' · Changed ' + number(changed) + ' · Missing ' + number(missing) + ' · New ' + number(added),
+              status === 'equal' && changed === 0 ? 'No changed screens.' : 'Review changed states (if data are unavailable, see the full reports).',
+              ...names.map(name => '- `' + name + '`'),
+              changed !== null && changed > names.length ? 'Additional states are listed in the gallery.' : '',
+              '[Download the comparison artifact](' + artifactUrl + ') and open `gallery/index.html` for before / after / diff.'
+            ].filter(Boolean).join('\n');
+            try {
+              const current = await github.rest.pulls.get({owner,repo,pull_number:pr.number});
+              if (current.data.head.sha !== pr.head.sha || current.data.base.sha !== pr.base.sha) return core.warning('Skipping stale PR visual comparison.');
+              const previous = (await github.paginate(github.rest.issues.listComments, {owner,repo,issue_number:pr.number,per_page:100})).find(comment => comment.user?.login === 'github-actions[bot]' && typeof comment.body === 'string' && comment.body.includes(marker));
+              if (previous) await github.rest.issues.updateComment({owner,repo,comment_id:previous.id,body});
+              else await github.rest.issues.createComment({owner,repo,issue_number:pr.number,body});
+            } catch (error) {
+              if (error.status === 403 || error.status === 404) core.warning('PR comment unavailable with current token; comparison artifact is retained.');
+              else throw error;
+            }
   android:
     runs-on: ubuntu-latest
 
