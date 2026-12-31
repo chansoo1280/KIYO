@@ -81,4 +81,104 @@ final class VaultCoreTests: XCTestCase {
         XCTAssertThrowsError(try NativePasskeyCore.assertion(privateKey: privateKey, storedRP: "example.test", requestedRP: "attacker.test", clientDataHash: hash))
     }
 
+
+    func testRealSimulatorKeychainRoundTripAndRemoval() throws {
+        let chain = KiyoKeychain(service: "kiyo.synthetic.test." + UUID().uuidString)
+        let value = Data(repeating: 0x51, count: 32)
+        defer { try? chain.remove("test-record") }
+        XCTAssertNil(try chain.read("test-record"))
+        try chain.write(value, account: "test-record")
+        XCTAssertEqual(try chain.read("test-record"), value)
+        XCTAssertEqual(try chain.accounts(), ["test-record"])
+        try chain.write(Data(repeating: 0x52, count: 32), account: "test-record")
+        XCTAssertEqual(try chain.read("test-record"), Data(repeating: 0x52, count: 32))
+        try chain.remove("test-record")
+        XCTAssertNil(try chain.read("test-record"))
+    }
+
+    func testSimultaneousWritersHaveExactlyOneWinner() throws {
+        let dir = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let key = SymmetricKey(size: .bits256)
+        let initial = VaultStore(directory: dir, shared: false, keyProvider: { _ in key })
+        let first = try initial.put(plainRecord(), expectedRevision: nil)
+        let collectorLock = NSLock()
+        var winners = 0
+        var stale = 0
+        var unexpected = 0
+        DispatchQueue.concurrentPerform(iterations: 8) { index in
+            let store = VaultStore(directory: dir, shared: false, keyProvider: { _ in key })
+            var edited = first.record
+            edited.updatedAt = Double(index + 10)
+            do {
+                _ = try store.put(edited, expectedRevision: first.revision)
+                collectorLock.lock(); winners += 1; collectorLock.unlock()
+            } catch VaultCoreError.staleRevision {
+                collectorLock.lock(); stale += 1; collectorLock.unlock()
+            } catch {
+                collectorLock.lock(); unexpected += 1; collectorLock.unlock()
+            }
+        }
+        XCTAssertEqual(winners, 1)
+        XCTAssertEqual(stale, 7)
+        XCTAssertEqual(unexpected, 0)
+        XCTAssertNotEqual(try initial.get(first.record.id)?.revision, first.revision)
+    }
+
+    private func encryptedBackup(_ marker: UInt8) throws -> Data {
+        let key = SymmetricKey(size: .bits256)
+        let nonce = try AES.GCM.Nonce(data: Data(repeating: marker, count: 12))
+        let payload = Data("synthetic-generation-\(marker)".utf8)
+        let box = try AES.GCM.seal(payload, using: key, nonce: nonce)
+        return try JSONSerialization.data(withJSONObject: [
+            "version": 2, "encrypted": true, "protection": "pin+backup-password",
+            "kdf": ["name": "PBKDF2", "hash": "SHA-256", "iterations": 600_000],
+            "salt": Data(repeating: marker, count: 16).base64EncodedString(),
+            "iv": Data(repeating: marker, count: 12).base64EncodedString(),
+            "ciphertext": (box.ciphertext + box.tag).base64EncodedString(),
+        ], options: [.sortedKeys])
+    }
+
+    func testActualBackupFileRotationAndInvalidWriteLeavesHistoryIntact() throws {
+        let dir = temporaryDirectory()
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let first = try encryptedBackup(1)
+        let second = try encryptedBackup(2)
+        let third = try encryptedBackup(3)
+        let fourth = try encryptedBackup(4)
+        for data in [first, second, third, fourth] {
+            try EncryptedBackupFiles.write(data, named: "fixture.json", to: dir, rotate: true)
+        }
+        let current = dir.appendingPathComponent("fixture.json")
+        let prev1 = dir.appendingPathComponent("fixture.prev1.json")
+        let prev2 = dir.appendingPathComponent("fixture.prev2.json")
+        XCTAssertEqual(try Data(contentsOf: current), fourth)
+        XCTAssertEqual(try Data(contentsOf: prev1), third)
+        XCTAssertEqual(try Data(contentsOf: prev2), second)
+        XCTAssertEqual(Set(try FileManager.default.contentsOfDirectory(atPath: dir.path)), Set(["fixture.json", "fixture.prev1.json", "fixture.prev2.json"]))
+        XCTAssertThrowsError(try EncryptedBackupFiles.write(Data("{\"secret\":\"synthetic\"}".utf8), named: "fixture.json", to: dir, rotate: true))
+        XCTAssertThrowsError(try EncryptedBackupFiles.write(first, named: "../outside.json", to: dir, rotate: true))
+        XCTAssertEqual(try Data(contentsOf: current), fourth)
+        XCTAssertEqual(try Data(contentsOf: prev1), third)
+        XCTAssertEqual(try Data(contentsOf: prev2), second)
+        // If a different app replaced a generation with plaintext, fail closed.
+        try Data("synthetic-not-an-envelope".utf8).write(to: prev1)
+        XCTAssertThrowsError(try EncryptedBackupFiles.write(first, named: "fixture.json", to: dir, rotate: true))
+        XCTAssertEqual(try Data(contentsOf: prev2), second)
+    }
+
+    func testProviderPINAttemptLimitPersistsAndExpires() throws {
+        let suite = "kiyo.synthetic.provider.attempts." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let limiter = ProviderPINLimiter(defaults: defaults)
+        let now = Date(timeIntervalSince1970: 1000)
+        XCTAssertTrue(limiter.canAttempt(now: now))
+        for _ in 0..<8 { limiter.failed(now: now) }
+        XCTAssertFalse(ProviderPINLimiter(defaults: defaults).canAttempt(now: now))
+        XCTAssertTrue(limiter.canAttempt(now: now.addingTimeInterval(86_400)))
+        limiter.reset()
+        XCTAssertTrue(limiter.canAttempt(now: now))
+    }
 }

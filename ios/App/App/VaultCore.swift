@@ -261,3 +261,45 @@ final class VaultStore {
         guard synced == 0, Darwin.rename(staged.path, file.path) == 0 else { throw VaultCoreError.inaccessible }
     }
 }
+
+// Shared implementation is exercised by XCTest; the plugin supplies a user-selected,
+// security-scoped directory and NSFileCoordinator. Never rotate a plaintext backup.
+struct EncryptedBackupFiles {
+    static func safeName(_ name: String) -> Bool {
+        !name.isEmpty && name != "." && name != ".." && !name.contains("/") && !name.contains("\\") && !name.contains("\0")
+    }
+    static func validate(_ bytes: Data) throws {
+        guard bytes.count <= 64 * 1024 * 1024,
+              let envelope = try JSONSerialization.jsonObject(with: bytes) as? [String: Any],
+              envelope["version"] as? Int == 2, envelope["encrypted"] as? Bool == true,
+              envelope["protection"] as? String == "pin+backup-password",
+              let kdf = envelope["kdf"] as? [String: Any], Set(kdf.keys) == Set(["name", "hash", "iterations"]),
+              kdf["name"] as? String == "PBKDF2", kdf["hash"] as? String == "SHA-256",
+              let iterations = kdf["iterations"] as? Int, (100_000...10_000_000).contains(iterations),
+              let salt = envelope["salt"] as? String, Data(base64Encoded: salt)?.count == 16,
+              let iv = envelope["iv"] as? String, Data(base64Encoded: iv)?.count == 12,
+              let ciphertext = envelope["ciphertext"] as? String, (Data(base64Encoded: ciphertext)?.count ?? 0) >= 16,
+              Set(envelope.keys).isSubset(of: ["version", "encrypted", "protection", "kdf", "salt", "iv", "ciphertext", "passwordSetAt"]),
+              envelope["passwordSetAt"] == nil || envelope["passwordSetAt"] is NSNumber else { throw VaultCoreError.invalidRecord }
+    }
+    static func write(_ bytes: Data, named name: String, to root: URL, rotate: Bool) throws {
+        guard safeName(name), name.hasSuffix(".json"), !name.hasSuffix(".prev1.json"), !name.hasSuffix(".prev2.json") else { throw VaultCoreError.invalidRecord }
+        try validate(bytes)
+        let fm = FileManager.default
+        let current = root.appendingPathComponent(name)
+        let stem = String(name.dropLast(5))
+        let prev1 = root.appendingPathComponent(stem + ".prev1.json")
+        let prev2 = root.appendingPathComponent(stem + ".prev2.json")
+        // Validate pre-existing generations before copying; never duplicate arbitrary
+        // plaintext that happened to be placed under a matching file name.
+        let previous = try fm.fileExists(atPath: prev1.path) ? Data(contentsOf: prev1) : nil
+        let old = try fm.fileExists(atPath: current.path) ? Data(contentsOf: current) : nil
+        if rotate {
+            if let previous { try validate(previous) }
+            if let old { try validate(old) }
+            if let previous { try previous.write(to: prev2, options: .atomic) }
+            if let old { try old.write(to: prev1, options: .atomic) }
+        }
+        try bytes.write(to: current, options: .atomic)
+    }
+}

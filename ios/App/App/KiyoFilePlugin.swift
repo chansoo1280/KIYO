@@ -113,13 +113,7 @@ public class KiyoFilePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelega
     @objc func writeToUri(_ call: CAPPluginCall) {
         guard let token = call.getString("uri"), let name = call.getString("fileName"), safeName(name),
               let value = call.getString("data"), let bytes = value.data(using: .utf8),
-              let envelope = try? JSONSerialization.jsonObject(with: bytes) as? [String: Any],
-              envelope["version"] as? Int == 2, envelope["encrypted"] as? Bool == true,
-              envelope["protection"] as? String == "pin+backup-password",
-              let salt = envelope["salt"] as? String, Data(base64Encoded: salt)?.count == 16,
-              let iv = envelope["iv"] as? String, Data(base64Encoded: iv)?.count == 12,
-              let ciphertext = envelope["ciphertext"] as? String, (Data(base64Encoded: ciphertext)?.count ?? 0) >= 16,
-              Set(envelope.keys).isSubset(of: ["version","encrypted","protection","kdf","salt","iv","ciphertext","passwordSetAt"]) else {
+              (try? EncryptedBackupFiles.validate(bytes)) != nil else {
             call.resolve(["success": false, "errorCode": "INVALID_FILE"]); return
         }
         DispatchQueue.global(qos: .utility).async {
@@ -129,16 +123,7 @@ public class KiyoFilePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelega
                     var failure: Error?
                     NSFileCoordinator().coordinate(writingItemAt: folder, options: .forMerging, error: &coordinationError) { root in
                         do {
-                            let fm = FileManager.default
-                            let current = root.appendingPathComponent(name)
-                            let stem = String(name.dropLast(name.hasSuffix(".json") ? 5 : 0))
-                            let prev1 = root.appendingPathComponent(stem + ".prev1.json")
-                            let prev2 = root.appendingPathComponent(stem + ".prev2.json")
-                            if call.getBool("rotate") == true {
-                                if fm.fileExists(atPath: prev1.path) { try Data(contentsOf: prev1).write(to: prev2, options: .atomic) }
-                                if fm.fileExists(atPath: current.path) { try Data(contentsOf: current).write(to: prev1, options: .atomic) }
-                            }
-                            try bytes.write(to: current, options: .atomic)
+                            try EncryptedBackupFiles.write(bytes, named: name, to: root, rotate: call.getBool("rotate") == true)
                         } catch { failure = error }
                     }
                     if let error = coordinationError { throw error }

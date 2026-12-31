@@ -52,3 +52,28 @@ xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination 'pl
 3. 앱·확장 공유 모드에서 사용자 명시한 활성 볼트 선택, keychain/app group 실제 signed 검증, extension과 app 동시 쓰기·정책 정확성, 기기 PIN/생체 인증 및 세션 정책.
 4. iOS native passkey create/assertion, 기존 vault PKCS#8 복원·metadata 배출 금지, 실제 Safari/앱 RP mismatch 테스트.
 5. 사용자 승인 전 실제 iPhone 설치, 유료 가입, App Store/TestFlight 배포 하지 않음.
+
+## Android E2E 대비 iOS 검증 범위 (2026-12-31)
+
+Android 기준은 `android/app/src/androidTest`의 17개 클래스, `@Test` 62건이다. 동일 화면·보안 결과를 기준으로 대응하며 Android OS 전용 기능을 억지로 동일하다고 표시하지 않는다. 아래는 **작성된 테스트 범위**이며 실행 성공과 다르다. 기존 Web 156 E2E/1,227 Vitest는 iOS native 검증의 대용이 아니다.
+
+| Android E2E 클래스 (건수) | iOS 대응 검증 | 경계 |
+|---|---|---|
+| AutofillE2ETest (4), AutoSyncE2ETest (3), UsernameFieldAutofillE2ETest (7) | 확장 컴파일, 실제 암호화 볼트 조회 코어 exact RP/domain 및 disabled account 제외, revision 비교, PIN 실패 제한; 사용자 앱의 CRUD/삭제 재실행 검증 | 실제 iOS OS provider를 공유/활성화하고 Safari/앱의 필드 입력으로 시험하는 작업 미완(18+ 장치별 동작 상이). 확장 mock/코어 성공은 시스템 E2E 성공 아님 |
+| ChromeAutofillGuideE2ETest (3), KeyboardSuggestionE2ETest (8) | iOS 앱의 지원 상태 안내; 사용자 계정 목록/키보드 동선 | Gboard·Android Chrome autofill 설정·인라인 서비스 플래그는 N/A. iOS 시스템 Password AutoFill/키보드 suggestion 진입은 provider 활성화 후 별도 |
+| SaveRequestE2ETest (6) | 자동저장 기본 볼트 사용자 CRUD | iOS system save provider는 API 26.2+에 맞춘 별도 구현/검증 필요, 현재 OFF |
+| AutosaveE2ETest (1), AutoBackupPinHintE2ETest (1), BackupRestoreE2ETest (7) | 기존 v1/portable 형식, XCTest의 실제 파일 3세대 회전·변경 전 유효성 검증 및 평문/경로 차단, 실제 UIDocumentPicker export/import 취소와 원래 볼트 복귀 | Files 성공 저장→다시 선택→내보내기 비밀번호/PIN 복원, 이름 변경·자동백업 비밀번호 변경·권한 회수·앱 재실행이 포함되는 실제 Files/북마크 E2E는 추가 검증 필요 |
+| BiometricUnlockE2ETest (5) | 실제 Simulator Keychain CRUD, app PIN 변경, 오입력·재실행·잠금/해제. LocalAuthentication 제품 코드 | Keychain 일반 CRUD는 생체 프롬프트 성공 근거가 아님. Simulator Face ID 등록/일치/불일치/취소 및 생체 변경은 Xcode Simulator의 지원되는 모의 UI로 운영 테스트, Secure Enclave/생체 신규 등록/기기 암호 제거는 실기기 필요. API mock을 실제 Face ID로 표기하지 않음 |
+| ClipboardE2ETest (3) | 제품 native copy 버튼 실제 호출과 결과 안내, localOnly 및 30초 expiration 구현 | 시스템 pasteboard 만료·다른 앱 복사값 유지·백그라운드 실제 결과는 별도 교차 앱 검증 필요 |
+| ErrorLogReportE2ETest (3) | 기존 공통 errorLog 테스트, 앱 native 공유 sheet | iOS 공유 앱/메일 주소·사용자 취소 실제 검증 필요. 자동 전송 없음 |
+| KeyboardBottomBarE2ETest (2), NavigationE2ETest (3), OnboardingIntroE2ETest (1) | 실제 시작 화면·계정 폼·키보드·설정/파일 이동 사용자 화면 E2E | Android system back·deep link는 그대로 적용하지 않음. iOS 제스처 및 전환 제약 별도 플랫폼 동선 |
+| AutoLockE2ETest (1) | 설정에서 실제 1분 선택 → 짧은 백그라운드 복귀 유지 → 65초 후 PIN 필요, 내용 숨김 | 실제 Simulator E2E 실행 검증 전 |
+| PasskeyProviderE2ETest (4) | CryptoKit P-256 서명·PKCS8·정확 RP·잘못된 hash 거절 XCTest, 비활성 상태 확인 | iOS system passkey credential identity 등록/create/assertion 연결 미완. 이 단계에서 시스템 등록 완료라고 주장하지 않음; 실제 OS 연동 E2E·실기기 FaceID는 후속 게이트 |
+
+추가 iOS 보안 회귀: 8개 동시 쓰기 → 정확히 1건 성공, 7건 stale 거절; 실제 Keychain device-local test namespace 저장/갱신/조회/삭제; 암호화 DB tamper·잘못된 키 거절; 실제 파일 rotation 및 이름 제한/기존 평문 세대 복사 금지; native provider PIN limiter. UI 단에서 실제 PIN 오입력/변경, 앱 종료 및 재시작, 계정 등록/수정/삭제, disabled provider, Files 취소, 자동잠금까지 확인한다. 테스트용 값은 `example.invalid`와 합성 PIN/문자열 및 임시 데이터만 사용한다. 네트워크/실제 개인정보를 외부로 보내지 않는다.
+
+### 아직 검증하지 못한 실제 플랫폼 사용 동선
+
+- Files 성공 복원: 암호화된 수동 백업 저장(이 iPhone의 사용자가 고른 폴더), 새로 열기, 내보내기 비밀번호 확인, 계정 동일성 및 이전 볼트의 보존. 자동백업 세대와 폴더 권한 철회 검증은 실제 로컬 Files provider의 동작을 사용한다. 제품 단위 테스트의 real file 쓰기와 E2E 파일 선택기 취소를 성공 복원으로 합산하지 않는다.
+- Simulator Face ID: Features > Face ID > Enrolled, 등록 화면에서 실제 biometric prompt를 띄운 뒤 Matching Face/Non-matching Face, 등록 삭제 후 PIN 대체. 해당 환경에서의 OS 모의 성공은 실기기 보안 검증과 분리 기록한다.
+- 실제 system provider: App Group/Keychain Sharing/AutoFill entitlement 서명 검증, 명시적 공유 활성 볼트 및 데이터 이동 UX/검증, 시스템 설정에서 공급자 선택, synthetic 웹 페이지의 정상·악성 RP와 패스키 등록/assertion/취소, 최근 변경 및 자동 저장. 무료 Personal Team 실기기 AutoFill capability 부재/유료 가입 보류를 우회하지 않는다.
