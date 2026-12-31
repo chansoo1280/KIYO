@@ -12,11 +12,23 @@ describe("iOS native storage port (mock bridge contract)", () => {
     vi.mocked(Capacitor.getPlatform).mockReturnValue("ios");
     IOSVault.get = vi.fn();
     IOSVault.put = vi.fn();
-    IOSVault.list = vi.fn();
+    IOSVault.listMetadata = vi.fn();
+    IOSVault.hasFiles = vi.fn();
     IOSVault.rename = vi.fn();
     IOSVault.remove = vi.fn();
   });
 
+  it("reads only metadata through the native bridge and rejects storage failure", async () => {
+    const metadata = [{ id: "a.json", fileName: "a.json", encrypted: true }];
+    vi.mocked(IOSVault.listMetadata).mockResolvedValue({ records: metadata });
+    vi.mocked(IOSVault.hasFiles).mockResolvedValue({ hasFiles: true });
+    expect(await iosFileTable.getFileList()).toEqual(metadata);
+    expect(await iosFileTable.getAllFileNames()).toEqual(["a.json"]);
+    expect(await iosFileTable.hasFiles()).toBe(true);
+    expect(IOSVault.get).not.toHaveBeenCalled();
+    vi.mocked(IOSVault.listMetadata).mockRejectedValue(new Error("VAULT_STORAGE_FAILED"));
+    await expect(iosFileTable.getFileList()).rejects.toThrow("VAULT_STORAGE_FAILED");
+  });
   it("saves a new vault then uses the native revision from the committed record", async () => {
     vi.mocked(IOSVault.get).mockResolvedValueOnce({ record: null }).mockResolvedValueOnce({ record: { record: record("a.json"), revision: "v1" } });
     vi.mocked(IOSVault.put).mockResolvedValueOnce({ value: { record: record("a.json"), revision: "v1" } }).mockResolvedValueOnce({ value: { record: record("a.json"), revision: "v2" } });

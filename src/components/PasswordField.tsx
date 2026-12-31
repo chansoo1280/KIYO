@@ -23,7 +23,7 @@ export function PasswordField({
   inputLabel,
 }: PasswordFieldProps) {
   const [isVisible, setIsVisible] = useState(false);
-  const { copy, copied } = useClipboard();
+  const { copy, copied } = useClipboard({ trackRemainingTime: false });
   const handleCopy = onCopy ?? ((v: string) => copy(v, { secret: true }));
 
   if (mode === "view") {

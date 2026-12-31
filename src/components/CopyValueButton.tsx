@@ -7,7 +7,7 @@ interface CopyValueButtonProps {
 }
 
 export function CopyValueButton({ value, label }: CopyValueButtonProps) {
-  const { copy, copied } = useClipboard();
+  const { copy, copied } = useClipboard({ trackRemainingTime: false });
   if (!value) return null;
   return (
     <>

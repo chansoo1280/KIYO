@@ -11,7 +11,8 @@ const renderEditor = (field: TemplateField, onChange = vi.fn()) => {
       index={0}
       onChange={onChange}
       onDelete={vi.fn()}
-      allLabels={[field.label]}
+      fieldCount={1}
+      isDuplicateLabel={false}
     />,
   );
   return onChange;
@@ -39,6 +40,16 @@ describe("TemplateFieldEditor - 선택 타입 기본값", () => {
       target: { value: "골드\n브론즈" },
     });
     expect(onChange).toHaveBeenCalledWith(0, { options: ["골드", "브론즈"] });
+  });
+
+  it("중복 항목 이름 변경 시 오류 표시가 갱신된다", () => {
+    const props = { fieldKey: "field-1", field: { label: "메모", type: "text" } as TemplateField, index: 0, onChange: vi.fn(), onDelete: vi.fn(), fieldCount: 2 };
+    const { rerender } = render(<TemplateFieldEditor {...props} isDuplicateLabel={true} />);
+    expect(screen.getByLabelText("항목 이름")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByText("중복된 항목 이름입니다")).toBeVisible();
+    rerender(<TemplateFieldEditor {...props} isDuplicateLabel={false} />);
+    expect(screen.getByLabelText("항목 이름")).not.toHaveAttribute("aria-invalid", "true");
+    expect(screen.queryByText("중복된 항목 이름입니다")).not.toBeInTheDocument();
   });
 
   it("텍스트 타입은 기존처럼 자유 입력이다", () => {

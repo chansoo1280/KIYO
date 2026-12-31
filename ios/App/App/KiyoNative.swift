@@ -10,7 +10,7 @@ import WebKit
 public class KiyoVaultStorePlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "KiyoVaultStorePlugin"
     public let jsName = "KiyoVaultStore"
-    public let pluginMethods: [CAPPluginMethod] = ["list", "get", "put", "rename", "remove"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise)! }
+    public let pluginMethods: [CAPPluginMethod] = ["listMetadata", "hasFiles", "get", "put", "rename", "remove"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise)! }
     private let queue = DispatchQueue(label: "kiyo.vault")
     private func run(_ call: CAPPluginCall, _ operation: @escaping (VaultStore) throws -> [String: Any]) {
         queue.async {
@@ -24,7 +24,8 @@ public class KiyoVaultStorePlugin: CAPPlugin, CAPBridgedPlugin {
     private func object<T: Encodable>(_ value: T) throws -> Any {
         try JSONSerialization.jsonObject(with: JSONEncoder().encode(value))
     }
-    @objc func list(_ call: CAPPluginCall) { run(call) { ["records": try self.object($0.list())] } }
+    @objc func listMetadata(_ call: CAPPluginCall) { run(call) { ["records": try self.object($0.listMetadata())] } }
+    @objc func hasFiles(_ call: CAPPluginCall) { run(call) { ["hasFiles": try $0.hasFiles()] } }
     @objc func get(_ call: CAPPluginCall) {
         guard let id = call.getString("id") else { call.reject("INVALID_RECORD"); return }
         run(call) { store in

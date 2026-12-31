@@ -1,3 +1,4 @@
+import { memo, useCallback } from "react";
 import { SortableFieldList } from "@/components/sortableFields/SortableFieldList";
 import { useSortableField } from "@/components/sortableFields/useSortableField";
 import { FieldEditor } from "./FieldEditor";
@@ -20,9 +21,15 @@ interface AccountFieldsSectionProps {
   moveAnnouncement: string;
 }
 
-function SortableFieldEditor({ index, ...props }: FieldEditorProps & { index: number }) {
-  return <FieldEditor {...props} {...useSortableField(props.field.id, index)} />;
-}
+const SortableFieldEditor = memo(function SortableFieldEditor({ index, registerMetadataEditor, ...props }: FieldEditorProps & {
+  index: number;
+  registerMetadataEditor: AccountFieldsSectionProps["registerMetadataEditor"];
+}) {
+  const metadataRef = useCallback((editor: FieldEditorMetadataHandle | null) => {
+    registerMetadataEditor(props.field.id, editor);
+  }, [registerMetadataEditor, props.field.id]);
+  return <FieldEditor {...props} metadataRef={metadataRef} {...useSortableField(props.field.id, index)} />;
+});
 
 export function AccountFieldsSection({
   fields,
@@ -63,7 +70,7 @@ export function AccountFieldsSection({
             field={field}
             autoEdit={field.id === autoEditFieldId}
             metadataIssue={metadataIssue?.id === field.id ? metadataIssue : null}
-            metadataRef={(editor) => registerMetadataEditor(field.id, editor)}
+            registerMetadataEditor={registerMetadataEditor}
             canMoveUp={index > 0}
             canMoveDown={index < fields.length - 1}
             onMove={onMoveField}

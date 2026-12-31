@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useNavigate } from "react-router-dom";
-import { AppRoutes } from "./App";
+import App, { AppRoutes } from "./App";
+import { useSettingsStore } from "@/store/settingsStore";
 import { useSessionStore } from "@/store/sessionStore";
 import { useAccountStore } from "@/store/accountStore";
 import type { Account } from "@/models/account";
@@ -11,6 +12,18 @@ import { createAccountSheetState } from "@/pages/Accounts/accountSheetNavigation
 vi.mock("@/hooks/useFileAuthGuard", () => ({ useFileAuthGuard: () => undefined }));
 vi.mock("@/pages/RootRedirect", () => ({ default: () => <div>홈</div> }));
 vi.mock("@/pages/Auth", () => ({ default: () => <div>잠금 해제</div> }));
+
+const avatars = vi.hoisted(() => vi.fn());
+vi.mock("@/components/AccountAvatar", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/components/AccountAvatar")>();
+  return {
+    ...original,
+    AccountAvatar: (props: React.ComponentProps<typeof original.AccountAvatar>) => {
+      avatars(props.account.title);
+      return <original.AccountAvatar {...props} />;
+    },
+  };
+});
 
 const account: Account = {
   id: 91, title: "합성 테스트 계정", templateId: "default-template", description: "", tags: ["업무"],
@@ -57,6 +70,42 @@ describe("계정 상세 경로", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getByPlaceholderText(/제목이나 이메일로 검색/)).toBe(input);
     expect(row).toHaveFocus();
+  });
+
+  it("상세 열기/닫기와 무관한 동기화 상태 변경은 다른 계정 행을 다시 그리지 않는다", async () => {
+    const other = { ...account, id: 92, title: "다른 합성 계정" };
+    useAccountStore.setState({ accounts: [account, other] });
+    const user = userEvent.setup();
+    render(<MemoryRouter initialEntries={["/accounts"]}><AppRoutes /></MemoryRouter>);
+    avatars.mockClear();
+    await user.click(screen.getByRole("button", { name: /합성 테스트 계정/ }));
+    const dialog = await screen.findByRole("dialog", { name: account.title });
+    expect(avatars.mock.calls.filter(([title]) => title === other.title)).toHaveLength(0);
+    avatars.mockClear();
+    act(() => useAccountStore.setState({ syncStatus: "syncing" }));
+    expect(avatars).not.toHaveBeenCalled();
+    act(() => useAccountStore.setState({ syncStatus: "idle" }));
+    await user.click(within(dialog).getByRole("button", { name: "닫기" }));
+    expect(avatars.mock.calls.filter(([title]) => title === other.title)).toHaveLength(0);
+  });
+
+  it("자동잠금 표시의 초 단위 갱신은 열린 계정 목록을 다시 그리지 않는다", async () => {
+    const originalSettings = useSettingsStore.getState();
+    const key = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    useSessionStore.setState({ cryptoKey: key, salt: new Uint8Array(16) });
+    useSettingsStore.setState({ autoLockTimeout: "1m" });
+    window.history.replaceState(null, "", "/accounts");
+    const view = render(<App />);
+    try {
+      expect(await screen.findByRole("timer")).toHaveTextContent("01:00");
+      avatars.mockClear();
+      await waitFor(() => expect(screen.getByRole("timer")).not.toHaveTextContent("01:00"), { timeout: 5000 });
+      expect(avatars).not.toHaveBeenCalled();
+    } finally {
+      view.unmount();
+      useSettingsStore.setState(originalSettings);
+      window.history.replaceState(null, "", "/");
+    }
   });
 
   it("직접 진입은 전체 화면 상세 대신 목록을 연다", async () => {

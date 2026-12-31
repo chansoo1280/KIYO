@@ -152,6 +152,12 @@ struct KiyoKeychain {
     }
 }
 
+struct VaultListItem: Codable, Equatable {
+    let id: String
+    let fileName: String
+    let encrypted: Bool
+}
+
 final class VaultStore {
     private let directory: URL
     private let keyProvider: (Bool) throws -> SymmetricKey
@@ -197,6 +203,11 @@ final class VaultStore {
     }
 
     func list() throws -> [VersionedVault] { try access { rows, _ in rows } }
+    // Keep authentication and storage integrity checks; only return display metadata.
+    func listMetadata() throws -> [VaultListItem] {
+        try access { rows, _ in rows.map { VaultListItem(id: $0.record.id, fileName: $0.record.fileName, encrypted: $0.record.encrypted) } }
+    }
+    func hasFiles() throws -> Bool { try access { rows, _ in !rows.isEmpty } }
     func get(_ id: String) throws -> VersionedVault? { try access { rows, _ in rows.first { $0.record.id == id } } }
 
     @discardableResult

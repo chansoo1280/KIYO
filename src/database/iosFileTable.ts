@@ -3,7 +3,7 @@ import { fromBase64, toBase64 } from "@/crypto/crypto.utils";
 import { isEncryptedKiyoVaultData, type EncryptedKiyoVaultData } from "@/crypto/encryption";
 import type { KiyoVaultData } from "@/models/vault";
 import type { FileRecord } from "@/database/db";
-import type { ActiveFileInfo } from "@/database/fileTable";
+import type { ActiveFileInfo, FileListItem } from "@/database/fileTable";
 import { FileStorageError } from "@/database/fileStorage.error";
 import { normalizeDataFileName } from "@/files/externalFile";
 
@@ -12,7 +12,8 @@ interface VersionedVault {
   revision: string;
 }
 interface IOSVaultPlugin {
-  list(): Promise<{ records: VersionedVault[] }>;
+  listMetadata(): Promise<{ records: FileListItem[] }>;
+  hasFiles(): Promise<{ hasFiles: boolean }>;
   get(options: { id: string }): Promise<{ record: VersionedVault | null }>;
   put(options: { record: string; revision?: string }): Promise<{ value: VersionedVault }>;
   rename(options: { id: string; name: string; revision: string }): Promise<{ value: VersionedVault }>;
@@ -27,7 +28,7 @@ export function adoptIOSVaultRevision(name: string, revision?: string) {
 export function clearIOSVaultRevisions() { revisions.clear(); }
 
 const read = async (id: string) => (await IOSVault.get({ id })).record;
-const rows = async () => (await IOSVault.list()).records;
+const metadata = async () => (await IOSVault.listMetadata()).records;
 const remember = ({record, revision}: VersionedVault) => revisions.set(record.id, revision);
 
 export const iosFileTable = {
@@ -45,11 +46,14 @@ export const iosFileTable = {
     }
     return { ...info, encrypted: false, salt: null, fileData: parsed as KiyoVaultData };
   },
-  async getAllFiles(): Promise<FileRecord[]> {
-    return (await rows()).map(({ record, revision }) => ({ ...record, revision }));
+  async getFileList(): Promise<FileListItem[]> {
+    return metadata();
+  },
+  async hasFiles(): Promise<boolean> {
+    return (await IOSVault.hasFiles()).hasFiles;
   },
   async getAllFileNames(): Promise<string[]> {
-    return (await rows()).map(({ record }) => record.fileName);
+    return (await metadata()).map(({ fileName }) => fileName);
   },
   async upsertFileRecord(name: string, data: KiyoVaultData | EncryptedKiyoVaultData): Promise<void> {
     const prior = await read(name);

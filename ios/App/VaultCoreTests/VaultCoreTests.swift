@@ -22,6 +22,26 @@ final class VaultCoreTests: XCTestCase {
         XCTAssertThrowsError(try VaultStore(directory: dir, shared: false, keyProvider: { _ in SymmetricKey(size: .bits256) }).list())
     }
 
+    func testMetadataReadsKeepEncryptedStoreIntegrityAndOmitPayload() throws {
+        let dir = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let key = SymmetricKey(size: .bits256)
+        let store = VaultStore(directory: dir, shared: false, keyProvider: { _ in key })
+        XCTAssertFalse(try store.hasFiles())
+        XCTAssertEqual(try store.listMetadata(), [])
+        let row = try store.put(plainRecord(), expectedRevision: nil)
+        XCTAssertTrue(try store.hasFiles())
+        let metadata = try store.listMetadata()
+        XCTAssertEqual(metadata, [VaultListItem(id: row.record.id, fileName: row.record.fileName, encrypted: false)])
+        let encoded = try JSONEncoder().encode(metadata)
+        XCTAssertNil(encoded.range(of: Data("synthetic-only".utf8)))
+        XCTAssertNil(encoded.range(of: Data("revision".utf8)))
+        let inaccessible = VaultStore(directory: dir, shared: false, keyProvider: { _ in SymmetricKey(size: .bits256) })
+        XCTAssertThrowsError(try inaccessible.listMetadata())
+        XCTAssertThrowsError(try inaccessible.hasFiles())
+        XCTAssertEqual(try store.get(row.record.id), row)
+    }
+
     func testConcurrentWritersCannotOverwriteAndRenameIsAtomic() throws {
         let dir = temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: dir) }

@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useRef } from "react";
+import { useState, useMemo, useCallback, useRef, useLayoutEffect } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { ChevronRight, ImagePlus, Trash2 } from "lucide-react";
 import type { Account, AccountField } from "@/models/account";
@@ -234,13 +234,20 @@ const AccountEditForm = () => {
     setFields((current) => current.filter((field) => field.id !== id));
   }, []);
 
-  const moveFieldTo = (id: string, targetIndex: number) => {
-    const index = fields.findIndex((field) => field.id === id);
-    const reordered = moveItem(fields, index, targetIndex);
+  const committedFields = useRef(fields);
+  useLayoutEffect(() => { committedFields.current = fields; }, [fields]);
+
+  const moveFieldTo = useCallback((id: string, targetIndex: number) => {
+    const current = committedFields.current;
+    const index = current.findIndex((field) => field.id === id);
+    const reordered = moveItem(current, index, targetIndex);
     if (!reordered) return;
     setFields(reordered);
-    setMoveAnnouncement(fieldMovedMessage(fields[index].label, targetIndex));
-  };
+    setMoveAnnouncement(fieldMovedMessage(current[index].label, targetIndex));
+  }, []);
+  const moveFieldBy = useCallback((id: string, delta: -1 | 1) => {
+    moveFieldTo(id, committedFields.current.findIndex((field) => field.id === id) + delta);
+  }, [moveFieldTo]);
   const openPasswordGenerator = useCallback((fieldId: string) => {
     setPasswordGeneratorOpen(fieldId);
   }, []);
@@ -439,7 +446,7 @@ const AccountEditForm = () => {
           onAddField={addField}
           onRemoveField={removeField}
           onOpenPasswordGenerator={openPasswordGenerator}
-          onMoveField={(id, delta) => moveFieldTo(id, fields.findIndex((field) => field.id === id) + delta)}
+          onMoveField={moveFieldBy}
           onDropField={moveFieldTo}
           moveAnnouncement={moveAnnouncement}
         />
