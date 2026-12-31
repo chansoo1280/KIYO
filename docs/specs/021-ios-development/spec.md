@@ -119,3 +119,7 @@ Apple의 iOS17+ `ASPasskeyCredentialRequest`/등록·인증 완료 API는 확인
 - 실제 Simulator XCTest에서 생성된 합성 키는 PIN 암호문 안에만 담아 로컬 일회성 host 파일로 전달하며, 독립 Node WebCrypto가 v1 복호화→PKCS#8 import→sign/verify 및 native signature·RP hash·COSE·AAGUID·attestation을 검증한다. 확인 후 파일을 삭제하고 로그·artifact에는 private key를 넣지 않는다. Node verifier 및 DER 구조의 독립 합성 자체검사만 완료, native XCTest/실제 생성 키의 cross-runtime 확인은 실행 전이다.
 
 이후 실제 OS 요청에서 등록 응답 전 정확한 AccountPasskey schema 내 durable CAS 및 재조회, 앱 foreground revision 충돌 처리/자동백업, PIN 및 취소 처리, 실제 Safari create/get E2E가 필요하다. Apple 완료 핸들러의 expired Bool은 RP 등록 성공이 아니므로 불확실한 완료 후 기존 데이터를 삭제하거나 자동 롤백하지 않는다. 실기기/유료 서명 미포함.
+
+[run 52936827879](https://github.com/chansoo1280/KIYO/actions/runs/52936827879): 기존 네이티브 코어 10/10, 실제 Files 암호화 백업 저장·복원, 실제 OS 공급자 활성화/로컬 해제 PASS. 일반 앱은 PIN 변경 후 재실행·계정 읽기까지 통과했으나 Files 내보내기 취소 실패. 실제 녹화상 Files의 KIYO 하위 폴더에서 Cancel과 More 접근성 좌표가 겹치며 보이는 제어는 상위 위치 이동 화살표였다. 실제 page sheet grabber 및 상위 위치 접근 기반 취소로 수정하고 타임아웃 자동잠금 검증을 취소보다 앞에 배치한다. 이 수정 이후의 Simulator 증거는 아직 대기 상태다.
+
+실제 Safari E2E는 합성 계정 저장, provider 활성화, loopback fixture 로딩과 password 필드 탐색까지 도달했으나 `IsSecure=false` HTTP Safari에서 Native AutoFill 메뉴를 찾지 못해 실패했다(126.780초). 원인을 HTTPS 정책으로 단정하지 않는다. 다음 반복은 실행마다 1일 로컬 CA/서버 인증서를 새로 생성하며 disposable Simulator에만 trust를 설정하는 HTTPS fixture를 사용한다. 개발자의 실제 컴퓨터·iPhone에는 인증서를 추가하지 않으며 인증서/키는 소스·로그·artifact에 저장하지 않도록 분리한다. 실제 OS PIN/정확 도메인/양쪽 synthetic field 검증은 동일하게 유지한다.
