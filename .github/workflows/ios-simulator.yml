@@ -19,7 +19,7 @@ jobs:
   simulator:
     if: github.event.repository.private == false
     runs-on: macos-15
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -111,7 +111,7 @@ jobs:
       - name: Configure simulator-only real provider (no provisioning profile)
         id: provider_config
         if: ${{ !cancelled() && steps.native_build.outcome == 'success' }}
-        run: ruby scripts/ios/configure-provider-simulator.rb
+        run: KIYO_SIMULATOR_TEST_PASSKEYS=1 ruby scripts/ios/configure-provider-simulator.rb
       - name: Test actual OS provider activation and revoke
         id: provider_ui
         if: ${{ !cancelled() && steps.provider_config.outcome == 'success' }}
@@ -119,7 +119,7 @@ jobs:
           set -o pipefail
           xcrun simctl uninstall "$SIMULATOR_ID" io.github.chansoo1280.kiyo || true
           xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:KiyoUITests/KiyoProviderUITests/testActualSystemProviderActivationAndRevoke -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 420 -resultBundlePath "$RUNNER_TEMP/KiyoProvider.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test | tee "$RUNNER_TEMP/kiyo-provider.log"
-      - name: Actual Safari password AutoFill using loopback fixture
+      - name: Actual Safari password AutoFill and passkey using loopback fixtures
         if: ${{ !cancelled() && steps.provider_ui.outcome == 'success' }}
         run: |
           set -o pipefail
@@ -140,7 +140,14 @@ jobs:
             sleep 1
           done
           curl --cacert "$tls/ca.pem" -fsS https://127.0.0.1:18765/password-autofill.html > /dev/null
-          xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:KiyoUITests/KiyoProviderUITests/testActualSafariPasswordAutoFill -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 420 -resultBundlePath "$RUNNER_TEMP/KiyoSafari.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test-without-building | tee "$RUNNER_TEMP/kiyo-safari.log"
+          # Both real Safari journeys run independently; a failing password test
+          # must not suppress the WebAuthn registration and signed assertion test.
+          password_status=0
+          passkey_status=0
+          xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:KiyoUITests/KiyoProviderUITests/testActualSafariPasswordAutoFill -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 420 -resultBundlePath "$RUNNER_TEMP/KiyoSafari.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test-without-building | tee "$RUNNER_TEMP/kiyo-safari.log" || password_status=$?
+          xcrun simctl uninstall "$SIMULATOR_ID" io.github.chansoo1280.kiyo || true
+          xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:KiyoUITests/KiyoProviderUITests/testActualSafariPasskeyRegistrationAndAssertion -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 420 -resultBundlePath "$RUNNER_TEMP/KiyoPasskey.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test-without-building | tee "$RUNNER_TEMP/kiyo-passkey.log" || passkey_status=$?
+          test "$password_status" -eq 0 && test "$passkey_status" -eq 0
       - name: Upload failure evidence
         if: failure()
         uses: actions/upload-artifact@v4
@@ -152,6 +159,8 @@ jobs:
             ${{ runner.temp }}/kiyo-provider.log
             ${{ runner.temp }}/KiyoSafari.xcresult
             ${{ runner.temp }}/kiyo-safari.log
+            ${{ runner.temp }}/KiyoPasskey.xcresult
+            ${{ runner.temp }}/kiyo-passkey.log
             ${{ runner.temp }}/kiyo-loopback.log
           retention-days: 3
           if-no-files-found: ignore

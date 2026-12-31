@@ -6,6 +6,25 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
     private var pendingServices: Set<String> = []
     private var requestedIdentity: ASPasswordCredentialIdentity?
     private var requestGeneration = UUID()
+    private enum PasskeyOperation {
+        case register(rp: String, name: String, handle: Data, hash: Data, excluded: Set<Data>)
+        case assert(rp: String, hash: Data, allowed: Set<Data>, requiredHandle: Data?)
+        var rp: String {
+            switch self {
+            case let .register(rp, _, _, _, _), let .assert(rp, _, _, _): return rp
+            }
+        }
+    }
+    private var passkeyOperation: PasskeyOperation?
+    private var passkeyAvailable: Bool {
+        #if targetEnvironment(simulator)
+        return Bundle.main.object(forInfoDictionaryKey: "KiyoSimulatorPasskeysEnabled") as? Bool == true &&
+               Bundle.main.object(forInfoDictionaryKey: "KiyoProviderSimulatorOnly") as? Bool == true &&
+               Bundle.main.object(forInfoDictionaryKey: "KiyoSharedVaultEnabled") as? Bool == true
+        #else
+        return false
+        #endif
+    }
 
     override func provideCredentialWithoutUserInteraction(for credentialIdentity: ASPasswordCredentialIdentity) {
         extensionContext.cancelRequest(withError: NSError(domain: ASExtensionErrorDomain, code: ASExtensionError.userInteractionRequired.rawValue))
@@ -17,9 +36,9 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
     }
 
     // iOS 17+ AuthenticationServices request API. Keep the older password overload
-    // for compatibility; non-password requests remain explicitly unavailable.
+    // for compatibility. Interactive passkeys are simulator-opt-in only.
     override func provideCredentialWithoutUserInteraction(for credentialRequest: any ASCredentialRequest) {
-        guard credentialRequest is ASPasswordCredentialRequest else {
+        guard credentialRequest is ASPasswordCredentialRequest || (passkeyAvailable && credentialRequest is ASPasskeyCredentialRequest) else {
             extensionContext.cancelRequest(withError: NSError(domain: ASExtensionErrorDomain, code: ASExtensionError.credentialIdentityNotFound.rawValue))
             return
         }
@@ -27,6 +46,13 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
     }
 
     override func prepareInterfaceToProvideCredential(for credentialRequest: any ASCredentialRequest) {
+        if let request = credentialRequest as? ASPasskeyCredentialRequest,
+           let identity = request.credentialIdentity as? ASPasskeyCredentialIdentity {
+            guard !identity.credentialID.isEmpty, !identity.userHandle.isEmpty else { finishError(.credentialIdentityNotFound); return }
+            preparePasskey(.assert(rp: identity.relyingPartyIdentifier, hash: request.clientDataHash,
+                                   allowed: [identity.credentialID], requiredHandle: identity.userHandle))
+            return
+        }
         guard let passwordRequest = credentialRequest as? ASPasswordCredentialRequest,
               let identity = passwordRequest.credentialIdentity as? ASPasswordCredentialIdentity else {
             finishError(.credentialIdentityNotFound)
@@ -40,7 +66,35 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
         prepareList(for: serviceIdentifiers)
     }
 
+    override func prepareCredentialList(for serviceIdentifiers: [ASCredentialServiceIdentifier], requestParameters: ASPasskeyCredentialRequestParameters) {
+        preparePasskey(.assert(rp: requestParameters.relyingPartyIdentifier, hash: requestParameters.clientDataHash,
+                               allowed: Set(requestParameters.allowedCredentials), requiredHandle: nil))
+    }
+
+    override func prepareInterface(forPasskeyRegistration registrationRequest: any ASCredentialRequest) {
+        // Only the disposable iOS 26+ simulator build advertises this feature.
+        // Exclusion IDs must be processed rather than silently ignored.
+        guard #available(iOS 26.0, *), let request = registrationRequest as? ASPasskeyCredentialRequest,
+              let identity = request.credentialIdentity as? ASPasskeyCredentialIdentity,
+              request.supportedAlgorithms.contains(.ES256), !identity.userName.isEmpty,
+              (1...64).contains(identity.userHandle.count) else { finishError(.failed); return }
+        let excluded = Set((request.excludedCredentials ?? []).map { $0.credentialID })
+        preparePasskey(.register(rp: identity.relyingPartyIdentifier, name: identity.userName,
+                                 handle: identity.userHandle, hash: request.clientDataHash, excluded: excluded))
+    }
+
+    private func preparePasskey(_ operation: PasskeyOperation) {
+        requestGeneration = UUID()
+        requestedIdentity = nil
+        pendingServices = []
+        passkeyOperation = nil
+        guard passkeyAvailable, Self.domain(operation.rp) == operation.rp else { finishError(.failed); return }
+        passkeyOperation = operation
+        showPIN()
+    }
+
     private func prepareList(for serviceIdentifiers: [ASCredentialServiceIdentifier]) {
+        passkeyOperation = nil
         requestGeneration = UUID()
         pendingServices = Set(serviceIdentifiers.compactMap { identifier in
             Self.domain(identifier.identifier, isURL: identifier.type == .URL)
@@ -87,6 +141,18 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
         let message = UILabel()
         message.numberOfLines = 0
         message.text = "잠금을 해제한 뒤 요청된 사이트의 계정을 선택합니다."
+        if let operation = passkeyOperation {
+            switch operation {
+            case let .register(rp, name, _, _, _):
+                title.text = "KIYO 패스키 등록"
+                message.text = "(rp) · (name)
+PIN 확인 후 이 볼트에 패스키를 등록합니다."
+            case let .assert(rp, _, _, _):
+                title.text = "KIYO 패스키 인증"
+                message.text = "(rp)
+PIN 확인 후 이 사이트의 패스키를 선택합니다."
+            }
+        }
         let pin = UITextField()
         pin.isSecureTextEntry = true
         pin.placeholder = "PIN 번호"
@@ -94,6 +160,7 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
         pin.borderStyle = .roundedRect
         let unlock = UIButton(type: .system)
         unlock.setTitle("확인", for: .normal)
+        if case .register? = passkeyOperation { unlock.setTitle("등록", for: .normal) }
         unlock.addAction(UIAction { [weak self, weak pin] _ in
             guard let value = pin?.text else { return }
             pin?.text = nil
@@ -124,6 +191,11 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
               let store = try? VaultStore.applicationStore(),
               let selected = try? store.get(name), selected.record.encrypted else { finishError(.failed); return }
         let limiter = ProviderPINLimiter(defaults: defaults)
+        if let operation = passkeyOperation {
+            unlockPasskey(operation, pin: pin, generation: generation, defaults: defaults,
+                          name: name, selected: selected, store: store, limiter: limiter)
+            return
+        }
         guard limiter.canAttempt() else { finishError(.failed); return }
         DispatchQueue.global(qos: .userInitiated).async {
             do {
@@ -149,6 +221,113 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
                 }
             }
         }
+    }
+
+    private func unlockPasskey(_ operation: PasskeyOperation, pin: String, generation: UUID,
+                               defaults: UserDefaults, name: String, selected: VersionedVault,
+                               store: VaultStore, limiter: ProviderPINLimiter) {
+        guard passkeyAvailable, limiter.canAttempt() else { finishError(.failed); return }
+        func valid() -> Bool {
+            generation == self.requestGeneration && self.passkeyAvailable &&
+            defaults.bool(forKey: "passwordProviderEnabled") && defaults.string(forKey: "passwordProviderVault") == name
+        }
+        DispatchQueue.global(qos: .userInitiated).async {
+            // Count only genuine PIN failures, not duplicate/excluded credentials or CAS conflicts.
+            let plain: Data
+            do {
+                plain = try VaultEnvelope(data: Data(selected.record.fileData.utf8)).open(pin: pin)
+            } catch {
+                DispatchQueue.main.async { guard valid() else { return }; limiter.failed(); self.finishError(.failed) }
+                return
+            }
+            guard DispatchQueue.main.sync(execute: { valid() }) else { return }
+            limiter.reset()
+            do {
+                switch operation {
+                case let .register(rp, userName, handle, hash, excluded):
+                    let material = try NativePasskeyCore.registration(verifiedRP: rp, userHandle: handle, clientDataHash: hash, supportsES256: true)
+                    let saved = try NativePasskeyVault.commitRegistration(store: store, selected: selected, pin: pin, rp: rp,
+                        userName: userName, registration: material, excluded: excluded, now: Date().timeIntervalSince1970 * 1000,
+                        stillAuthorized: { DispatchQueue.main.sync(execute: { valid() }) })
+                    DispatchQueue.main.async {
+                        guard valid(), (try? store.get(name))?.revision == saved.revision else { self.finishError(.failed); return }
+                        self.requestGeneration = UUID()
+                        self.passkeyOperation = nil
+                        self.view.subviews.forEach { $0.removeFromSuperview() }
+                        let credential = ASPasskeyRegistrationCredential(relyingParty: rp, clientDataHash: hash,
+                            credentialID: material.credentialID, attestationObject: material.attestationObject)
+                        self.extensionContext.completeRegistrationRequest(using: credential, completionHandler: nil)
+                    }
+                case let .assert(rp, hash, allowed, requiredHandle):
+                    guard hash.count == 32 else { throw VaultCoreError.invalidCredential }
+                    let matches = try NativePasskeyVault.find(in: plain, rp: rp, allowed: allowed, requiredUserHandle: requiredHandle)
+                    DispatchQueue.main.async {
+                        guard valid(), (try? store.get(name))?.revision == selected.revision else { self.finishError(.failed); return }
+                        self.showPasskeyCandidates(matches, rp: rp, hash: hash) {
+                            valid() && (try? store.get(name))?.revision == selected.revision
+                        }
+                    }
+                }
+            } catch VaultCoreError.duplicateRecord {
+                DispatchQueue.main.async {
+                    guard valid() else { return }
+                    if #available(iOS 26.0, *) { self.finishError(.matchedExcludedCredential) }
+                    else { self.finishError(.failed) }
+                }
+            } catch {
+                DispatchQueue.main.async { guard valid() else { return }; self.finishError(.failed) }
+            }
+        }
+    }
+
+    private func showPasskeyCandidates(_ candidates: [NativePasskeyVault.Match], rp: String, hash: Data, stillValid: @escaping () -> Bool) {
+        guard !candidates.isEmpty else { finishError(.credentialIdentityNotFound); return }
+        let stack = UIStackView()
+        stack.axis = .vertical
+        stack.spacing = 12
+        let title = UILabel()
+        title.text = "패스키 선택"
+        stack.addArrangedSubview(title)
+        let scroll = UIScrollView()
+        scroll.addSubview(stack)
+        view.subviews.forEach { $0.removeFromSuperview() }
+        view.addSubview(scroll)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            scroll.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
+            scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            scroll.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
+            stack.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: 20),
+            stack.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -20),
+            stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 20),
+            stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -20),
+            stack.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -40)
+        ])
+        for candidate in candidates {
+            let button = UIButton(type: .system)
+            button.setTitle(candidate.userName + " · " + rp, for: .normal)
+            button.addAction(UIAction { [weak self] _ in
+                guard let self else { return }
+                guard stillValid() else { self.finishError(.failed); return }
+                do {
+                    let signed = try NativePasskeyCore.assertion(privateKey: candidate.privateKey, storedRP: rp, requestedRP: rp, clientDataHash: hash)
+                    guard stillValid() else { self.finishError(.failed); return }
+                    self.requestGeneration = UUID()
+                    self.passkeyOperation = nil
+                    self.view.subviews.forEach { $0.removeFromSuperview() }
+                    let credential = ASPasskeyAssertionCredential(userHandle: candidate.userHandle, relyingParty: rp,
+                        signature: signed.signature, clientDataHash: hash, authenticatorData: signed.authenticatorData, credentialID: candidate.credentialID)
+                    self.extensionContext.completeAssertionRequest(using: credential, completionHandler: nil)
+                } catch { self.finishError(.failed) }
+            }, for: .touchUpInside)
+            stack.addArrangedSubview(button)
+        }
+        let cancel = UIButton(type: .system)
+        cancel.setTitle("취소", for: .normal)
+        cancel.addAction(UIAction { [weak self] _ in self?.finishError(.userCanceled) }, for: .touchUpInside)
+        stack.addArrangedSubview(cancel)
     }
 
     private func showCandidates(_ candidates: [PasswordCredentialLookup.Match], stillValid: @escaping () -> Bool) {
@@ -199,6 +378,7 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
     }
 
     private func finishError(_ error: ASExtensionError.Code) {
+        passkeyOperation = nil
         requestGeneration = UUID()
         view.subviews.forEach { $0.removeFromSuperview() }
         extensionContext.cancelRequest(withError: NSError(domain: ASExtensionErrorDomain, code: error.rawValue))

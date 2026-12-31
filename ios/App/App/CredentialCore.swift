@@ -158,3 +158,130 @@ struct NativePasskeyCore {
         return Assertion(authenticatorData: auth, signature: signature.derRepresentation)
     }
 }
+
+// Account mutation and lookup uses the portable Web/Android JSON model. This is
+// called only with an authenticated v1 payload; the extension must commit via CAS.
+struct NativePasskeyVault {
+    struct Match {
+        let credentialID: Data
+        let userHandle: Data
+        let userName: String
+        let privateKey: String
+    }
+
+    private static func decode(_ data: Data) throws -> [String: Any] {
+        guard let vault = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              vault["version"] as? Int == 1, vault["accounts"] is [[String: Any]],
+              vault["templates"] is [[String: Any]], vault["metadata"] is [[String: Any]] else { throw VaultCoreError.invalidRecord }
+        return vault
+    }
+
+    private static func storedPasskeys(_ account: [String: Any]) throws -> [[String: Any]] {
+        guard let raw = account["passkeys"] else { return [] }
+        guard let rows = raw as? [[String: Any]] else { throw VaultCoreError.invalidRecord }
+        return rows
+    }
+
+    private static func accountDomain(_ account: [String: Any]) -> String? {
+        (account["domain"] as? String).flatMap { PasswordCredentialLookup.domain($0, isURL: false) }
+          ?? (account["websiteUrl"] as? String).flatMap { PasswordCredentialLookup.domain($0, isURL: true) }
+    }
+
+    private static func accountUsername(_ account: [String: Any]) -> String? {
+        let fields = account["fields"] as? [[String: Any]] ?? []
+        return fields.first { ["email", "text"].contains($0["type"] as? String ?? "") && !($0["value"] as? String ?? "").isEmpty }?["value"] as? String
+    }
+
+    static func find(in data: Data, rp: String, allowed: Set<Data>, requiredUserHandle: Data? = nil) throws -> [Match] {
+        guard PasswordCredentialLookup.domain(rp, isURL: false) == rp else { throw VaultCoreError.invalidCredential }
+        let vault = try decode(data)
+        let accounts = vault["accounts"] as! [[String: Any]]
+        var matches = [Match]()
+        var seen = Set<Data>()
+        for account in accounts where account["autofillEnabled"] as? Bool != false {
+            for row in try storedPasskeys(account) where row["rpId"] as? String == rp {
+                guard let id = row["id"] as? String,
+                      let userHandle = row["userHandle"] as? String,
+                      let username = row["userName"] as? String,
+                      let privateKey = row["privateKey"] as? String else { throw VaultCoreError.invalidRecord }
+                let bytes = try NativePasskeyCore.decodeBase64URL(id, max: 1024)
+                let handle = try NativePasskeyCore.decodeBase64URL(userHandle, max: 64)
+                guard allowed.isEmpty || allowed.contains(bytes), requiredUserHandle == nil || requiredUserHandle == handle else { continue }
+                guard seen.insert(bytes).inserted else { throw VaultCoreError.invalidCredential }
+                matches.append(Match(credentialID: bytes, userHandle: handle, userName: username, privateKey: privateKey))
+            }
+        }
+        return matches
+    }
+
+    static func registering(in data: Data, rp: String, userName: String, registration: NativePasskeyCore.Registration,
+                            excluded: Set<Data>, now: Double) throws -> Data {
+        guard PasswordCredentialLookup.domain(rp, isURL: false) == rp,
+              !userName.isEmpty, userName.utf8.count <= 1024,
+              now.isFinite, registration.authenticatorData.prefix(32) == Data(SHA256.hash(data: Data(rp.utf8))) else { throw VaultCoreError.invalidCredential }
+        var vault = try decode(data)
+        var accounts = vault["accounts"] as! [[String: Any]]
+        // Exclusion is checked even for disabled accounts, not only offered matches.
+        for account in accounts {
+            for row in try storedPasskeys(account) where row["rpId"] as? String == rp {
+                guard let id = row["id"] as? String else { throw VaultCoreError.invalidRecord }
+                let bytes = try NativePasskeyCore.decodeBase64URL(id, max: 1024)
+                guard !excluded.contains(bytes) else { throw VaultCoreError.duplicateRecord }
+                guard bytes != registration.credentialID else { throw VaultCoreError.invalidCredential }
+            }
+        }
+        let passkey: [String: Any] = [
+            "id": NativePasskeyCore.encodeBase64URL(registration.credentialID),
+            "rpId": rp, "rpName": rp, "userHandle": registration.userHandle,
+            "userName": userName, "privateKey": registration.privateKey, "createdAt": now
+        ]
+        let candidates = accounts.indices.filter { index in
+            accountDomain(accounts[index]) == rp && accountUsername(accounts[index]) == userName
+        }
+        // Do not implicitly enable a disabled account or choose among ambiguous matches.
+        guard candidates.count <= 1 else { throw VaultCoreError.invalidCredential }
+        if let index = candidates.first {
+            guard accounts[index]["autofillEnabled"] as? Bool != false else { throw VaultCoreError.unauthorized }
+            accounts[index]["passkeys"] = try storedPasskeys(accounts[index]) + [passkey]
+            accounts[index]["updatedAt"] = now
+        } else {
+            let ids = try accounts.map { account -> Int in
+                guard let id = account["id"] as? Int, (0...9_007_199_254_740_990).contains(id) else { throw VaultCoreError.invalidRecord }
+                return id
+            }
+            let id = (ids.max() ?? 0) + 1
+            let templates = vault["templates"] as! [[String: Any]]
+            let templateID = templates.first { $0["name"] as? String == "로그인" }?["id"] as? String ?? "default-template"
+            let fields: [[String: Any]] = [
+                ["id": "(templateID)-1", "label": "아이디/이메일", "type": "email", "value": userName, "order": 1],
+                ["id": "(templateID)-2", "label": "비밀번호", "type": "password", "value": "", "order": 2],
+                ["id": "(templateID)-3", "label": "메모", "type": "textarea", "value": "", "order": 3]
+            ]
+            accounts.append(["id": id, "templateId": templateID, "title": rp, "tags": [String](), "favorite": false,
+                             "fields": fields, "createdAt": now, "updatedAt": now, "domain": rp,
+                             "websiteUrl": "https://" + rp, "passkeys": [passkey]])
+        }
+        vault["accounts"] = accounts
+        vault["updatedAt"] = now
+        return try JSONSerialization.data(withJSONObject: vault, options: [.sortedKeys])
+    }
+
+    // PIN authentication is mandatory; plaintext never leaves the native extension.
+    // The caller must check provider opt-in again before invoking this CAS write.
+    static func commitRegistration(store: VaultStore, selected: VersionedVault, pin: String,
+                                   rp: String, userName: String, registration: NativePasskeyCore.Registration,
+                                   excluded: Set<Data>, now: Double, stillAuthorized: () -> Bool) throws -> VersionedVault {
+        guard selected.record.encrypted else { throw VaultCoreError.unauthorized }
+        let envelope = try VaultEnvelope(data: Data(selected.record.fileData.utf8))
+        let updated = try envelope.updating(pin: pin) { plaintext in
+            try registering(in: plaintext, rp: rp, userName: userName, registration: registration, excluded: excluded, now: now)
+        }
+        var record = selected.record
+        record.fileData = String(decoding: updated, as: UTF8.self)
+        record.updatedAt = now
+        guard stillAuthorized() else { throw VaultCoreError.unauthorized }
+        let written = try store.put(record, expectedRevision: selected.revision)
+        guard let persisted = try store.get(record.id), persisted == written else { throw VaultCoreError.staleRevision }
+        return written
+    }
+}

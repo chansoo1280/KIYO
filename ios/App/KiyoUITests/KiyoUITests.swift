@@ -395,6 +395,65 @@ final class KiyoProviderUITests: XCTestCase {
         XCTAssertTrue(button(app, "사용").waitForExistence(timeout: 15))
     }
 
+    func testActualSafariPasskeyRegistrationAndAssertion() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        openProviderVault(app)
+        activateProvider(app)
+        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        safari.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        safari.launch()
+        if safari.buttons["Continue"].exists { safari.buttons["Continue"].tap() }
+        let address = safari.textFields.matching(NSPredicate(format: "label CONTAINS[c] %@ OR label CONTAINS[c] %@ OR label CONTAINS[c] %@", "Address", "Search", "website")).firstMatch
+        XCTAssertTrue(address.waitForExistence(timeout: 30))
+        address.tap()
+        address.typeText("https://localhost:18765/passkey.html
+")
+        XCTAssertTrue(safari.staticTexts["Local WebAuthn fixture"].waitForExistence(timeout: 30), "Trusted loopback must load")
+        let apps = [safari, springboard]
+        func visible(_ labels: [String], type: XCUIElement.ElementType) -> XCUIElement? {
+            for surface in apps {
+                for label in labels {
+                    let match = surface.descendants(matching: type).matching(NSPredicate(format: "label ==[c] %@", label)).firstMatch
+                    if match.exists && match.isHittable { return match }
+                }
+            }
+            return nil
+        }
+        func unlockProvider(register: Bool) throws {
+            let deadline = Date().addingTimeInterval(40)
+            var input: XCUIElement?
+            repeat {
+                input = visible(["PIN 번호"], type: .secureTextField)
+                if input != nil { break }
+                if let provider = visible(["KIYO"], type: .button) { provider.tap() }
+                else if let alternatives = visible(["Other Options", "More Options", "Other Passwords", "Use Another Passkey", "Other Passkeys"], type: .button) { alternatives.tap() }
+                Thread.sleep(forTimeInterval: 0.5)
+            } while Date() < deadline
+            let pin = try XCTUnwrap(input, "KIYO native provider PIN prompt required: (safari.debugDescription)")
+            pin.tap()
+            pin.typeText("184726")
+            let confirm = try XCTUnwrap(visible([register ? "등록" : "확인"], type: .button), "Credential provider PIN action required")
+            confirm.tap()
+        }
+        tap(safari.buttons["Create synthetic passkey"], timeout: 15)
+        try unlockProvider(register: true)
+        XCTAssertTrue(safari.staticTexts["Registration verified"].waitForExistence(timeout: 30), "Actual WebAuthn registration must return a verified RP bound public key")
+        tap(safari.buttons["Use synthetic passkey"], timeout: 15)
+        try unlockProvider(register: false)
+        let choice = NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "kiyo-fixture@example.invalid", "localhost")
+        let first = safari.buttons.matching(choice).firstMatch
+        let other = springboard.buttons.matching(choice).firstMatch
+        let selected = first.waitForExistence(timeout: 15) ? first : other
+        XCTAssertTrue(selected.waitForExistence(timeout: 15), "Only the registered credential may be offered")
+        selected.tap()
+        XCTAssertTrue(safari.staticTexts["Assertion signature verified"].waitForExistence(timeout: 30), "Actual Safari assertion must verify using independently imported public key")
+        app.activate()
+        tap(button(app, "해제"))
+        XCTAssertTrue(button(app, "사용").waitForExistence(timeout: 15))
+    }
+
 }
 // Actual UIDocumentPicker + device-local Files provider. No direct file seeding,
 // no HTML upload substitution, no private test identifiers. CI uses a disposable simulator.

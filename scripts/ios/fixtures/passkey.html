@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KIYO local WebAuthn fixture</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<style>body{font:18px system-ui;margin:24px}button{display:block;font-size:18px;padding:12px;margin:16px 0}</style>
+<h1>Local WebAuthn fixture</h1>
+<button id="register">Create synthetic passkey</button>
+<button id="authenticate" disabled>Use synthetic passkey</button>
+<p id="result" role="status">Not checked</p>
+<script>
+const status = document.querySelector('#result');
+const rp = 'localhost';
+const userId = new Uint8Array([18, 47, 26, 1, 2, 3]);
+const b64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
+const equal = (a,b) => b64url(a) === b64url(b);
+const encode = new TextEncoder();
+const concat = (a,b) => {const out=new Uint8Array(a.byteLength+b.byteLength); out.set(new Uint8Array(a),0); out.set(new Uint8Array(b),a.byteLength); return out;};
+const hash = bytes => crypto.subtle.digest('SHA-256',bytes);
+let credentialID, verifier;
+async function verifyClient(response, challenge, type) {
+  const client = JSON.parse(new TextDecoder().decode(response.clientDataJSON));
+  if(client.challenge !== b64url(challenge) || client.type !== type || client.origin !== location.origin) throw Error('client data mismatch');
+}
+async function verifyAuthData(authData) {
+  const bytes = new Uint8Array(authData);
+  if(bytes.length<37 || !equal(bytes.slice(0,32),await hash(encode.encode(rp))) || (bytes[32]&5)!==5) throw Error('RP or user presence/verification mismatch');
+}
+function derToRaw(input) {
+  const b = new Uint8Array(input);
+  let i=0; if(b[i++]!==0x30 || b[i++]!==b.length-2) throw Error('DER sequence');
+  const raw = new Uint8Array(64);
+  for(let n=0;n<2;n++) {
+    if(b[i++]!==2) throw Error('DER integer');
+    const len=b[i++]; let v=b.slice(i,i+len); i+=len;
+    if(v.length===33&&v[0]===0) v=v.slice(1);
+    if(v.length===0||v.length>32) throw Error('DER integer length');
+    raw.set(v,32*(n+1)-v.length);
+  }
+  if(i!==b.length) throw Error('DER trailing bytes');
+  return raw;
+}
+document.querySelector('#register').onclick=async()=>{
+  status.textContent='Registration pending';
+  try {
+    const challenge=crypto.getRandomValues(new Uint8Array(32));
+    const c=await navigator.credentials.create({publicKey:{rp:{id:rp,name:'Local fixture'},user:{id:userId,name:'kiyo-fixture@example.invalid',displayName:'KIYO synthetic'},challenge,pubKeyCredParams:[{type:'public-key',alg:-7}],authenticatorSelection:{residentKey:'required',userVerification:'required'},attestation:'none',timeout:90000}});
+    if(!c || c.type!=='public-key') throw Error('registration missing');
+    await verifyClient(c.response,challenge,'webauthn.create');
+    await verifyAuthData(c.response.getAuthenticatorData());
+    credentialID=c.rawId;
+    verifier=await crypto.subtle.importKey('spki',c.response.getPublicKey(),{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+    status.textContent='Registration verified';
+    document.querySelector('#authenticate').disabled=false;
+  } catch(e) {status.textContent='Registration failed: '+e.name+' '+e.message;}
+};
+document.querySelector('#authenticate').onclick=async()=>{
+  status.textContent='Assertion pending';
+  try {
+    const challenge=crypto.getRandomValues(new Uint8Array(32));
+    const c=await navigator.credentials.get({publicKey:{rpId:rp,challenge,allowCredentials:[{type:'public-key',id:credentialID}],userVerification:'required',timeout:90000}});
+    if(!c || !equal(c.rawId,credentialID)) throw Error('credential ID mismatch');
+    await verifyClient(c.response,challenge,'webauthn.get');
+    await verifyAuthData(c.response.authenticatorData);
+    if(c.response.userHandle && !equal(c.response.userHandle,userId)) throw Error('user handle mismatch');
+    const signed=concat(c.response.authenticatorData,await hash(c.response.clientDataJSON));
+    if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},verifier,derToRaw(c.response.signature),signed)) throw Error('signature mismatch');
+    status.textContent='Assertion signature verified';
+  } catch(e) {status.textContent='Assertion failed: '+e.name+' '+e.message;}
+};
+</script></html>

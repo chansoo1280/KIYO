@@ -151,6 +151,15 @@ final class VaultCoreTests: XCTestCase {
         XCTAssertThrowsError(try store.put(first.record, expectedRevision: first.revision))
         let onDisk = try Data(contentsOf: dir.appendingPathComponent("vault-records.aes"))
         XCTAssertNil(onDisk.range(of: Data(generated.privateKey.utf8)))
+        // Actual native registration persists the portable AccountPasskey model
+        // only after PIN and revision verification, and fails closed on revoke.
+        XCTAssertThrowsError(try NativePasskeyVault.commitRegistration(store: store, selected: written, pin: "0000", rp: rp, userName: "fixture", registration: generated, excluded: [], now: 3, stillAuthorized: { true }))
+        XCTAssertThrowsError(try NativePasskeyVault.commitRegistration(store: store, selected: written, pin: "184726", rp: rp, userName: "fixture", registration: generated, excluded: [], now: 3, stillAuthorized: { false }))
+        XCTAssertThrowsError(try NativePasskeyVault.commitRegistration(store: store, selected: first, pin: "184726", rp: rp, userName: "fixture", registration: generated, excluded: [], now: 3, stillAuthorized: { true }))
+        XCTAssertEqual(try store.get(record.id), written)
+        let saved = try NativePasskeyVault.commitRegistration(store: store, selected: written, pin: "184726", rp: rp, userName: "fixture", registration: generated, excluded: [], now: 3, stillAuthorized: { true })
+        let savedData = try VaultEnvelope(data: Data(saved.record.fileData.utf8)).open(pin: "184726")
+        XCTAssertEqual(try NativePasskeyVault.find(in: savedData, rp: rp, allowed: [generated.credentialID]).first?.privateKey, generated.privateKey)
 
         #if targetEnvironment(simulator)
         // This disposable synthetic fixture contains the key only INSIDE the PIN-encrypted
@@ -170,6 +179,34 @@ final class VaultCoreTests: XCTestCase {
         #endif
     }
 
+    func testPasskeyVaultFiltersExactRPHandlesAndExclusions() throws {
+        let account = #"{"version":1,"fileName":"fixture.json","updatedAt":1,"templates":[{"id":"login-template","name":"로그인"}],"metadata":[],"accounts":[{"id":1,"domain":"example.test","fields":[{"type":"email","value":"fixture@example.invalid"},{"type":"password","value":"keep-me"}]}]}"#
+        let first = try NativePasskeyCore.registration(verifiedRP: "example.test", userHandle: Data([1, 2]), clientDataHash: Data(repeating: 7, count: 32), supportsES256: true)
+        let changed = try NativePasskeyVault.registering(in: Data(account.utf8), rp: "example.test", userName: "fixture@example.invalid", registration: first, excluded: [], now: 2)
+        let matches = try NativePasskeyVault.find(in: changed, rp: "example.test", allowed: [first.credentialID], requiredUserHandle: Data([1, 2]))
+        XCTAssertEqual(matches.count, 1)
+        XCTAssertEqual(matches.first?.privateKey, first.privateKey)
+        XCTAssertTrue(try NativePasskeyVault.find(in: changed, rp: "example.test.evil.test", allowed: []).isEmpty)
+        XCTAssertTrue(try NativePasskeyVault.find(in: changed, rp: "example.test", allowed: [Data([0])]).isEmpty)
+        XCTAssertTrue(try NativePasskeyVault.find(in: changed, rp: "example.test", allowed: [], requiredUserHandle: Data([9])).isEmpty)
+        XCTAssertTrue(String(decoding: changed, as: UTF8.self).contains("keep-me"))
+        let second = try NativePasskeyCore.registration(verifiedRP: "example.test", userHandle: Data([1, 2]), clientDataHash: Data(repeating: 7, count: 32), supportsES256: true)
+        XCTAssertThrowsError(try NativePasskeyVault.registering(in: changed, rp: "example.test", userName: "fixture@example.invalid", registration: second, excluded: [first.credentialID], now: 3))
+        var disabled = try XCTUnwrap(JSONSerialization.jsonObject(with: changed) as? [String: Any])
+        var disabledAccounts = try XCTUnwrap(disabled["accounts"] as? [[String: Any]])
+        disabledAccounts[0]["autofillEnabled"] = false
+        disabled["accounts"] = disabledAccounts
+        let disabledData = try JSONSerialization.data(withJSONObject: disabled)
+        XCTAssertTrue(try NativePasskeyVault.find(in: disabledData, rp: "example.test", allowed: []).isEmpty)
+        XCTAssertThrowsError(try NativePasskeyVault.registering(in: disabledData, rp: "example.test", userName: "fixture@example.invalid", registration: second, excluded: [], now: 3))
+        let newAccount = try NativePasskeyVault.registering(in: changed, rp: "example.test", userName: "second@example.invalid", registration: second, excluded: [], now: 4)
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: newAccount) as? [String: Any])
+        let rows = try XCTUnwrap(json["accounts"] as? [[String: Any]])
+        XCTAssertEqual(rows.count, 2)
+        XCTAssertEqual(rows[1]["templateId"] as? String, "login-template")
+        XCTAssertEqual(rows[1]["id"] as? Int, 2)
+        XCTAssertEqual(try NativePasskeyVault.find(in: newAccount, rp: "example.test", allowed: []).count, 2)
+    }
     func testRealSimulatorKeychainRoundTripAndRemoval() throws {
         let chain = KiyoKeychain(service: "kiyo.synthetic.test." + UUID().uuidString)
         let value = Data(repeating: 0x51, count: 32)
