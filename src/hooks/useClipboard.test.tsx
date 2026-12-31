@@ -42,6 +42,28 @@ describe("useClipboard", () => {
     expect(result.current.remainingTime).toBe(0);
   });
 
+  it("남은 시간을 표시하지 않는 복사 동작은 매초 다시 렌더링하지 않으면서 만료된다", async () => {
+    const renders = vi.fn();
+    const { result } = renderHook(() => {
+      renders();
+      return useClipboard({ trackRemainingTime: false });
+    });
+    await act(async () => { await result.current.copy("synthetic"); });
+    expect(result.current.copied).toBe(true);
+    renders.mockClear();
+    for (let second = 1; second < CLIPBOARD_CLEAR_SECONDS; second++) {
+      act(() => { vi.advanceTimersByTime(1000); });
+    }
+    expect(renders).not.toHaveBeenCalled();
+    expect(result.current.copied).toBe(true);
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(result.current.copied).toBe(false);
+    expect(renders).toHaveBeenCalledTimes(1);
+    expect(copyMock).toHaveBeenCalledWith({
+      text: "synthetic", sensitive: true, clearAfterSeconds: CLIPBOARD_CLEAR_SECONDS,
+    });
+  });
+
   it.each([
     [true, true, true],
     [true, false, false],
