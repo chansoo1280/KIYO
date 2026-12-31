@@ -38,9 +38,9 @@ export function RootRedirect() {
       let cancelledNoFile = false;
       (async () => {
         try {
-          const files = await fileTable.getAllFiles();
+          const hasFiles = await fileTable.hasFiles();
           if (cancelledNoFile) return;
-          if (files.length > 0) {
+          if (hasFiles) {
             onboarding.endGuide();
             setStatus({ kind: "redirecting", target: "/home" });
             return;

@@ -12,7 +12,7 @@ import { ONBOARDING_STORAGE_KEY, useOnboardingStore } from "@/onboarding/onboard
 vi.mock("@/database/fileTable", () => ({
   fileTable: {
     getFileInfo: vi.fn(),
-    getAllFiles: vi.fn(),
+    hasFiles: vi.fn(),
   },
 }));
 
@@ -84,8 +84,8 @@ beforeEach(() => {
   mockLoadVaultToStores.mockReset();
   mockActivatePlaintextVault.mockReset();
   mockFileTable.getFileInfo.mockReset();
-  mockFileTable.getAllFiles.mockReset();
-  mockFileTable.getAllFiles.mockResolvedValue([]);
+  mockFileTable.hasFiles.mockReset();
+  mockFileTable.hasFiles.mockResolvedValue(false);
   localStorage.clear();
   localStorage.setItem(ONBOARDING_STORAGE_KEY, "done");
   useOnboardingStore.setState({ status: "done", doneNoticeVisible: false, editStep: "fields" });
@@ -251,29 +251,27 @@ describe("RootRedirect (PR 1: loadVaultToStores 진입점)", () => {
 describe("RootRedirect 온보딩 분기", () => {
   beforeEach(() => {
     mockNavigate.mockClear();
-    mockFileTable.getAllFiles.mockReset();
+    mockFileTable.hasFiles.mockReset();
     mockLoadVaultToStores.mockResolvedValue(undefined);
     setSessionState(null, null);
   });
 
-  it("done이면 getAllFiles 없이 /home", async () => {
+  it("done이면 hasFiles 없이 /home", async () => {
     localStorage.setItem(ONBOARDING_STORAGE_KEY, "done");
     useOnboardingStore.setState({ status: "done" });
-    mockFileTable.getAllFiles.mockResolvedValue([]);
+    mockFileTable.hasFiles.mockResolvedValue(false);
     render(<RootRedirect />);
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith("/home", { replace: true });
     });
-    expect(mockFileTable.getAllFiles).not.toHaveBeenCalled();
+    expect(mockFileTable.hasFiles).not.toHaveBeenCalled();
     expect(localStorage.getItem(ONBOARDING_STORAGE_KEY)).toBe("done");
   });
 
   it("intro이고 볼트가 있으면 endGuide 후 /home, 저장값 done", async () => {
     localStorage.clear();
     useOnboardingStore.setState({ status: "intro" });
-    mockFileTable.getAllFiles.mockResolvedValue([
-      { id: "a.json", fileName: "a.json" },
-    ] as never);
+    mockFileTable.hasFiles.mockResolvedValue(true);
     render(<RootRedirect />);
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith("/home", { replace: true });
@@ -285,7 +283,7 @@ describe("RootRedirect 온보딩 분기", () => {
   it("intro이고 볼트 없으면 /onboarding, 저장값 없음", async () => {
     localStorage.clear();
     useOnboardingStore.setState({ status: "intro" });
-    mockFileTable.getAllFiles.mockResolvedValue([]);
+    mockFileTable.hasFiles.mockResolvedValue(false);
     render(<RootRedirect />);
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith("/onboarding", { replace: true });
@@ -296,7 +294,7 @@ describe("RootRedirect 온보딩 분기", () => {
   it("guide이고 볼트 없으면 /home, 저장값 guide 유지", async () => {
     localStorage.setItem(ONBOARDING_STORAGE_KEY, "guide");
     useOnboardingStore.setState({ status: "guide" });
-    mockFileTable.getAllFiles.mockResolvedValue([]);
+    mockFileTable.hasFiles.mockResolvedValue(false);
     render(<RootRedirect />);
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith("/home", { replace: true });
@@ -304,10 +302,10 @@ describe("RootRedirect 온보딩 분기", () => {
     expect(localStorage.getItem(ONBOARDING_STORAGE_KEY)).toBe("guide");
   });
 
-  it("getAllFiles 실패하면 /home", async () => {
+  it("hasFiles 실패하면 /home", async () => {
     localStorage.clear();
     useOnboardingStore.setState({ status: "intro" });
-    mockFileTable.getAllFiles.mockRejectedValue(new Error("db fail"));
+    mockFileTable.hasFiles.mockRejectedValue(new Error("db fail"));
     render(<RootRedirect />);
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith("/home", { replace: true });

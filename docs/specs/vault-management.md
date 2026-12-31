@@ -16,6 +16,9 @@
 - 이름을 누르면: 암호화 볼트는 `/auth`(PIN 입력), 평문 볼트는 바로 계정 목록으로 간다.
 - "파일 생성"은 `/create-vault`, "파일 선택"은 파일 열기(가져오기)다.
 
+- 저장 볼트의 존재 여부 판단은 본문을 불러오지 않고 레코드 수만 확인한다. 이름 중복 표시는 v15 `fileName` 인덱스 키, 충돌 시 번호 할당은 기본 키(`id`) 조회만 사용한다.
+- 목록은 기존 DB 구조 그대로 읽되 화면 상태에는 `id`, `fileName`, `encrypted`만 보관한다. 이 표시용 암호화 플래그를 실제 인증 판단에 사용하지 않으며, 볼트 선택 시 기존처럼 파일 본문과 암호화 형식을 확인한다. 스키마, 암호화, 백업 포맷은 변경하지 않는다.
+
 ## 3. 만들기 (`/create-vault`)
 
 1. 이름 단계: 기본값 `my-accounts`. "다음".
@@ -41,4 +44,5 @@
 ## 6. 테스트
 
 - 웹 E2E: `e2e/01-create-vault.spec.ts`, `e2e/11-close-datafile.spec.ts`, `e2e/14-rename-vault.spec.ts`
-- 통합: `src/persistence/renameVault.integration.test.ts`
+- 통합: `src/persistence/renameVault.integration.test.ts`, `src/database/fileTable.integration.test.ts`
+- 성능 회귀 E2E: `e2e/specs/functional/38-vault-metadata-queries.spec.ts` (합성 볼트로 실제 진입·충돌 생성·이름 변경에서 필요한 본문 읽기 횟수 비교; 표시용 목록 읽기 한 번/개발 StrictMode effect당 한 번 허용)

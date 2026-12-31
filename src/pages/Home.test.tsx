@@ -12,7 +12,7 @@ import {
 
 vi.mock("@/database/fileTable", () => ({
   fileTable: {
-    getAllFiles: vi.fn(),
+    getFileList: vi.fn(),
     getFileInfo: vi.fn(),
     deleteFileRecord: vi.fn(),
   },
@@ -90,8 +90,8 @@ beforeEach(() => {
   });
   hoisted.mockOpenImportedDataFile.mockReset();
   hoisted.openErrors.length = 0;
-  mockFileTable.getAllFiles.mockReset();
-  mockFileTable.getAllFiles.mockResolvedValue([]);
+  mockFileTable.getFileList.mockReset();
+  mockFileTable.getFileList.mockResolvedValue([]);
   mockUseSessionStore.getState.mockReset();
   mockUseSessionStore.getState.mockReturnValue({
     activeFileName: null,
@@ -100,10 +100,10 @@ beforeEach(() => {
 });
 
 describe("Home (Plan-D PR 1)", () => {
-  it("① refreshFiles 호출 — fileTable.getAllFiles 호출됨", async () => {
+  it("① refreshFiles 호출 — fileTable.getFileList 호출됨", async () => {
     renderWithRouter(<Home />);
     await waitFor(() => {
-      expect(mockFileTable.getAllFiles).toHaveBeenCalled();
+      expect(mockFileTable.getFileList).toHaveBeenCalled();
     });
   });
 
@@ -120,29 +120,25 @@ describe("Home (Plan-D PR 1)", () => {
     });
     renderWithRouter(<Home />);
     await waitFor(() => {
-      expect(mockFileTable.getAllFiles).toHaveBeenCalled();
+      expect(mockFileTable.getFileList).toHaveBeenCalled();
     });
   });
 
   it("③ 파일 리스트가 비어있으면 '저장된 볼트' 섹션 미표시", async () => {
-    mockFileTable.getAllFiles.mockResolvedValue([]);
+    mockFileTable.getFileList.mockResolvedValue([]);
     renderWithRouter(<Home />);
     await waitFor(() => {
-      expect(mockFileTable.getAllFiles).toHaveBeenCalled();
+      expect(mockFileTable.getFileList).toHaveBeenCalled();
     });
     expect(screen.queryByText("저장된 볼트")).not.toBeInTheDocument();
   });
 
   it("④ 암호화된 파일은 잠금 아이콘 표시", async () => {
-    mockFileTable.getAllFiles.mockResolvedValue([
+    mockFileTable.getFileList.mockResolvedValue([
       {
         id: "encrypted-vault.json",
         fileName: "encrypted-vault.json",
-        fileData: "{}",
         encrypted: true,
-        salt: "base64salt",
-        createdAt: 1,
-        updatedAt: 2,
       },
     ]);
     renderWithRouter(<Home />);
@@ -153,15 +149,11 @@ describe("Home (Plan-D PR 1)", () => {
   });
 
   it("⑤ 평문 파일은 잠금 해제 아이콘 표시", async () => {
-    mockFileTable.getAllFiles.mockResolvedValue([
+    mockFileTable.getFileList.mockResolvedValue([
       {
         id: "plaintext-vault.json",
         fileName: "plaintext-vault.json",
-        fileData: "{}",
         encrypted: false,
-        salt: undefined,
-        createdAt: 1,
-        updatedAt: 2,
       },
     ]);
     renderWithRouter(<Home />);

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { isKiyoFile } from "@/persistence/vaultEnvelope";
 import { openImportedDataFile } from "@/persistence/vaultPersistence";
-import { fileTable, type FileRecord } from "@/database/fileTable";
+import { fileTable, type FileListItem } from "@/database/fileTable";
 import {
   FileStorageErrorCode,
   isFileStorageError,
@@ -27,7 +27,7 @@ const Home = () => {
   const passkeyStatus = usePasskeyStatus();
   const navigate = useNavigate();
   const [showOpenDialog, setShowOpenDialog] = useState(false);
-  const [files, setFiles] = useState<FileRecord[]>([]);
+  const [files, setFiles] = useState<FileListItem[]>([]);
   const [pendingDeleteFileName, setPendingDeleteFileName] = useState<
     string | null
   >(null);
@@ -35,7 +35,7 @@ const Home = () => {
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const refreshFiles = async () => {
-    const all = await fileTable.getAllFiles();
+    const all = await fileTable.getFileList();
     setFiles(all);
   };
 

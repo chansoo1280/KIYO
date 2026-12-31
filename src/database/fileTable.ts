@@ -12,6 +12,9 @@ import { devLog } from "@/utils/devLog";
 
 export type { FileRecord };
 
+/** Metadata shown by the vault list; authentication always reads the actual envelope. */
+export type FileListItem = Pick<FileRecord, "id" | "fileName" | "encrypted">;
+
 import { normalizeDataFileName } from "@/files/externalFile";
 
 export type ActiveFileInfo =
@@ -99,19 +102,29 @@ export const fileTable = {
     }
   },
 
-    async getAllFileNames(): Promise<string[]> {
-      const files = await db.files.toArray();
-      return files.map((f) => f.fileName);
-    },
+  async getAllFileNames(): Promise<string[]> {
+    // The v15 fileName index contains strings. Callers check membership only;
+    // there is no need to clone any vault payload into the renderer.
+    return (await db.files.orderBy("fileName").keys()) as string[];
+  },
 
-  async getAllFiles(): Promise<FileRecord[]> {
-    return await db.files.toArray();
+  async hasFiles(): Promise<boolean> {
+    return (await db.files.count()) > 0;
+  },
+
+  async getFileList(): Promise<FileListItem[]> {
+    // encrypted is not an indexed column in v15. The initial value read is
+    // unavoidable without a migration, but retain only list metadata in UI state.
+    return (await db.files.toArray()).map(({ id, fileName, encrypted }) => ({
+      id,
+      fileName,
+      encrypted,
+    }));
   },
 
   async resolveFileName(desired: string): Promise<string> {
     const normalized = normalizeDataFileName(desired);
-    const all = await db.files.toArray();
-    const existing = new Set(all.map((r) => r.id));
+    const existing = new Set(await db.files.toCollection().primaryKeys());
     if (!existing.has(normalized)) return normalized;
 
     const base = normalized.replace(/\.json$/, "");
