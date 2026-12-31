@@ -124,8 +124,14 @@ final class KiyoUITests: XCTestCase {
             wheel.adjust(toPickerWheelValue: "1분")
             if app.buttons["Done"].exists { app.buttons["Done"].tap() }
         } else {
-            waitTap(app.staticTexts["1분"].firstMatch)
+            // iOS 26 WKWebView native select exposes a visible menu Button,
+            // not a web StaticText. Use the actual user-facing option.
+            let nativeOption = app.buttons["1분"].firstMatch
+            if nativeOption.waitForExistence(timeout: 5) { waitTap(nativeOption) }
+            else { waitTap(app.staticTexts["1분"].firstMatch) }
         }
+        let selectedInterval = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "1분"), object: timer)
+        XCTAssertEqual(XCTWaiter.wait(for: [selectedInterval], timeout: 10), .completed, "Actual UI must show selected one-minute auto-lock interval")
         waitTap(button(app, "뒤로 가기"))
         waitTap(button(app, "계정"))
         XCUIDevice.shared.press(.home)
