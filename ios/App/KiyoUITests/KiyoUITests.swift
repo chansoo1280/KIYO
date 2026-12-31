@@ -697,10 +697,21 @@ final class KiyoFilesUITests: XCTestCase {
             fill(text(app, "제목"), "AutoBackup generation \(n)")
             fill(text(app, "아이디/이메일 내용"), "synthetic-\(n)@example.invalid")
             tap(button(app, "저장"))
-            let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "AutoBackup generation \(n)")).firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: 30))
-            if button(app, "닫기").exists { button(app, "닫기").tap() }
-            XCTAssertTrue(app.staticTexts["자동 백업됨"].waitForExistence(timeout: 30), "Local save alone is insufficient")
+            let title = "AutoBackup generation \(n)"
+            let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+            let detail = app.staticTexts[title].firstMatch
+            // A successful save normally opens the actual account detail
+            // sheet (title exposed as StaticText), not the underlying row.
+            let opened = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                (detail.exists && self.button(app, "닫기").exists) || (row.exists && row.isHittable)
+            }, object: app)
+            XCTAssertEqual(XCTWaiter.wait(for: [opened], timeout: 30), .completed,
+                "Saved account must be shown: \(app.debugDescription)")
+            if button(app, "닫기").exists { tap(button(app, "닫기")) }
+            XCTAssertTrue(row.waitForExistence(timeout: 15) && row.isHittable,
+                "Saved account must be visible in the actual list: \(app.debugDescription)")
+            XCTAssertTrue(app.staticTexts["자동 백업됨"].waitForExistence(timeout: 30),
+                "Local save alone is insufficient: \(app.debugDescription)")
         }
         moveToHome(app)
         tap(button(app, "파일 선택"))
