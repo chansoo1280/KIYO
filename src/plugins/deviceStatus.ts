@@ -124,7 +124,7 @@ export function knownAutofillState(): AutofillState | null {
 }
 
 export function preloadDeviceStatus(): void {
-  if (Capacitor.getPlatform() !== "android") return;
+  if (Capacitor.getPlatform() !== "android" && Capacitor.getPlatform() !== "ios") return;
   void Promise.allSettled([
     readBiometricKeyExists(),
     readBiometry(),

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from "react";
+import { App } from "@capacitor/app";
+import { Capacitor } from "@capacitor/core";
 import { useSettingsStore } from "@/store/settingsStore";
 import { useSessionStore } from "@/store/sessionStore";
 import { lockVault } from "@/persistence/vaultPersistence";
@@ -118,6 +120,14 @@ export function useAutoLock() {
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (Capacitor.getPlatform() !== "ios" || !cryptoKey || autoLockTimeout === "none") return;
+    const listener = App.addListener("appStateChange", ({ isActive }) => {
+      if (isActive) tick();
+    });
+    return () => { void listener.then((handle) => handle.remove()); };
+  }, [cryptoKey, autoLockTimeout, tick]);
 
   return {
     remainingSeconds,

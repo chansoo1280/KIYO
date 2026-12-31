@@ -29,7 +29,9 @@
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed",
     "test:e2e:debug": "playwright test --debug",
-    "test:all": "npm run check && npm run test:e2e"
+    "test:all": "npm run check && npm run test:e2e",
+    "ios:build": "npm run build && node scripts/ios/prepare-web.mjs && npx cap sync ios",
+    "ios:open": "npx cap open ios"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
@@ -38,6 +40,7 @@
     "@capacitor/cli": "^8.7.1",
     "@capacitor/core": "^8.7.1",
     "@capacitor/filesystem": "^8.1.2",
+    "@capacitor/ios": "8.7.1",
     "@dnd-kit/abstract": "0.5.4",
     "@dnd-kit/dom": "0.5.4",
     "@dnd-kit/react": "0.5.4",

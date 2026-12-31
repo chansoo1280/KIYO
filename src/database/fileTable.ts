@@ -1,4 +1,5 @@
 import { db, type FileRecord } from "@/database/db";
+import { iosFileTable, isIOS } from "@/database/iosFileTable";
 import { toBase64, fromBase64 } from "@/crypto/crypto.utils";
 import { isEncryptedKiyoVaultData } from "@/crypto/encryption";
 import type { KiyoVaultData } from "@/models/vault";
@@ -14,13 +15,13 @@ export type { FileRecord };
 
 import { normalizeDataFileName } from "@/files/externalFile";
 
-export type ActiveFileInfo =
+export type ActiveFileInfo = { revision?: string } & (
   | { encrypted: true; fileData: EncryptedKiyoVaultData; salt: Uint8Array; activeFileName: string }
   | { encrypted: false; fileData: KiyoVaultData; salt: null; activeFileName: string }
-  | { encrypted: false; fileData: null; salt: null; activeFileName: null };
+  | { encrypted: false; fileData: null; salt: null; activeFileName: null });
 
 
-export const fileTable = {
+const dexieFileTable = {
   async updateFileRecord(fileName: string, salt?: Uint8Array): Promise<void> {
     const saltBase64 = salt ? toBase64(salt) : undefined;
     const now = Date.now();
@@ -206,4 +207,16 @@ export const fileTable = {
 
     devLog.log(`[deleteFileRecord] Deleted file "${fileName}" (rows=${deletedCount})`);
   },
+};
+
+export const fileTable: typeof dexieFileTable = {
+  updateFileRecord: (...args) => (isIOS() ? iosFileTable : dexieFileTable).updateFileRecord(...args),
+  getFileRecord: (...args) => (isIOS() ? iosFileTable : dexieFileTable).getFileRecord(...args),
+  getFileInfo: (...args) => (isIOS() ? iosFileTable : dexieFileTable).getFileInfo(...args),
+  upsertFileRecord: (...args) => (isIOS() ? iosFileTable : dexieFileTable).upsertFileRecord(...args),
+  getAllFileNames: () => (isIOS() ? iosFileTable : dexieFileTable).getAllFileNames(),
+  getAllFiles: () => (isIOS() ? iosFileTable : dexieFileTable).getAllFiles(),
+  resolveFileName: (...args) => (isIOS() ? iosFileTable : dexieFileTable).resolveFileName(...args),
+  renameFileRecord: (...args) => (isIOS() ? iosFileTable : dexieFileTable).renameFileRecord(...args),
+  deleteFileRecord: (...args) => (isIOS() ? iosFileTable : dexieFileTable).deleteFileRecord(...args),
 };

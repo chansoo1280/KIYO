@@ -148,7 +148,7 @@ export const AutofillSection: React.FC = () => {
       <SettingsSection>
         <SettingsRow label="자동완성 서비스">
           <span className="text-xs text-[var(--color-text-muted)]">
-            Android에서만 사용 가능
+            {Capacitor.getPlatform() === "ios" ? "iOS 시스템 자동완성은 개발 검증 중입니다." : "Android에서만 사용 가능"}
           </span>
         </SettingsRow>
       </SettingsSection>

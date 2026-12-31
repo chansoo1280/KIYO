@@ -10,7 +10,7 @@ export function useAppResume(onResume: () => void): void {
   }, [onResume]);
 
   useEffect(() => {
-    if (Capacitor.getPlatform() !== "android") return;
+    if (Capacitor.getPlatform() !== "android" && Capacitor.getPlatform() !== "ios") return;
     const listener = App.addListener("appStateChange", ({ isActive }) => {
       if (isActive) callbackRef.current();
     });
