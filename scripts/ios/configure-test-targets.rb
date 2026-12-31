@@ -12,6 +12,7 @@ def configuration(target, id)
   target.build_configurations.each do |config|
     config.build_settings.merge!({
       "PRODUCT_BUNDLE_IDENTIFIER" => id,
+      "PRODUCT_NAME" => target.name,
       "IPHONEOS_DEPLOYMENT_TARGET" => "17.0",
       "SWIFT_VERSION" => "5.0",
       "TARGETED_DEVICE_FAMILY" => "1,2",
