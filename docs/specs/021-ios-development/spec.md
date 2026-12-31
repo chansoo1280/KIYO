@@ -1,6 +1,6 @@
 # iOS 개발 검증 스펙 (021)
 
-- 상태: iOS 실제 Xcode 빌드/확장 컴파일 완료, Simulator 보안 코어 9/10 통과. App-host Keychain 및 사용자 화면 E2E 재검증 중. 실기기 미검증.
+- 상태: iOS 실제 Xcode 빌드/확장 컴파일 완료, Simulator 보안 코어 10/10 통과(App-host Keychain 포함). 사용자 화면 E2E 재검증 중. 실기기 미검증.
 - 사용자 결정: App Store 출시·실기기 서명은 보류하고 iOS 개발/Simulator E2E를 진행한다.
 - 원칙: `docs/reviews/2026-12-31-ios-support-feasibility.md` 조사, 기존 Android 보안 정책 유지. 별도 iOS 작업 브랜치에서만 변경.
 
@@ -90,3 +90,4 @@ Apple DTS는 Simulator가 provisioning profile을 통한 entitlement 승인 강�
 
 XCUITest는 최초 `파일 만들기` 접근 실패. 실제 `.xcresult` 접근성 snapshot에는 준비가 늦은 WKWebView 화면(처음에는 내용 없음, 이후 실제 온보딩의 `건너뛰기` 버튼)가 확인됐다. 사용자-visible 온보딩이 늦게 표시될 때도 실제 버튼으로 진행하도록 cold launch 대기 상한을 변경했다. 이는 locator를 약화하거나 초기 화면을 직접 건너뛰는 우회가 아니다. 이전 결과는 실패로 유지하고 다음 run에서 다시 검증한다.
 추가 Files E2E: 실제 `UIDocumentPicker`에서 로컬 `On My iPhone > KIYO`로 암호화 내보내고 같은 Files 화면으로 가져온다. 틀린 내보내기 비밀번호는 거부, 올바른 비밀번호로 동일 계정 복원, 원본 볼트의 보존 검증을 별도 `KiyoFilesUITests`에 작성했다. 실행용 CI에서만 `UIFileSharingEnabled` 및 `LSSupportsOpeningDocumentsInPlace`를 지정해 시스템 Files에 합성 데이터의 로컬 Documents 목적지를 제공하며(Apple [File Provider 공식 문서](https://developer.apple.com/documentation/fileprovider)), 실제 비밀 원본은 ApplicationSupport/Keychain에 남는다. 이 Xcode script 변형은 simulator만 지원하는 범위로 제한되고 제품 Info.plist·유료 실기기 설정을 바꾸지 않는다. 실제 성공 여부는 결과 보고 전까지 보류한다.
+[run 52916887647](https://github.com/chansoo1280/KIYO/actions/runs/52916887647)에서 실제 app-hosted Native security core XCTest 단계 전체 PASS(10개, Keychain 포함) 확인. UI는 온보딩 `건너뛰기` 버튼을 실제 tap했지만 화면이 유지되었고 AX hierarchy의 버튼 frame `{{312.0, 10.0}, {72.0, 45.0}}`가 iPhone 상단 status 영역(약 62pt) 아래에 가려졌다는 추가 원인을 확인했다. Capacitor8.7.1의 기본 root WKWebView는 `view = webView`, contentInset은 `.never`였으므로 native UIKit `safeAreaLayoutGuide` 내부에 WKWebView를 배치하여 첫 화면에서 실제 터치 가능한 제품 UI를 수정한다. Web/Android CSS 변경 없음. 다음 run에서 실제 터치 및 후속 흐름을 재검증한다.

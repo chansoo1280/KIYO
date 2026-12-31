@@ -262,6 +262,26 @@ public class KiyoIOSProviderPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 }
 final class KiyoBridgeViewController: CAPBridgeViewController {
+    override func viewDidLoad() {
+        // Capacitor's default WKWebView occupies the complete root view and its
+        // scroll adjustment defaults to .never. Keep every interactive element
+        // inside UIKit's real safe area on iOS (not under the status/home bars).
+        if let webView {
+            let container = UIView()
+            container.backgroundColor = .systemBackground
+            view = container
+            webView.translatesAutoresizingMaskIntoConstraints = false
+            container.addSubview(webView)
+            let safe = container.safeAreaLayoutGuide
+            NSLayoutConstraint.activate([
+                webView.topAnchor.constraint(equalTo: safe.topAnchor),
+                webView.bottomAnchor.constraint(equalTo: safe.bottomAnchor),
+                webView.leadingAnchor.constraint(equalTo: safe.leadingAnchor),
+                webView.trailingAnchor.constraint(equalTo: safe.trailingAnchor),
+            ])
+        }
+        super.viewDidLoad()
+    }
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         bridge?.registerPluginInstance(KiyoVaultStorePlugin())
