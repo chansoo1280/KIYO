@@ -4,6 +4,16 @@ root = File.expand_path("../..", __dir__)
 project_path = File.join(root, "ios", "App", "App.xcodeproj")
 project = Xcodeproj::Project.open(project_path)
 app = project.targets.find { |target| target.name == "App" } or abort "Missing App target"
+# Simulator E2E alone exposes a local Documents destination to the system Files picker.
+# The encrypted vault remains in ApplicationSupport; no production Info.plist changes.
+if ENV["KIYO_SIMULATOR_TEST_FILESHARING"] == "1"
+  info = File.join(root, "ios", "App", "App", "Info.plist")
+  plist = Xcodeproj::Plist.read_from_path(info)
+  plist["UIFileSharingEnabled"] = true
+  plist["LSSupportsOpeningDocumentsInPlace"] = true
+  Xcodeproj::Plist.write_to_path(plist, info)
+  app.build_configurations.each { |config| config.build_settings["SUPPORTED_PLATFORMS"] = "iphonesimulator" }
+end
 group = project.main_group.find_subpath("App")
 names = ["VaultCore.swift", "CredentialCore.swift"]
 shared = names.map { |name| group.files.find { |file| file.path == name } or abort "Missing #{name}" }

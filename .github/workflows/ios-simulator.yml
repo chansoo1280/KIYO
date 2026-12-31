@@ -38,7 +38,7 @@ jobs:
       - name: Configure unsigned simulator test targets
         run: |
           gem install --user-install xcodeproj -v 1.27.0 --no-document
-          ruby scripts/ios/configure-test-targets.rb
+          KIYO_SIMULATOR_TEST_FILESHARING=1 ruby scripts/ios/configure-test-targets.rb
       - name: Compile credential extension separately
         run: xcodebuild -project ios/App/App.xcodeproj -target CredentialProvider -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO build
       - name: Choose iPhone simulator
@@ -63,6 +63,12 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:KiyoUITests/KiyoUITests -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 480 -maximum-test-execution-time-allowance 600 -resultBundlePath "$RUNNER_TEMP/Kiyo.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test-without-building | tee "$RUNNER_TEMP/kiyo-ios.log"
+      - name: Actual local Files encrypted export and restore
+        if: ${{ !cancelled() && steps.native_build.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          xcrun simctl uninstall "$SIMULATOR_ID" io.github.chansoo1280.kiyo || true
+          xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:KiyoUITests/KiyoFilesUITests -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 480 -maximum-test-execution-time-allowance 600 -resultBundlePath "$RUNNER_TEMP/KiyoFiles.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test-without-building | tee "$RUNNER_TEMP/kiyo-files.log"
       - name: Configure simulator-only real provider (no provisioning profile)
         run: ruby scripts/ios/configure-provider-simulator.rb
       - name: Test actual OS provider activation and revoke
@@ -81,6 +87,8 @@ jobs:
             ${{ runner.temp }}/kiyo-build.log
             ${{ runner.temp }}/Kiyo.xcresult
             ${{ runner.temp }}/kiyo-ios.log
+            ${{ runner.temp }}/KiyoFiles.xcresult
+            ${{ runner.temp }}/kiyo-files.log
             ${{ runner.temp }}/KiyoProvider.xcresult
             ${{ runner.temp }}/kiyo-provider.log
           retention-days: 3

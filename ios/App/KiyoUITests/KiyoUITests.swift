@@ -239,3 +239,102 @@ final class KiyoProviderUITests: XCTestCase {
         XCTAssertTrue(button(app, "사용").waitForExistence(timeout: 15))
     }
 }
+// Actual UIDocumentPicker + device-local Files provider. No direct file seeding,
+// no HTML upload substitution, no private test identifiers. CI uses a disposable simulator.
+final class KiyoFilesUITests: XCTestCase {
+    private func button(_ app: XCUIApplication, _ title: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", title, title + " ")).firstMatch
+    }
+    private func tap(_ element: XCUIElement, timeout: TimeInterval = 30) {
+        XCTAssertTrue(element.waitForExistence(timeout: timeout), "Expected user-facing control \(element)")
+        element.tap()
+    }
+    private func fill(_ element: XCUIElement, _ text: String, replace: Bool = false) {
+        tap(element)
+        if replace, let old = element.value as? String, !old.isEmpty {
+            element.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count))
+        }
+        element.typeText(text)
+    }
+    private func visibleFileNode(_ app: XCUIApplication, _ label: String, timeout: TimeInterval = 20) -> XCUIElement? {
+        let deadline = Date().addingTimeInterval(timeout)
+        let predicate = NSPredicate(format: "label == %@ OR label BEGINSWITH %@", label, label + ",")
+        repeat {
+            let found = app.descendants(matching: .any).matching(predicate).allElementsBoundByIndex.first { $0.exists && $0.isHittable }
+            if let found { return found }
+            Thread.sleep(forTimeInterval: 0.5)
+        } while Date() < deadline
+        return nil
+    }
+    private func localFolder(_ app: XCUIApplication) throws {
+        // Apple's picker may initially show Recents or Browse; follow visible location controls only.
+        if visibleFileNode(app, "On My iPhone", timeout: 5) == nil {
+            if let browse = visibleFileNode(app, "Browse", timeout: 5) { browse.tap() }
+            else if let locations = visibleFileNode(app, "Locations", timeout: 5) { locations.tap() }
+        }
+        let local = try XCTUnwrap(visibleFileNode(app, "On My iPhone"), "Local Files provider not visible")
+        local.tap()
+        let folder = try XCTUnwrap(visibleFileNode(app, "KIYO"), "Simulator local document folder missing")
+        folder.tap()
+    }
+    private func text(_ app: XCUIApplication, _ label: String, secure: Bool = false) -> XCUIElement {
+        let query = secure ? app.secureTextFields : app.textFields
+        return query.matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+    private func moveToHome(_ app: XCUIApplication) {
+        tap(button(app, "설정"))
+        tap(app.links.matching(NSPredicate(format: "label BEGINSWITH %@", "파일 관리")).firstMatch)
+        tap(button(app, "이동")); tap(button(app, "이동"))
+    }
+    func testEncryptedExportThroughFilesAndRestoreThroughFiles() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        if button(app, "건너뛰기").waitForExistence(timeout: 45) { button(app, "건너뛰기").tap() }
+        if button(app, "안내 그만 보기").waitForExistence(timeout: 15) { button(app, "안내 그만 보기").tap() }
+        tap(button(app, "파일 만들기"), timeout: 45)
+        let name = "Files-simulator-" + String(UUID().uuidString.prefix(8))
+        fill(app.textFields.firstMatch, name)
+        tap(button(app, "다음"))
+        fill(app.secureTextFields.firstMatch, "184726")
+        tap(button(app, "생성"))
+        tap(button(app, "계정 추가"))
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "로그인")).firstMatch)
+        fill(text(app, "제목"), "Files round-trip synthetic")
+        fill(text(app, "아이디/이메일 내용"), "files-fixture@example.invalid")
+        tap(button(app, "저장"))
+        XCTAssertTrue(app.staticTexts["Files round-trip synthetic"].waitForExistence(timeout: 30))
+        if button(app, "닫기").exists { button(app, "닫기").tap() }
+        tap(button(app, "설정"))
+        tap(app.links.matching(NSPredicate(format: "label BEGINSWITH %@", "백업")).firstMatch)
+        tap(button(app, "저장"))
+        let exportName = "KIYO-files-fixture-" + String(UUID().uuidString.prefix(8))
+        fill(text(app, "파일 이름"), exportName, replace: true)
+        fill(text(app, "내보내기 비밀번호", secure: true), "SyntheticBackup2026!")
+        fill(text(app, "비밀번호 확인", secure: true), "SyntheticBackup2026!")
+        tap(button(app, "저장"))
+        try localFolder(app)
+        tap(app.buttons["Save"].firstMatch)
+        XCTAssertTrue(app.staticTexts["백업 파일을 저장했습니다."].waitForExistence(timeout: 30))
+        moveToHome(app)
+        tap(button(app, "파일 선택")); tap(button(app, "파일 선택"))
+        var file = visibleFileNode(app, exportName, timeout: 5) ?? visibleFileNode(app, exportName + ".json", timeout: 5)
+        if file == nil {
+            try localFolder(app)
+            file = visibleFileNode(app, exportName, timeout: 10) ?? visibleFileNode(app, exportName + ".json", timeout: 10)
+        }
+        try XCTUnwrap(file, "The actual file exported via Files must be listed").tap()
+        fill(text(app, "내보내기 비밀번호", secure: true), "InvalidBackup000000!")
+        tap(button(app, "열기"))
+        XCTAssertTrue(app.staticTexts["비밀번호가 맞지 않거나 파일이 손상되었습니다."].waitForExistence(timeout: 30))
+        fill(text(app, "내보내기 비밀번호", secure: true), "SyntheticBackup2026!", replace: true)
+        tap(button(app, "열기"))
+        XCTAssertTrue(app.staticTexts["Files round-trip synthetic"].waitForExistence(timeout: 30))
+        tap(app.staticTexts["Files round-trip synthetic"])
+        XCTAssertTrue(app.staticTexts["files-fixture@example.invalid"].waitForExistence(timeout: 15))
+        tap(button(app, "닫기"))
+        moveToHome(app)
+        XCTAssertTrue(button(app, name + ".json 선택").waitForExistence(timeout: 20), "Original vault must still exist")
+    }
+}
