@@ -3,12 +3,13 @@ import Capacitor
 import UniformTypeIdentifiers
 
 @objc(KiyoFilePlugin)
-public class KiyoFilePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate {
+public class KiyoFilePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate, UIAdaptivePresentationControllerDelegate {
     public let identifier = "KiyoFilePlugin"
     public let jsName = "KiyoFile"
     public let pluginMethods: [CAPPluginMethod] = ["saveFile", "openFile", "writeToUri", "readFromUri", "pickBackupFolder", "checkUriPermission", "releaseUriPermission"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise)! }
     private enum Mode { case file, folder, export(URL) }
     private var pending: (CAPPluginCall, Mode)?
+    private weak var activePicker: UIDocumentPickerViewController?
     private let bookmarks = KiyoKeychain(service: "kiyo.backup-folders")
 
     override public func load() {
@@ -21,9 +22,11 @@ public class KiyoFilePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelega
             call.reject("PICKER_UNAVAILABLE"); return
         }
         pending = (call, mode)
+        activePicker = picker
         picker.delegate = self
         picker.allowsMultipleSelection = false
         controller.present(picker, animated: true)
+        picker.presentationController?.delegate = self
     }
     private func safeName(_ value: String) -> Bool {
         !value.isEmpty && value != "." && value != ".." && !value.contains("/") && !value.contains("\\") && !value.contains("\0")
@@ -48,15 +51,39 @@ public class KiyoFilePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelega
             } catch { call.reject("WRITE_FAILED") }
         }
     }
+    // The importer copies the selected item. Remove only that regular file
+    // when it is demonstrably inside this app's temporary area or Inbox.
+    // Never remove an original file in the user-selected Files location.
+    private func discardTemporaryImportCopy(_ url: URL) {
+        let fm = FileManager.default
+        let temporary = fm.temporaryDirectory
+        let inbox = fm.urls(for: .documentDirectory, in: .userDomainMask).first?.appendingPathComponent("Inbox", isDirectory: true)
+        let resolved = url.standardizedFileURL.resolvingSymlinksInPath()
+        let parts = resolved.pathComponents
+        let allowed = [temporary, inbox].compactMap { $0 }.contains { directory in
+            let root = directory.standardizedFileURL.resolvingSymlinksInPath().pathComponents
+            return parts.count > root.count && Array(parts.prefix(root.count)) == root
+        }
+        guard allowed, (try? resolved.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else { return }
+        try? fm.removeItem(at: resolved)
+    }
+
+    public func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+        guard let picker = presentationController.presentedViewController as? UIDocumentPickerViewController else { return }
+        documentPickerWasCancelled(picker)
+    }
+
     public func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
-        guard let (call, mode) = pending else { return }
+        guard activePicker === controller, let (call, mode) = pending else { return }
         pending = nil
+        activePicker = nil
         if case let .export(directory) = mode { try? FileManager.default.removeItem(at: directory) }
         call.resolve(["success": false, "uri": "", "data": "", "cancelled": true])
     }
     public func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-        guard let (call, mode) = pending else { return }
+        guard activePicker === controller, let (call, mode) = pending else { return }
         pending = nil
+        activePicker = nil
         guard let url = urls.first else { call.resolve(["success": false, "cancelled": true]); return }
         do {
             switch mode {
@@ -64,6 +91,7 @@ public class KiyoFilePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelega
                 defer { try? FileManager.default.removeItem(at: directory) }
                 call.resolve(["success": true, "uri": url.lastPathComponent, "cancelled": false])
             case .file:
+                defer { discardTemporaryImportCopy(url) }
                 let scoped = url.startAccessingSecurityScopedResource()
                 defer { if scoped { url.stopAccessingSecurityScopedResource() } }
                 var readError: NSError?

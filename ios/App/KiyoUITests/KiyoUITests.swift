@@ -121,9 +121,7 @@ final class KiyoUITests: XCTestCase {
         fill(labeled(app.secureTextFields, "비밀번호 확인"), "SyntheticBackup2026!")
         // Export uses the native UIDocumentPicker, not an HTML download.
         waitTap(button(app, "저장"))
-        let nativeCancel = app.buttons.matching(NSPredicate(format: "label == %@", "Cancel")).firstMatch
-        XCTAssertTrue(nativeCancel.waitForExistence(timeout: 20))
-        nativeCancel.tap()
+        cancelNativePicker(app, next: button(app, "뒤로 가기"))
         XCTAssertFalse(app.staticTexts["백업 파일을 저장했습니다."].exists)
         // Navigation to Files import from the actual home screen also supports safe cancellation.
         waitTap(button(app, "뒤로 가기"))
@@ -132,8 +130,7 @@ final class KiyoUITests: XCTestCase {
         waitTap(button(app, "이동"))
         waitTap(button(app, "파일 선택"))
         waitTap(button(app, "파일 선택"))
-        XCTAssertTrue(nativeCancel.waitForExistence(timeout: 20))
-        nativeCancel.tap()
+        cancelNativePicker(app, next: button(app, "취소"))
         waitTap(button(app, "취소"))
         waitTap(button(app, vaultName + ".json 선택"))
         fill(app.secureTextFields.firstMatch, "295837")
@@ -185,6 +182,27 @@ final class KiyoUITests: XCTestCase {
         XCTAssertFalse(account(app, "Edited simulator account").exists)
     }
 
+    private func cancelNativePicker(_ app: XCUIApplication, next: XCUIElement) {
+        // iOS 26 may expose cancellation as a transient button, a menu item,
+        // or the actual dismissible sheet. Do not treat tapping an item as success.
+        let predicate = NSPredicate(format: "label == %@", "Cancel")
+        let deadline = Date().addingTimeInterval(20)
+        while Date() < deadline {
+            if let control = app.descendants(matching: .any).matching(predicate).allElementsBoundByIndex.first(where: { $0.exists && $0.isHittable }) {
+                control.tap()
+                if next.waitForExistence(timeout: 4) && next.isHittable { return }
+            } else if app.buttons["More"].exists && app.buttons["More"].isHittable {
+                app.buttons["More"].tap()
+            }
+            Thread.sleep(forTimeInterval: 0.4)
+        }
+        // A user can also dismiss a presented document sheet using its visible top edge.
+        // This exercises the UIKit adaptive presentation delegate, not a programmatic shortcut.
+        let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.095))
+        let bottom = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.82))
+        top.press(forDuration: 0.15, thenDragTo: bottom)
+        XCTAssertTrue(next.waitForExistence(timeout: 15) && next.isHittable, "The actual Files picker must be dismissed: \(app.debugDescription)")
+    }
     private func row(_ app: XCUIApplication, _ title: String) -> XCUIElement {
         let link = app.links.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
         if link.exists { return link }
@@ -405,8 +423,16 @@ final class KiyoFilesUITests: XCTestCase {
         return query.matching(NSPredicate(format: "label == %@", label)).firstMatch
     }
     private func moveToHome(_ app: XCUIApplication) {
-        if button(app, "설정").exists { tap(button(app, "설정")) }
-        else { tap(button(app, "뒤로 가기")) }
+        // The account sheet animates closed; wait for a real control rather
+        // than mistaking that transition for a different settings route.
+        let settings = button(app, "설정")
+        let back = button(app, "뒤로 가기")
+        let deadline = Date().addingTimeInterval(20)
+        while Date() < deadline {
+            if settings.exists && settings.isHittable { settings.tap(); break }
+            if back.exists && back.isHittable { back.tap(); break }
+            Thread.sleep(forTimeInterval: 0.4)
+        }
         tap(app.links.matching(NSPredicate(format: "label BEGINSWITH %@", "파일 관리")).firstMatch)
         tap(button(app, "이동")); tap(button(app, "이동"))
     }
