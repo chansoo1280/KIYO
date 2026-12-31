@@ -9,7 +9,7 @@ import WebKit
 public class KiyoVaultStorePlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "KiyoVaultStorePlugin"
     public let jsName = "KiyoVaultStore"
-    public let pluginMethods = ["list", "get", "put", "rename", "remove"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
+    public let pluginMethods: [CAPPluginMethod] = ["list", "get", "put", "rename", "remove"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise)! }
     private let queue = DispatchQueue(label: "kiyo.vault")
     private func run(_ call: CAPPluginCall, _ operation: @escaping (VaultStore) throws -> [String: Any]) {
         queue.async {
@@ -51,7 +51,7 @@ public class KiyoVaultStorePlugin: CAPPlugin, CAPBridgedPlugin {
 public class KiyoSecureKeyPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "KiyoSecureKeyPlugin"
     public let jsName = "KiyoSecureKey"
-    public let pluginMethods = ["storeKey", "unlockKeyWithBiometric", "deleteKey", "hasKey", "isBiometryAvailable"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
+    public let pluginMethods: [CAPPluginMethod] = ["storeKey", "unlockKeyWithBiometric", "deleteKey", "hasKey", "isBiometryAvailable"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise)! }
     private let chain = KiyoKeychain(service: "kiyo.biometric")
     private let account = "vault-key"
 
@@ -115,7 +115,7 @@ public class KiyoSecureKeyPlugin: CAPPlugin, CAPBridgedPlugin {
 public class KiyoBackupSecretPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "KiyoBackupSecretPlugin"
     public let jsName = "KiyoBackupSecret"
-    public let pluginMethods = ["set", "get", "remove", "removeByPrefix"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
+    public let pluginMethods: [CAPPluginMethod] = ["set", "get", "remove", "removeByPrefix"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise)! }
     private let chain = KiyoKeychain(service: "kiyo.backup")
     @objc func set(_ call: CAPPluginCall) {
         guard let name = call.getString("name"), let value = call.getString("value") else { call.reject("INVALID_SECRET"); return }
@@ -143,7 +143,7 @@ public class KiyoBackupSecretPlugin: CAPPlugin, CAPBridgedPlugin {
 public class KiyoClipboardPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "KiyoClipboardPlugin"
     public let jsName = "KiyoClipboard"
-    public let pluginMethods = ["copy", "clear"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
+    public let pluginMethods: [CAPPluginMethod] = ["copy", "clear"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise)! }
     private var ownedChange: Int?
     @objc func copy(_ call: CAPPluginCall) {
         guard let text = call.getString("text") else { call.reject("INVALID_TEXT"); return }
@@ -170,7 +170,7 @@ public class KiyoClipboardPlugin: CAPPlugin, CAPBridgedPlugin {
 public class KiyoSupportPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "KiyoSupportPlugin"
     public let jsName = "KiyoSupport"
-    public let pluginMethods = ["getEnvironment", "sendReport"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
+    public let pluginMethods: [CAPPluginMethod] = ["getEnvironment", "sendReport"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise)! }
     @objc func getEnvironment(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             call.resolve(["androidVersion": "iOS " + UIDevice.current.systemVersion, "model": UIDevice.current.model, "webViewVersion": "WKWebView"])

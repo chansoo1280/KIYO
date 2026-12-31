@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 public class KiyoFilePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate {
     public let identifier = "KiyoFilePlugin"
     public let jsName = "KiyoFile"
-    public let pluginMethods = ["saveFile", "openFile", "writeToUri", "readFromUri", "pickBackupFolder", "checkUriPermission", "releaseUriPermission"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
+    public let pluginMethods: [CAPPluginMethod] = ["saveFile", "openFile", "writeToUri", "readFromUri", "pickBackupFolder", "checkUriPermission", "releaseUriPermission"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise)! }
     private enum Mode { case file, folder, export(URL) }
     private var pending: (CAPPluginCall, Mode)?
     private let bookmarks = KiyoKeychain(service: "kiyo.backup-folders")
