@@ -319,7 +319,7 @@ final class KiyoProviderUITests: XCTestCase {
         if !url.exists {
             tap(app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "자동완성 사용")).firstMatch)
         }
-        fill(app.textFields, label: "웹사이트 URL (자동완성용)", value: "http://127.0.0.1:18765")
+        fill(app.textFields, label: "웹사이트 URL (자동완성용)", value: "https://127.0.0.1:18765")
         tap(button(app, "저장"))
         tap(button(app, "닫기"))
         activateProvider(app)
@@ -332,13 +332,18 @@ final class KiyoProviderUITests: XCTestCase {
         let address = safari.textFields.matching(NSPredicate(format: "label CONTAINS[c] %@ OR label CONTAINS[c] %@ OR label CONTAINS[c] %@", "Address", "Search", "website")).firstMatch
         XCTAssertTrue(address.waitForExistence(timeout: 30), "Safari address field must be available: \(safari.debugDescription)")
         address.tap()
-        address.typeText("http://127.0.0.1:18765/password-autofill.html\n")
+        address.typeText("https://127.0.0.1:18765/password-autofill.html\n")
         XCTAssertTrue(safari.staticTexts["Local AutoFill fixture"].waitForExistence(timeout: 30), "Local fixture page did not load")
         let field = safari.secureTextFields.matching(NSPredicate(format: "label CONTAINS %@", "Fixture password")).firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 20))
+        // Ensure the user actually focuses a real login form field, not Safari's address bar.
+        let username = safari.textFields.matching(NSPredicate(format: "label == %@", "Fixture username")).firstMatch
+        XCTAssertTrue(username.waitForExistence(timeout: 15))
+        username.tap()
         field.tap()
+        Thread.sleep(forTimeInterval: 2)
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let systemLabels = ["Passwords", "AutoFill Password", "AutoFill", "Password AutoFill", "Other Passwords"]
+        let systemLabels = ["Passwords", "AutoFill Password", "AutoFill", "Password AutoFill", "Other Passwords", "AutoFill Passwords", "Choose Password"]
         func findSystemControl(_ labels: [String]) -> XCUIElement? {
             for target in [safari, springboard] {
                 for label in labels {
@@ -350,7 +355,12 @@ final class KiyoProviderUITests: XCTestCase {
             }
             return nil
         }
-        var menu = findSystemControl(systemLabels)
+        var menu: XCUIElement?
+        let menuDeadline = Date().addingTimeInterval(10)
+        repeat {
+            menu = findSystemControl(systemLabels)
+            if menu == nil { Thread.sleep(forTimeInterval: 0.5) }
+        } while menu == nil && Date() < menuDeadline
         if menu == nil {
             field.press(forDuration: 1.1)
             menu = findSystemControl(systemLabels)

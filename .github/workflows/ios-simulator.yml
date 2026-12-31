@@ -124,14 +124,22 @@ jobs:
         run: |
           set -o pipefail
           xcrun simctl uninstall "$SIMULATOR_ID" io.github.chansoo1280.kiyo || true
-          python3 -m http.server 18765 --bind 127.0.0.1 --directory scripts/ios/fixtures > "$RUNNER_TEMP/kiyo-loopback.log" 2>&1 &
+          # Only disposable simulator trust is changed. Generate new ephemeral local
+          # certs on each run; never use a production CA, domain, or user secret.
+          tls="$(mktemp -d "$RUNNER_TEMP/kiyo-fixture-tls.XXXXXX")"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -sha256 -subj "/CN=KIYO temporary simulator fixture CA" -keyout "$tls/ca.key" -out "$tls/ca.pem" -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign,cRLSign"
+          openssl req -new -newkey rsa:2048 -nodes -sha256 -subj "/CN=localhost" -keyout "$tls/server.key" -out "$tls/server.csr"
+          printf 'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=DNS:localhost,IP:127.0.0.1\n' > "$tls/server.ext"
+          openssl x509 -req -in "$tls/server.csr" -CA "$tls/ca.pem" -CAkey "$tls/ca.key" -CAcreateserial -out "$tls/server.pem" -days 1 -sha256 -extfile "$tls/server.ext"
+          xcrun simctl keychain "$SIMULATOR_ID" add-root-cert "$tls/ca.pem"
+          python3 scripts/ios/serve-autofill-fixture.py "$tls/server.pem" "$tls/server.key" > "$RUNNER_TEMP/kiyo-loopback.log" 2>&1 &
           server=$!
-          trap 'kill "$server" 2>/dev/null || true' EXIT
+          trap 'kill "$server" 2>/dev/null || true; rm -f "$tls"/ca.key "$tls"/ca.pem "$tls"/ca.srl "$tls"/server.key "$tls"/server.csr "$tls"/server.pem "$tls"/server.ext; rmdir "$tls"' EXIT
           for try in {1..20}; do
-            curl -fsS http://127.0.0.1:18765/password-autofill.html > /dev/null && break
+            curl --cacert "$tls/ca.pem" -fsS https://127.0.0.1:18765/password-autofill.html > /dev/null && break
             sleep 1
           done
-          curl -fsS http://127.0.0.1:18765/password-autofill.html > /dev/null
+          curl --cacert "$tls/ca.pem" -fsS https://127.0.0.1:18765/password-autofill.html > /dev/null
           xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:KiyoUITests/KiyoProviderUITests/testActualSafariPasswordAutoFill -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 420 -resultBundlePath "$RUNNER_TEMP/KiyoSafari.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test-without-building | tee "$RUNNER_TEMP/kiyo-safari.log"
       - name: Upload failure evidence
         if: failure()
