@@ -59,6 +59,15 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:VaultCoreTests -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 240 -resultBundlePath "$RUNNER_TEMP/KiyoCore.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test-without-building | tee "$RUNNER_TEMP/kiyo-core.log"
+      - name: Verify native-generated portable passkey with WebCrypto
+        if: ${{ !cancelled() && steps.native_core.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          container="$(xcrun simctl get_app_container "$SIMULATOR_ID" io.github.chansoo1280.kiyo data)"
+          fixture="$container/tmp/kiyo-synthetic-passkey-interop.json"
+          trap 'rm -f "$fixture"' EXIT
+          test -f "$fixture"
+          node scripts/ios/verify-native-passkey-interop.mjs "$fixture"
       - name: Upload core failure evidence immediately
         if: ${{ !cancelled() && steps.native_core.outcome == 'failure' }}
         uses: actions/upload-artifact@v4

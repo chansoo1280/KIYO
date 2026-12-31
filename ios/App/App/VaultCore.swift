@@ -39,13 +39,12 @@ struct VaultEnvelope: Codable {
               (Data(base64Encoded: ciphertext)?.count ?? 0) >= 16 else { throw VaultCoreError.invalidRecord }
     }
 
-    func open(pin: String) throws -> Data {
+    private func deriveKey(pin: String) throws -> Data {
         guard (4...20).contains(pin.utf16.count),
-              let saltBytes = Data(base64Encoded: salt),
-              let nonceBytes = Data(base64Encoded: iv),
-              let combined = Data(base64Encoded: ciphertext) else { throw VaultCoreError.unauthorized }
+              let saltBytes = Data(base64Encoded: salt) else { throw VaultCoreError.unauthorized }
         var key = Data(count: 32)
-        let password = Data(pin.utf8)
+        var password = Data(pin.utf8)
+        defer { password.resetBytes(in: 0..<password.count) }
         let status = key.withUnsafeMutableBytes { out in
             password.withUnsafeBytes { secret in
                 saltBytes.withUnsafeBytes { salt in
@@ -57,12 +56,42 @@ struct VaultEnvelope: Codable {
                 }
             }
         }
-        guard status == kCCSuccess else { throw VaultCoreError.invalidKey }
-        defer { key.resetBytes(in: 0..<key.count) }
+        guard status == kCCSuccess else { key.resetBytes(in: 0..<key.count); throw VaultCoreError.invalidKey }
+        return key
+    }
+
+    private func open(key: SymmetricKey) throws -> Data {
+        guard let nonceBytes = Data(base64Encoded: iv),
+              let combined = Data(base64Encoded: ciphertext) else { throw VaultCoreError.unauthorized }
         let box = try AES.GCM.SealedBox(nonce: AES.GCM.Nonce(data: nonceBytes),
                                        ciphertext: combined.dropLast(16), tag: combined.suffix(16))
-        return try AES.GCM.open(box, using: SymmetricKey(data: key))
+        return try AES.GCM.open(box, using: key)
     }
+
+    func open(pin: String) throws -> Data {
+        var bytes = try deriveKey(pin: pin)
+        defer { bytes.resetBytes(in: 0..<bytes.count) }
+        return try open(key: SymmetricKey(data: bytes))
+    }
+
+    // Authenticate the existing v1 envelope before allowing any modification.
+    // Reuse the authenticated PIN-derived key/salt, but never reuse an AES-GCM nonce.
+    func updating(pin: String, transform: (Data) throws -> Data) throws -> Data {
+        var bytes = try deriveKey(pin: pin)
+        defer { bytes.resetBytes(in: 0..<bytes.count) }
+        let key = SymmetricKey(data: bytes)
+        var original = try open(key: key)
+        defer { original.resetBytes(in: 0..<original.count) }
+        var changed = try transform(original)
+        defer { changed.resetBytes(in: 0..<changed.count) }
+        let sealed = try AES.GCM.seal(changed, using: key)
+        return try JSONSerialization.data(withJSONObject: [
+            "version": 1, "encrypted": true, "salt": salt,
+            "iv": sealed.nonce.withUnsafeBytes { Data($0) }.base64EncodedString(),
+            "ciphertext": (sealed.ciphertext + sealed.tag).base64EncodedString()
+        ], options: [.sortedKeys])
+    }
+
 }
 
 struct KiyoKeychain {

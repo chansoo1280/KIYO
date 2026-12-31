@@ -82,6 +82,74 @@ final class VaultCoreTests: XCTestCase {
     }
 
 
+    func testNativePasskeyRegistrationPortableEnvelopeAndCAS() throws {
+        let existing = Data(#"{"version":1,"encrypted":true,"salt":"AQEBAQEBAQEBAQEBAQEBAQ==","iv":"AgICAgICAgICAgIC","ciphertext":"qKjYQ7uxUXodn7w+fBqs2FTMXP6Xqh6HpxsSzHa0DkJWLt3RBqvNevq4sYKipAnj6LcU3QR2WexU/mp7pjLXzm6iAf6VPkp970i/zpUGNqJn7ZCpen/g+LeejuEvTGEiuvaA3HSCCuqShgofeaAFYg=="}"#.utf8)
+        let envelope = try VaultEnvelope(data: existing)
+        let rp = "localhost"
+        let handle = Data([1, 2, 3, 4, 5])
+        let hash = Data(repeating: 0x37, count: 32)
+        let generated = try NativePasskeyCore.registration(verifiedRP: rp, userHandle: handle, clientDataHash: hash, supportsES256: true)
+        XCTAssertEqual(generated.credentialID.count, 32)
+        XCTAssertEqual(generated.authenticatorData.prefix(37), Data(SHA256.hash(data: Data(rp.utf8))) + Data([0x4d, 0, 0, 0, 0]))
+        XCTAssertEqual(generated.authenticatorData.subdata(in: 55..<87), generated.credentialID)
+        XCTAssertTrue(generated.attestationObject.suffix(generated.authenticatorData.count) == generated.authenticatorData)
+        XCTAssertThrowsError(try NativePasskeyCore.registration(verifiedRP: rp, userHandle: handle, clientDataHash: hash, supportsES256: false))
+        XCTAssertThrowsError(try NativePasskeyCore.registration(verifiedRP: "https://localhost", userHandle: handle, clientDataHash: hash, supportsES256: true))
+        XCTAssertThrowsError(try NativePasskeyCore.registration(verifiedRP: rp, userHandle: Data(), clientDataHash: hash, supportsES256: true))
+
+        // A newly generated portable key must sign using the same assertion path.
+        let assertion = try NativePasskeyCore.assertion(privateKey: generated.privateKey, storedRP: rp, requestedRP: rp, clientDataHash: hash)
+        let publicKey = try P256.Signing.PublicKey(x963Representation: generated.publicKey)
+        XCTAssertTrue(publicKey.isValidSignature(try P256.Signing.ECDSASignature(derRepresentation: assertion.signature), for: assertion.authenticatorData + hash))
+
+        var invoked = false
+        XCTAssertThrowsError(try envelope.updating(pin: "0000") { data in invoked = true; return data })
+        XCTAssertFalse(invoked, "Unverified PIN must never reach a mutation")
+        let resealed = try envelope.updating(pin: "184726") { plaintext in
+            var value = try XCTUnwrap(JSONSerialization.jsonObject(with: plaintext) as? [String: Any])
+            value["syntheticInteroperabilityPasskey"] = generated.privateKey
+            return try JSONSerialization.data(withJSONObject: value, options: [.sortedKeys])
+        }
+        let updatedEnvelope = try VaultEnvelope(data: resealed)
+        XCTAssertEqual(updatedEnvelope.salt, envelope.salt)
+        XCTAssertNotEqual(updatedEnvelope.iv, envelope.iv)
+        let updated = try XCTUnwrap(JSONSerialization.jsonObject(with: updatedEnvelope.open(pin: "184726")) as? [String: Any])
+        XCTAssertEqual(updated["fileName"] as? String, "fixture.json")
+        XCTAssertEqual(updated["syntheticInteroperabilityPasskey"] as? String, generated.privateKey)
+        XCTAssertThrowsError(try updatedEnvelope.open(pin: "0000"))
+
+        let dir = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let key = SymmetricKey(size: .bits256)
+        let store = VaultStore(directory: dir, shared: true, keyProvider: { _ in key })
+        var record = VaultRecord(id: "fixture.json", fileName: "fixture.json", fileData: String(decoding: existing, as: UTF8.self), encrypted: true, salt: envelope.salt, createdAt: 1, updatedAt: 1)
+        let first = try store.put(record, expectedRevision: nil)
+        record.fileData = String(decoding: resealed, as: UTF8.self)
+        record.updatedAt = 2
+        let written = try store.put(record, expectedRevision: first.revision)
+        XCTAssertNotEqual(first.revision, written.revision)
+        XCTAssertThrowsError(try store.put(first.record, expectedRevision: first.revision))
+        let onDisk = try Data(contentsOf: dir.appendingPathComponent("vault-records.aes"))
+        XCTAssertNil(onDisk.range(of: Data(generated.privateKey.utf8)))
+
+        #if targetEnvironment(simulator)
+        // This disposable synthetic fixture contains the key only INSIDE the PIN-encrypted
+        // envelope. CI reads and deletes it locally for independent WebCrypto interop.
+        let fixture = try JSONSerialization.data(withJSONObject: [
+            "envelope": String(decoding: resealed, as: UTF8.self),
+            "publicKey": generated.publicKey.base64EncodedString(),
+            "credentialID": generated.credentialID.base64EncodedString(),
+            "registrationAuthData": generated.authenticatorData.base64EncodedString(),
+            "attestation": generated.attestationObject.base64EncodedString(),
+            "assertionAuthData": assertion.authenticatorData.base64EncodedString(),
+            "signature": assertion.signature.base64EncodedString(),
+            "clientDataHash": hash.base64EncodedString()
+        ])
+        let output = FileManager.default.temporaryDirectory.appendingPathComponent("kiyo-synthetic-passkey-interop.json")
+        try fixture.write(to: output, options: [.atomic, .completeFileProtection])
+        #endif
+    }
+
     func testRealSimulatorKeychainRoundTripAndRemoval() throws {
         let chain = KiyoKeychain(service: "kiyo.synthetic.test." + UUID().uuidString)
         let value = Data(repeating: 0x51, count: 32)

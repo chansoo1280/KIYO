@@ -1,5 +1,6 @@
 import Foundation
 import CryptoKit
+import Security
 
 struct PasswordCredentialLookup {
     struct Match: Equatable {
@@ -76,6 +77,73 @@ struct NativePasskeyCore {
 
     static func encodeBase64URL(_ data: Data) -> String {
         data.base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+    }
+
+    struct Registration {
+        let credentialID: Data
+        let privateKey: String
+        let userHandle: String
+        let authenticatorData: Data
+        let attestationObject: Data
+        let publicKey: Data
+    }
+
+    // Explicit PKCS#8 (PrivateKeyInfo + RFC5915 ECPrivateKey). Do not assume
+    // CryptoKit's generic DER representation has a specific cross-platform wrapper.
+    private static func der(_ tag: UInt8, _ value: Data) -> Data {
+        let length = value.count < 128 ? Data([UInt8(value.count)]) : Data([0x81, UInt8(value.count)])
+        return Data([tag]) + length + value
+    }
+
+    private static func portablePKCS8(_ key: P256.Signing.PrivateKey) -> Data {
+        let algorithm = Data([0x06, 0x07, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01,
+                              0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07])
+        let point = key.publicKey.x963Representation
+        var scalar = key.rawRepresentation
+        defer { scalar.resetBytes(in: 0..<scalar.count) }
+        var inner = der(0x30, Data([0x02, 0x01, 0x01]) + der(0x04, scalar) + der(0xa1, der(0x03, Data([0]) + point)))
+        defer { inner.resetBytes(in: 0..<inner.count) }
+        return der(0x30, Data([0x02, 0x01, 0x00]) + der(0x30, algorithm) + der(0x04, inner))
+    }
+
+    // Called only after explicit user verification in eventual provider wiring.
+    // In this stage this core is tested but the OS passkey capability is not advertised.
+    static func registration(verifiedRP: String, userHandle: Data, clientDataHash: Data, supportsES256: Bool) throws -> Registration {
+        guard supportsES256, PasswordCredentialLookup.domain(verifiedRP, isURL: false) == verifiedRP,
+              (1...64).contains(userHandle.count), clientDataHash.count == 32 else { throw VaultCoreError.invalidCredential }
+        var credentialID = Data(count: 32)
+        guard credentialID.withUnsafeMutableBytes({ SecRandomCopyBytes(kSecRandomDefault, 32, $0.baseAddress!) }) == errSecSuccess else { throw VaultCoreError.invalidCredential }
+        let key = P256.Signing.PrivateKey()
+        let point = key.publicKey.x963Representation
+        guard point.count == 65, point.first == 4 else { throw VaultCoreError.invalidCredential }
+        var keyBytes = portablePKCS8(key)
+        defer { keyBytes.resetBytes(in: 0..<keyBytes.count) }
+
+        // Match the existing Android KIYO AAGUID and fixed canonical COSE EC2 ES256 key.
+        let product = UUID(uuidString: "3a662a79-e250-47d2-bfc5-6c27cfbc3956")!
+        let productBytes = withUnsafeBytes(of: product.uuid) { Data($0) }
+        var auth = Data(SHA256.hash(data: Data(verifiedRP.utf8)))
+        auth += Data([0x4d, 0, 0, 0, 0]) + productBytes + Data([0, 32]) + credentialID
+        var cose = Data([0xa5, 0x01, 0x02, 0x03, 0x26, 0x20, 0x01, 0x21, 0x58, 0x20])
+        cose.append(point.subdata(in: 1..<33))
+        cose.append(Data([0x22, 0x58, 0x20]))
+        cose.append(point.subdata(in: 33..<65))
+        auth.append(cose)
+        // CBOR map: fmt:"none", attStmt:{}, authData: byte string.
+        guard auth.count < 256 else { throw VaultCoreError.invalidCredential }
+        var attestation = Data([0xa3, 0x63])
+        attestation.append(Data("fmt".utf8))
+        attestation.append(Data([0x64]))
+        attestation.append(Data("none".utf8))
+        attestation.append(Data([0x67]))
+        attestation.append(Data("attStmt".utf8))
+        attestation.append(Data([0xa0, 0x68]))
+        attestation.append(Data("authData".utf8))
+        attestation.append(Data([0x58, UInt8(auth.count)]))
+        attestation.append(auth)
+        return Registration(credentialID: credentialID, privateKey: encodeBase64URL(keyBytes),
+                            userHandle: encodeBase64URL(userHandle), authenticatorData: auth,
+                            attestationObject: attestation, publicKey: point)
     }
 
     static func assertion(privateKey: String, storedRP: String, requestedRP: String, clientDataHash: Data) throws -> Assertion {

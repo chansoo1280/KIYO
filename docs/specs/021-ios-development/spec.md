@@ -108,3 +108,14 @@ Apple 공식 참고: https://developer.apple.com/documentation/security/enabling
 Files 전용 E2E: 실제 암호화 백업 저장 → 실제 native picker 선택 → 틀린 백업 비밀번호 거절 → 올바른 비밀번호 복원 → 완료된 새 볼트와 복구된 계정 및 이메일 확인 성공. 마지막 원본 볼트 확인 동선에서는 상세 시트 닫힘 애니메이션 중 즉시 탐색해 설정을 찾지 못했다. 다음 사용자 접근 가능한 설정/뒤로 가기 버튼을 기다려 이동하도록 보완한다. 실제 복사 가져오기에서 앱 임시 저장소/Inbox 내부의 regular file임이 확인되는 복사본만 정리하며 원본 파일은 삭제하지 않는다. 실행은 전체 PASS 이전에 병합하지 않는다.
 
 [run 52933056418](https://github.com/chansoo1280/KIYO/actions/runs/52933056418): 최신 Apple 요청 API/Native plugin 포함 확장 및 앱/XCTest 빌드 성공, 코어 10/10 PASS. **전체 실제 Files 암호화 내보내기/가져오기 XCUITest PASS(158.283초)**: 원본 볼트 보존 최종 확인 포함. **실제 OS 공급자 활성화·로컬 해제 XCUITest PASS(74.186초)**. 공통 CI [52933060901](https://github.com/chansoo1280/KIYO/actions/runs/52933060901) 성공. 일반 앱 UI는 이번 runner에서 재실행 후 WKWebView 접근성 트리가 내용 없는 상태였고 launch 31초, AX 조회 19초 지연으로 PIN 화면 20초 대기 제한 실패; 실제 PIN 화면/assertion은 유지하며 cold-start 대기 한도를 늘린다. 첫 Safari E2E는 실제 앱 계정에 URL 입력까지 진행했으나 확장된 사이트 설정 아래 키보드가 남아 있어 이메일 입력 포커스 확보 실패로 브라우저 진입 전 중단됐다. 합성 기본 입력 먼저 완료하고 키보드를 닫아 사이트 설정을 여는 순서로 변경, iOS 전용 화면에서 Android 패키지 입력 및 동기화 안내를 숨긴다(내부 portable metadata 미변경). 대상 회귀 33/33, 타입 검사 성공. 실제 Safari 필드 자동완성 검증은 아직 완료되지 않았다.
+
+### 네이티브 패스키 생성 및 portable 암호문 호환성 코어 (OS 미연결)
+
+Apple의 iOS17+ `ASPasskeyCredentialRequest`/등록·인증 완료 API는 확인했다. OS 등록은 실제 사용자 PIN 및 정확 RP, 지원 ES256, userHandle/credentialID/제외 목록 검증 뒤에만 허용할 계획이다. 앱·확장 양쪽 ProvidesPasskeys capability는 아직 켜지 않는다. 현재 코어 단계는 다음 테스트를 추가한다.
+
+- 원래 v1 암호문을 PIN으로 인증한 후에만 갱신 transform 실행, 같은 salt/PBKDF2 100k 및 fresh AES-GCM nonce, 기존 WebCrypto 형식 유지. 틀린 PIN이면 변경 closure를 호출하지 않는다.
+- CryptoKit P256 소프트웨어 키의 명시적 PKCS#8 wrapper, Android와 동일 제품 AAGUID·COSE EC2 ES256·fmt:none attestation, 32-byte CSPRNG credentialID. 생성한 키로 실제 native assertion 검증. RP/userHandle/hash/지원 알고리즘 거절.
+- 합성 v1 envelope에 새 키를 넣어 실제 암호화 CAS 저장, stale revision 거절. 이는 portable 호환성 fixture이며 실제 AccountPasskey 등록은 아직 아니다.
+- 실제 Simulator XCTest에서 생성된 합성 키는 PIN 암호문 안에만 담아 로컬 일회성 host 파일로 전달하며, 독립 Node WebCrypto가 v1 복호화→PKCS#8 import→sign/verify 및 native signature·RP hash·COSE·AAGUID·attestation을 검증한다. 확인 후 파일을 삭제하고 로그·artifact에는 private key를 넣지 않는다. Node verifier 및 DER 구조의 독립 합성 자체검사만 완료, native XCTest/실제 생성 키의 cross-runtime 확인은 실행 전이다.
+
+이후 실제 OS 요청에서 등록 응답 전 정확한 AccountPasskey schema 내 durable CAS 및 재조회, 앱 foreground revision 충돌 처리/자동백업, PIN 및 취소 처리, 실제 Safari create/get E2E가 필요하다. Apple 완료 핸들러의 expired Bool은 RP 등록 성공이 아니므로 불확실한 완료 후 기존 데이터를 삭제하거나 자동 롤백하지 않는다. 실기기/유료 서명 미포함.
