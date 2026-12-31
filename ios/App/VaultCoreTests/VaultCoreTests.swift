@@ -205,6 +205,7 @@ final class VaultCoreTests: XCTestCase {
         XCTAssertEqual(rows.count, 2)
         XCTAssertEqual(rows[1]["templateId"] as? String, "login-template")
         XCTAssertEqual(rows[1]["id"] as? Int, 2)
+        XCTAssertEqual((rows[1]["fields"] as? [[String: Any]])?.first?["id"] as? String, "login-template-1")
         XCTAssertEqual(try NativePasskeyVault.find(in: newAccount, rp: "example.test", allowed: []).count, 2)
     }
     func testRealSimulatorKeychainRoundTripAndRemoval() throws {

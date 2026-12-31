@@ -253,9 +253,9 @@ struct NativePasskeyVault {
             let templates = vault["templates"] as! [[String: Any]]
             let templateID = templates.first { $0["name"] as? String == "로그인" }?["id"] as? String ?? "default-template"
             let fields: [[String: Any]] = [
-                ["id": "(templateID)-1", "label": "아이디/이메일", "type": "email", "value": userName, "order": 1],
-                ["id": "(templateID)-2", "label": "비밀번호", "type": "password", "value": "", "order": 2],
-                ["id": "(templateID)-3", "label": "메모", "type": "textarea", "value": "", "order": 3]
+                ["id": "\(templateID)-1", "label": "아이디/이메일", "type": "email", "value": userName, "order": 1],
+                ["id": "\(templateID)-2", "label": "비밀번호", "type": "password", "value": "", "order": 2],
+                ["id": "\(templateID)-3", "label": "메모", "type": "textarea", "value": "", "order": 3]
             ]
             accounts.append(["id": id, "templateId": templateID, "title": rp, "tags": [String](), "favorite": false,
                              "fields": fields, "createdAt": now, "updatedAt": now, "domain": rp,

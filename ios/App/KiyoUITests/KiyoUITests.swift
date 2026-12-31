@@ -408,8 +408,7 @@ final class KiyoProviderUITests: XCTestCase {
         let address = safari.textFields.matching(NSPredicate(format: "label CONTAINS[c] %@ OR label CONTAINS[c] %@ OR label CONTAINS[c] %@", "Address", "Search", "website")).firstMatch
         XCTAssertTrue(address.waitForExistence(timeout: 30))
         address.tap()
-        address.typeText("https://localhost:18765/passkey.html
-")
+        address.typeText("https://localhost:18765/passkey.html\n")
         XCTAssertTrue(safari.staticTexts["Local WebAuthn fixture"].waitForExistence(timeout: 30), "Trusted loopback must load")
         let apps = [safari, springboard]
         func visible(_ labels: [String], type: XCUIElement.ElementType) -> XCUIElement? {
@@ -431,7 +430,7 @@ final class KiyoProviderUITests: XCTestCase {
                 else if let alternatives = visible(["Other Options", "More Options", "Other Passwords", "Use Another Passkey", "Other Passkeys"], type: .button) { alternatives.tap() }
                 Thread.sleep(forTimeInterval: 0.5)
             } while Date() < deadline
-            let pin = try XCTUnwrap(input, "KIYO native provider PIN prompt required: (safari.debugDescription)")
+            let pin = try XCTUnwrap(input, "KIYO native provider PIN prompt required: \(safari.debugDescription)")
             pin.tap()
             pin.typeText("184726")
             let confirm = try XCTUnwrap(visible([register ? "등록" : "확인"], type: .button), "Credential provider PIN action required")

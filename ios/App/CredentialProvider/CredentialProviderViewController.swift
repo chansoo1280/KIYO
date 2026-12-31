@@ -108,6 +108,8 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
     }
 
     override func prepareInterfaceForExtensionConfiguration() {
+        requestGeneration = UUID()
+        passkeyOperation = nil
         guard Bundle.main.object(forInfoDictionaryKey: "KiyoSharedVaultEnabled") as? Bool == true else { finishError(.failed); return }
         let title = UILabel()
         title.text = "KIYO 자동완성 설정"
@@ -145,12 +147,10 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
             switch operation {
             case let .register(rp, name, _, _, _):
                 title.text = "KIYO 패스키 등록"
-                message.text = "(rp) · (name)
-PIN 확인 후 이 볼트에 패스키를 등록합니다."
+                message.text = "\(rp) · \(name)\nPIN 확인 후 이 볼트에 패스키를 등록합니다."
             case let .assert(rp, _, _, _):
                 title.text = "KIYO 패스키 인증"
-                message.text = "(rp)
-PIN 확인 후 이 사이트의 패스키를 선택합니다."
+                message.text = "\(rp)\nPIN 확인 후 이 사이트의 패스키를 선택합니다."
             }
         }
         let pin = UITextField()
@@ -161,10 +161,10 @@ PIN 확인 후 이 사이트의 패스키를 선택합니다."
         let unlock = UIButton(type: .system)
         unlock.setTitle("확인", for: .normal)
         if case .register? = passkeyOperation { unlock.setTitle("등록", for: .normal) }
-        unlock.addAction(UIAction { [weak self, weak pin] _ in
+        unlock.addAction(UIAction { [weak self, weak pin, weak unlock] _ in
             guard let value = pin?.text else { return }
             pin?.text = nil
-            unlock.isEnabled = false
+            unlock?.isEnabled = false
             self?.unlockPIN(value)
         }, for: .touchUpInside)
         let cancel = UIButton(type: .system)
@@ -227,19 +227,21 @@ PIN 확인 후 이 사이트의 패스키를 선택합니다."
                                defaults: UserDefaults, name: String, selected: VersionedVault,
                                store: VaultStore, limiter: ProviderPINLimiter) {
         guard passkeyAvailable, limiter.canAttempt() else { finishError(.failed); return }
-        func valid() -> Bool {
-            generation == self.requestGeneration && self.passkeyAvailable &&
+        let valid: () -> Bool = { [weak self] in
+            guard let self else { return false }
+            return generation == self.requestGeneration && self.passkeyAvailable &&
             defaults.bool(forKey: "passwordProviderEnabled") && defaults.string(forKey: "passwordProviderVault") == name
         }
         DispatchQueue.global(qos: .userInitiated).async {
             // Count only genuine PIN failures, not duplicate/excluded credentials or CAS conflicts.
-            let plain: Data
+            var plain: Data
             do {
                 plain = try VaultEnvelope(data: Data(selected.record.fileData.utf8)).open(pin: pin)
             } catch {
                 DispatchQueue.main.async { guard valid() else { return }; limiter.failed(); self.finishError(.failed) }
                 return
             }
+            defer { plain.resetBytes(in: 0..<plain.count) }
             guard DispatchQueue.main.sync(execute: { valid() }) else { return }
             limiter.reset()
             do {
