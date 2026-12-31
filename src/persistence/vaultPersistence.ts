@@ -1,3 +1,4 @@
+import { KiyoIOSProvider } from "@/plugins/kiyoiosprovider";
 import { withoutPasskeys } from "@/models/passkey";
 import { enqueueBackup, invalidatePasskeyRequests, vaultEpoch, withVaultWrite, type VaultWrite } from "./vaultWriteQueue";
 import { Capacitor } from "@capacitor/core";
@@ -348,6 +349,7 @@ export const closeDataFile = (): Promise<void> => {
 };
 
 const closeInside = async (): Promise<void> => {
+  if (Capacitor.getPlatform() === "ios") await KiyoIOSProvider.disable();
   activeLineage++;
   useUnsavedChangesStore.getState().reset();
   await useSessionStore.getState().clearSession();

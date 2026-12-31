@@ -13,10 +13,15 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
 
     override func prepareInterfaceToProvideCredential(for credentialIdentity: ASPasswordCredentialIdentity) {
         requestedIdentity = credentialIdentity
-        prepareCredentialList(for: [credentialIdentity.serviceIdentifier])
+        prepareList(for: [credentialIdentity.serviceIdentifier])
     }
 
     override func prepareCredentialList(for serviceIdentifiers: [ASCredentialServiceIdentifier]) {
+        requestedIdentity = nil
+        prepareList(for: serviceIdentifiers)
+    }
+
+    private func prepareList(for serviceIdentifiers: [ASCredentialServiceIdentifier]) {
         requestGeneration = UUID()
         pendingServices = Set(serviceIdentifiers.compactMap { identifier in
             Self.domain(identifier.identifier, isURL: identifier.type == .URL)
@@ -29,6 +34,30 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
         showPIN()
     }
 
+    override func prepareInterfaceForExtensionConfiguration() {
+        guard Bundle.main.object(forInfoDictionaryKey: "KiyoSharedVaultEnabled") as? Bool == true else { finishError(.failed); return }
+        let title = UILabel()
+        title.text = "KIYO 자동완성 설정"
+        title.font = .preferredFont(forTextStyle: .title2)
+        let body = UILabel()
+        body.text = "암호화된 볼트만 선택할 수 있으며 요청마다 PIN을 확인합니다."
+        body.numberOfLines = 0
+        let done = UIButton(type: .system)
+        done.setTitle("설정 완료", for: .normal)
+        done.addAction(UIAction { [weak self] _ in self?.extensionContext.completeExtensionConfigurationRequest() }, for: .touchUpInside)
+        let stack = UIStackView(arrangedSubviews: [title, body, done])
+        stack.axis = .vertical
+        stack.spacing = 16
+        view.backgroundColor = .systemBackground
+        view.subviews.forEach { $0.removeFromSuperview() }
+        view.addSubview(stack)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            stack.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 24),
+            stack.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 20),
+            stack.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -20)
+        ])
+    }
     private func showPIN() {
         let stack = UIStackView()
         stack.axis = .vertical

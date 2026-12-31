@@ -1,3 +1,4 @@
+import { IOSProviderSection } from "./IOSProviderSection";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Capacitor } from "@capacitor/core";
 import { Link } from "react-router-dom";
@@ -143,12 +144,13 @@ export const AutofillSection: React.FC = () => {
 
   useAppResume(checkStatus);
 
+  if (Capacitor.getPlatform() === "ios") return <IOSProviderSection />;
   if (Capacitor.getPlatform() !== "android") {
     return (
       <SettingsSection>
         <SettingsRow label="자동완성 서비스">
           <span className="text-xs text-[var(--color-text-muted)]">
-            {Capacitor.getPlatform() === "ios" ? "iOS 시스템 자동완성은 개발 검증 중입니다." : "Android에서만 사용 가능"}
+            Android에서만 사용 가능
           </span>
         </SettingsRow>
       </SettingsSection>

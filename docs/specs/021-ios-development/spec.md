@@ -77,3 +77,10 @@ Android 기준은 `android/app/src/androidTest`의 17개 클래스, `@Test` 62�
 - Files 성공 복원: 암호화된 수동 백업 저장(이 iPhone의 사용자가 고른 폴더), 새로 열기, 내보내기 비밀번호 확인, 계정 동일성 및 이전 볼트의 보존. 자동백업 세대와 폴더 권한 철회 검증은 실제 로컬 Files provider의 동작을 사용한다. 제품 단위 테스트의 real file 쓰기와 E2E 파일 선택기 취소를 성공 복원으로 합산하지 않는다.
 - Simulator Face ID: Features > Face ID > Enrolled, 등록 화면에서 실제 biometric prompt를 띄운 뒤 Matching Face/Non-matching Face, 등록 삭제 후 PIN 대체. 해당 환경에서의 OS 모의 성공은 실기기 보안 검증과 분리 기록한다.
 - 실제 system provider: App Group/Keychain Sharing/AutoFill entitlement 서명 검증, 명시적 공유 활성 볼트 및 데이터 이동 UX/검증, 시스템 설정에서 공급자 선택, synthetic 웹 페이지의 정상·악성 RP와 패스키 등록/assertion/취소, 최근 변경 및 자동 저장. 무료 Personal Team 실기기 AutoFill capability 부재/유료 가입 보류를 우회하지 않는다.
+## Simulator 전용 실제 AutoFill 활성화 실험 (추가, 2026-12-31)
+
+Apple DTS는 Simulator가 provisioning profile을 통한 entitlement 승인 강제를 하지 않음을 명시한다([DTS](https://developer.apple.com/forums/thread/791736)). 따라서 별도 실험 경로에서만 `configure-provider-simulator.rb`를 실행해 simulator용 App Group(`group.io.github.chansoo1280.kiyo.simulator`) 및 동일 Keychain access group, app/extension 양쪽 AutoFill entitlement, extension embed를 구성한다. 기본 앱의 private storage 모드와 실제 기기의 서명 설정은 바꾸지 않는다. 실험 빌드는 `SUPPORTED_PLATFORMS=iphonesimulator`, native simulator-only guard로 실제 iPhone 실행을 거부한다. 무료 Apple account의 기기 entitlement 제한이나 유료 가입 요건을 우회하지 않는다.
+
+실험 화면에서 현재 암호화 볼트를 PIN으로 재인증해 선택하고, 공식 [ASSettingsHelper](https://developer.apple.com/documentation/authenticationservices/assettingshelper)의 사용자 동의 시스템 활성화 프롬프트를 호출한다. `ASCredentialIdentityStore.getState().isEnabled`가 실제 활성화됨을 반환했을 때만 성공 판정한다([Apple DTS 관련 설명](https://developer.apple.com/forums/thread/828372)). 공급자 화면에 표시된 것만으로 성공 판정하지 않는다. PINless 데이터, 평문 개인키, 자동 identity export를 허용하지 않는다. 현재 볼트 변경/이동 시 로컬 제공을 해제한다. 해제는 해당 볼트 제공 정책을 끄는 것이며 OS 전체 공급자 토글을 조용히 변경하지 않는다. 실제 OS 등록/설정 활성화와 로컬 선택/해제 시험은 별도의 `KiyoProviderUITests`로 분리한다. 실제 사이트 credential fill과 passkey 등록/assertion 연결은 아직 구현·검증 완료가 아니다.
+
+이 실험은 기존 private 앱 E2E가 성공한 뒤에만 진행하며, 테스트용 합성 PIN/신규 볼트만 이용한다. CI 기록에서 시스템 프롬프트 API가 Simulator에서 실제로 동작하는지 확인한 후 추가 로컬 Safari 폼과 RP 요청 검증을 수행한다. 별도 실기기, 유료 가입, 배포, 실제 사용자 데이터 테스트는 범위 밖이다.

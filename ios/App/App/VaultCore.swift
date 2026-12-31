@@ -137,6 +137,9 @@ final class VaultStore {
 
     static func applicationStore(bundle: Bundle = .main) throws -> VaultStore {
         let shared = bundle.object(forInfoDictionaryKey: "KiyoSharedVaultEnabled") as? Bool == true
+        #if !targetEnvironment(simulator)
+        if shared && bundle.object(forInfoDictionaryKey: "KiyoProviderSimulatorOnly") as? Bool == true { throw VaultCoreError.inaccessible }
+        #endif
         let fm = FileManager.default
         let root: URL
         let chain: KiyoKeychain

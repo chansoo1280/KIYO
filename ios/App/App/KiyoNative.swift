@@ -1,4 +1,5 @@
 import UIKit
+import AuthenticationServices
 import Capacitor
 import LocalAuthentication
 import Security
@@ -191,6 +192,75 @@ public class KiyoSupportPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
+// Explicitly simulator-only integration. It is not available in the default app,
+// never exports identities to the OS store, and never accepts a plaintext vault.
+@objc(KiyoIOSProviderPlugin)
+public class KiyoIOSProviderPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "KiyoIOSProviderPlugin"
+    public let jsName = "KiyoIOSProvider"
+    public let pluginMethods: [CAPPluginMethod] = ["getStatus", "enable", "disable", "openSettings", "requestSystemEnable"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise)! }
+    private var group: UserDefaults? {
+        #if targetEnvironment(simulator)
+        guard Bundle.main.object(forInfoDictionaryKey: "KiyoProviderSimulatorOnly") as? Bool == true,
+              Bundle.main.object(forInfoDictionaryKey: "KiyoSharedVaultEnabled") as? Bool == true,
+              let name = Bundle.main.object(forInfoDictionaryKey: "KiyoAppGroup") as? String,
+              FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: name) != nil else { return nil }
+        return UserDefaults(suiteName: name)
+        #else
+        return nil
+        #endif
+    }
+    @objc func getStatus(_ call: CAPPluginCall) {
+        guard let group else { call.resolve(["available": false, "enabled": false, "osEnabled": false]); return }
+        ASCredentialIdentityStore.shared.getState { state in
+            call.resolve(["available": true, "enabled": (group.bool(forKey: "passwordProviderEnabled") && group.string(forKey: "passwordProviderVault") == call.getString("name")), "osEnabled": state.isEnabled])
+        }
+    }
+    @objc func enable(_ call: CAPPluginCall) {
+        guard let group, let name = call.getString("name"), let pin = call.getString("pin") else { call.reject("PROVIDER_UNAVAILABLE"); return }
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                let limiter = ProviderPINLimiter(defaults: group)
+                guard limiter.canAttempt() else { throw VaultCoreError.unauthorized }
+                let store = try VaultStore.applicationStore()
+                guard let current = try store.get(name), current.record.encrypted else { throw VaultCoreError.unauthorized }
+                // Require explicit PIN confirmation here, not just an unlocked JS view.
+                do { _ = try VaultEnvelope(data: Data(current.record.fileData.utf8)).open(pin: pin) } catch { limiter.failed(); throw error }
+                limiter.reset()
+                guard try store.get(name)?.revision == current.revision else { throw VaultCoreError.staleRevision }
+                group.set(false, forKey: "passwordProviderEnabled")
+                group.set(name, forKey: "passwordProviderVault")
+                group.set(true, forKey: "passwordProviderEnabled")
+                call.resolve()
+            } catch { call.reject("PROVIDER_ENABLE_FAILED") }
+        }
+    }
+    @objc func disable(_ call: CAPPluginCall) {
+        group?.set(false, forKey: "passwordProviderEnabled")
+        group?.removeObject(forKey: "passwordProviderVault")
+        call.resolve()
+    }
+    @objc func requestSystemEnable(_ call: CAPPluginCall) {
+        guard group != nil else { call.reject("PROVIDER_UNAVAILABLE"); return }
+        if #available(iOS 26.2, *) {
+            DispatchQueue.main.async {
+                ASSettingsHelper.requestToTurnOnCredentialProviderExtension { enabled in
+                    call.resolve(["enabled": enabled])
+                }
+            }
+        } else { call.reject("SETTINGS_UNAVAILABLE") }
+    }
+    @objc func openSettings(_ call: CAPPluginCall) {
+        guard group != nil else { call.reject("PROVIDER_UNAVAILABLE"); return }
+        if #available(iOS 17.0, *) {
+            DispatchQueue.main.async {
+                ASSettingsHelper.openCredentialProviderAppSettings { error in
+                    if error == nil { call.resolve() } else { call.reject("SETTINGS_UNAVAILABLE") }
+                }
+            }
+        } else { call.reject("SETTINGS_UNAVAILABLE") }
+    }
+}
 final class KiyoBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
@@ -199,6 +269,7 @@ final class KiyoBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(KiyoBackupSecretPlugin())
         bridge?.registerPluginInstance(KiyoClipboardPlugin())
         bridge?.registerPluginInstance(KiyoFilePlugin())
+        bridge?.registerPluginInstance(KiyoIOSProviderPlugin())
         bridge?.registerPluginInstance(KiyoSupportPlugin())
         let rules = """
         [{"trigger":{"url-filter":"^https?://"},"action":{"type":"block"}},{"trigger":{"url-filter":"^wss?://"},"action":{"type":"block"}}]

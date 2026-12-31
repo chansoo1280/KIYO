@@ -181,3 +181,59 @@ final class KiyoUITests: XCTestCase {
         element.typeText(text)
     }
 }
+// Only used with the separate explicitly entitled Simulator provider build.
+final class KiyoProviderUITests: XCTestCase {
+    private func button(_ app: XCUIApplication, _ title: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+    }
+    private func tap(_ element: XCUIElement, timeout: TimeInterval = 20) {
+        XCTAssertTrue(element.waitForExistence(timeout: timeout), "Missing visible control: \(element)")
+        element.tap()
+    }
+    func testActualSystemProviderActivationAndRevoke() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        if button(app, "건너뛰기").waitForExistence(timeout: 8) { button(app, "건너뛰기").tap() }
+        if button(app, "안내 그만 보기").waitForExistence(timeout: 4) { button(app, "안내 그만 보기").tap() }
+        tap(button(app, "파일 만들기"))
+        let name = app.textFields.firstMatch
+        tap(name)
+        name.typeText("Provider-simulator-" + String(UUID().uuidString.prefix(8)))
+        tap(button(app, "다음"))
+        let pin = app.secureTextFields.firstMatch
+        tap(pin)
+        pin.typeText("184726")
+        tap(button(app, "생성"))
+        tap(button(app, "설정"))
+        let autofill = app.links.matching(NSPredicate(format: "label BEGINSWITH %@", "비밀번호 자동완성")).firstMatch
+        tap(autofill)
+        XCTAssertTrue(app.staticTexts["Simulator 개발 검증 전용입니다. 실제 기기 지원은 제공하지 않습니다."].waitForExistence(timeout: 15))
+        tap(button(app, "사용"))
+        let pinConfirmation = app.secureTextFields.firstMatch
+        tap(pinConfirmation)
+        pinConfirmation.typeText("184726")
+        tap(button(app, "사용"))
+        XCTAssertTrue(button(app, "해제").waitForExistence(timeout: 20))
+        // This is Apple's actual enable prompt, not a synthetic provider response.
+        tap(button(app, "시스템 공급자 활성화"))
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allowedLabels = ["Turn On", "Enable", "Allow", "Continue", "켜기", "허용"]
+        let deadline = Date().addingTimeInterval(20)
+        while Date() < deadline && !app.staticTexts["시스템 활성화됨"].exists {
+            for target in [app, springboard] {
+                if let control = allowedLabels.map({ target.buttons[$0].firstMatch }).first(where: { $0.exists && $0.isHittable }) {
+                    control.tap()
+                    break
+                }
+                let finish = target.buttons["설정 완료"].firstMatch
+                if finish.exists && finish.isHittable { finish.tap() }
+            }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        XCTAssertTrue(app.staticTexts["시스템 활성화됨"].waitForExistence(timeout: 20), "Only ASCredentialIdentityStore.getState.isEnabled is accepted as successful activation")
+        tap(button(app, "해제"))
+        XCTAssertTrue(button(app, "사용").waitForExistence(timeout: 15))
+    }
+}

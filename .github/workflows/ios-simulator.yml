@@ -51,7 +51,14 @@ jobs:
       - name: Native core and application UI tests
         run: |
           set -o pipefail
-          xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Kiyo.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test | tee "$RUNNER_TEMP/kiyo-ios.log"
+          xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -skip-testing:KiyoUITests/KiyoProviderUITests -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Kiyo.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test | tee "$RUNNER_TEMP/kiyo-ios.log"
+      - name: Configure simulator-only real provider (no provisioning profile)
+        run: ruby scripts/ios/configure-provider-simulator.rb
+      - name: Test actual OS provider activation and revoke
+        run: |
+          set -o pipefail
+          xcrun simctl uninstall "$SIMULATOR_ID" io.github.chansoo1280.kiyo || true
+          xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:KiyoUITests/KiyoProviderUITests -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/KiyoProvider.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test | tee "$RUNNER_TEMP/kiyo-provider.log"
       - name: Upload failure evidence
         if: failure()
         uses: actions/upload-artifact@v4
@@ -60,5 +67,7 @@ jobs:
           path: |
             ${{ runner.temp }}/Kiyo.xcresult
             ${{ runner.temp }}/kiyo-ios.log
+            ${{ runner.temp }}/KiyoProvider.xcresult
+            ${{ runner.temp }}/kiyo-provider.log
           retention-days: 3
           if-no-files-found: ignore
