@@ -29,7 +29,7 @@ public class KiyoFilePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelega
         !value.isEmpty && value != "." && value != ".." && !value.contains("/") && !value.contains("\\") && !value.contains("\0")
     }
     @objc func openFile(_ call: CAPPluginCall) {
-        DispatchQueue.main.async { self.present(UIDocumentPickerViewController(forOpeningContentTypes: [.json], asCopy: false), call: call, mode: .file) }
+        DispatchQueue.main.async { self.present(UIDocumentPickerViewController(forOpeningContentTypes: [.json], asCopy: true), call: call, mode: .file) }
     }
     @objc func pickBackupFolder(_ call: CAPPluginCall) {
         DispatchQueue.main.async { self.present(UIDocumentPickerViewController(forOpeningContentTypes: [.folder], asCopy: false), call: call, mode: .folder) }

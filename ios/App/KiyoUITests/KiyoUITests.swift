@@ -7,6 +7,21 @@ final class KiyoUITests: XCTestCase {
     private func button(_ app: XCUIApplication, _ label: String) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", label, label + " ")).firstMatch
     }
+    private func account(_ app: XCUIApplication, _ title: String) -> XCUIElement {
+        // WKWebView accessibility exposes a row as one button on the list,
+        // but exposes the title itself in the account detail sheet.
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+        if row.exists { return row }
+        return app.staticTexts[title].firstMatch
+    }
+    private func accountVisible(_ app: XCUIApplication, _ title: String, timeout: TimeInterval = 20) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            if account(app, title).exists { return true }
+            Thread.sleep(forTimeInterval: 0.4)
+        } while Date() < deadline
+        return false
+    }
     private func waitTap(_ element: XCUIElement, timeout: TimeInterval = 20, file: StaticString = #filePath, line: UInt = #line) {
         let exists = element.waitForExistence(timeout: timeout)
         let application = XCUIApplication()
@@ -54,7 +69,7 @@ final class KiyoUITests: XCTestCase {
         password.tap()
         password.typeText("SyntheticOnly182!")
         waitTap(button(app, "저장"))
-        XCTAssertTrue(app.staticTexts["Native simulator account"].waitForExistence(timeout: 20))
+        XCTAssertTrue(accountVisible(app, "Native simulator account"))
 
         app.terminate()
         app.launch()
@@ -64,12 +79,12 @@ final class KiyoUITests: XCTestCase {
         lockedPIN.typeText("000000")
         waitTap(button(app, "확인"))
         XCTAssertTrue(app.staticTexts["PIN 번호가 올바르지 않습니다."].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.staticTexts["Native simulator account"].exists)
+        XCTAssertFalse(account(app, "Native simulator account").exists)
         fill(lockedPIN, "184726")
         waitTap(button(app, "확인"))
-        XCTAssertTrue(app.staticTexts["Native simulator account"].waitForExistence(timeout: 20))
+        XCTAssertTrue(accountVisible(app, "Native simulator account"))
         // Real account update, read, and copy through the Capacitor WKWebView.
-        waitTap(app.staticTexts["Native simulator account"])
+        waitTap(account(app, "Native simulator account"))
         XCTAssertTrue(app.staticTexts["fixture@example.invalid"].waitForExistence(timeout: 10))
         waitTap(button(app, "비밀번호 복사"))
         let copied = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", "복사했습니다", "복사됨")).firstMatch
@@ -77,7 +92,7 @@ final class KiyoUITests: XCTestCase {
         waitTap(button(app, "수정"))
         replaceText(labeled(app.textFields, "제목"), with: "Edited simulator account")
         waitTap(button(app, "저장"))
-        XCTAssertTrue(app.staticTexts["Edited simulator account"].waitForExistence(timeout: 20))
+        XCTAssertTrue(accountVisible(app, "Edited simulator account"))
         if button(app, "닫기").exists { button(app, "닫기").tap() }
         // Change app PIN using the actual settings path, then test both old and new PIN.
         waitTap(button(app, "설정"))
@@ -94,10 +109,10 @@ final class KiyoUITests: XCTestCase {
         fill(pinAfterChange, "184726")
         waitTap(button(app, "확인"))
         XCTAssertTrue(app.staticTexts["PIN 번호가 올바르지 않습니다."].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.staticTexts["Edited simulator account"].exists)
+        XCTAssertFalse(account(app, "Edited simulator account").exists)
         fill(pinAfterChange, "295837")
         waitTap(button(app, "확인"))
-        XCTAssertTrue(app.staticTexts["Edited simulator account"].waitForExistence(timeout: 20))
+        XCTAssertTrue(accountVisible(app, "Edited simulator account"))
         // Open actual Files picker and cancel; user data remains unchanged.
         waitTap(button(app, "설정"))
         waitTap(row(app, "백업"))
@@ -123,7 +138,7 @@ final class KiyoUITests: XCTestCase {
         waitTap(button(app, vaultName + ".json 선택"))
         fill(app.secureTextFields.firstMatch, "295837")
         waitTap(button(app, "확인"))
-        XCTAssertTrue(app.staticTexts["Edited simulator account"].waitForExistence(timeout: 20))
+        XCTAssertTrue(accountVisible(app, "Edited simulator account"))
         // Select the product's shortest actual timeout, then background the actual app.
         waitTap(button(app, "설정"))
         waitTap(row(app, "잠금·인증"))
@@ -141,15 +156,15 @@ final class KiyoUITests: XCTestCase {
         XCUIDevice.shared.press(.home)
         Thread.sleep(forTimeInterval: 3)
         app.activate()
-        XCTAssertTrue(app.staticTexts["Edited simulator account"].waitForExistence(timeout: 10), "A short background interval must not lock")
+        XCTAssertTrue(accountVisible(app, "Edited simulator account", timeout: 10), "A short background interval must not lock")
         XCUIDevice.shared.press(.home)
         Thread.sleep(forTimeInterval: 65)
         app.activate()
         XCTAssertTrue(app.secureTextFields.firstMatch.waitForExistence(timeout: 20), "Elapsed configured timeout must lock")
-        XCTAssertFalse(app.staticTexts["Edited simulator account"].exists)
+        XCTAssertFalse(account(app, "Edited simulator account").exists)
         fill(app.secureTextFields.firstMatch, "295837")
         waitTap(button(app, "확인"))
-        XCTAssertTrue(app.staticTexts["Edited simulator account"].waitForExistence(timeout: 20))
+        XCTAssertTrue(accountVisible(app, "Edited simulator account"))
         // System provider is deliberately unavailable rather than falsely enabled.
         waitTap(button(app, "설정"))
         waitTap(row(app, "비밀번호 자동완성"))
@@ -157,17 +172,17 @@ final class KiyoUITests: XCTestCase {
         XCTAssertFalse(button(app, "동기화").exists)
         waitTap(button(app, "뒤로 가기"))
         waitTap(button(app, "계정"))
-        waitTap(app.staticTexts["Edited simulator account"])
+        waitTap(account(app, "Edited simulator account"))
         waitTap(button(app, "삭제"))
         XCTAssertTrue(app.staticTexts["계정 삭제"].waitForExistence(timeout: 10))
         waitTap(button(app, "삭제"))
-        XCTAssertTrue(app.staticTexts["Edited simulator account"].waitForNonExistence(timeout: 20))
+        XCTAssertTrue(!accountVisible(app, "Edited simulator account", timeout: 2))
         app.terminate()
         app.launch()
         fill(app.secureTextFields.firstMatch, "295837")
         waitTap(button(app, "확인"))
         XCTAssertTrue(button(app, "계정 추가").waitForExistence(timeout: 20))
-        XCTAssertFalse(app.staticTexts["Edited simulator account"].exists)
+        XCTAssertFalse(account(app, "Edited simulator account").exists)
     }
 
     private func row(_ app: XCUIApplication, _ title: String) -> XCUIElement {
@@ -342,14 +357,23 @@ final class KiyoFilesUITests: XCTestCase {
             try localFolder(app)
             file = visibleFileNode(app, exportName, timeout: 10) ?? visibleFileNode(app, exportName + ".json", timeout: 10)
         }
-        try XCTUnwrap(file, "The actual file exported via Files must be listed").tap()
+        let exportedFile = try XCTUnwrap(file, "The actual file exported via Files must be listed")
+        let fileLabel = app.staticTexts[exportName + ".json"].firstMatch
+        if fileLabel.exists && fileLabel.isHittable { fileLabel.tap() }
+        else { exportedFile.tap() }
+        let passwordInput = text(app, "내보내기 비밀번호", secure: true)
+        if !passwordInput.waitForExistence(timeout: 8), exportedFile.exists && exportedFile.isHittable {
+            exportedFile.tap()
+        }
+        XCTAssertTrue(passwordInput.waitForExistence(timeout: 30), "Actual native picker must deliver the selected JSON file")
         fill(text(app, "내보내기 비밀번호", secure: true), "InvalidBackup000000!")
         tap(button(app, "열기"))
         XCTAssertTrue(app.staticTexts["비밀번호가 맞지 않거나 파일이 손상되었습니다."].waitForExistence(timeout: 30))
         fill(text(app, "내보내기 비밀번호", secure: true), "SyntheticBackup2026!")
         tap(button(app, "열기"))
-        XCTAssertTrue(app.staticTexts["Files round-trip synthetic"].waitForExistence(timeout: 30))
-        tap(app.staticTexts["Files round-trip synthetic"])
+        let restoredRow = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Files round-trip synthetic")).firstMatch
+        XCTAssertTrue(restoredRow.waitForExistence(timeout: 30))
+        tap(restoredRow)
         XCTAssertTrue(app.staticTexts["files-fixture@example.invalid"].waitForExistence(timeout: 15))
         tap(button(app, "닫기"))
         moveToHome(app)
