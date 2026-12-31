@@ -184,6 +184,51 @@ final class KiyoUITests: XCTestCase {
         XCTAssertFalse(account(app, "Edited simulator account").exists)
     }
 
+    func testActualBiometricUnavailableOrSystemCancelDoesNotEnable() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        if button(app, "건너뛰기").waitForExistence(timeout: 45) { button(app, "건너뛰기").tap() }
+        if button(app, "안내 그만 보기").waitForExistence(timeout: 15) { button(app, "안내 그만 보기").tap() }
+        waitTap(button(app, "파일 만들기"), timeout: 45)
+        fill(app.textFields.firstMatch, "Biometry-simulator-" + String(UUID().uuidString.prefix(8)))
+        waitTap(button(app, "다음"))
+        fill(app.secureTextFields.firstMatch, "184726")
+        waitTap(button(app, "생성"))
+        waitTap(button(app, "설정"))
+        waitTap(row(app, "잠금·인증"))
+        let disabled = app.switches["생체인증 로그인 꺼짐"].firstMatch
+        XCTAssertTrue(disabled.waitForExistence(timeout: 15))
+        waitTap(disabled)
+        let unavailable = app.staticTexts["생체인증 하드웨어가 없거나 등록된 생체정보가 없습니다."]
+        let setup = app.staticTexts["생체인증 등록"]
+        if !unavailable.waitForExistence(timeout: 4) {
+            XCTAssertTrue(setup.waitForExistence(timeout: 10), "Actual biometric availability must be decided by the native API")
+            waitTap(button(app, "등록하기"))
+            let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+            let failed = app.staticTexts["생체인증 설정에 실패했습니다."]
+            let deadline = Date().addingTimeInterval(20)
+            while Date() < deadline && !failed.exists {
+                for surface in [app, springboard] {
+                    if let cancel = ["Cancel", "Don't Allow", "Not Now"].map({ surface.buttons[$0].firstMatch }).first(where: { $0.exists && $0.isHittable }) {
+                        cancel.tap()
+                        break
+                    }
+                }
+                Thread.sleep(forTimeInterval: 0.5)
+            }
+            XCTAssertTrue(failed.waitForExistence(timeout: 10), "No mock biometric result and no successful enrollment without verification")
+        }
+        XCTAssertTrue(disabled.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.switches["생체인증 로그인 켜짐"].exists)
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.secureTextFields.firstMatch.waitForExistence(timeout: 90), "Restart must require actual PIN")
+        fill(app.secureTextFields.firstMatch, "184726")
+        waitTap(button(app, "확인"))
+        XCTAssertTrue(button(app, "계정 추가").waitForExistence(timeout: 20), "PIN fallback must still work")
+    }
     private func cancelNativePicker(_ app: XCUIApplication, next: XCUIElement) {
         // In iOS 26 a nested save location shows a visible back chevron, not
         // Cancel. Navigate out to Locations before pressing the actual Cancel.
@@ -395,6 +440,79 @@ final class KiyoProviderUITests: XCTestCase {
         XCTAssertTrue(button(app, "사용").waitForExistence(timeout: 15))
     }
 
+    func testActualClipboardExpiresAcrossAppsAndPreservesOtherAppValue() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        openProviderVault(app)
+        tap(button(app, "계정 추가"))
+        tap(button(app, "로그인"))
+        func fill(_ query: XCUIElementQuery, label: String, value: String) {
+            let field = query.matching(NSPredicate(format: "label == %@", label)).firstMatch
+            tap(field)
+            field.typeText(value)
+        }
+        fill(app.textFields, label: "제목", value: "Clipboard synthetic fixture")
+        fill(app.secureTextFields, label: "비밀번호 내용", value: "KiyoSimulatorSecret2027!")
+        tap(button(app, "저장"))
+        let account = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Clipboard synthetic fixture")).firstMatch
+        if !button(app, "비밀번호 복사").exists { tap(account) }
+
+        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        safari.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        safari.launch()
+        if safari.buttons["Continue"].exists { safari.buttons["Continue"].tap() }
+        let address = safari.textFields.matching(NSPredicate(format: "label CONTAINS[c] %@ OR label CONTAINS[c] %@ OR label CONTAINS[c] %@", "Address", "Search", "website")).firstMatch
+        XCTAssertTrue(address.waitForExistence(timeout: 30))
+        address.tap()
+        address.typeText("https://127.0.0.1:18765/clipboard.html\n")
+        XCTAssertTrue(safari.staticTexts["Local clipboard fixture"].waitForExistence(timeout: 30))
+        let field = safari.textFields["Paste fixture value"].firstMatch
+        let check = safari.buttons["Check pasted value"].firstMatch
+        let clear = safari.buttons["Clear field"].firstMatch
+        func paste(usingMenuRequired: Bool) throws {
+            tap(field)
+            field.press(forDuration: 1.1)
+            let menuItem = safari.menuItems["Paste"].firstMatch
+            let pasteButton = safari.buttons["Paste"].firstMatch
+            let entry = menuItem.exists && menuItem.isHittable ? menuItem : pasteButton
+            if entry.exists && entry.isHittable {
+                entry.tap()
+                for surface in [safari, springboard] {
+                    let allow = surface.buttons["Allow Paste"].firstMatch
+                    if allow.waitForExistence(timeout: 2) && allow.isHittable { allow.tap(); break }
+                }
+            } else if usingMenuRequired {
+                XCTFail("Actual iOS Paste action not offered: \(safari.debugDescription)")
+            }
+            tap(check)
+        }
+        func copyFromKIYO() {
+            app.activate()
+            tap(button(app, "비밀번호 복사"))
+            XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", "복사했습니다", "복사됨")).firstMatch.waitForExistence(timeout: 5))
+            safari.activate()
+        }
+        // Positive control proves the real UIPasteboard transfer.
+        copyFromKIYO()
+        try paste(usingMenuRequired: true)
+        XCTAssertTrue(safari.staticTexts["KIYO value pasted"].waitForExistence(timeout: 5))
+        tap(clear)
+        copyFromKIYO()
+        // Remain in another app beyond the native 30s expiration, not a mocked timer.
+        Thread.sleep(forTimeInterval: 34)
+        try paste(usingMenuRequired: false)
+        XCTAssertTrue(safari.staticTexts["No value pasted"].waitForExistence(timeout: 5))
+        // Re-copy from KIYO, overwrite with a different app, then wait longer than
+        // the KIYO expiry. Its old ownership must never erase the new clipboard.
+        tap(clear)
+        copyFromKIYO()
+        tap(safari.buttons["Copy other app value"])
+        XCTAssertTrue(safari.staticTexts["Other app value copied"].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 34)
+        try paste(usingMenuRequired: true)
+        XCTAssertTrue(safari.staticTexts["Other app value pasted"].waitForExistence(timeout: 5))
+    }
     func testActualSafariPasskeyRegistrationAndAssertion() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -514,6 +632,80 @@ final class KiyoFilesUITests: XCTestCase {
         }
         tap(app.links.matching(NSPredicate(format: "label BEGINSWITH %@", "파일 관리")).firstMatch)
         tap(button(app, "이동")); tap(button(app, "이동"))
+    }
+    func testAutomaticBackupCreatesThreeActualFileGenerations() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        if button(app, "건너뛰기").waitForExistence(timeout: 45) { button(app, "건너뛰기").tap() }
+        if button(app, "안내 그만 보기").waitForExistence(timeout: 15) { button(app, "안내 그만 보기").tap() }
+        let name = "AutoBackup-simulator-" + String(UUID().uuidString.prefix(8))
+        tap(button(app, "파일 만들기"), timeout: 45)
+        fill(app.textFields.firstMatch, name)
+        tap(button(app, "다음"))
+        fill(app.secureTextFields.firstMatch, "184726")
+        tap(button(app, "생성"))
+        tap(button(app, "설정"))
+        tap(app.links.matching(NSPredicate(format: "label BEGINSWITH %@", "백업")).firstMatch)
+        tap(app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "자동 백업")).firstMatch)
+        fill(text(app, "현재 PIN", secure: true), "184726")
+        fill(text(app, "자동백업 비밀번호", secure: true), "SyntheticAutoBackup2027!")
+        fill(text(app, "비밀번호 확인", secure: true), "SyntheticAutoBackup2027!")
+        tap(button(app, "설정"))
+        tap(button(app, "폴더 선택"))
+        try localFolder(app)
+        let folderConfirm = app.buttons["Open"].firstMatch
+        let choose = app.buttons["Select"].firstMatch
+        if folderConfirm.waitForExistence(timeout: 5) { tap(folderConfirm) }
+        else { tap(choose) }
+        XCTAssertTrue(app.staticTexts["자동 백업 위치가 설정되고 첫 백업이 완료되었습니다."].waitForExistence(timeout: 30),
+            "A real directory grant and first encrypted backup are required")
+        XCTAssertTrue(app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "자동 백업")).firstMatch.exists)
+
+        // Rotation is intentionally once per unlocked session. Restart + unlock
+        // and mutate through the app twice to obtain both previous generations.
+        for n in 1...2 {
+            app.terminate()
+            app.launch()
+            let pin = app.secureTextFields.firstMatch
+            XCTAssertTrue(pin.waitForExistence(timeout: 90))
+            fill(pin, "184726")
+            tap(button(app, "확인"))
+            tap(button(app, "계정 추가"))
+            tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "로그인")).firstMatch)
+            fill(text(app, "제목"), "AutoBackup generation \(n)")
+            fill(text(app, "아이디/이메일 내용"), "synthetic-\(n)@example.invalid")
+            tap(button(app, "저장"))
+            let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "AutoBackup generation \(n)")).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 30))
+            if button(app, "닫기").exists { button(app, "닫기").tap() }
+            XCTAssertTrue(app.staticTexts["자동 백업됨"].waitForExistence(timeout: 30), "Local save alone is insufficient")
+        }
+        moveToHome(app)
+        tap(button(app, "파일 선택"))
+        tap(button(app, "파일 선택"))
+        if visibleFileNode(app, name + ".json", timeout: 5) == nil && visibleFileNode(app, name, timeout: 5) == nil {
+            try localFolder(app)
+        }
+        let latest = visibleFileNode(app, name + ".json") ?? visibleFileNode(app, name)
+        let previous = visibleFileNode(app, name + ".prev1.json") ?? visibleFileNode(app, name + ".prev1")
+        let previous2 = visibleFileNode(app, name + ".prev2.json") ?? visibleFileNode(app, name + ".prev2")
+        XCTAssertNotNil(latest, "Actual latest file in selected folder")
+        XCTAssertNotNil(previous, "Actual previous generation in selected folder")
+        XCTAssertNotNil(previous2, "Actual second previous generation in selected folder")
+        // Restore the previous generation, not the original internal vault.
+        try XCTUnwrap(previous).tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "자동백업")).firstMatch.waitForExistence(timeout: 20))
+        let backupPin = app.secureTextFields.matching(NSPredicate(format: "label CONTAINS %@", "PIN")).firstMatch
+        let backupPassword = app.secureTextFields.matching(NSPredicate(format: "label CONTAINS %@", "자동백업 비밀번호")).firstMatch
+        fill(backupPin, "184726")
+        fill(backupPassword, "SyntheticAutoBackup2027!")
+        tap(button(app, "열기"))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "AutoBackup generation 1")).firstMatch.waitForExistence(timeout: 30))
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "AutoBackup generation 2")).firstMatch.exists, "Previous generation must not contain the latest modification")
+        moveToHome(app)
+        XCTAssertTrue(button(app, name + ".json 선택").waitForExistence(timeout: 20), "Original vault must remain")
     }
     func testEncryptedExportThroughFilesAndRestoreThroughFiles() throws {
         continueAfterFailure = false

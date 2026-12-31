@@ -19,7 +19,7 @@ jobs:
   simulator:
     if: github.event.repository.private == false
     runs-on: macos-15
-    timeout-minutes: 50
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -82,7 +82,7 @@ jobs:
         if: ${{ !cancelled() && steps.native_build.outcome == 'success' }}
         run: |
           set -o pipefail
-          xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:KiyoUITests/KiyoUITests -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 480 -maximum-test-execution-time-allowance 600 -resultBundlePath "$RUNNER_TEMP/Kiyo.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test-without-building | tee "$RUNNER_TEMP/kiyo-ios.log"
+          xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:KiyoUITests/KiyoUITests/testEncryptedVaultCreationAccountAndRelaunchPIN -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 480 -maximum-test-execution-time-allowance 600 -resultBundlePath "$RUNNER_TEMP/Kiyo.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test-without-building | tee "$RUNNER_TEMP/kiyo-ios.log"
       - name: Upload app UI failure evidence immediately
         if: ${{ !cancelled() && steps.app_ui.outcome == 'failure' }}
         uses: actions/upload-artifact@v4
@@ -98,7 +98,7 @@ jobs:
         run: |
           set -o pipefail
           xcrun simctl uninstall "$SIMULATOR_ID" io.github.chansoo1280.kiyo || true
-          xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:KiyoUITests/KiyoFilesUITests -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 480 -maximum-test-execution-time-allowance 600 -resultBundlePath "$RUNNER_TEMP/KiyoFiles.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test-without-building | tee "$RUNNER_TEMP/kiyo-files.log"
+          xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:KiyoUITests/KiyoFilesUITests/testEncryptedExportThroughFilesAndRestoreThroughFiles -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 480 -maximum-test-execution-time-allowance 600 -resultBundlePath "$RUNNER_TEMP/KiyoFiles.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test-without-building | tee "$RUNNER_TEMP/kiyo-files.log"
       - name: Upload Files UI failure evidence immediately
         if: ${{ !cancelled() && steps.files_ui.outcome == 'failure' }}
         uses: actions/upload-artifact@v4
@@ -108,6 +108,18 @@ jobs:
             ${{ runner.temp }}/KiyoFiles.xcresult
             ${{ runner.temp }}/kiyo-files.log
           retention-days: 3
+      - name: Actual automatic backup folders, generations and restore
+        if: ${{ !cancelled() && steps.native_build.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          xcrun simctl uninstall "$SIMULATOR_ID" io.github.chansoo1280.kiyo || true
+          xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:KiyoUITests/KiyoFilesUITests/testAutomaticBackupCreatesThreeActualFileGenerations -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 480 -maximum-test-execution-time-allowance 600 -resultBundlePath "$RUNNER_TEMP/KiyoAutoBackup.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test-without-building | tee "$RUNNER_TEMP/kiyo-auto-backup.log"
+      - name: Actual biometric unavailable or native cancellation fails closed
+        if: ${{ !cancelled() && steps.native_build.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          xcrun simctl uninstall "$SIMULATOR_ID" io.github.chansoo1280.kiyo || true
+          xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:KiyoUITests/KiyoUITests/testActualBiometricUnavailableOrSystemCancelDoesNotEnable -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 420 -resultBundlePath "$RUNNER_TEMP/KiyoBiometryNegative.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test-without-building | tee "$RUNNER_TEMP/kiyo-biometry-negative.log"
       - name: Configure simulator-only real provider (no provisioning profile)
         id: provider_config
         if: ${{ !cancelled() && steps.native_build.outcome == 'success' }}
@@ -144,10 +156,13 @@ jobs:
           # must not suppress the WebAuthn registration and signed assertion test.
           password_status=0
           passkey_status=0
+          clipboard_status=0
           xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:KiyoUITests/KiyoProviderUITests/testActualSafariPasswordAutoFill -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 420 -resultBundlePath "$RUNNER_TEMP/KiyoSafari.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test-without-building | tee "$RUNNER_TEMP/kiyo-safari.log" || password_status=$?
           xcrun simctl uninstall "$SIMULATOR_ID" io.github.chansoo1280.kiyo || true
           xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:KiyoUITests/KiyoProviderUITests/testActualSafariPasskeyRegistrationAndAssertion -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 420 -resultBundlePath "$RUNNER_TEMP/KiyoPasskey.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test-without-building | tee "$RUNNER_TEMP/kiyo-passkey.log" || passkey_status=$?
-          test "$password_status" -eq 0 && test "$passkey_status" -eq 0
+          xcrun simctl uninstall "$SIMULATOR_ID" io.github.chansoo1280.kiyo || true
+          xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:KiyoUITests/KiyoProviderUITests/testActualClipboardExpiresAcrossAppsAndPreservesOtherAppValue -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 420 -maximum-test-execution-time-allowance 540 -resultBundlePath "$RUNNER_TEMP/KiyoClipboard.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test-without-building | tee "$RUNNER_TEMP/kiyo-clipboard.log" || clipboard_status=$?
+          test "$password_status" -eq 0 && test "$passkey_status" -eq 0 && test "$clipboard_status" -eq 0
       - name: Upload failure evidence
         if: failure()
         uses: actions/upload-artifact@v4
@@ -161,6 +176,12 @@ jobs:
             ${{ runner.temp }}/kiyo-safari.log
             ${{ runner.temp }}/KiyoPasskey.xcresult
             ${{ runner.temp }}/kiyo-passkey.log
+            ${{ runner.temp }}/KiyoAutoBackup.xcresult
+            ${{ runner.temp }}/kiyo-auto-backup.log
+            ${{ runner.temp }}/KiyoBiometryNegative.xcresult
+            ${{ runner.temp }}/kiyo-biometry-negative.log
+            ${{ runner.temp }}/KiyoClipboard.xcresult
+            ${{ runner.temp }}/kiyo-clipboard.log
             ${{ runner.temp }}/kiyo-loopback.log
           retention-days: 3
           if-no-files-found: ignore

@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KIYO local clipboard fixture</title><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'">
+<style>body{font:18px system-ui;margin:24px}input,button,label{font-size:18px;display:block;padding:10px;margin:10px 0}input{width:90%}</style>
+<h1>Local clipboard fixture</h1>
+<button id="external">Copy other app value</button>
+<label for="input">Paste fixture value</label><input id="input" autocomplete="off">
+<button id="check">Check pasted value</button><button id="clear">Clear field</button>
+<p id="result" role="status">Not checked</p>
+<script>
+const field=document.querySelector('#input'), result=document.querySelector('#result');
+document.querySelector('#external').onclick=async()=>{try{await navigator.clipboard.writeText('ExternalSimulatorValue2027');result.textContent='Other app value copied';}catch(e){result.textContent='Copy failed: '+e.name;}};
+document.querySelector('#check').onclick=()=>{const v=field.value;result.textContent=v==='KiyoSimulatorSecret2027!'?'KIYO value pasted':v==='ExternalSimulatorValue2027'?'Other app value pasted':v===''?'No value pasted':'Unexpected value pasted';};
+document.querySelector('#clear').onclick=()=>{field.value='';result.textContent='Field cleared';};
+</script></html>
