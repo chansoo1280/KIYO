@@ -140,6 +140,7 @@ const Auth = () => {
       const decrypted = await unlockVault(fileName, pin);
 
       if (!decrypted) {
+        setPin("");
         setError("PIN 번호가 올바르지 않습니다.");
         setLockRemainingMs(recordPinFailure());
         return;
@@ -152,6 +153,7 @@ const Auth = () => {
       recordError(err, "vault-unlock");
       setError(mapError(err));
       if (isWrongPinError(err)) {
+        setPin("");
         setLockRemainingMs(recordPinFailure());
       }
     } finally {

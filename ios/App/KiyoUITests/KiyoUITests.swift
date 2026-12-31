@@ -65,7 +65,7 @@ final class KiyoUITests: XCTestCase {
         waitTap(button(app, "확인"))
         XCTAssertTrue(app.staticTexts["PIN 번호가 올바르지 않습니다."].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["Native simulator account"].exists)
-        replaceText(lockedPIN, with: "184726")
+        fill(lockedPIN, "184726")
         waitTap(button(app, "확인"))
         XCTAssertTrue(app.staticTexts["Native simulator account"].waitForExistence(timeout: 20))
         // Real account update, read, and copy through the Capacitor WKWebView.
@@ -95,7 +95,7 @@ final class KiyoUITests: XCTestCase {
         waitTap(button(app, "확인"))
         XCTAssertTrue(app.staticTexts["PIN 번호가 올바르지 않습니다."].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["Edited simulator account"].exists)
-        replaceText(pinAfterChange, with: "295837")
+        fill(pinAfterChange, "295837")
         waitTap(button(app, "확인"))
         XCTAssertTrue(app.staticTexts["Edited simulator account"].waitForExistence(timeout: 20))
         // Open actual Files picker and cancel; user data remains unchanged.
@@ -111,7 +111,7 @@ final class KiyoUITests: XCTestCase {
         nativeCancel.tap()
         XCTAssertFalse(app.staticTexts["백업 파일을 저장했습니다."].exists)
         // Navigation to Files import from the actual home screen also supports safe cancellation.
-        waitTap(button(app, "설정"))
+        waitTap(button(app, "뒤로 가기"))
         waitTap(row(app, "파일 관리"))
         waitTap(button(app, "이동"))
         waitTap(button(app, "이동"))
@@ -136,6 +136,7 @@ final class KiyoUITests: XCTestCase {
         } else {
             waitTap(app.staticTexts["1분"].firstMatch)
         }
+        waitTap(button(app, "뒤로 가기"))
         waitTap(button(app, "계정"))
         XCUIDevice.shared.press(.home)
         Thread.sleep(forTimeInterval: 3)
@@ -154,6 +155,7 @@ final class KiyoUITests: XCTestCase {
         waitTap(row(app, "비밀번호 자동완성"))
         XCTAssertTrue(app.staticTexts["iOS 시스템 자동완성은 개발 검증 중입니다."].waitForExistence(timeout: 10))
         XCTAssertFalse(button(app, "동기화").exists)
+        waitTap(button(app, "뒤로 가기"))
         waitTap(button(app, "계정"))
         waitTap(app.staticTexts["Edited simulator account"])
         waitTap(button(app, "삭제"))
@@ -181,6 +183,7 @@ final class KiyoUITests: XCTestCase {
     }
     private func replaceText(_ element: XCUIElement, with text: String) {
         waitTap(element)
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
         let count = (element.value as? String)?.count ?? 0
         if count > 0 { element.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: count)) }
         element.typeText(text)
@@ -295,7 +298,8 @@ final class KiyoFilesUITests: XCTestCase {
         return query.matching(NSPredicate(format: "label == %@", label)).firstMatch
     }
     private func moveToHome(_ app: XCUIApplication) {
-        tap(button(app, "설정"))
+        if button(app, "설정").exists { tap(button(app, "설정")) }
+        else { tap(button(app, "뒤로 가기")) }
         tap(app.links.matching(NSPredicate(format: "label BEGINSWITH %@", "파일 관리")).firstMatch)
         tap(button(app, "이동")); tap(button(app, "이동"))
     }
@@ -322,8 +326,9 @@ final class KiyoFilesUITests: XCTestCase {
         tap(button(app, "설정"))
         tap(app.links.matching(NSPredicate(format: "label BEGINSWITH %@", "백업")).firstMatch)
         tap(button(app, "저장"))
-        let exportName = "KIYO-files-fixture-" + String(UUID().uuidString.prefix(8))
-        fill(text(app, "파일 이름"), exportName, replace: true)
+        // Every vault name is unique already; use the product default export name.
+        let exportName = name + "-backup"
+        XCTAssertEqual(text(app, "파일 이름").value as? String, exportName)
         fill(text(app, "내보내기 비밀번호", secure: true), "SyntheticBackup2026!")
         fill(text(app, "비밀번호 확인", secure: true), "SyntheticBackup2026!")
         tap(button(app, "저장"))
@@ -341,7 +346,7 @@ final class KiyoFilesUITests: XCTestCase {
         fill(text(app, "내보내기 비밀번호", secure: true), "InvalidBackup000000!")
         tap(button(app, "열기"))
         XCTAssertTrue(app.staticTexts["비밀번호가 맞지 않거나 파일이 손상되었습니다."].waitForExistence(timeout: 30))
-        fill(text(app, "내보내기 비밀번호", secure: true), "SyntheticBackup2026!", replace: true)
+        fill(text(app, "내보내기 비밀번호", secure: true), "SyntheticBackup2026!")
         tap(button(app, "열기"))
         XCTAssertTrue(app.staticTexts["Files round-trip synthetic"].waitForExistence(timeout: 30))
         tap(app.staticTexts["Files round-trip synthetic"])

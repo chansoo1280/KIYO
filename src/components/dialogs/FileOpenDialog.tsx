@@ -90,11 +90,18 @@ const FileOpenDialog = ({
       );
     }
 
-    await onConfirm({
-      file,
-      pin,
-      backupPassword: isAutoBackupFile ? backupPassword : undefined,
-    });
+    try {
+      await onConfirm({
+        file,
+        pin,
+        backupPassword: isAutoBackupFile ? backupPassword : undefined,
+      });
+    } catch (error) {
+      // Never retain rejected secret input; users can retry without selecting or trimming it.
+      setPin("");
+      setBackupPassword("");
+      throw error;
+    }
 
     handleClose();
   };
