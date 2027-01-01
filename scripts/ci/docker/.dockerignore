@@ -1,0 +1,4 @@
+# Only the public environment definition enters the image build.
+*
+!Dockerfile
+!check.sh

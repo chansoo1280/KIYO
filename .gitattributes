@@ -6,6 +6,9 @@
 *.ts text eol=lf
 *.tsx text eol=lf
 *.js text eol=lf
+*.mjs text eol=lf
+scripts/ci/docker/Dockerfile text eol=lf
+scripts/ci/docker/.dockerignore text eol=lf
 *.json text eol=lf
 *.json5 text eol=lf
 *.css text eol=lf
@@ -23,6 +26,7 @@
 *.conf text eol=lf
 *.properties text eol=lf
 *.sh text eol=lf
+android/gradlew text eol=lf
 *.bat text eol=crlf
 *.cmd text eol=crlf
 *.ps1 text eol=crlf
