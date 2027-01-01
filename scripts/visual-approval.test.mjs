@@ -123,3 +123,49 @@ test("PR #187 audits both exact image pairs and rejects wrong source or bytes", 
   file("candidate-results/licenses-compact/licenses-actual.png", "wrong bytes");
   assert.match(validateApprovalAudits(root, base).errors.join(" "), /SHA256 did not match/);
 }));
+
+
+test("PR #227 approves only six exact reviewed settings pairs for the reviewed base", () => {
+  const base = "22c40efc2aac97135ce75a1c77c015b88f81975b";
+  const folder = new URL("../docs/reviews/2027-01-02-settings-sponsor-visual/", import.meta.url);
+  const data = JSON.parse(readFileSync(new URL("pairs.json", folder), "utf8"));
+  const states = ["compact/all-pages.spec.ts/settings-android-fixture.png","compact/all-pages.spec.ts/settings-dark-large.png","compact/all-pages.spec.ts/settings.png","phone/all-pages.spec.ts/settings-android-fixture.png","phone/all-pages.spec.ts/settings-dark-large.png","phone/all-pages.spec.ts/settings.png"];
+  assert.deepEqual(activeApprovalStates(base), states);
+  assert.deepEqual(data.pairs.map(pair => pair.state), states);
+  for (const pair of data.pairs) {
+    const before = readFileSync(new URL(pair.stem + "-before.png", folder));
+    const after = readFileSync(new URL(pair.stem + "-after.png", folder));
+    assert.deepEqual(approvalFor(base, pair.state), {before: pair.before, after: pair.after});
+    assert.equal(matchesPair(approvalFor(base, pair.state), before, after), true);
+    assert.equal(matchesPair(approvalFor(base, pair.state), before, Buffer.concat([after, Buffer.from([0])])), false);
+    assert.equal(approvalFor(otherBase, pair.state), undefined);
+    assert.equal(approvalFor(APPROVED_BASE, pair.state), undefined);
+    assert.equal(approvalFor("1fdb5b637125906637c0576e908ee6bb6d6ab275", pair.state), undefined);
+  }
+  assert.equal(approvalFor(base, "phone/all-pages.spec.ts/licenses.png"), undefined);
+  assert.equal(approvalFor(base, "constructor"), undefined);
+});
+
+test("PR #227 exact six comparator audits pass and tampered evidence fails closed", () => fixture((root, file) => {
+  const base = "22c40efc2aac97135ce75a1c77c015b88f81975b";
+  const folder = new URL("../docs/reviews/2027-01-02-settings-sponsor-visual/", import.meta.url);
+  const data = JSON.parse(readFileSync(new URL("pairs.json", folder), "utf8"));
+  for (const pair of data.pairs) {
+    const [device] = pair.state.split("/");
+    const name = path.posix.basename(pair.state, ".png");
+    const output = "candidate-results/sponsor-" + device + "/" + name;
+    const before = readFileSync(new URL(pair.stem + "-before.png", folder));
+    const after = readFileSync(new URL(pair.stem + "-after.png", folder));
+    const diffBytes = readFileSync(new URL(pair.stem + "-diff.png", folder));
+    file("expected/" + pair.state, before);
+    const actual = file(output + "-actual.png", after);
+    const expected = file(output + "-expected.png", before);
+    const diff = file(output + "-diff.png", diffBytes);
+    acceptApprovedComparison({results: root, base, state: pair.state, actual, expected, diff});
+  }
+  const result = validateApprovalAudits(root, base);
+  assert.equal(result.records.length, 6);
+  assert.deepEqual(result.errors, []);
+  file("candidate-results/sponsor-phone/settings-actual.png", "tampered");
+  assert.match(validateApprovalAudits(root, base).errors.join(" "), /SHA256 did not match/);
+}));

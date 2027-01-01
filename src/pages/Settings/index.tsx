@@ -1,36 +1,42 @@
 import { usePasskeyStatus } from "@/hooks/usePasskeyStatus";
 import { useId, type ReactNode } from "react";
-import { ChevronRight, Lock, FolderOpen, Copy, Settings2, KeyRound, FileText, ShieldCheck, Fingerprint, type LucideIcon } from "lucide-react";
+import { ChevronRight, Lock, FolderOpen, Copy, Settings2, KeyRound, FileText, ShieldCheck, Fingerprint, Heart, ExternalLink, type LucideIcon } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
 import { Link } from "react-router-dom";
 import BottomTabs from "@/components/BottomTabs";
 import { PageShell } from "@/components/PageShell";
 import { PageHeader } from "@/components/PageHeader";
 import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
+import { DEVELOPER_SPONSOR_URL } from "@/constants/contact";
 
 interface SettingsRowLinkProps {
   label: string;
   href: string;
   hint?: string;
   icon: LucideIcon;
+  external?: boolean;
 }
 
-const SettingsRowLink = ({ label, href, hint, icon: Icon }: SettingsRowLinkProps) => {
+const SettingsRowLink = ({ label, href, hint, icon: Icon, external = false }: SettingsRowLinkProps) => {
   const id = useId();
   const labelId = `${id}-label`;
   const hintId = `${id}-hint`;
-  return (
-    <Link
-      to={href}
-      aria-labelledby={labelId}
-      aria-describedby={hint ? hintId : undefined}
-      className="flex w-full items-center justify-between gap-3 px-1 py-3 min-h-[53px] text-left text-sm font-semibold text-[var(--color-text-h)] transition-[background-color] hover:bg-[var(--color-code-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-inset"
-    >
+  const TrailingIcon = external ? ExternalLink : ChevronRight;
+  const attributes = {
+    "aria-labelledby": labelId,
+    "aria-describedby": hint ? hintId : undefined,
+    className: "flex w-full items-center justify-between gap-3 px-1 py-3 min-h-[53px] text-left text-sm font-semibold text-[var(--color-text-h)] transition-[background-color] hover:bg-[var(--color-code-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-inset",
+  };
+  const content = (
+    <>
       <Icon size={19} className="shrink-0 text-[var(--color-text)]" aria-hidden="true" /><span className="min-w-0 flex-1"><span id={labelId} className="block">{label}</span>
       {hint && <span id={hintId} className="mt-1 block text-xs font-normal text-[var(--color-text)]">{hint}</span>}</span>
-      <ChevronRight className="h-4 w-4 text-[var(--color-text-muted)]" aria-hidden="true" />
-    </Link>
+      <TrailingIcon className="h-4 w-4 text-[var(--color-text-muted)]" aria-hidden="true" />
+    </>
   );
+  return external
+    ? <a {...attributes} href={href} target="_blank" rel="noopener noreferrer">{content}</a>
+    : <Link {...attributes} to={href}>{content}</Link>;
 };
 
 const SettingsGroup = ({ title, children }: { title: string; children: ReactNode }) => (
@@ -44,7 +50,8 @@ const SettingsGroup = ({ title, children }: { title: string; children: ReactNode
 const Settings = () => {
   useFileAuthGuard();
   const passkeyStatus = usePasskeyStatus();
-  const autofillHint = Capacitor.getPlatform() === "android" ? undefined : (Capacitor.getPlatform() === "ios" ? "iOS 시스템 연동 검증 전" : "Android에서만 사용 가능");
+  const platform = Capacitor.getPlatform();
+  const autofillHint = platform === "android" ? undefined : (platform === "ios" ? "iOS 시스템 연동 검증 전" : "Android에서만 사용 가능");
 
   return (
     <PageShell maxWidth="lg" withBottomTabs>
@@ -64,6 +71,7 @@ const Settings = () => {
         <SettingsGroup title="도움말">
           <SettingsRowLink label="사용자 가이드" href="/settings/guide" icon={FileText} />
           <SettingsRowLink label="앱 정보" href="/settings/about" icon={ShieldCheck} />
+          {platform !== "ios" && <SettingsRowLink label="개발 후원" href={DEVELOPER_SPONSOR_URL} icon={Heart} external />}
         </SettingsGroup>
       </nav>
 

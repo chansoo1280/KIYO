@@ -29,9 +29,40 @@ const licenseApproved = Object.freeze({
     after: "3fde4d89074730f89562c512bc9e4d4a10113069eaf4bc7249a2744dbb8f8c11",
   }),
 });
+// PR #227: owner approved these exact six CI screenshot pairs at 08:43 KST, 2027-01-02.
+// Permanent evidence commit: 25b0130e182d58261338496859578730661e3680.
+const sponsorBase = "22c40efc2aac97135ce75a1c77c015b88f81975b";
+const sponsorSource = "https://github.com/chansoo1280/KIYO/actions/runs/53214071176/artifacts/18432410395";
+const sponsorApproved = Object.freeze({
+  "compact/all-pages.spec.ts/settings-android-fixture.png": Object.freeze({
+    before: "bd512ae56f81196dd9430961f6723b0efcb784ee97bf4f00792c54586d985b3f",
+    after: "0877e09f8efbf8dd92f39558241d18052e5a3434608010a50e0e9d24415f7c91",
+  }),
+  "compact/all-pages.spec.ts/settings-dark-large.png": Object.freeze({
+    before: "3fccd0c42b08ee652a1e3f5cc44ba06a14d2964b90231e77931428783dadefed",
+    after: "9a5752953da5b57bc4db3cee96b12f48230e5f537a597eaa33a0fa2c5a612a54",
+  }),
+  "compact/all-pages.spec.ts/settings.png": Object.freeze({
+    before: "817cc7af48a08476123f01d80c88e3ee7356d66d6e09f000b2e665ef2c113efc",
+    after: "190370e3b99c5f7ab26cb2285784b485c57d5222933d7e4c555403cfdceb612f",
+  }),
+  "phone/all-pages.spec.ts/settings-android-fixture.png": Object.freeze({
+    before: "6721f09ab08d14ab9be5fb8300da5a484b93bf9ab89b4e2e2908067258a264b0",
+    after: "feee48ce52f862da6c73bf66ba374c8c41f980ebe1c15cc70ec448b89301bfe0",
+  }),
+  "phone/all-pages.spec.ts/settings-dark-large.png": Object.freeze({
+    before: "c06da23912a29ad1f629cc6a6ec2c454fe8ec5b16f91d401935d86fd301ad1f0",
+    after: "1bf714d0e59394b44abe315db66b14b2c778942c32a2033ce3f8e195e440e266",
+  }),
+  "phone/all-pages.spec.ts/settings.png": Object.freeze({
+    before: "a9386b1ec8db0dab6b9ebbcd5c870ba7343e1c190c94cf759d4fadc4b41c6471",
+    after: "1ce628983fb83de44d2e08072bfbff35185b3c73e7d66b384f105ad8af5bd764",
+  }),
+});
 const approvalsByBase = Object.freeze({
   [APPROVED_BASE]: Object.freeze({ source: APPROVAL_SOURCE, states: approved }),
   [licenseBase]: Object.freeze({ source: licenseSource, states: licenseApproved }),
+  [sponsorBase]: Object.freeze({ source: sponsorSource, states: sponsorApproved }),
 });
 const approvalSetFor = (base) => Object.hasOwn(approvalsByBase, base) ? approvalsByBase[base] : undefined;
 const approvalSourceFor = (base) => approvalSetFor(base)?.source;

@@ -103,7 +103,7 @@
 | S-7 | 릴리스 빌드 로그(`console.*`, `Log.*`)에 PIN, 키, salt, 암호문, 계정 비밀번호, `packageNames`를 남기지 않는다. PIN, 키, 계정 비밀번호는 디버그 빌드에서도 남기지 않는다. 릴리스에서는 R8이 `Log.v/d/i`를 지운다(`proguard-release-logs.pro`). 웹 코드는 `console.*` 대신 개발 모드에서만 출력하는 `devLog`(`src/utils/devLog.ts`)를 쓴다 | 코드 리뷰, ESLint `no-console`, `check-release-dex-logs.sh`, `check-release-logs.sh` |
 | S-8 | 용도마다 다른 Keystore 키를 쓰고(3장 표), 감싼 값은 AES-GCM으로 저장해 태그 검증 실패를 위조·손상으로 본다 | `KeystoreManagerTest`, `DatabaseKeyManagerTest` |
 | S-9 | 비인증 Keystore 키(`kiyo_index_master_key`, `kiyo_backup_secret_key`)는 계정 비밀번호를 직접 보호하는 데 쓰지 않는다. 단, 자동백업 키는 백업 파일(볼트 전체)을 연다는 점에 유의한다(1장 범위 밖) | 코드 리뷰 |
-| S-10 | 인터넷 권한, 네트워크 라이브러리(OkHttp 등), `fetch`/XHR/WebSocket을 추가하지 않는다. 오류 기록 보내기는 메일 앱을 Intent로 열기만 하므로 네트워크 사용이 아니다 | Manifest 검토, grep |
+| S-10 | 인터넷 권한, 네트워크 라이브러리(OkHttp 등), `fetch`/XHR/WebSocket을 추가하지 않는다. 오류 기록 보내기는 메일 앱을 Intent로 열기만 하므로 네트워크 사용이 아니다. 개발 후원 링크는 사용자 클릭 후 고정 공개 URL을 외부 브라우저로 열며 앱 안에서 네트워크·후원 추적이나 데이터 제공을 하지 않는다 | Manifest 검토, grep |
 | S-11 | 볼트 내보내기는 잠금 해제 상태에서 한다. 암호화 여부를 고를 수 있고(기본 켜짐), 암호화하면 12~20자 내보내기 비밀번호를 두 번 입력받아 v3 형식으로 저장한다(4.1절). 끄면 평문으로 내보낸다. 가져올 때는 형식에 맞는 비밀(내보내기 비밀번호, PIN, PIN + 자동백업 비밀번호)을 입력해야 한다 | `vault-export-import.md`, `exportEncryption.test.ts`, `vaultSecurity.integration.test.ts` |
 | S-12 | 기기를 바꾸거나 초기화해서 Keystore 키를 잃으면 옮기지 않고 새로 만든다. 사용자는 생체인증, 자동완성, 자동백업 비밀번호를 다시 설정한다 | 정책 |
 | S-13 | 생체인증 시도 제한·락아웃은 BiometricPrompt 기본 동작에 맡긴다. 한 번 못 알아본 것은 실패로 끝내지 않고 다시 시도하게 한다. 생체인증 대신 PIN으로 시도하는 경우는 S-16 대기가 적용된다 | 정책, [0002](../decisions/0002-biometric-no-cryptoobject.md) |
