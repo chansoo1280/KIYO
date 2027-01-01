@@ -11,7 +11,7 @@ vi.mock("@/hooks/useFileAuthGuard", () => ({
 const ROWS: Array<[string, string]> = [
   ["잠금·인증", "/settings/security"],
   ["파일 관리", "/settings/file"],
-  ["백업/복원", "/settings/data"],
+  ["백업", "/settings/data"],
   ["화면 표시", "/settings/display"],
   ["비밀번호 자동완성", "/settings/autofill"],
   ["사용자 가이드", "/settings/guide"],

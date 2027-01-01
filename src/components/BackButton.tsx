@@ -23,6 +23,7 @@ export function BackButton({
       label={<ArrowLeft size={iconSize} strokeWidth={2.5} />}
       aria-label={ariaLabel}
       square
+      className="min-w-[44px] min-h-[44px]"
     />
   );
 }

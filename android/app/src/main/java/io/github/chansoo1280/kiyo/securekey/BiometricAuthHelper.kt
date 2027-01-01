@@ -3,7 +3,6 @@ package io.github.chansoo1280.kiyo.securekey
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
-import android.security.keystore.UserNotAuthenticatedException
 import android.util.Base64
 import android.util.Log
 import androidx.biometric.BiometricManager
@@ -13,6 +12,7 @@ import androidx.fragment.app.FragmentActivity
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.security.InvalidKeyException
 import java.security.KeyStore
 import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
@@ -31,6 +31,7 @@ class BiometricAuthHelper internal constructor(
         private const val KEY_ALIAS = "kiyo_secure_master_key"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
         private const val GCM_TAG_LENGTH = 16
+        private const val AUTH_VALIDITY_SECONDS = 60
         private const val DATASTORE_NAME = "kiyo_secure_prefs"
         private const val ENCRYPTED_KEY_KEY = "encrypted_key"
     }
@@ -38,15 +39,13 @@ class BiometricAuthHelper internal constructor(
     // 결정: docs/decisions/0002-biometric-no-cryptoobject.md
     suspend fun storeKey(cryptoKeyBase64: String): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            val masterKey = getOrCreateMasterKey()
             val plainKeyBytes = Base64.decode(cryptoKeyBase64, Base64.NO_WRAP)
 
             authenticateWithPrompt(
                 title = "생체인증 등록",
                 subtitle = "암호화 키를 생체인증으로 보호합니다",
             ) {
-                val cipher = Cipher.getInstance(TRANSFORMATION)
-                cipher.init(Cipher.ENCRYPT_MODE, masterKey)
+                val cipher = encryptCipherWithNewMasterKey()
                 val ciphertext = cipher.doFinal(plainKeyBytes)
                 saveEncryptedKeyToDataStore(cipher.iv, ciphertext)
             }
@@ -76,6 +75,9 @@ class BiometricAuthHelper internal constructor(
         } catch (e: AEADBadTagException) {
             Log.e(TAG, "Stored biometric key data is corrupted (GCM tag mismatch). Re-enrollment required.", e)
             Result.failure(BiometricKeyCorruptedException())
+        } catch (e: InvalidKeyException) {
+            Log.e(TAG, "Biometric key was invalidated by a biometric enrollment change. Re-enrollment required.", e)
+            Result.failure(BiometricKeyCorruptedException())
         } catch (e: Exception) {
             Log.e(TAG, "unlockKeyWithBiometric failed", e)
             Result.failure(e)
@@ -94,7 +96,7 @@ class BiometricAuthHelper internal constructor(
         }
     }
 
-    class BiometricKeyCorruptedException : Exception("저장된 생체인증 키가 손상되었습니다. 설정에서 생체인증을 다시 등록해 주세요.")
+    class BiometricKeyCorruptedException : Exception("저장된 생체인증 키가 손상되었습니다. 설정에서 생체인증을 다시 등록해 주십시오.")
 
     private suspend fun <T> authenticateWithPrompt(
         title: String,
@@ -105,7 +107,7 @@ class BiometricAuthHelper internal constructor(
         val promptInfo = BiometricPrompt.PromptInfo.Builder()
             .setTitle(title)
             .setSubtitle(subtitle)
-            .setDescription("지문 또는 얼굴 인증으로 확인하세요")
+            .setDescription("지문 또는 얼굴 인증으로 확인하십시오")
             .setNegativeButtonText("취소")
             .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
             .build()
@@ -191,6 +193,12 @@ class BiometricAuthHelper internal constructor(
         }
     }
 
+    // 참고: docs/specs/biometric-unlock.md 5장
+    private fun encryptCipherWithNewMasterKey(): Cipher {
+        KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }.deleteEntry(KEY_ALIAS)
+        return Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, getOrCreateMasterKey()) }
+    }
+
     private fun getOrCreateMasterKey(): SecretKey {
         val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER)
         keyStore.load(null)
@@ -209,7 +217,7 @@ class BiometricAuthHelper internal constructor(
                 .setKeySize(256)
                 .setUserAuthenticationRequired(true)
                 .setUserAuthenticationParameters(
-                    30 * 60,
+                    AUTH_VALIDITY_SECONDS,
                     KeyProperties.AUTH_BIOMETRIC_STRONG
                 )
                 .setInvalidatedByBiometricEnrollment(true)

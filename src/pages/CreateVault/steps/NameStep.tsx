@@ -29,18 +29,15 @@ export const NameStep = ({
   };
 
   return (
-    <section data-guide="vault-name" className="rounded-4xl border border-[var(--color-border)] bg-[var(--color-bg)] p-7 shadow-sm">
-      <p className="text-xs font-semibold uppercase tracking-eyebrow text-[var(--color-accent)]">
-        Step 1
-      </p>
-      <h2 className="mt-2 text-2xl font-semibold text-[var(--color-text-h)]">
+    <section data-guide="vault-name" className="space-y-4 text-left">
+      <h2 className="text-xl font-semibold text-[var(--color-text-h)]">
         새 파일 이름
       </h2>
-      <p className="mt-3 text-sm leading-6 text-[var(--color-text)]">
-        KIYO는 이 파일에 계정 정보를 암호화해 저장합니다. JSON 확장자는 자동으로 붙습니다.
+      <p className="text-sm leading-relaxed text-[var(--color-text)]">
+        계정 정보를 이 파일에 저장합니다. .json 확장자는 자동으로 붙습니다.
       </p>
 
-      <div className="mt-6">
+      <div>
         <label
           htmlFor="vault-name"
           className="block text-sm font-medium text-[var(--color-text)]"
@@ -56,7 +53,7 @@ export const NameStep = ({
             variant={hasError ? "error" : "default"}
             errorId={hasError ? "vault-name-error" : undefined}
             data-testid="create-vault-name-input"
-            className="flex-1"
+            className="min-w-0 flex-1"
           />
           <span className="text-sm text-[var(--color-text)]">.json</span>
         </div>
@@ -73,14 +70,14 @@ export const NameStep = ({
         )}
       </div>
 
-      <div className="mt-6 flex justify-end">
+      <div className="flex justify-end">
         <Button
           type="button"
           variant="primary"
           onClick={handleNext}
           disabled={isDisabled}
           data-testid="create-vault-next"
-          className="!rounded-full !bg-[var(--color-accent)] !px-5 !py-3 !text-sm !font-semibold !text-white"
+          className="min-h-[44px] min-w-[80px]"
           label="다음"
         />
       </div>

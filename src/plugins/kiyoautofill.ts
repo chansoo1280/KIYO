@@ -9,6 +9,7 @@ export interface AutofillStatus {
   hasEnabledServices: boolean;
   serviceClassName: string | null;
   saveSupported?: boolean;
+  keyboardSuggestionsSupported?: boolean;
 }
 
 export interface AutofillServiceInfo {
@@ -61,6 +62,7 @@ export interface KiyoAutofillPlugin {
   getChromeAutofillStatus(): Promise<{ status: ChromeAutofillState }>;
   openChromeAutofillSettings(): Promise<void>;
   setSavePromptAllowed(options: { allowed: boolean }): Promise<void>;
+  setKeyboardSuggestionsAllowed(options: { allowed: boolean }): Promise<void>;
   getSaveRequest(): Promise<{ id: string | null; expired: boolean }>;
   takeSaveRequest(options: {
     id: string;

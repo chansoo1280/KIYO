@@ -29,7 +29,7 @@ test.describe('AccountList add button and FAB', () => {
   test('FAB stays visible while the inline button is behind the bottom navigation', async ({
     page,
   }) => {
-    const nav = page.getByRole('navigation', { name: 'Bottom navigation' });
+    const nav = page.getByRole('navigation', { name: '하단 탐색' });
     const navBox = await nav.boundingBox();
     if (!navBox) throw new Error('bottom navigation not rendered');
     const viewportHeight = page.viewportSize()!.height;
@@ -57,4 +57,28 @@ test.describe('AccountList add button and FAB', () => {
     await expect(inline).toBeInViewport({ ratio: 1 });
     await expect(page.locator('button[aria-label="Add account"]')).toBeHidden();
   });
+});
+
+test('템플릿 추가 버튼은 저장 버튼과 높이와 모서리가 같은 정사각형이다', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+  await clearIndexedDB(page);
+  await page.evaluate(() => localStorage.clear());
+  await seedTestAccountsViaIndexedDB(page, { accountCount: 1 });
+
+  const shape = (name: string) => page.getByRole('button', { name, exact: true }).evaluate((button) => {
+    const { width, height } = button.getBoundingClientRect();
+    return { width, height, radius: getComputedStyle(button).borderRadius };
+  });
+  await page.getByRole('button', { name: '템플릿', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '템플릿 관리' })).toBeVisible();
+  const add = await shape('템플릿 추가');
+  await page.getByRole('button', { name: '템플릿 추가', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '새 템플릿' })).toBeVisible();
+  const save = await shape('저장');
+
+  expect(add.width).toBe(add.height);
+  expect(add.height).toBe(save.height);
+  expect(add.radius).toBe(save.radius);
 });

@@ -58,6 +58,33 @@ test.describe('볼트 생성 (Vault Creation) — Plan-7a 페이지 기반', () 
     await expect(page.getByTestId('create-vault-pin-input')).toHaveValue('');
   });
 
+  test('PIN 단계에서 헤더 뒤로 가기는 파일명 유지와 PIN 초기화', async ({ page }) => {
+    await page.getByTestId('create-vault-link').click();
+    const nameInput = page.getByTestId('create-vault-name-input');
+    await nameInput.fill('header-back-test');
+    await page.getByTestId('create-vault-next').click();
+    await page.getByTestId('create-vault-pin-input').fill('1234');
+    await page.getByRole('button', { name: /홈으로|뒤로 가기/ }).click();
+    await expect(nameInput).toHaveValue('header-back-test', { timeout: 3000 });
+    await page.getByTestId('create-vault-next').click();
+    await expect(page.getByTestId('create-vault-pin-input')).toHaveValue('');
+  });
+
+  test('PIN 단계에서 브라우저 뒤로 가기는 파일명 유지와 PIN 초기화', async ({ page }) => {
+    await page.getByTestId('create-vault-link').click();
+    const nameInput = page.getByTestId('create-vault-name-input');
+    await nameInput.fill('browser-back-test');
+    await page.getByTestId('create-vault-next').click();
+    await page.getByTestId('create-vault-pin-input').fill('1234');
+    await page.goBack();
+    await expect(nameInput).toHaveValue('browser-back-test', { timeout: 3000 });
+    await page.getByTestId('create-vault-next').click();
+    await expect(page.getByTestId('create-vault-pin-input')).toHaveValue('');
+    await page.goBack();
+    await page.goBack();
+    await expect(page.getByTestId('create-vault-link')).toBeVisible();
+  });
+
   test('빈 파일명: 다음 버튼 enabled, 누르면 defaultValue 적용', async ({ page }) => {
     await page.getByTestId('create-vault-link').click();
 

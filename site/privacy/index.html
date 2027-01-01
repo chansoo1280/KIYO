@@ -14,7 +14,7 @@
 </head>
 <body>
 <h1>KIYO 개인정보처리방침</h1>
-<p class="muted">시행일: 2026년 12월 13일 (이전 판: 2026년 12월 3일)</p>
+<p class="muted">시행일: 2026년 12월 30일 (이전 판: 2026년 12월 29일)</p>
 
 <p>KIYO(이하 "앱")는 사용자의 계정정보를 기기 안에만 저장하는 오프라인 계정정보 관리 앱입니다. 앱은 개발자나 제3자에게 어떤 개인정보도 전송하지 않습니다.</p>
 
@@ -23,7 +23,7 @@
 <p>기기 안에서 처리하는 목적은 계정정보 보관과 조회, 자동완성 제공, 앱 설정 유지입니다.</p>
 
 <h2>2. 기기에 저장되는 정보</h2>
-<p>사용자가 직접 입력한 계정정보(사이트 이름, 아이디, 비밀번호, 메모 등)와 앱 설정은 사용자의 기기에만 저장됩니다.</p>
+<p>사용자가 직접 입력한 계정정보(사이트 이름, 아이디, 비밀번호, 메모 등), KIYO로 만든 패스키와 앱 설정은 사용자의 기기에만 저장됩니다.</p>
 <ul>
   <li>계정정보는 사용자가 정한 PIN으로 만든 키(PBKDF2)로 AES-GCM 암호화되어 저장됩니다.</li>
   <li>자동완성에 쓰는 데이터는 Android Keystore로 보호되는 암호화 데이터베이스에 저장됩니다.</li>
@@ -34,6 +34,7 @@
 <h2>3. 기기 기능 사용</h2>
 <ul>
   <li><strong>자동완성 서비스:</strong> 사용자가 KIYO를 자동완성 서비스로 켠 경우, Android 자동완성 프레임워크가 전달하는 다른 앱이나 웹사이트의 로그인 화면 구조(입력란의 종류, 힌트, 앱 패키지 이름, 웹 도메인)를 기기 안에서만 분석해 아이디와 비밀번호 입력란을 찾고, 저장된 계정(아이디, 비밀번호, 연결된 앱·도메인)과 맞춰 제안합니다. 분석한 화면 구조는 저장하지 않습니다. 다른 앱에서 로그인한 뒤 Android가 띄우는 저장 안내에서 사용자가 저장을 고르면, 그때 입력한 아이디·비밀번호와 앱·도메인을 기기 안에 암호화해 저장합니다. 화면 정보와 계정정보 모두 기기 밖으로 나가지 않습니다.</li>
+  <li><strong>패스키:</strong> Android 14 이상에서 사용자가 KIYO를 패스키 저장소로 켜고 신뢰하는 브라우저 또는 앱에서 KIYO를 고른 경우, Android가 전달한 요청의 사이트 주소, 사이트의 사용자 식별자, 아이디로 패스키를 만들어 기기 안에 암호화해 저장합니다. 등록하거나 로그인할 때는 공개 키, 패스키 식별자, 서명, KIYO에서 만들었음을 나타내는 공통 제품 번호 같은 응답 값만 요청한 브라우저 또는 앱에 돌려주고, 해당 앱이 이를 사이트에 보냅니다. 비밀 키는 브라우저, 앱 또는 사이트에 전달하지 않습니다. 일반 앱의 패키지명과 공개 서명 인증서는 기기에 내장된 신뢰 목록과 기기 안에서만 비교합니다. 지원 앱 요청은 사용자가 선택한 경우 외부 GitHub 공개 이슈를 열며 계정 정보나 비밀 데이터를 자동 전송하지 않습니다.</li>
   <li><strong>생체인증:</strong> 지문이나 얼굴 인증은 Android 운영체제가 처리합니다. 앱은 생체정보 자체를 받거나 저장하지 않으며, 인증 결과만 전달받습니다.</li>
   <li><strong>클립보드:</strong> 사용자가 복사 버튼을 누른 값만 클립보드에 넣으며, 민감 정보로 표시하고 일정 시간 뒤 또는 잠금 시 지웁니다.</li>
   <li><strong>파일:</strong> 백업 파일 내보내기와 가져오기는 사용자가 직접 고른 위치에서만 이루어집니다. 백업 파일은 기본적으로 암호화되며, 사용자가 내보낼 때 암호화를 끄면 암호화되지 않은 파일로 저장됩니다. 사용자가 고른 위치가 클라우드 등 외부 저장 서비스라면 그 서비스의 저장 및 개인정보 처리 정책이 적용될 수 있습니다.</li>
@@ -67,10 +68,10 @@
 
 <h1 lang="en">KIYO Privacy Policy</h1>
 <div lang="en">
-<p class="muted">Effective date: December 13, 2026 (previous version: December 3, 2026)</p>
+<p class="muted">Effective date: December 30, 2026 (previous version: December 29, 2026)</p>
 <p>KIYO is an offline account manager. It processes and stores the account data and settings you enter locally on your device, to keep and show your accounts, provide autofill and remember your settings. The developer does not access or collect this data, and the app does not transmit, sell or share it. The app has no internet permission and uses no accounts, analytics, ads or crash reporting services, and no one processes data on the developer's behalf.</p>
 <p>Everything you enter is stored only on your device, encrypted with AES-GCM using a key derived from your PIN (PBKDF2). Autofill data is kept in an encrypted database protected by the Android Keystore. App data is excluded from Android cloud backup and device-to-device transfer, and app screens are hidden from screenshots and the recent apps preview.</p>
-<p>If you enable KIYO as your autofill service, it analyzes, on the device only, the login screen structure that the Android autofill framework passes to it (field types, hints, app package name, web domain) to find username and password fields and match saved accounts. The screen structure itself is not stored. If you choose to save when Android offers to save a login you entered in another app, KIYO stores that username, password and app or domain on the device, encrypted. Neither screen information nor your accounts leave the device. Biometric authentication is handled entirely by Android; KIYO never receives or stores biometric data and only receives the authentication result. Values you copy are marked as sensitive and cleared from the clipboard after a short time or when the vault locks. Backups are written only where you choose and are encrypted by default (you can turn encryption off when exporting). If you choose a cloud or other external storage location, that service's policies may apply.</p>
+<p>If you enable KIYO as your autofill service, it analyzes, on the device only, the login screen structure that the Android autofill framework passes to it (field types, hints, app package name, web domain) to find username and password fields and match saved accounts. The screen structure itself is not stored. If you choose to save when Android offers to save a login you entered in another app, KIYO stores that username, password and app or domain on the device, encrypted. Neither screen information nor your accounts leave the device. If you enable KIYO as a passkey provider on Android 14 or later and choose it in a trusted browser or app, KIYO creates a passkey from the site address, the site's user identifier and the username in the request from Android, and stores it on the device, encrypted. When you register or sign in, KIYO returns only response values such as the public key, passkey identifier, signature and a product number shared by all KIYO installations to the requesting browser or app, which sends them to the site. The private key is never given to the browser, app or site. Native app package names and public signing certificates are compared on the device against a bundled trust list. If you choose to request an app, KIYO opens an external public GitHub issue page and does not automatically send account information or secret data. Biometric authentication is handled entirely by Android; KIYO never receives or stores biometric data and only receives the authentication result. Values you copy are marked as sensitive and cleared from the clipboard after a short time or when the vault locks. Backups are written only where you choose and are encrypted by default (you can turn encryption off when exporting). If you choose a cloud or other external storage location, that service's policies may apply.</p>
 <p>When an error occurs, KIYO keeps an error log on the device only (up to 200 entries, 30 days) containing the error type, code location and app version, never your account data, file names or PIN. It is sent to the developer only if you choose to email it from Settings &gt; App info &gt; Error log, together with the Android version, device model and WebView version. You can review the full content before sending and clear it at any time.</p>
 <p>Data is kept on the device until you delete it or uninstall the app. Deleting a data file in the app removes its accounts, and uninstalling the app lets Android remove the app's private storage. Exported backup files, auto-backup files and any copies you made stay where you put them and must be deleted by you. You can view, edit and delete your accounts in the app at any time; since the developer holds none of your data, you exercise these rights in the app.</p>
 <p>Developer and privacy officer: Chansoo Kim. Privacy questions and security reports: <a href="mailto:chansoo1280@gmail.com">chansoo1280@gmail.com</a> (please do not post them publicly). General bugs and feature requests: <a href="https://github.com/chansoo1280/KIYO/issues">GitHub Issues</a>. Changes to this policy will be posted on this page with a new effective date.</p>

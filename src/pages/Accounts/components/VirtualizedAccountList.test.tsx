@@ -71,9 +71,9 @@ describe("VirtualizedAccountList", () => {
     expect(items[4]).toHaveAttribute("aria-posinset", "5");
   });
 
-  it("sizes the list to the virtual total without the trailing gap", () => {
+  it("sizes the flat list to the virtual total without subtracting an absent gap", () => {
     renderList();
-    expect(screen.getByRole("list")).toHaveStyle({ height: `${300 * ROW_SIZE - 12}px` });
+    expect(screen.getByRole("list")).toHaveStyle({ height: `${300 * ROW_SIZE}px` });
   });
 
   it("opens an account on click, Enter, and Space", () => {
@@ -97,7 +97,7 @@ describe("VirtualizedAccountList", () => {
     renderList();
     fireEvent.click(screen.getAllByRole("button", { name: "비밀번호 복사" })[1]);
     fireEvent.click(screen.getAllByRole("button", { name: "이메일 복사" })[1]);
-    expect(onCopy).toHaveBeenNthCalledWith(1, "2:password", "pw2");
+    expect(onCopy).toHaveBeenNthCalledWith(1, "2:password", "pw2", true);
     expect(onCopy).toHaveBeenNthCalledWith(2, "2:email", "user2@example.com");
     expect(onOpen).not.toHaveBeenCalled();
   });

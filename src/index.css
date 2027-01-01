@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant keyboard-open (&:where([data-keyboard-open] *));
+
 @layer base {
   button:not(:disabled),
   select:not(:disabled) {
@@ -9,6 +11,10 @@
 
 @theme {
   --color-text: var(--text);
+  --color-text-muted: var(--text);
+  --color-action: var(--action);
+  --color-utility-bg: var(--utility-bg);
+  --color-danger-action: var(--danger-action);
   --color-text-h: var(--text-h);
   --color-bg: var(--bg);
   --color-border: var(--border);
@@ -54,8 +60,11 @@
   --text-h: #08060d;
   --bg: #fff;
   --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
+  --code-bg: #f6f3f8;
+  --accent: #7920b9;
+  --action: #7920b9;
+  --utility-bg: #f2eff4;
+  --danger-action: #b42332;
   --accent-bg: rgba(170, 59, 255, 0.1);
   --accent-border: rgba(170, 59, 255, 0.5);
   --accent-second: #2e6dab;
@@ -71,7 +80,7 @@
   --base-font-size: 18px;
   --success: #10b981;
   --warning: #f59e0b;
-  --error: #ef4444;
+  --error: #a62232;
   --error-bg: rgba(239, 68, 68, 0.12);
   --overlay: rgba(0, 0, 0, 0.4);
   /* semantic tokens for layering */
@@ -105,12 +114,15 @@
     --border: #2e303a;
     --code-bg: #1f2028;
     --accent: #c084fc;
+    --action: #7920b9;
+    --utility-bg: #2a2833;
+    --danger-action: #b42332;
     --accent-bg: rgba(192, 132, 252, 0.15);
     --accent-border: rgba(192, 132, 252, 0.5);
     --accent-second: #7db3e6;
     --accent-second-bg: rgba(125, 179, 230, 0.15);
     --social-bg: rgba(47, 48, 58, 0.5);
-    --error: #c02c2c;
+    --error: #f87171;
     --error-bg: rgba(239, 68, 68, 0.18);
     --overlay: rgba(0, 0, 0, 0.6);
     --shadow:
@@ -128,13 +140,16 @@
   --bg: #16171d;
   --border: #2e303a;
   --code-bg: #1f2028;
-  --accent: #8d56c5;
+  --accent: #c084fc;
+  --action: #7920b9;
+  --utility-bg: #2a2833;
+  --danger-action: #b42332;
   --accent-bg: rgba(192, 132, 252, 0.15);
   --accent-border: rgba(192, 132, 252, 0.5);
   --accent-second: #7db3e6;
   --accent-second-bg: rgba(125, 179, 230, 0.15);
   --social-bg: rgba(47, 48, 58, 0.5);
-  --error: #bd3232;
+  --error: #f87171;
   --error-bg: rgba(239, 68, 68, 0.18);
   --overlay: rgba(0, 0, 0, 0.6);
   --shadow:
@@ -150,8 +165,12 @@
   --text-h: #08060d;
   --bg: #fff;
   --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
+  --code-bg: #f6f3f8;
+  --accent: #7920b9;
+  --action: #7920b9;
+  --utility-bg: #f2eff4;
+  --danger-action: #b42332;
+  --error: #a62232;
   --accent-bg: rgba(170, 59, 255, 0.1);
   --accent-border: rgba(170, 59, 255, 0.5);
   --accent-second: #2e6dab;
@@ -196,7 +215,6 @@
   max-width: 100%;
   margin: 0 auto;
   text-align: center;
-  border-inline: 1px solid var(--border);
   min-height: 100svh;
   display: flex;
   flex-direction: column;
@@ -210,6 +228,7 @@ body {
   overflow-wrap: break-word;
 }
 
+@layer base {
 p {
   text-wrap: pretty;
 }
@@ -241,6 +260,7 @@ h2 {
 }
 p {
   margin: 0;
+}
 }
 
 code,

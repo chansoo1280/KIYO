@@ -11,11 +11,24 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[2]
 expected = json.loads((root / "android/app/src/main/res/raw/passkey_trusted_callers.json").read_text(encoding="utf-8"))
 apps = expected["apps"]
-if len(apps) != 1 or apps[0]["info"]["package_name"] != "com.android.chrome":
-    sys.exit("Release source must contain exactly stable Chrome")
-sigs = apps[0]["info"]["signatures"]
-if not sigs or any(s["build"] != "release" for s in sigs):
-    sys.exit("Release source must not trust development certificates")
+trusted = [
+    "com.android.chrome",
+    "com.google.android.gms",
+    "com.sec.android.app.sbrowser",
+    "com.naver.whale",
+    "com.microsoft.emmx",
+    "org.mozilla.firefox",
+    "com.brave.browser",
+    "com.opera.browser",
+    "com.vivaldi.browser",
+    "com.duckduckgo.mobile.android",
+]
+if [a["info"]["package_name"] for a in apps] != trusted:
+    sys.exit("Release source must contain exactly the supported browsers and Google Play services")
+for app in apps:
+    sigs = app["info"]["signatures"]
+    if not sigs or any(s["build"] != "release" for s in sigs):
+        sys.exit("Release source must not trust development certificates")
 manifests = list((root / "android/app/build/intermediates/merged_manifests/release").rglob("AndroidManifest.xml"))
 if len(manifests) != 1:
     sys.exit("Expected exactly one merged release manifest")
@@ -46,12 +59,21 @@ apks = list((root / "android/app/build/outputs/apk/release").glob("*.apk"))
 if len(apks) != 1:
     sys.exit("Expected one assembled release APK")
 debug = json.loads((root / "android/app/src/debug/res/raw/passkey_trusted_callers.json").read_text(encoding="utf-8"))
-fixtures = [a["info"] for a in debug["apps"] if a["info"]["package_name"] != "com.android.chrome"]
-if [a["package_name"] for a in fixtures] != ["io.github.chansoo1280.kiyo.passkeytest"] or not fixtures[0]["signatures"]:
-    sys.exit("Expected one public test caller in debug")
-forbidden = [fixtures[0]["package_name"].encode()] + [
-    sig["cert_fingerprint_sha256"].encode() for sig in fixtures[0]["signatures"]
+debug_packages = [a["info"]["package_name"] for a in debug["apps"]]
+if debug_packages != trusted + ["io.github.chansoo1280.kiyo.passkeytest"]:
+    sys.exit("Unexpected debug caller list")
+if debug["apps"][:len(apps)] != apps:
+    sys.exit("Debug and release shared callers differ")
+fixture = debug["apps"][-1]["info"]
+if not fixture["signatures"]:
+    sys.exit("Expected public test caller signature in debug")
+forbidden = [fixture["package_name"].encode()] + [
+    sig["cert_fingerprint_sha256"].encode() for sig in fixture["signatures"]
 ]
+native_expected = json.loads((root / "android/app/src/main/res/raw/passkey_native_callers.json").read_text(encoding="utf-8"))
+native_fixture = json.loads((root / "android/app/src/debug/res/raw/passkey_native_test_callers.json").read_text(encoding="utf-8"))
+forbidden += [entry["sha256"].encode() for entry in native_fixture["entries"]]
+native_matches = []
 matches = []
 with zipfile.ZipFile(apks[0]) as apk:
     for item in apk.infolist():
@@ -64,7 +86,7 @@ with zipfile.ZipFile(apks[0]) as apk:
         raw = apk.read(item)
         if any(marker in raw for marker in forbidden):
             sys.exit("Debug caller package or certificate present in release APK")
-        if not raw.lstrip().startswith(b"{") or b"cert_fingerprint_sha256" not in raw:
+        if not raw.lstrip().startswith(b"{"):
             continue
         try:
             doc = json.loads(raw)
@@ -72,9 +94,13 @@ with zipfile.ZipFile(apks[0]) as apk:
             continue
         if isinstance(doc, dict) and "apps" in doc:
             matches.append(doc)
+        if isinstance(doc, dict) and "catalogVersion" in doc and doc.get("entries"):
+            native_matches.append(doc)
+if native_matches != [native_expected]:
+    sys.exit("Packaged release native trust missing, duplicated, or different")
 if matches != [expected]:
     sys.exit("Packaged release allowlist missing, duplicated, or different")
-# APK에 들어간 리소스 전체 구성에서 서비스와 인증 재사용이 꺼져 있어야 한다(PR 5 이전).
+# 참고: docs/specs/018-passkey/spec.md FR-001
 sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
 exe = "aapt2.exe" if sys.platform == "win32" else "aapt2"
 tools = list((Path(sdk) / "build-tools").glob("*/" + exe)) if sdk else []
@@ -90,7 +116,7 @@ for name in ["passkey_provider_enabled", "passkey_biometric_reuse_enabled"]:
     )
     if not resource:
         sys.exit("Missing release APK gate resource: " + name)
-    values = re.findall(r"^\s*\([^)]*\)\s+([^\r\n]+)", resource.group(1), re.MULTILINE)
-    if not values or any(value.strip() != "false" for value in values):
-        sys.exit("Enabled or unreadable release APK gate resource: " + name)
-print("Release verified: provider and biometric reuse disabled; stable Chrome only; no INTERNET")
+    values = dict(re.findall(r"^\s*\(([^)]*)\)\s+(\S+)", resource.group(1), re.MULTILINE))
+    if values != {"": "false", "v34": "true"}:
+        sys.exit(f"Release APK gate must be on for Android 14 and later only: {name} {values}")
+print("Release verified: provider and biometric reuse on for Android 14 and later only; supported browsers, Google Play services, and reviewed exact native trust; no INTERNET")

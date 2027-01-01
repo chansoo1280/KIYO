@@ -34,20 +34,26 @@ test.describe('PIN 언락 (PIN Unlock)', () => {
     await expect(page.locator('article[role="button"]')).toHaveCount(0);
   });
 
-  test('잘못된 PIN 입력 시 에러 메시지 표시 및 잠금 상태 유지', async ({ page }) => {
+  test('잘못된 PIN 입력 시 입력 초기화, 오류·잠금 유지 및 재입력', async ({ page }) => {
     await createVault(page, { fileName: 'test-wrong-pin-vault' });
 
     await page.reload();
     await page.waitForLoadState('networkidle');
     await page.waitForURL('**/auth', { timeout: 10000 });
 
-    await page.fill('input[type="password"]', WRONG_PIN);
+    const pin = page.getByLabel('PIN 번호', { exact: true });
+    await pin.fill(WRONG_PIN);
     await page.getByRole('button', { name: '확인' }).click();
 
-    await expect(page.locator('[role="alert"]').filter({ hasText: 'PIN 번호가 올바르지 않습니다.' })).toBeVisible({ timeout: 5000 });
-
+    await expect(page.getByRole('alert')).toContainText('PIN 번호가 올바르지 않습니다.');
     await expect(page).toHaveURL(/\/auth/);
-    await expect(page.locator('input[type="password"]')).toBeVisible();
+    await expect(pin).toBeVisible();
+    await expect(pin).toHaveValue('');
+
+    // No manual deletion: type a new PIN into the cleared field.
+    await pin.pressSequentially(TEST_PIN);
+    await page.getByRole('button', { name: '확인' }).click();
+    await expect(page.getByText('계정이 없습니다.')).toBeVisible();
   });
 
   test('PIN 입력 없이 확인 버튼 클릭 시 에러 메시지', async ({ page }) => {
@@ -59,7 +65,7 @@ test.describe('PIN 언락 (PIN Unlock)', () => {
 
     await page.getByRole('button', { name: '확인' }).click();
 
-    await expect(page.locator('[role="alert"]').filter({ hasText: 'PIN은 4자 이상 입력해주세요.' })).toBeVisible({ timeout: 5000 });
+    await expect(page.locator('[role="alert"]').filter({ hasText: 'PIN은 4자 이상 입력해 주십시오.' })).toBeVisible({ timeout: 5000 });
 
     await expect(page).toHaveURL(/\/auth/);
   });

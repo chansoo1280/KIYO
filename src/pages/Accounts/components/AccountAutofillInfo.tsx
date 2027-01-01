@@ -1,4 +1,3 @@
-import { FieldCard } from "@/components/FieldCard";
 import { websitePresets } from "@/constants/websitePresets";
 import { isAutofillEnabled, type Account } from "@/models/account";
 import {
@@ -17,18 +16,24 @@ interface AccountAutofillInfoProps {
 export function AccountAutofillInfo({ account }: AccountAutofillInfoProps) {
   const enabled = isAutofillEnabled(account);
   const { domain, packageNames } = getAutofillTargets(account);
-  const notices = enabled
-    ? getAutofillExclusionReasons(account).map((reason) => AUTOFILL_EXCLUSION_MESSAGES[reason])
+  const reasons = getAutofillExclusionReasons(account);
+  const passkeyOnly = !!account.passkeys?.length && reasons.includes("missingPassword");
+  const showNotices = enabled && !passkeyOnly;
+  const notices = showNotices
+    ? reasons.map((reason) => AUTOFILL_EXCLUSION_MESSAGES[reason])
     : [];
-  if (enabled && !domain && packageNames.length === 0) {
-    notices.push("웹사이트나 앱이 없어 추천이 뜨지 않아요. 수정에서 넣어 주세요.");
+  if (showNotices && !domain && packageNames.length === 0) {
+    notices.push("웹사이트나 앱이 없어 추천이 뜨지 않습니다. 수정에서 넣어 주십시오.");
   }
 
   return (
-    <FieldCard label="자동완성" testId="account-autofill-info">
-      <p className="text-sm font-semibold text-[var(--color-text-h)]">{enabled ? "켜짐" : "꺼짐"}</p>
+    <section data-testid="account-autofill-info" aria-label="자동완성" className="text-left">
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="text-xs font-medium text-[var(--color-text)]">자동완성</p>
+        <p className="text-sm font-semibold text-[var(--color-text-h)]">{enabled ? "켜짐" : "꺼짐"}</p>
+      </div>
       {enabled && (domain || packageNames.length > 0) && (
-        <dl className="mt-2 space-y-2 text-sm text-[var(--color-text-h)]">
+        <dl className="mt-2 space-y-1.5 text-sm text-[var(--color-text-h)]">
           {domain && (
             <div>
               <dt className="text-xs text-[var(--color-text-muted)]">웹사이트</dt>
@@ -55,7 +60,7 @@ export function AccountAutofillInfo({ account }: AccountAutofillInfoProps) {
           {notice}
         </p>
       ))}
-    </FieldCard>
+    </section>
   );
 }
 

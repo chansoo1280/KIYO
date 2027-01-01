@@ -28,8 +28,13 @@ describe("routeFromDeepLink", () => {
     expect(routeFromDeepLink("kiyo://settings")).toBe("/settings");
   });
 
+  it("kiyo://settings/autofill → /settings/autofill", () => {
+    expect(routeFromDeepLink("kiyo://settings/autofill")).toBe("/settings/autofill");
+  });
+
   it("모르는 대상이나 다른 스킴은 null", () => {
     expect(routeFromDeepLink("kiyo://unknown")).toBeNull();
+    expect(routeFromDeepLink("kiyo://settings/unknown")).toBeNull();
     expect(routeFromDeepLink("https://settings")).toBeNull();
     expect(routeFromDeepLink("not a url")).toBeNull();
   });

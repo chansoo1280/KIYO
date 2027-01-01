@@ -52,6 +52,14 @@
             android:exported="false"
             android:theme="@style/Theme.Kiyo.AutofillAuth" />
 
+        <activity
+            android:name=".autofill.picker.AutofillPickerActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/autofill_picker_title"
+            android:theme="@style/Theme.Kiyo.AutofillPicker" />
+
         <!-- Autofill Service -->
         <service
             android:name=".autofill.service.KiyoAutofillService"

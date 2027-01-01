@@ -30,8 +30,7 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
             helper.log("Move confirm button not clickable")
             false
         } else {
-            val loaded = helper.waitForText(AuthPage.FILE_SELECT_MARKER, 10000) ||
-                helper.waitForText(AuthPage.CREATE_FILE_MARKER, 10000)
+            val loaded = helper.waitForElement(HomePage.MARKER_XPATH, 10000)
             if (loaded) {
                 helper.log("Reached file selection screen via Settings > 파일 > '이동'")
             } else {
@@ -51,7 +50,7 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
 
     fun navigateToSettings(): SettingsPage {
         log("Navigating to Settings tab")
-        val clicked = helper.clickByAriaLabel("Settings", "settings tab")
+        val clicked = helper.clickByAriaLabel("설정", "settings tab")
         if (!clicked) throw AssertionError("Could not find Settings tab")
         if (!helper.waitForElement(SETTINGS_LIST, 10000)) throw AssertionError("Settings list did not load")
         log("Settings list loaded")
@@ -151,7 +150,7 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
         val startTime = System.currentTimeMillis()
 
         while (System.currentTimeMillis() - startTime < timeoutMs) {
-            if (helper.waitForTextContains("동기화 완료", 500)) {
+            if (helper.waitForElement("//*[@role='status' and contains(normalize-space(.), '동기화 완료')]", 500) || helper.waitForTextContains("동기화 완료", 500)) {
                 log("Sync completed - success message displayed")
                 return true
             }
@@ -213,6 +212,37 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
             throw AssertionError("Switch '$label' did not change to $on")
         }
         return this
+    }
+
+    fun setAutoLock(label: String): SettingsPage {
+        openSection(SECTION_SECURITY)
+        if (!helper.clickByXPath("$AUTO_LOCK_SELECT/option[normalize-space(.)='$label']", "auto-lock option '$label'")) {
+            throw AssertionError("Auto-lock option '$label' not found")
+        }
+        val deadline = System.currentTimeMillis() + 5000
+        while (System.currentTimeMillis() < deadline) {
+            if (helper.evaluateJavascript(AUTO_LOCK_SELECTED_LABEL_JS) == label) return this
+            Thread.sleep(300)
+        }
+        throw AssertionError("Auto-lock did not change to '$label'")
+    }
+
+    fun reopenAutofillSection(): SettingsPage {
+        navigateToSettings()
+        return openSection(SECTION_AUTOFILL)
+    }
+
+    fun hasChromeRow(timeoutMs: Long): Boolean = helper.waitForElement(CHROME_ROW, timeoutMs)
+
+    fun waitForChromeMessage(message: String): Boolean =
+        helper.waitForElement("//span[starts-with(normalize-space(.), '$message')]", 10_000)
+
+    fun hasChromeSettingsButton(): Boolean = helper.waitForElement(CHROME_SETTINGS_BUTTON, 1_000)
+
+    fun clickChromeSettings() {
+        if (!helper.clickByXPath(CHROME_SETTINGS_BUTTON, "chrome autofill settings button")) {
+            throw AssertionError("Could not click the Chrome autofill settings button")
+        }
     }
 
     fun readKiyoAccountCount(): Int {
@@ -330,10 +360,20 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
         const val AUTO_BACKUP_SWITCH = "자동 백업"
         const val AUTOFILL_SWITCH = "자동완성 사용"
         const val ASK_TO_SAVE_SWITCH = "로그인할 때 저장 물어보기"
+        const val KEYBOARD_SUGGESTION_SWITCH = "키보드 위에 추천 표시"
+        const val CHROME_ON = "Chrome에서 KIYO를 쓸 수 있습니다."
+        const val CHROME_OFF = "Chrome에서는 KIYO 추천이 뜨지 않습니다."
+        const val CHROME_TOO_OLD = "Chrome을 최신 버전으로 업데이트하면 KIYO를 쓸 수 있습니다."
+        const val CHROME_OPEN_FAILED = "Chrome 설정을 열지 못했습니다."
+        private const val CHROME_ROW = "//span[normalize-space(.)='Chrome 자동완성']"
+        private const val CHROME_SETTINGS_BUTTON = "//button[@aria-label='Chrome 자동완성 설정 열기']"
         const val BIOMETRIC_SWITCH = "생체인증 로그인"
+        private const val AUTO_LOCK_SELECT = "//select[@aria-label='자동잠금 시간 선택']"
+        private const val AUTO_LOCK_SELECTED_LABEL_JS =
+            "document.querySelector(\"select[aria-label='자동잠금 시간 선택']\").selectedOptions[0].text"
         const val SECTION_SECURITY = "잠금·인증"
         const val SECTION_FILE = "파일 관리"
-        const val SECTION_DATA = "백업/복원"
+        const val SECTION_DATA = "백업"
         const val SECTION_AUTOFILL = "비밀번호 자동완성"
         const val SETTINGS_LIST = "//nav[@aria-label='설정 목록']"
         private const val MOVE_CONFIRM_BUTTON = "//div[@role='dialog']//button[normalize-space(.)='이동']"
@@ -345,7 +385,7 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
 
         fun openSettingsSection(helper: WebViewTestHelper, section: String) {
             if (helper.waitForElement(sectionHeaderXPath(section), 500)) return
-            if (!helper.clickByAriaLabel("Settings", "settings tab")) {
+            if (!helper.clickByAriaLabel("설정", "settings tab")) {
                 throw AssertionError("Could not find Settings tab")
             }
             if (!helper.waitForElement(SETTINGS_LIST, 10000)) {
@@ -362,7 +402,7 @@ class SettingsPage(helper: WebViewTestHelper, private val nativeAuthPrompt: Nati
         const val AUTO_BACKUP_DIALOG_CONFIRM = "폴더 선택"
         const val AUTO_BACKUP_DIALOG_CANCEL = "취소"
         const val AUTO_BACKUP_SUCCESS = "자동 백업 위치가 설정되고 첫 백업이 완료되었습니다."
-        const val AUTO_BACKUP_FIRST_BACKUP_MISSING = "첫 백업은 아직 하지 못했어요"
+        const val AUTO_BACKUP_FIRST_BACKUP_MISSING = "첫 백업은 아직 하지 못했습니다"
         const val AUTO_BACKUP_PASSWORD_DIALOG_TITLE = "자동백업 비밀번호 설정"
         const val AUTO_BACKUP_PASSWORD_ROW = "자동백업 비밀번호"
         const val AUTO_BACKUP_PASSWORD_REVEAL_TITLE = "자동백업 비밀번호 보기"

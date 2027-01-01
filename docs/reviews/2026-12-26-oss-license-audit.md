@@ -36,3 +36,12 @@
 - `cap sync android` 후 `gradlew --offline --console=plain :app:testDebugUnitTest :app:assembleRelease` 성공 (275개 작업, Android 단위 테스트 33개 suite의 249/249 통과, 실패·오류·skip 0).
 - 만든 서명 없는 0.6.0 릴리스 APK(`app-release-unsigned.apk`, 14,203,687바이트, SHA-256 `B1275C39CD0BE2B7A218BD6918CF40B2692257ABB5720D7324F27590F0E45530`)의 라이선스 JS를 직접 검사해 Okio 3.4.0/Square, Inc./Apache-2.0, Protocol Buffers 4.28.2/Google Inc./BSD-3-Clause 및 기존 MIT/SQLCipher 전문의 고지 문자열이 모두 들어 있음을 확인했다.
 - `check-passkey-release.py`로 릴리스 패스키 provider·인증 재사용 비활성, Chrome만 허용, INTERNET 권한 부재를 확인했다. Windows에서 APK DEX를 직접 읽어 `check-release-dex-logs.sh`의 두 제거 문자열 부재와 경고 대조군 존재도 확인했다. Play Console 배포본이나 갤럭시 실기기에 설치하지는 않았다.
+
+## 2027-01-02 dev 통합 검증
+
+최신 dev `1fdb5b63`과의 충돌 3개(화면/UX 스펙 및 라이선스 테스트)를 해결했다. 최근 iOS SPM 고지·플랫폼별 표시와 기존 패스키 변경을 모두 보존한다. Android 런타임 검사는 이전 직접 의존성 검사보다 엄격한 Gradle 해석 그래프 기준을 유지했다.
+
+- 타입 검사, 관련 ESLint, 라이선스 단위 테스트 8/8, 프로덕션 웹 빌드 및 Capacitor 동기화 통과.
+- 실제 Gradle `:app:verifyAndroidOssLicenses` 81개 debug/release 런타임 구성 요소 확인.
+- 사용자 설정 → 앱 정보 → 오픈소스 라이선스 → 두 고지 전문 확인 E2E 1/1 통과.
+- 운영 배포, 스토어 업로드, 실기기 확인은 이번 통합에 포함하지 않는다.

@@ -12,6 +12,7 @@ KIYO는 비밀번호와 로그인 계정을 기기 안에만 저장하는 Androi
 - **오프라인 퍼스트**: 네트워크 권한과 클라우드 동기화가 없습니다.
 - **여러 볼트**: 볼트(암호화 파일)를 여러 개 만들고 가져오기·내보내기·백업·복원할 수 있습니다.
 - **자동완성**: Android AutofillService(API 26+)로 앱·웹 로그인 폼을 채우고, 도메인과 앱 패키지명으로 계정을 맞춥니다. 채팅창처럼 로그인이 아닌 입력칸에는 추천을 띄우지 않습니다. 새 계정으로 로그인하면 KIYO에 저장할지 물어봅니다(Android 9 이상).
+- **패스키**: Android 14 이상에서 Chrome, 삼성 인터넷, 웨일, Edge, Firefox, Brave, Opera, Vivaldi, DuckDuckGo로 연 웹사이트의 패스키를 저장하고 로그인합니다. 비밀 키는 암호화된 볼트에만 둡니다. 일반 앱은 공식 서명이 확인된 13개 앱과 정확한 사이트 관계를 오프라인 신뢰 목록으로 제공하며, 실제 로그인 지원은 앱 및 서비스에 따라 다릅니다. 목록을 확인한 날짜는 설정 > 패스키에 표시합니다. 오래된 목록도 계속 쓸 수 있고, KIYO를 업데이트하면 최신 목록으로 바뀝니다. 목록에 없는 앱은 설정에서 지원 요청할 수 있습니다.
 - **생체인증 잠금 해제**: 지문·얼굴(STRONG)로 볼트를 엽니다.
 - **자동 백업**: 고른 폴더에 저장할 때마다 암호화된 백업을 남깁니다.
 - **오류 기록**: 오류를 기기 안에만 기록하고, 사용자가 직접 골라 개발자에게 보낼 수 있습니다.
@@ -19,8 +20,8 @@ KIYO는 비밀번호와 로그인 계정을 기기 안에만 저장하는 Androi
 
 ## 지원 환경
 
-- Android 8.0(API 26) 이상
-- iOS는 지원하지 않습니다
+- Android 8.0(API 26) 이상 (패스키는 Android 14 이상)
+- iOS 17 이상 개발 검증용 작업 브랜치가 있습니다. Simulator 비밀번호 자동완성을 검증하며, iOS 시스템 패스키·실기기 공식 지원 및 App Store 출시는 보류합니다. [iOS 개발 검증 스펙](docs/specs/021-ios-development/spec.md)
 
 ## 사용법
 
@@ -76,6 +77,8 @@ npm run android:run           # 디버그 APK를 기기에 설치·실행
 npm run android:open          # Android Studio 열기
 ```
 
+iOS 개발: macOS + Xcode 26 이상에서 `npm run ios:build` → `npm run ios:open`. 무료 Simulator 테스트와 시스템 기능의 별도 실기기·서명 제한은 [iOS 개발 검증 스펙](docs/specs/021-ios-development/spec.md)을 참고합니다.
+
 Android 코드를 바꾼 뒤에는 `npx cap sync android`가 필요합니다(위 명령은 자동으로 실행).
 
 ## 테스트
@@ -87,7 +90,7 @@ npm run test:all         # check + 웹 E2E
 npm run test:mutation    # 뮤테이션 테스트 (Stryker)
 ```
 
-Android 에뮬레이터 E2E(자동완성, 생체인증, 자동저장)는 `npm run test:e2e:android`, `test:e2e:biometric`, `test:e2e:autosave`로 실행하고, 빌드를 건너뛰려면 `:fast`를 붙입니다. 이 E2E는 `master` 대상 PR에서만 CI가 자동 실행합니다. 테스트 규칙은 [docs/specs/testing.md](docs/specs/testing.md)를 따릅니다.
+Android 에뮬레이터 E2E(자동완성, 생체인증, 자동저장)는 `npm run test:e2e:android`, `test:e2e:biometric`, `test:e2e:autosave`로 실행하고, 빌드를 건너뛰려면 `:fast`를 붙입니다. 이 E2E와 패스키 E2E는 `master` 대상 PR에서만 CI가 자동 실행합니다. 테스트 규칙은 [docs/specs/testing.md](docs/specs/testing.md)를 따릅니다.
 
 ## 문서
 

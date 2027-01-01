@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { App } from "@capacitor/app";
-import { Fingerprint } from "lucide-react";
+import { Fingerprint, Lock } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useSessionStore } from "@/store/sessionStore";
 import {
@@ -10,6 +10,7 @@ import {
 } from "@/persistence/vaultPersistence";
 import { fileTable } from "@/database/fileTable";
 import { KiyoSecureKey } from "@/plugins/kiyosecurekey";
+import { lastDeviceStatus, readBiometricKeyExists, readBiometry } from "@/plugins/deviceStatus";
 import { MIN_PIN_LENGTH } from "@/crypto/pinStrength";
 import { mapError } from "@/utils/mapError";
 import { vaultEpoch } from "@/persistence/vaultWriteQueue";
@@ -61,8 +62,13 @@ const Auth = () => {
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
   const [isVerifying, setIsVerifying] = useState(false);
-  const [biometryAvailable, setBiometryAvailable] = useState<{ available: boolean; type: string }>({ available: false, type: "none" });
-  const [showBiometricButton, setShowBiometricButton] = useState(false);
+  const [biometryAvailable, setBiometryAvailable] = useState<{ available: boolean; type: string }>(
+    () => lastDeviceStatus.biometry ?? { available: false, type: "none" },
+  );
+  const [showBiometricButton, setShowBiometricButton] = useState(
+    () => !!lastDeviceStatus.biometricKeyExists && !!lastDeviceStatus.biometry?.available,
+  );
+  const [biometricReady, setBiometricReady] = useState(false);
   const [lockRemainingMs, setLockRemainingMs] = useState(() => getPinLockRemainingMs());
   const isPinLocked = lockRemainingMs > 0;
   const busyRef = useRef(false);
@@ -91,15 +97,12 @@ const Auth = () => {
 
       if (encrypted) {
         try {
-          const hasKeyResult = await KiyoSecureKey.hasKey();
-          if (hasKeyResult.exists) {
-            const bioResult = await KiyoSecureKey.isBiometryAvailable();
-            if (bioResult.available) {
-              setBiometryAvailable(bioResult);
-              setShowBiometricButton(true);
-            }
-          }
+          const bioResult = (await readBiometricKeyExists()) ? await readBiometry() : null;
+          if (bioResult?.available) setBiometryAvailable(bioResult);
+          setShowBiometricButton(!!bioResult?.available);
+          setBiometricReady(!!bioResult?.available);
         } catch (err) {
+          setShowBiometricButton(false);
           devLog.warn("Biometric check failed:", err);
         }
       }
@@ -120,7 +123,7 @@ const Auth = () => {
     }
 
     if (pin.length < MIN_PIN_LENGTH) {
-      setError(`PIN은 ${MIN_PIN_LENGTH}자 이상 입력해주세요.`);
+      setError(`PIN은 ${MIN_PIN_LENGTH}자 이상 입력해 주십시오.`);
       return;
     }
 
@@ -137,6 +140,7 @@ const Auth = () => {
       const decrypted = await unlockVault(fileName, pin);
 
       if (!decrypted) {
+        setPin("");
         setError("PIN 번호가 올바르지 않습니다.");
         setLockRemainingMs(recordPinFailure());
         return;
@@ -149,6 +153,7 @@ const Auth = () => {
       recordError(err, "vault-unlock");
       setError(mapError(err));
       if (isWrongPinError(err)) {
+        setPin("");
         setLockRemainingMs(recordPinFailure());
       }
     } finally {
@@ -184,12 +189,12 @@ const Auth = () => {
         autoPromptArmedRef.current = true;
       } else if (anyErr?.data?.keyCorrupted) {
         recordError(err, "biometric");
-        setError("저장된 생체인증 키가 손상되었습니다. PIN으로 로그인한 뒤 설정에서 생체인증을 다시 등록해 주세요.");
+        setError("저장된 생체인증 키가 손상되었습니다. PIN으로 로그인한 뒤 설정에서 생체인증을 다시 등록해 주십시오.");
       } else {
         if (!BIOMETRIC_USER_CANCELED.includes(anyErr?.data?.errorCode ?? -1)) {
           recordError(err, "biometric");
         }
-        setError("생체인증에 실패했습니다. PIN으로 로그인해 주세요.");
+        setError("생체인증에 실패했습니다. PIN으로 로그인해 주십시오.");
       }
     } finally {
       busyRef.current = false;
@@ -198,7 +203,7 @@ const Auth = () => {
   }, [fileName, navigate]);
 
   useEffect(() => {
-    if (!showBiometricButton) return;
+    if (!biometricReady) return;
     let disposed = false;
     const tryAutoPrompt = () => {
       if (disposed || !autoPromptArmedRef.current || busyRef.current) return;
@@ -217,7 +222,7 @@ const Auth = () => {
       disposed = true;
       void listener.then((handle) => handle.remove());
     };
-  }, [showBiometricButton, handleBiometricLogin]);
+  }, [biometricReady, handleBiometricLogin]);
 
   const closeAndGoHome = async () => {
     await closeDataFile();
@@ -248,34 +253,28 @@ const Auth = () => {
 
   return (
     <PageShell maxWidth="sm">
-    <PageHeader title="KIYO" leftActions={<BackButton onClick={handleBackToHome} ariaLabel="첫 화면으로 돌아가기" />} />
+    <PageHeader title="잠금 해제" titleTestId="auth-header-title" leftActions={<BackButton onClick={handleBackToHome} ariaLabel="첫 화면으로 돌아가기" />} />
 
-        <section className="rounded-4xl border border-[var(--color-border)] bg-[var(--color-bg)] p-7 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-eyebrow text-[var(--color-accent)]">
-            KIYO 잠금 해제
-          </p>
-          <h2 className="mt-2 text-2xl font-semibold text-[var(--color-text-h)]">
-            {fileName}
-          </h2>
-          <p className="mt-3 text-sm leading-6 text-[var(--color-text)]">
-            PIN 번호로 파일을 잠금 해제하세요.
-          </p>
-
+        <section className="mx-auto flex min-h-[min(65svh,540px)] w-full flex-col justify-center">
+          <div className="mx-auto mb-5 grid size-20 place-items-center rounded-3xl bg-[var(--color-accent-bg)] text-[var(--color-accent)]">
+            <Lock size={38} aria-hidden="true" />
+          </div>
+          <h2 className="mb-3 break-words text-center text-2xl font-bold text-[var(--color-text-h)]" title={fileName ?? ""}>{fileName}</h2>
           {lockReason === "auto" && (
             <div
               className="mt-4 p-3 rounded-lg border border-[var(--color-accent-border)] bg-[var(--color-accent-bg)] text-sm text-[var(--color-text-h)]"
               role="status"
               data-testid="auto-lock-notice"
             >
-              사용하지 않는 동안 보안을 위해 자동으로 잠겼습니다. PIN을 입력해 다시 열어 주세요.
+              사용하지 않는 동안 보안을 위해 자동으로 잠겼습니다. PIN을 입력해 다시 열어 주십시오.
             </div>
           )}
 
-          <div className="mt-4 p-3 rounded-lg bg-[var(--color-code-bg)] border border-[var(--color-border)]">
+          <div className="mt-2 text-center">
             <p className="text-xs font-medium text-[var(--color-text)]">
               파일 정보
             </p>
-            <p className="mt-1 text-sm text-[var(--color-text-h)] truncate" title={fileName ?? ""}>
+            <p className="sr-only" title={fileName ?? ""}>
               {fileName}
             </p>
             <p className="mt-1 text-xs text-[var(--color-text)]">
@@ -298,11 +297,11 @@ const Auth = () => {
               role="status"
               data-testid="pin-lockout"
             >
-              PIN을 여러 번 틀렸어요. {formatRemaining(lockRemainingMs)} 뒤에 다시 시도해 주세요.
+              PIN을 여러 번 틀렸습니다. {formatRemaining(lockRemainingMs)} 뒤에 다시 시도해 주십시오.
             </div>
           )}
 
-          <div className="mt-6 space-y-4">
+          <div className="mt-4 space-y-4">
             {showBiometricButton && (
               <Button
                 type="button"
@@ -324,7 +323,7 @@ const Auth = () => {
             <div>
               <label
                 htmlFor="pin"
-                className="block text-sm font-medium text-[var(--color-text)]"
+                className="mb-1 block text-left text-sm font-medium text-[var(--color-text)]"
               >
                 PIN 번호
               </label>
@@ -346,7 +345,7 @@ const Auth = () => {
               onClick={handleVerifyPin}
               loading={isVerifying}
               disabled={isPinLocked}
-              className="!w-full !rounded-full !bg-[var(--color-accent)] !px-5 !py-3 !text-sm !font-semibold !text-white"
+              className="!w-full !min-h-[44px] !rounded-lg !bg-[var(--color-action)] !px-5 !py-3 !text-sm !font-semibold !text-white"
               label={isVerifying ? "확인 중..." : "확인"}
             />
           </div>

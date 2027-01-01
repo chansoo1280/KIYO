@@ -92,19 +92,19 @@ describe("AccountList (PR 1: useSessionStore.initialized 통합)", () => {
     mockAccountStoreState.accounts = [];
     renderList();
     expect(screen.queryByTestId("accounts-loading")).not.toBeInTheDocument();
-    expect(screen.getByTestId("accounts-header-title")).toHaveTextContent("test");
+    expect(screen.getByTestId("accounts-header-title")).toHaveTextContent("계정");
   });
 
-  it("헤더 제목은 활성 볼트 파일명에서 .json을 뺀 이름이고 이름 변경이 반영된다", () => {
+  it("볼트 이름 변경과 관계없이 헤더 제목은 계정으로 유지된다", () => {
     mockSessionState.initialized = true;
     mockSessionState.activeFileName = "내 볼트.json";
     const { unmount } = renderList();
-    expect(screen.getByTestId("accounts-header-title")).toHaveTextContent("내 볼트");
+    expect(screen.getByTestId("accounts-header-title")).toHaveTextContent("계정");
     expect(screen.getByTestId("accounts-header-title")).not.toHaveTextContent(".json");
     unmount();
     mockSessionState.activeFileName = "renamed.json";
     renderList();
-    expect(screen.getByTestId("accounts-header-title")).toHaveTextContent("renamed");
+    expect(screen.getByTestId("accounts-header-title")).toHaveTextContent("계정");
     mockSessionState.activeFileName = "test.json";
   });
 
@@ -141,6 +141,44 @@ describe("AccountList (PR 1: useSessionStore.initialized 통합)", () => {
     const searchInput = screen.getByPlaceholderText(/제목이나 이메일로 검색/);
     await user.type(searchInput, "존재하지않는사이트");
     expect(screen.getByText("검색 결과가 없습니다.")).toBeInTheDocument();
+  });
+
+  it("검색을 열면 포커스되고 닫았다 다시 열면 검색 조건이 초기화된다", async () => {
+    mockSessionState.initialized = true;
+    const user = userEvent.setup();
+    renderList();
+    const search = screen.getByRole("button", { name: "Search" });
+    await user.click(search);
+    const input = screen.getByPlaceholderText(/제목이나 이메일로 검색/);
+    expect(input).toHaveFocus();
+    await user.type(input, "검색어");
+    await user.click(search);
+    expect(screen.queryByPlaceholderText(/제목이나 이메일로 검색/)).not.toBeInTheDocument();
+    await user.click(search);
+    expect(screen.getByPlaceholderText(/제목이나 이메일로 검색/)).toHaveValue("");
+  });
+
+  it("정렬 표시를 바꾸고 실제 정렬하되 즐겨찾기는 항상 우선한다", async () => {
+    mockSessionState.initialized = true;
+    mockAccountStoreState.accounts = [
+      { id: 1, title: "B", tags: [], favorite: false, fields: [] },
+      { id: 2, title: "Z", tags: [], favorite: true, fields: [] },
+      { id: 3, title: "A", tags: [], favorite: false, fields: [] },
+    ];
+    const user = userEvent.setup();
+    renderList();
+    const sort = screen.getByRole("button", { name: "Sort" });
+    const titles = () => screen.getAllByTestId("account-title").map((el) => el.textContent);
+    expect(titles()).toEqual(["Z", "B", "A"]);
+    expect(sort.textContent).toBe("");
+    await user.click(sort);
+    expect(sort.textContent).toBe("오름차순");
+    expect(titles()).toEqual(["Z", "A", "B"]);
+    await user.click(sort);
+    expect(sort.textContent).toBe("내림차순");
+    expect(titles()).toEqual(["Z", "B", "A"]);
+    await user.click(sort);
+    expect(sort.textContent).toBe("");
   });
 
   it("⑥ autoBackupEnabled=false + syncStatus='synced' → 인라인 메시지 미표시", () => {

@@ -28,10 +28,10 @@ export function AutoBackupNotice() {
       <div
         role="status"
         data-testid="auto-backup-revoked-notice"
-        className="mb-2 flex items-center justify-between gap-3 rounded-2xl border border-[var(--color-border)] px-4 py-3 text-xs text-[var(--color-error)]"
+        className="mb-2 flex items-center justify-between gap-3 rounded-lg border border-[var(--color-border)] px-3 py-2 text-xs text-[var(--color-error)]"
       >
         <span className="min-w-0 break-words">{AUTO_BACKUP_REVOKED_NOTICE}</span>
-        <Button size="sm" variant="ghost" label={<Check className="h-5 w-5" />} aria-label="확인" onClick={() => setNotice(null)} />
+        <Button size="sm" variant="ghost" label={<Check size={18} aria-hidden="true" />} className="!size-[44px] !p-0" aria-label="확인" onClick={() => setNotice(null)} />
       </div>
     );
   }
@@ -46,7 +46,7 @@ export function AutoBackupNotice() {
     >
       <span className="min-w-0 break-words">{AUTO_BACKUP_STATUS_TEXT[status]}</span>
       {status !== "failed" && status !== "noSpace" && (
-        <Button size="sm" variant="ghost" label={<Settings className="h-5 w-5" />} aria-label="설정" onClick={() => navigate("/settings")} />
+        <Button size="sm" variant="ghost" label={<Settings size={18} aria-hidden="true" />} className="!size-[44px] !p-0" aria-label="설정" onClick={() => navigate("/settings")} />
       )}
     </div>
   );

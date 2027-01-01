@@ -1,20 +1,16 @@
-import { usePasskeyStatus } from "@/hooks/usePasskeyStatus";
 import { useAccountStore } from "@/store/accountStore";
 import { useState, useCallback, useEffect } from "react";
 import { useSessionStore } from "@/store/sessionStore";
 import { useSettingsStore } from "@/store/settingsStore";
-import { useNavigate } from "react-router-dom";
 import { ModalOverlay } from "@/components/dialogs/ModalOverlay";
 import Button from "@/components/Button";
 import { SettingsSection } from "@/components/SettingsSection";
 import { SettingsRow } from "@/components/SettingsRow";
 import { Switch } from "@/components/Switch";
-import { Download, Upload, Eye, Pencil, RotateCw, FolderOpen } from "lucide-react";
-import { isKiyoFile } from "@/persistence/vaultEnvelope";
-import { backupDataFile, openImportedDataFile, saveStoresToFile } from "@/persistence/vaultPersistence";
+import { Download, Eye, Pencil, RotateCw, FolderOpen } from "lucide-react";
+import { backupDataFile, saveStoresToFile } from "@/persistence/vaultPersistence";
 import { checkBackupFolder, pickBackupFolder, releaseBackupFolder } from "@/files/externalFile";
 import ExportFileDialog from "@/components/dialogs/ExportFileDialog";
-import FileOpenDialog from "@/components/dialogs/FileOpenDialog";
 import { isNativeFileStorageAvailable } from "@/files/externalFile";
 import { FileExportErrorCode, getFileExportErrorCode } from "@/files/externalFile.error";
 import { fileTable } from "@/database/fileTable";
@@ -39,7 +35,7 @@ import PinConfirmDialog from "./PinConfirmDialog";
 import { devLog } from "@/utils/devLog";
 
 const FIRST_BACKUP_MISSING_MESSAGE =
-  "자동 백업 위치는 설정했지만 첫 백업은 아직 하지 못했어요.";
+  "자동 백업 위치는 설정했지만 첫 백업은 아직 하지 못했습니다.";
 
 async function assertActivePin(pin: string): Promise<string> {
   const activeFileName = useSessionStore.getState().activeFileName;
@@ -52,15 +48,12 @@ async function assertActivePin(pin: string): Promise<string> {
 }
 
 export function DataSection() {
-  const passkeyStatus = usePasskeyStatus();
   const passkeyCount = useAccountStore(s => s.accounts.reduce((n, a) => n + (a.passkeys?.length ?? 0), 0));
   const [dataMessage, setDataMessage] = useState("");
   const [showBackupDialog, setShowBackupDialog] = useState(false);
-  const [showRestoreDialog, setShowRestoreDialog] = useState(false);
   const [showAutoBackupFolderDialog, setShowAutoBackupFolderDialog] = useState(false);
   const { activeFileName: fileName, cryptoKey } = useSessionStore();
   const { autoBackupEnabled, autoBackupUri, setAutoBackupEnabled, setAutoBackupUri } = useSettingsStore();
-  const navigate = useNavigate();
   const [passwordDialogMode, setPasswordDialogMode] = useState<"set" | "change" | null>(null);
   const [showRevealDialog, setShowRevealDialog] = useState(false);
   const [revealedPassword, setRevealedPassword] = useState<string | null>(null);
@@ -112,7 +105,7 @@ export function DataSection() {
       }
     }
     if (encrypted && !password) {
-      throw new Error("비밀번호를 입력하세요");
+      throw new Error("비밀번호를 입력하십시오");
     }
     try {
       await backupDataFile(backupFileName, encrypted ? password : undefined);
@@ -123,38 +116,9 @@ export function DataSection() {
     return "saved";
   }, []);
 
-  const handleRestore = useCallback(async ({
-    file,
-    pin,
-    backupPassword,
-  }: {
-    file: File;
-    pin: string;
-    backupPassword?: string;
-  }) => {
-    const data = await openImportedDataFile(await file.text(), pin, file.name, backupPassword);
-    if (!data) {
-      throw new Error("PIN 번호가 올바르지 않습니다.");
-    }
-
-    if (!isKiyoFile(data)) {
-      throw new Error("지원하지 않는 파일 형식입니다.");
-    }
-    try {
-      navigate("/accounts", { replace: true });
-    } catch (cause) {
-      throw new Error(cause instanceof Error ? cause.message : "파일을 복원하지 못했습니다.", { cause });
-    }
-  }, [navigate]);
-
   const handleBackupClick = () => {
     setDataMessage("");
     setShowBackupDialog(true);
-  };
-
-  const handleRestoreClick = () => {
-    setDataMessage("");
-    setShowRestoreDialog(true);
   };
 
   const handleAutoBackupToggle = async (enabled: boolean) => {
@@ -218,7 +182,7 @@ export function DataSection() {
       await setAutoBackupEnabled(false);
       await clearBackupSecrets();
       if (result.errorCode === "PERSIST_FAILED") {
-        setDataMessage("이 폴더에는 계속 쓸 수 있는 권한을 받지 못했어요. 다른 폴더를 골라 주세요.");
+        setDataMessage("이 폴더에는 계속 쓸 수 있는 권한을 받지 못했습니다. 다른 폴더를 골라 주십시오.");
       }
     }
     setShowAutoBackupFolderDialog(false);
@@ -269,12 +233,6 @@ export function DataSection() {
     setShowBackupDialog(false);
   };
 
-  const handleRestoreConfirm = async (options: { file: File; pin: string; backupPassword?: string }) => {
-    await handleRestore(options);
-    setDataMessage(`${options.file.name} 파일을 복원했습니다.`);
-    setShowRestoreDialog(false);
-  };
-
   const getAutoBackupStatus = () => {
     if (!nativeAvailable) {
       return "자동 백업: 지원 안 함 (웹)";
@@ -296,65 +254,64 @@ export function DataSection() {
     <>
       <SettingsSection>
         <SettingsRow label="백업">
-          <Button variant="primary" onClick={handleBackupClick} label={<Download className="h-5 w-5" />} aria-label="저장" className="min-w-[60px]" />
+          <Button variant="ghost" onClick={handleBackupClick} label={<Download size={18} aria-hidden="true" />} aria-label="저장" className="size-[44px] !p-0 !bg-[var(--color-utility-bg)]" />
         </SettingsRow>
-        <SettingsRow label="복원">
-          <Button variant="ghost" onClick={handleRestoreClick} label={<><Upload className="h-4 w-4" />불러오기</>} />
-        </SettingsRow>
-        <div className="flex items-center justify-between gap-3 min-w-0 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] px-4 py-4 text-sm text-[var(--color-text)]">
-          <div className="break-words min-w-0 max-w-full">
-            {getAutoBackupStatus()}
+        <SettingsRow label={
+          <>
+            <span title={autoBackupUri ?? undefined} className="break-words">{getAutoBackupStatus()}</span>
             {nativeAvailable && !isEncryptedVault && (
               <p className="mt-1 text-xs text-[var(--color-text-muted)]" data-testid="auto-backup-pin-hint">
-                PIN 없이 만든 파일은 자동 백업을 켤 수 없어요. 설정의 잠금·인증에서 PIN을 정하면 켤 수 있습니다.
+                PIN 없이 만든 파일은 자동 백업을 켤 수 없습니다. 설정의 잠금·인증에서 PIN을 정하면 켤 수 있습니다.
               </p>
             )}
-          </div>
-          <div className="flex-shrink-0">
-            <Switch
-              label="자동 백업"
-              checked={autoBackupEnabled}
-              disabled={!nativeAvailable || !isEncryptedVault}
-              onChange={handleAutoBackupToggle}
-            />
-          </div>
-        </div>
+          </>
+        }>
+          <Switch
+            label="자동 백업"
+            checked={autoBackupEnabled}
+            disabled={!nativeAvailable || !isEncryptedVault}
+            onChange={handleAutoBackupToggle}
+          />
+        </SettingsRow>
         {autoBackupEnabled && isEncryptedVault && nativeAvailable && (
           <>
             <SettingsRow label="자동백업 비밀번호">
               <div className="flex gap-2">
-                <Button variant="ghost" onClick={() => setShowRevealDialog(true)} label={<Eye className="h-5 w-5" />} aria-label="보기" />
-                <Button variant="ghost" onClick={() => setPasswordDialogMode("change")} label={<Pencil className="h-5 w-5" />} aria-label="변경" />
+                <Button variant="ghost" onClick={() => setShowRevealDialog(true)} label={<Eye size={18} aria-hidden="true" />} aria-label="보기" className="size-[44px] !p-0 !bg-[var(--color-utility-bg)]" />
+                <Button variant="ghost" onClick={() => setPasswordDialogMode("change")} label={<Pencil size={18} aria-hidden="true" />} aria-label="변경" className="size-[44px] !p-0 !bg-[var(--color-utility-bg)]" />
               </div>
             </SettingsRow>
             {backupStatus !== "idle" && backupStatus !== "ok" && (
               <div
-                className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--color-border)] px-4 py-4 text-sm text-[var(--color-error)]"
+                className="flex flex-wrap items-center justify-between gap-3 px-3 py-3 text-sm text-[var(--color-error)]"
                 data-testid="auto-backup-status-warning"
                 role="status"
               >
                 <span className="min-w-0 break-words">{AUTO_BACKUP_STATUS_TEXT[backupStatus]}</span>
                 {backupStatus === "passwordMissing" && (
-                  <Button variant="primary" onClick={() => setPasswordDialogMode("set")} label={<><RotateCw className="h-4 w-4" />다시 설정</>} />
+                  <Button variant="primary" onClick={() => setPasswordDialogMode("set")} label={<><RotateCw size={16} aria-hidden="true" />다시 설정</>} className="min-h-[44px]" />
                 )}
               </div>
             )}
             {revealedPassword && (
               <div
-                className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-code-bg)] px-4 py-3 text-sm"
+                className="bg-[var(--color-code-bg)] px-3 py-3 text-sm"
                 data-testid="revealed-backup-password"
               >
                 <p className="break-all font-mono text-[var(--color-text-h)]">{revealedPassword}</p>
                 <p className="mt-2 text-xs text-[var(--color-text-muted)]">
-                  기기를 잃어버리면 이 비밀번호를 다시 볼 수 없어요. 따로 적어 두세요. (30초 뒤 숨김)
+                  기기를 잃어버리면 이 비밀번호를 다시 볼 수 없습니다. 따로 적어 두십시오. (30초 뒤 숨김)
                 </p>
               </div>
             )}
           </>
         )}
       </SettingsSection>
+      <p className="text-left text-sm text-[var(--color-text)]" data-testid="restore-guide">
+        백업 파일을 복원하려면 설정 &gt; 파일 관리의 '다른 파일로 이동'으로 첫 화면에 간 뒤 '파일 선택'을 눌러 주십시오.
+      </p>
       {dataMessage && (
-        <p className="text-sm font-medium text-[var(--color-accent)]">
+        <p role="status" className="text-sm font-medium text-[var(--color-text)]">
           {dataMessage}
         </p>
       )}
@@ -365,12 +322,6 @@ export function DataSection() {
         defaultValue={`${(fileName ?? "kiyo").replace(/\.json$/, "")}-backup.json`}
         onClose={() => setShowBackupDialog(false)}
         onConfirm={handleBackupConfirm}
-      />
-      <FileOpenDialog
-        showPasskeyNotice={!!passkeyStatus?.supported}
-        open={showRestoreDialog}
-        onClose={() => setShowRestoreDialog(false)}
-        onConfirm={handleRestoreConfirm}
       />
       <AutoBackupPasswordDialog
         open={passwordDialogMode !== null}
@@ -389,19 +340,19 @@ export function DataSection() {
       />
       {showAutoBackupFolderDialog && (
         <ModalOverlay
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-overlay)] p-4"
           labelledBy="auto-backup-folder-title"
           onClose={() => void handleFolderDialogCancel()}
           closeOnBackdrop={false}
         >
-          <div className="bg-[var(--color-bg)] rounded-2xl p-6 w-full max-w-md mx-4">
+          <div className="bg-[var(--color-bg)] rounded-xl p-5 w-full max-w-sm max-h-[calc(100dvh-32px)] overflow-y-auto">
             <h3 id="auto-backup-folder-title" className="text-lg font-semibold mb-2">자동 백업 폴더 선택</h3>
             <p className="text-sm text-[var(--color-text-muted)] mb-4">
-              자동 백업이 저장될 폴더를 선택하세요. 한 번 선택하면 이후 자동으로 백업됩니다.
+              자동 백업이 저장될 폴더를 선택하십시오. 한 번 선택하면 이후 자동으로 백업됩니다.
             </p>
-            <div className="flex gap-3 justify-end">
-              <Button variant="ghost" onClick={handleFolderDialogCancel} label="취소" />
-              <Button variant="primary" onClick={handlePickFolderConfirm} label={<><FolderOpen className="h-4 w-4" />폴더 선택</>} />
+            <div className="flex gap-2 justify-end">
+              <Button variant="ghost" onClick={handleFolderDialogCancel} label="취소" className="min-h-[44px]" />
+              <Button variant="primary" onClick={handlePickFolderConfirm} label={<><FolderOpen size={16} aria-hidden="true" />폴더 선택</>} className="min-h-[44px]" />
             </div>
           </div>
         </ModalOverlay>

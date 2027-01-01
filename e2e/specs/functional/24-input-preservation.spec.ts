@@ -52,6 +52,7 @@ test.describe('입력한 내용이 그대로 저장된다', () => {
   test('프리셋 선택 후 직접 수정한 URL의 도메인이 저장된 자동완성 대상에 반영된다', async ({ page }) => {
     await createVault(page, { fileName: 'ux-url' });
     await editSavedLogin(page);
+    await page.getByRole('button', { name: /자동완성 설정/ }).click();
     const urlInput = page.getByLabel(urlInputName, { exact: true });
     await page.getByRole('button', { name: /자주 쓰는 사이트에서 선택/ }).click();
     const selector = page.getByRole('dialog');
@@ -72,6 +73,7 @@ test.describe('입력한 내용이 그대로 저장된다', () => {
   test('저장한 계정을 다시 열어 URL을 지우면 웹사이트 대상도 사라진다', async ({ page }) => {
     await createVault(page, { fileName: 'ux-url-clear' });
     await editSavedLogin(page);
+    await page.getByRole('button', { name: /자동완성 설정/ }).click();
     await page.getByLabel(urlInputName, { exact: true }).fill('');
     await button(page, '저장').click();
     await expect(page).toHaveURL(ACCOUNT_DETAIL_URL);
@@ -82,7 +84,7 @@ test.describe('입력한 내용이 그대로 저장된다', () => {
 
   test('템플릿 항목 이름에 여러 문자를 연속 입력해도 값과 포커스가 유지된다', async ({ page }) => {
     await createVault(page, { fileName: 'ux-template-type' });
-    await button(page, 'Templates').click();
+    await button(page, '템플릿').click();
     await button(page, '템플릿 추가').click();
     await page.getByLabel('템플릿 이름', { exact: true }).fill('합성 템플릿');
     await button(page, '필드 추가').click();
@@ -97,12 +99,14 @@ test.describe('입력한 내용이 그대로 저장된다', () => {
     await createVault(page, { fileName: 'ux-empty-label' });
     await editSavedLogin(page);
     const row = fieldRow(page, 0);
+    await row.getByRole('button', { name: /항목 수정/ }).click();
     const name = row.getByPlaceholder('항목 이름');
     const value = row.locator('input[type="email"]');
     const marker = 'review-preserve@example.test';
     await expect(name).toHaveValue('아이디/이메일');
     await expect(value).toHaveValue(username);
     await name.fill('');
+    await row.getByRole('button', { name: '항목 변경 완료' }).click();
     await value.fill(marker);
     await expect(value).toHaveValue(marker);
     await button(page, '저장').click();

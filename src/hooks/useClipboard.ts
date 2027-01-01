@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { KiyoClipboard } from "@/plugins/kiyoclipboard";
+import { useClipboardNoticeStore } from "@/store/clipboardNoticeStore";
 
 export const CLIPBOARD_CLEAR_SECONDS = 30;
 
-export function useClipboard() {
+export function useClipboard({ trackRemainingTime = true } = {}) {
   const [copied, setCopied] = useState(false);
   const [remainingTime, setRemainingTime] = useState(0);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -14,16 +15,26 @@ export function useClipboard() {
     };
   }, []);
 
-  const copy = useCallback(async (text: string): Promise<boolean> => {
+  const copy = useCallback(async (text: string, { secret = false } = {}): Promise<boolean> => {
     try {
-      await KiyoClipboard.copy({
+      const result = await KiyoClipboard.copy({
         text,
         sensitive: true,
         clearAfterSeconds: CLIPBOARD_CLEAR_SECONDS,
       });
       setCopied(true);
-      setRemainingTime(CLIPBOARD_CLEAR_SECONDS);
+      if (secret && result?.keyboardKeepsHistory) useClipboardNoticeStore.getState().show();
       if (timerRef.current) clearInterval(timerRef.current);
+      if (!trackRemainingTime) {
+        // The native clipboard still expires after the same duration. Consumers
+        // that only show "copied" need a single update when the badge expires.
+        timerRef.current = setTimeout(() => {
+          timerRef.current = null;
+          setCopied(false);
+        }, CLIPBOARD_CLEAR_SECONDS * 1000);
+        return true;
+      }
+      setRemainingTime(CLIPBOARD_CLEAR_SECONDS);
       timerRef.current = setInterval(() => {
         setRemainingTime((prev) => {
           if (prev <= 1) {
@@ -39,7 +50,7 @@ export function useClipboard() {
     } catch {
       return false;
     }
-  }, []);
+  }, [trackRemainingTime]);
 
   return { copy, copied, remainingTime };
 }

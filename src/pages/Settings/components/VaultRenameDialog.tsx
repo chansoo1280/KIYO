@@ -61,7 +61,7 @@ export const VaultRenameDialog = ({
     <FormDialog
       open={open}
       title="파일 이름 변경"
-      description="이 파일의 새 이름을 입력하세요. JSON 확장자는 자동으로 붙습니다."
+      description="이 파일의 새 이름을 입력하십시오. JSON 확장자는 자동으로 붙습니다."
       onClose={onClose}
       onSubmit={handleSubmit}
       submitLabel="변경"
@@ -70,7 +70,7 @@ export const VaultRenameDialog = ({
     >
       <label
         htmlFor="vault-rename-input"
-        className="block text-sm font-medium text-[var(--color-text)]"
+        className="mt-4 block text-sm font-medium text-[var(--color-text)]"
       >
         파일 이름
       </label>
@@ -82,10 +82,10 @@ export const VaultRenameDialog = ({
           variant={validation ? "error" : "default"}
           errorId={validation ? "vault-rename-error" : undefined}
           data-testid="vault-rename-input"
-          className="flex-1"
+          className="min-w-0 flex-1 min-h-[44px]"
           autoFocus
         />
-        <span className="text-sm text-[var(--color-text)]">.json</span>
+        <span className="shrink-0 text-sm text-[var(--color-text-muted)]">.json</span>
       </div>
       {validation && (
         <p

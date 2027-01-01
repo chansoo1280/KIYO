@@ -1,10 +1,5 @@
 package io.github.chansoo1280.kiyo.e2e.pageobjects
 
-import android.util.Log
-import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
 import io.github.chansoo1280.kiyo.e2e.testutil.WebViewTestHelper
 
 class AccountsPage(helper: WebViewTestHelper) : BasePage(helper) {
@@ -14,6 +9,7 @@ class AccountsPage(helper: WebViewTestHelper) : BasePage(helper) {
 
     companion object {
         const val MARKER_XPATH = "//*[@data-testid='accounts-header-title']"
+        private const val ADD_ACCOUNT_BUTTON = "//button[normalize-space(.)='계정 추가']"
     }
 
     fun waitForLoad(): AccountsPage {
@@ -31,49 +27,39 @@ class AccountsPage(helper: WebViewTestHelper) : BasePage(helper) {
 
     fun navigateToAccounts(): AccountsPage {
         log("Navigating to accounts tab")
-        if (!helper.clickByAriaLabel("List", "accounts tab")) {
+        if (!helper.clickByAriaLabel("계정", "accounts tab")) {
             throw AssertionError("Could not find accounts tab")
         }
         return waitForLoad()
     }
 
+    fun openAccount(title: String): AccountDetailPage {
+        if (!helper.clickByXPath("//article[.//p[normalize-space(.)='$title']]", "account '$title'")) {
+            throw AssertionError("Could not open account '$title'")
+        }
+        return AccountDetailPage(helper).waitForLoad()
+    }
+
     fun clickAddAccount(): AccountCreatePage {
-        log("Clicking add account FAB")
-        
-        var clicked = helper.clickByAriaLabel("Add account", "add account FAB") ||
-            helper.clickByXPath("//*[@data-testid='add-account-inline']", "add account inline button") ||
-            helper.clickByXPath("//button[normalize-space(.)='계정 추가']", "add account empty-state button")
-        
-        if (!clicked) {
-            log("Trying UIAutomator click for FAB...")
-            val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-            try {
-                val fabButton = device.wait(Until.findObject(By.desc("Add account").clickable(true)), 5000)
-                if (fabButton != null) {
-                    fabButton.click()
-                    clicked = true
-                    log("FAB clicked via UIAutomator (content-desc)")
-                }
-            } catch (e: Exception) {
-                log("UIAutomator FAB click failed: ${e.message}")
-            }
+        log("Clicking add account button")
+
+        if (!helper.waitForElement(ADD_ACCOUNT_BUTTON, 10000)) {
+            throw AssertionError("Add account button not shown")
         }
-        
-        if (!clicked) {
-            throw AssertionError("Could not find add account FAB")
+        if (!helper.clickByXPath(ADD_ACCOUNT_BUTTON, "add account button")) {
+            throw AssertionError("Could not click add account button")
         }
-        
-        log("Add account FAB clicked, waiting for template picker modal...")
-        
+
+        log("Add account button clicked, waiting for template picker modal...")
+
         val modalLoaded = helper.waitForElement("//div[@role='dialog']", 10000)
             || helper.waitForText("템플릿 선택", 10000)
         if (!modalLoaded) {
             log("Template picker modal did not appear")
-            throw AssertionError("Template picker modal did not appear after FAB click")
+            throw AssertionError("Template picker modal did not appear after clicking add account")
         }
         log("Template picker modal appeared")
         
-        log("Add account FAB clicked, returning AccountCreatePage")
         return AccountCreatePage(helper)
     }
 }

@@ -14,13 +14,13 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 const variantStyles: Record<ButtonVariant, string> = {
   primary:
-    "bg-[var(--color-accent)] text-white hover:bg-[var(--color-accent)]",
+    "bg-[var(--color-action)] text-white hover:opacity-90",
   secondary:
-    "bg-[var(--color-accent-bg)] text-[var(--color-accent)] hover:bg-[var(--color-accent)] border border-[var(--color-accent-border)]",
+    "bg-[var(--color-utility-bg)] text-[var(--color-text)] hover:bg-[var(--color-code-bg)] border border-[var(--color-border)]",
   ghost:
     "bg-transparent text-[var(--color-text-h)] hover:bg-[var(--color-code-bg)]",
   danger:
-    "bg-[var(--color-error)] text-white hover:bg-[var(--color-error)] border border-[var(--color-error)]",
+    "bg-[var(--color-danger-action)] text-white hover:opacity-90 border border-[var(--color-danger-action)]",
 };
 
 const sizeStyles: Record<ButtonSize, string> = {

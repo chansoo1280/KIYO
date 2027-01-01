@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { Plus, FileText, Pencil } from "lucide-react";
+import { FileText, ChevronRight, Plus } from "lucide-react";
 import BottomTabs from "@/components/BottomTabs";
 import Button from "@/components/Button";
 import { PageShell } from "@/components/PageShell";
@@ -44,10 +44,10 @@ const TemplateList = () => {
           title="템플릿 관리"
           actions={
             <Button
-              variant="primary"
               onClick={handleNewTemplate}
-              label={<Plus size={16} strokeWidth={2} />}
+              label={<Plus className="h-6 w-6 shrink-0" aria-hidden="true" />}
               aria-label="템플릿 추가"
+              className="!size-[44px] !p-0"
             />
           }
         />
@@ -62,7 +62,7 @@ const TemplateList = () => {
         </div>
       ) : (
         <>
-          <div className="space-y-3">
+          <div className="divide-y divide-[var(--color-border)] rounded-xl border border-[var(--color-border)] px-3">
             {templates.map((template) => (
               <div
                 key={template.id}
@@ -73,10 +73,10 @@ const TemplateList = () => {
                 <button
                   type="button"
                   onClick={() => handleEditTemplate(template.id)}
-                  className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-4 text-left transition hover:border-[var(--color-accent)] hover:bg-[var(--color-accent-bg)] active:bg-[var(--color-accent-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-offset-2"
+                  className="flex w-full items-center justify-between gap-3 min-h-[72px] rounded-md bg-[var(--color-bg)] py-3 px-1 text-left transition hover:bg-[var(--color-code-bg)] active:bg-[var(--color-code-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-offset-2"
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-4">
-                    <span className="flex w-10 shrink-0 items-center justify-center text-3xl" aria-hidden="true">{template.icon}</span>
+                    <span className="flex w-10 shrink-0 items-center justify-center text-2xl" aria-hidden="true">{template.icon}</span>
                     <div className="min-w-0 flex-1">
                       <h3 className="font-semibold text-[var(--color-text-h)]">
                         {template.name}
@@ -91,7 +91,7 @@ const TemplateList = () => {
                       </p>
                     </div>
                   </div>
-                  <Pencil className="h-5 w-5 shrink-0 text-[var(--color-text)]" aria-hidden="true" />
+                  <ChevronRight className="h-5 w-5 shrink-0 text-[var(--color-text)]" aria-hidden="true" />
                   <span className="sr-only">수정</span>
                 </button>
               </div>

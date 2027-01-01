@@ -1,1 +1,1 @@
-export const BOTTOM_TABS_OCCLUSION_PX = 96;
+export const BOTTOM_TABS_OCCLUSION_PX = 84;

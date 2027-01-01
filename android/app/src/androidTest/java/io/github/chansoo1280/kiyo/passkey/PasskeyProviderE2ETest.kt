@@ -10,10 +10,16 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Process
 import android.os.SystemClock
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.security.keystore.UserNotAuthenticatedException
 import android.os.ParcelFileDescriptor
 import android.util.Log
 import java.util.UUID
 import java.util.regex.Pattern
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
 import org.json.JSONObject
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -21,11 +27,15 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Configurator
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.UiScrollable
+import androidx.test.uiautomator.UiSelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import io.github.chansoo1280.kiyo.e2e.pageobjects.AccountEditPage
 import io.github.chansoo1280.kiyo.e2e.pageobjects.AccountsPage
 import io.github.chansoo1280.kiyo.e2e.pageobjects.AuthPage
 import io.github.chansoo1280.kiyo.e2e.pageobjects.HomePage
+import io.github.chansoo1280.kiyo.e2e.pageobjects.SettingsPage
 import io.github.chansoo1280.kiyo.e2e.testutil.NativeAuthPromptHandler
 import io.github.chansoo1280.kiyo.e2e.testutil.TestDataFactory
 import io.github.chansoo1280.kiyo.e2e.testutil.WebViewTestHelper
@@ -43,6 +53,18 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class PasskeyProviderE2ETest {
+    private companion object {
+        const val REPEAT_COUNT = 10
+        const val FINGER_TAG = "PASSKEY_FINGER"
+        const val PASSKEY_PROMPT = "KIYO 패스키"
+        const val UNLOCK_PROMPT = "생체인증으로 로그인"
+        const val ENROLL_PROMPT = "생체인증 등록"
+        const val PROBE_KEY = "passkey_e2e_auth_probe"
+        const val PROBE_SECONDS = 30
+        const val FIXTURE_SITE = "KIYO E2E"
+        const val EDITED_TITLE = "passkey-edit-draft"
+    }
+
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private val device = UiDevice.getInstance(instrumentation)
@@ -302,13 +324,22 @@ class PasskeyProviderE2ETest {
 
     private fun hostClick(label: String) {
         require(label in setOf("Create fixture A", "Create fixture B", "Create unsupported",
-            "Get fixture A", "Get fixture B", "Get unknown"))
+            "Get fixture A", "Get fixture B", "Get unknown", "Create native A", "Get native A", "Create native untrusted",
+            "Create renamed A", "Get renamed A"))
         launchHost()
         waitForVaultIndex(expectedVaultStatus, expectedVaultOpen)
         if (createProbeArmed) PasskeyCreateProbe.disarm()
         createProbeArmed = label.startsWith("Create ")
         if (createProbeArmed) PasskeyCreateProbe.arm(instrumentation)
-        fixtureSelection = if (label.endsWith(" B")) "fixture-b" else "fixture-a"
+        fixtureSelection = when {
+            label.contains("renamed") -> "fixture-a-renamed"
+            label.endsWith(" B") -> "fixture-b"
+            else -> "fixture-a"
+        }
+        if (device.findObject(By.pkg(host).text(label)) == null) {
+            UiScrollable(UiSelector().packageName(host).scrollable(true))
+                .scrollIntoView(UiSelector().packageName(host).text(label))
+        }
         val button = requireNotNull(device.wait(Until.findObject(By.pkg(host).text(label)), 10000)) { "Test caller button missing" }
         button.click()
         observe("FIXTURE_CALLER_REQUEST OBSERVATION: action=$label")
@@ -594,6 +625,103 @@ class PasskeyProviderE2ETest {
         expectHost("CREATE VERIFIED")
     }
 
+    private fun openGet(label: String, userName: String) {
+        waitForVaultIndex(VaultStatus.READY, true)
+        hostClick(label)
+        select(userName)
+        authenticate()
+        expectHost("GET VERIFIED")
+    }
+
+    private fun requestsWhileEditing() {
+        launchKiyo()
+        AccountsPage(helper).waitForLoad().openAccount(FIXTURE_SITE).clickEdit()
+        assertTrue(helper.typeByLabel("제목", EDITED_TITLE, "title input"))
+        openGet("Get fixture A", "fixture-a")
+        create(true, "Create fixture A")
+        launchKiyo()
+        assertEquals("Unsaved edit must survive passkey requests", EDITED_TITLE,
+            helper.evaluateJavascript("document.querySelector('#account-title')?.value"))
+        AccountEditPage(helper).save()
+        assertTrue("Edited account is not listed", helper.waitForText(EDITED_TITLE, 10000))
+        openGet("Get fixture A", "fixture-a")
+        mark("REQUESTS_WHILE_EDITING")
+    }
+
+    private fun lockedGet(label: String, userName: String) {
+        locked()
+        hostClick(label)
+        select("KIYO 잠금 해제")
+        unlockWhenRequested()
+        select(userName)
+        authenticate()
+        expectHost("GET VERIFIED")
+    }
+
+    private var touches = 0
+
+    private fun prompt(title: String) = By.pkg("com.android.systemui").text(title)
+
+    private fun touchFinger(title: String) {
+        assertTrue("Fingerprint prompt missing: $title", device.wait(Until.hasObject(prompt(title)), 20000))
+        Thread.sleep(1000)
+        repeat(3) { attempt ->
+            Log.i(FINGER_TAG, "touch-${++touches}")
+            if (device.wait(Until.gone(prompt(title)), 6000)) {
+                observe("FINGERPRINT_ACCEPTED OBSERVATION: prompt=$title attempts=${attempt + 1}")
+                return
+            }
+        }
+        throw AssertionError("Fingerprint was not accepted: $title")
+    }
+
+    private fun expectHostWithoutPrompt(message: String, title: String) {
+        val deadline = SystemClock.elapsedRealtime() + 30000
+        while (SystemClock.elapsedRealtime() < deadline) {
+            assertFalse("Second authentication requested: $title", device.hasObject(prompt(title)))
+            if (device.hasObject(By.pkg(host).text(message))) return
+            Thread.sleep(100)
+        }
+        observe("FIXTURE_CALLER_OUTCOME_TIMEOUT OBSERVATION: host=${hostStatus()} foreground=${foregroundCategory()} uvVisible=${uvVisible()}")
+        throw AssertionError("Missing caller outcome: $message")
+    }
+
+    private fun lockInBackground() {
+        launchKiyo()
+        assertTrue(helper.waitForWebViewReady())
+        assertTrue(helper.runJavascript("setTimeout(() => location.replace('/'), 3000)"))
+        launchHost()
+        waitForVaultIndex(VaultStatus.READY, false)
+    }
+
+    private fun createAuthProbe(): SecretKey =
+        KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply {
+            init(KeyGenParameterSpec.Builder(PROBE_KEY, KeyProperties.PURPOSE_ENCRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setUserAuthenticationRequired(true)
+                .setUserAuthenticationParameters(PROBE_SECONDS, KeyProperties.AUTH_BIOMETRIC_STRONG)
+                .build())
+        }.generateKey()
+
+    private fun authProbeUsable(key: SecretKey): Boolean = try {
+        Cipher.getInstance("AES/GCM/NoPadding").run {
+            init(Cipher.ENCRYPT_MODE, key)
+            doFinal(ByteArray(1))
+        }
+        true
+    } catch (_: UserNotAuthenticatedException) {
+        false
+    }
+
+    private fun waitForAuthProbeExpiry(key: SecretKey) {
+        val deadline = SystemClock.elapsedRealtime() + (PROBE_SECONDS + 15) * 1000L
+        while (authProbeUsable(key)) {
+            assertTrue("Earlier fingerprint did not expire", SystemClock.elapsedRealtime() < deadline)
+            Thread.sleep(1000)
+        }
+    }
+
     private fun confirmInstalledProvider() {
         val pm = context.packageManager
         val info = pm.getServiceInfo(service, PackageManager.ComponentInfoFlags.of(0))
@@ -685,6 +813,29 @@ class PasskeyProviderE2ETest {
     }
 
     @Test
+    fun nativeProviderEndToEnd() {
+        assertIsolatedFixture()
+        enableProviderIfNeeded(context.getSystemService(CredentialManager::class.java))
+        createVault()
+        try {
+            create(true, "Create native A")
+            mark("TARGETED_NATIVE_CREATE")
+            openGet("Get native A", "fixture-a")
+            mark("TARGETED_NATIVE_GET")
+            hostClick("Create native untrusted")
+            expectError("CREATE ERROR")
+            mark("TARGETED_NATIVE_WRONG_RP_REJECTED")
+            openGet("Get fixture A", "fixture-a")
+            mark("TARGETED_BROWSER_GET_NATIVE_CREATED")
+            mark("TARGETED_NATIVE_PROVIDER_VERIFIED")
+        } finally {
+            if (createProbeArmed) {
+                observeCreateProbe()
+                PasskeyCreateProbe.disarm()
+            }
+        }
+    }
+    @Test
     fun productProviderEndToEnd() {
         try {
             runProductProviderEndToEnd()
@@ -706,14 +857,30 @@ class PasskeyProviderE2ETest {
 
         create(true, "Create fixture A")
         mark("OPEN_CREATE")
-        hostClick("Get fixture A")
-        select("fixture-a")
-        authenticate()
-        expectHost("GET VERIFIED")
+        openGet("Get fixture A", "fixture-a")
         // Require actual verified registration AND the KIYO-restricted assertion, not just
         // a provider name or an ambiguous Android 14 framework enablement probe.
         mark("PROVIDER_CONFIRMED_BY_FRAMEWORK")
         mark("OPEN_GET")
+        // 참고: docs/specs/018-passkey/spec.md FR-N07
+        openGet("Get native A", "fixture-a")
+        mark("NATIVE_GET_BROWSER_CREATED")
+        create(true, "Create native A")
+        mark("NATIVE_CREATE")
+        openGet("Get native A", "fixture-a")
+        mark("NATIVE_GET")
+        openGet("Get fixture A", "fixture-a")
+        mark("BROWSER_GET_NATIVE_CREATED")
+        hostClick("Create native untrusted")
+        expectError("CREATE ERROR")
+        mark("NATIVE_WRONG_RP_REJECTED")
+        requestsWhileEditing()
+        create(true, "Create renamed A")
+        openGet("Get renamed A", "fixture-a-renamed")
+        launchKiyo()
+        assertTrue("Stable RP user handle must keep the existing account", helper.waitForText("계정 1개", 10000))
+        assertTrue("Existing edited account must remain", helper.waitForText(EDITED_TITLE, 10000))
+        mark("STABLE_HANDLE_RENAMED")
 
         hostClick("Get unknown")
         expectError("GET ERROR")
@@ -726,7 +893,12 @@ class PasskeyProviderE2ETest {
         select("KIYO")
         assertTrue("Expected authentication before cancellation", nativeAuth.waitForNativeAuthPrompt(20000))
         cancelAuthentication()
-        expectError("CREATE ERROR")
+        expectHost("CREATE ERROR CreateCredentialCancellationException")
+        hostClick("Get fixture A")
+        select("fixture-a")
+        assertTrue("Expected authentication before cancellation", nativeAuth.waitForNativeAuthPrompt(20000))
+        cancelAuthentication()
+        expectHost("GET ERROR GetCredentialCancellationException")
         mark("CANCEL_DEVICE_AUTH")
 
         launchKiyo()
@@ -764,14 +936,17 @@ class PasskeyProviderE2ETest {
         locked()
         create(false, "Create fixture B")
         mark("LOCKED_CREATE")
-        locked()
-        hostClick("Get fixture A")
-        select("KIYO 잠금 해제")
-        unlockWhenRequested()
-        select("fixture-a")
-        authenticate()
-        expectHost("GET VERIFIED")
+        lockedGet("Get fixture A", "fixture-a")
         mark("LOCKED_GET_AUTH_ACTION_CHOOSER")
+
+        repeat(REPEAT_COUNT) { round ->
+            create(true, "Create fixture A")
+            openGet("Get fixture A", "fixture-a")
+            locked()
+            create(false, "Create fixture B")
+            lockedGet("Get fixture B", "fixture-b")
+            mark("REPEAT_${round + 1}_OF_$REPEAT_COUNT")
+        }
 
         launchKiyo()
         assertEquals("true", helper.evaluateJavascript("""
@@ -792,5 +967,40 @@ class PasskeyProviderE2ETest {
         hostClick("Create fixture A")
         expectError("CREATE ERROR")
         mark("DISABLED_CREATE")
+    }
+
+    @Test
+    fun zBiometricUnlockNeedsOneTouch() {
+        assertIsolatedFixture()
+        enableProviderIfNeeded(context.getSystemService(CredentialManager::class.java))
+        createVault()
+        SettingsPage(helper, nativeAuth).navigateToSettings().enableBiometric("passkey") { touchFinger(ENROLL_PROMPT) }
+        val probe = createAuthProbe()
+
+        repeat(REPEAT_COUNT) { round ->
+            lockInBackground()
+            if (round == 0) waitForAuthProbeExpiry(probe)
+            hostClick("Create fixture A")
+            select("KIYO")
+            touchFinger(PASSKEY_PROMPT)
+            if (round == 0) assertTrue("Passkey prompt did not authorize a biometric key", authProbeUsable(probe))
+            expectHostWithoutPrompt("CREATE VERIFIED", UNLOCK_PROMPT)
+            waitForVaultIndex(VaultStatus.READY, true)
+
+            lockInBackground()
+            hostClick("Get fixture A")
+            select("KIYO 잠금 해제")
+            touchFinger(UNLOCK_PROMPT)
+            select("fixture-a")
+            expectHostWithoutPrompt("GET VERIFIED", PASSKEY_PROMPT)
+            waitForVaultIndex(VaultStatus.READY, true)
+            mark("BIOMETRIC_ONE_TOUCH_${round + 1}_OF_$REPEAT_COUNT")
+        }
+
+        hostClick("Get fixture A")
+        select("fixture-a")
+        touchFinger(PASSKEY_PROMPT)
+        expectHost("GET VERIFIED")
+        mark("BIOMETRIC_NEXT_REQUEST_ASKS_AGAIN")
     }
 }

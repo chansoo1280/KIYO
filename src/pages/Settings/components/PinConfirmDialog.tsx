@@ -34,7 +34,7 @@ export const PinConfirmDialog = ({
   };
 
   const handleSubmit = async () => {
-    if (!pin) throw new Error("PIN을 입력하세요.");
+    if (!pin) throw new Error("PIN을 입력하십시오.");
     setIsLoading(true);
     try {
       await onConfirmPin(pin);
@@ -51,7 +51,7 @@ export const PinConfirmDialog = ({
       await onBiometric();
       setPin("");
     } catch {
-      setBiometricError("생체인증에 실패했습니다. PIN을 입력하세요.");
+      setBiometricError("생체인증에 실패했습니다. PIN을 입력하십시오.");
     }
   };
 
@@ -66,7 +66,7 @@ export const PinConfirmDialog = ({
       isLoading={isLoading}
       errorMessage={biometricError}
     >
-      <div className="space-y-3">
+      <div className="mt-4 space-y-3">
         <label htmlFor="confirmPinInput" className="block text-sm font-medium text-[var(--color-text)]">
           PIN
         </label>
@@ -76,10 +76,11 @@ export const PinConfirmDialog = ({
           value={pin}
           onChange={(e) => setPin(e.target.value)}
           maxLength={20}
+          className="min-h-[44px]"
           autoFocus
         />
         {onBiometric && (
-          <Button variant="ghost" type="button" onClick={handleBiometric} label={<><Fingerprint className="h-4 w-4" aria-hidden="true" />생체인증으로 확인</>} />
+          <Button variant="ghost" type="button" onClick={handleBiometric} label={<><Fingerprint size={18} aria-hidden="true" />생체인증으로 확인</>} className="min-h-[44px] w-full !bg-[var(--color-utility-bg)]" />
         )}
       </div>
     </FormDialog>

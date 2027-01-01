@@ -4,10 +4,10 @@ import { saveStoresToFile } from "@/persistence/vaultPersistence";
 import { useSessionStore } from "@/store/sessionStore";
 import { useUnsavedChangesStore } from "@/store/unsavedChangesStore";
 
-export const LOST_ON_LOCK_MESSAGE = "저장하지 못한 변경이 있어 사라졌어요.";
+export const LOST_ON_LOCK_MESSAGE = "저장하지 못한 변경이 있어 사라졌습니다.";
 
 const bannerButton =
-  "inline-flex shrink-0 items-center justify-center rounded-md px-2 py-1 text-white transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white";
+  "inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-md px-2 py-1 text-[var(--color-text-h)] transition hover:bg-[var(--color-utility-bg)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]";
 
 export function SaveFailureBanner() {
   const { pathname } = useLocation();
@@ -28,7 +28,7 @@ export function SaveFailureBanner() {
       <div
         role="status"
         data-testid="save-lost-notice"
-        className="flex items-center justify-between gap-3 bg-[var(--color-warning)] px-4 py-3 text-sm font-medium text-white shadow-md"
+        className="flex items-center justify-between gap-2 border-l-4 border-[var(--color-warning)] bg-[var(--color-bg)] px-3 py-2 text-sm font-medium text-[var(--color-text-h)] shadow-sm"
       >
         <span className="flex-1">{LOST_ON_LOCK_MESSAGE}</span>
         <button type="button" onClick={clearLostNotice} className={bannerButton}>
@@ -56,16 +56,16 @@ export function SaveFailureBanner() {
     <div
       role="alert"
       data-testid="save-failure-banner"
-      className="flex items-center justify-between gap-2 bg-[var(--color-error)] px-4 py-3 text-sm font-medium text-white shadow-md"
+      className="flex items-center justify-between gap-2 border-l-4 border-[var(--color-error)] bg-[var(--color-bg)] px-3 py-2 text-sm font-medium text-[var(--color-text-h)] shadow-sm"
     >
       <span className="flex-1">
-        저장하지 못했어요. {saveError ?? ""} 바뀐 내용은 앱을 닫거나 잠그기 전에 다시 저장해야 남아요.
+        저장하지 못했습니다. {saveError ?? ""} 바뀐 내용은 앱을 닫거나 잠그기 전에 다시 저장해야 남습니다.
       </span>
       <button
         type="button"
         onClick={() => void handleRetry()}
         disabled={retrying}
-        className={`${bannerButton} border border-white/60 font-semibold`}
+        className={`${bannerButton} border border-[var(--color-border)] font-semibold`}
       >
         {retrying ? "저장 중…" : "다시 저장"}
       </button>
@@ -73,7 +73,7 @@ export function SaveFailureBanner() {
         type="button"
         onClick={() => setDismissed({ count: failureCount, pathname })}
         aria-label="저장 실패 배너 닫기"
-        className={`${bannerButton} h-7 w-7`}
+        className={`${bannerButton} size-[44px]`}
       >
         ×
       </button>

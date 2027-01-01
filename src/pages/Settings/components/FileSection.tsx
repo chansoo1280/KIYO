@@ -59,26 +59,30 @@ export function FileSection() {
   };
 
   return (
-    <SettingsSection>
+    <>
+      <SettingsSection>
       <SettingsRow label="파일 이름 변경">
-        <Button
-          variant="primary"
-          onClick={handleRenameClick}
-          label={<Pencil className="h-5 w-5" />}
-          aria-label="파일 이름 변경"
-          data-testid="settings-rename-vault"
-        />
-      </SettingsRow>
-      <SettingsRow label="다른 파일로 이동">
-        <Button
-          variant="primary"
-          onClick={handleMoveClick}
-          label={<ArrowRightLeft className="h-5 w-5" />}
-          aria-label="이동"
-        />
-      </SettingsRow>
+          <Button
+            variant="ghost"
+            className="size-[44px] !p-0 !bg-[var(--color-utility-bg)]"
+            onClick={handleRenameClick}
+            label={<Pencil size={18} aria-hidden="true" />}
+            aria-label="파일 이름 변경"
+            data-testid="settings-rename-vault"
+          />
+        </SettingsRow>
+        <SettingsRow label="다른 파일로 이동">
+          <Button
+            variant="ghost"
+            className="size-[44px] !p-0 !bg-[var(--color-utility-bg)]"
+            onClick={handleMoveClick}
+            label={<ArrowRightLeft size={18} aria-hidden="true" />}
+            aria-label="이동"
+          />
+        </SettingsRow>
+      </SettingsSection>
       {fileMessage && (
-        <p className="text-sm font-medium text-[var(--color-accent)]">{fileMessage}</p>
+        <p role="status" className="text-sm font-medium text-[var(--color-text)]">{fileMessage}</p>
       )}
 
       <UnsavedChangesDialog
@@ -106,7 +110,7 @@ export function FileSection() {
           onConfirm={handleRenameConfirm}
         />
       )}
-    </SettingsSection>
+    </>
   );
 }
 

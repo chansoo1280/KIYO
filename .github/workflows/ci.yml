@@ -8,39 +8,66 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
-
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
-      - name: Setup Node.js
+      - name: Setup Node.js (CI orchestrator)
         uses: actions/setup-node@v5
         with:
           node-version: 22
-          cache: npm
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
 
-      - name: Run typecheck
-        run: npm run typecheck
+      - name: Build common Linux CI image (no registry publish)
+        uses: docker/build-push-action@v6
+        with:
+          context: scripts/ci/docker
+          platforms: linux/amd64
+          tags: kiyo-ci:local
+          load: true
+          push: false
+          cache-from: type=gha,scope=kiyo-ci-image-v1
+          cache-to: type=gha,mode=min,scope=kiyo-ci-image-v1
 
-      - name: Run lint
-        run: npm run lint
+      - name: Restore public dependency caches
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/kiyo-ci-cache/npm
+          key: kiyo-linux-amd64-test-${{ hashFiles('package-lock.json', 'android/**/build.gradle', 'android/gradle/wrapper/gradle-wrapper.properties', 'scripts/ci/docker/Dockerfile') }}
+          restore-keys: kiyo-linux-amd64-test-
 
-      - name: Run tests
-        run: npm run test
-
-      - name: Build
-        run: npm run build
+      - name: Typecheck, lint, unit tests and build in common image
+        run: node scripts/ci/run-docker.mjs test --prebuilt
 
   e2e-web:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      visual_artifact_id: ${{ steps.upload_visual.outputs.artifact-id }}
+      visual_artifact_url: ${{ steps.upload_visual.outputs.artifact-url }}
+      visual_status: ${{ steps.visual_compare.outputs.visual_status }}
+      visual_expected_count: ${{ steps.visual_compare.outputs.visual_expected_count }}
+      visual_candidate_count: ${{ steps.visual_compare.outputs.visual_candidate_count }}
+      visual_changed_count: ${{ steps.visual_compare.outputs.visual_changed_count }}
+      visual_approved_count: ${{ steps.visual_compare.outputs.visual_approved_count }}
+      visual_missing_count: ${{ steps.visual_compare.outputs.visual_missing_count }}
+      visual_added_count: ${{ steps.visual_compare.outputs.visual_added_count }}
+      visual_changed_names: ${{ steps.visual_compare.outputs.visual_changed_names }}
+      visual_approved_names: ${{ steps.visual_compare.outputs.visual_approved_names }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v5
@@ -57,6 +84,37 @@ jobs:
       - name: Run web e2e (Playwright)
         run: npm run test:e2e -- --project=chromium --project=seed-verification
 
+      - name: Install consistent Korean font for visual comparison
+        if: github.event_name == 'pull_request'
+        run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk
+
+      - name: Test changed-only visual gallery report
+        if: github.event_name == 'pull_request'
+        run: node --test scripts/visual-report.test.mjs scripts/visual-pr-comment.test.mjs scripts/visual-approval.test.mjs
+
+      - name: Compare all web UI states with the PR base
+        id: visual_compare
+        if: github.event_name == 'pull_request'
+        env:
+          VISUAL_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: npm run test:visual -- --base "$VISUAL_BASE_SHA"
+
+      - name: Upload visual comparison (expected, actual, diff and reports)
+        id: upload_visual
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-regression
+          path: e2e-results/visual/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Link visual artifact in workflow summary
+        if: always() && github.event_name == 'pull_request' && steps.upload_visual.outputs.artifact-url != ''
+        env:
+          VISUAL_ARTIFACT_URL: ${{ steps.upload_visual.outputs.artifact-url }}
+        run: printf '\n[Download visual comparison artifact (open gallery/index.html)](%s)\n' "$VISUAL_ARTIFACT_URL" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v4
@@ -67,41 +125,121 @@ jobs:
             test-results/
           retention-days: 7
 
-  android:
+  visual-pr-comment:
+    needs: e2e-web
+    if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.e2e-web.outputs.visual_artifact_id != ''
     runs-on: ubuntu-latest
-
+    concurrency:
+      group: visual-pr-comment-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    permissions:
+      pull-requests: write
+    steps:
+      # No checkout, downloaded artifacts, package install or candidate code in the write-token job.
+      - name: Upsert visual comparison summary
+        uses: actions/github-script@v7
+        env:
+          ARTIFACT_ID: ${{ needs.e2e-web.outputs.visual_artifact_id }}
+          ARTIFACT_URL: ${{ needs.e2e-web.outputs.visual_artifact_url }}
+          STATUS: ${{ needs.e2e-web.outputs.visual_status }}
+          EXPECTED_COUNT: ${{ needs.e2e-web.outputs.visual_expected_count }}
+          CANDIDATE_COUNT: ${{ needs.e2e-web.outputs.visual_candidate_count }}
+          CHANGED_COUNT: ${{ needs.e2e-web.outputs.visual_changed_count }}
+          APPROVED_COUNT: ${{ needs.e2e-web.outputs.visual_approved_count }}
+          MISSING_COUNT: ${{ needs.e2e-web.outputs.visual_missing_count }}
+          ADDED_COUNT: ${{ needs.e2e-web.outputs.visual_added_count }}
+          CHANGED_NAMES: ${{ needs.e2e-web.outputs.visual_changed_names }}
+          APPROVED_NAMES: ${{ needs.e2e-web.outputs.visual_approved_names }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          CANDIDATE_SHA: ${{ github.sha }}
+        with:
+          script: |
+            const marker = '<!-- kiyo-visual-comparison-v1 -->';
+            const pr = context.payload.pull_request;
+            if (!pr || !Number.isSafeInteger(pr.number) || pr.number <= 0 || pr.head.repo.full_name !== context.payload.repository.full_name) return;
+            const { owner, repo } = context.repo;
+            if (!/^[A-Za-z0-9_.-]+$/.test(owner) || !/^[A-Za-z0-9_.-]+$/.test(repo)) return;
+            if (!/^\d{1,20}$/.test(process.env.ARTIFACT_ID || '') || !Number.isSafeInteger(context.runId)) return;
+            const artifactUrl = 'https://github.com/' + owner + '/' + repo + '/actions/runs/' + context.runId + '/artifacts/' + process.env.ARTIFACT_ID;
+            if (process.env.ARTIFACT_URL !== artifactUrl) return core.warning('Visual artifact URL did not match the current official GitHub run.');
+            const sha = value => /^[a-f0-9]{40}$/i.test(value || '') ? value.slice(0, 10) : '?';
+            const count = value => /^\d{1,4}$/.test(value || '') && Number(value) <= 1000 ? Number(value) : null;
+            const status = ['equal', 'equal-with-approved-changes', 'different-or-test-failed', 'failed'].includes(process.env.STATUS) ? process.env.STATUS : 'failed';
+            const expected = count(process.env.EXPECTED_COUNT);
+            const candidate = count(process.env.CANDIDATE_COUNT);
+            const changed = count(process.env.CHANGED_COUNT);
+            const approved = count(process.env.APPROVED_COUNT);
+            const missing = count(process.env.MISSING_COUNT);
+            const added = count(process.env.ADDED_COUNT);
+            const safeNames = rawNames => {
+              if (!rawNames || rawNames.length > 4600) return [];
+              try {
+                const parsed = JSON.parse(rawNames);
+                if (Array.isArray(parsed)) return parsed.slice(0, 12).filter(name => typeof name === 'string' && name.length <= 400 && /^[A-Za-z0-9][A-Za-z0-9_.-]{0,119}(\/[A-Za-z0-9][A-Za-z0-9_.-]{0,119}){1,3}$/.test(name) && !name.split('/').includes('..'));
+              } catch { /* Ignore malformed untrusted output. */ }
+              return [];
+            };
+            const names = safeNames(process.env.CHANGED_NAMES);
+            const approvedNames = safeNames(process.env.APPROVED_NAMES);
+            // Actions outputs are candidate-controlled; never use them as code or links.
+            const number = value => value === null ? '?' : String(value);
+            const body = [marker, '### KIYO visual regression', '',
+              'Base: `' + sha(process.env.BASE_SHA) + '` · Candidate: `' + sha(process.env.CANDIDATE_SHA) + '`',
+              'Status: **' + status + '** · Before ' + number(expected) + ' · After ' + number(candidate) + ' · Changed ' + number(changed) + ' · Approved ' + number(approved) + ' · Missing ' + number(missing) + ' · New ' + number(added),
+              status === 'equal' && changed === 0 ? 'No changed screens.' : status === 'equal-with-approved-changes' && changed === 0 ? 'No unapproved changes; exact reviewed changes only.' : 'Review changed states (if data are unavailable, see the full reports).',
+              ...names.map(name => '- Unapproved: `' + name + '`'),
+              ...approvedNames.map(name => '- Approved exact pair: `' + name + '`'),
+              changed !== null && changed > names.length ? 'Additional states are listed in the gallery.' : '',
+              '[Download the comparison artifact](' + artifactUrl + ') and open `gallery/index.html` for before / after / diff.'
+            ].filter(Boolean).join('\n');
+            try {
+              const current = await github.rest.pulls.get({owner,repo,pull_number:pr.number});
+              if (current.data.head.sha !== pr.head.sha || current.data.base.sha !== pr.base.sha) return core.warning('Skipping stale PR visual comparison.');
+              const previous = (await github.paginate(github.rest.issues.listComments, {owner,repo,issue_number:pr.number,per_page:100})).find(comment => comment.user?.login === 'github-actions[bot]' && typeof comment.body === 'string' && comment.body.includes(marker));
+              if (previous) await github.rest.issues.updateComment({owner,repo,comment_id:previous.id,body});
+              else await github.rest.issues.createComment({owner,repo,issue_number:pr.number,body});
+            } catch (error) {
+              if (error.status === 403 || error.status === 404) core.warning('PR comment unavailable with current token; comparison artifact is retained.');
+              else throw error;
+            }
+  android:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
-      - name: Setup Node.js
+      - name: Setup Node.js (CI orchestrator)
         uses: actions/setup-node@v5
         with:
           node-version: 22
-          cache: npm
 
-      - name: Setup JDK 21
-        uses: actions/setup-java@v5
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build common Linux CI image (no registry publish)
+        uses: docker/build-push-action@v6
         with:
-          distribution: temurin
-          java-version: 21
+          context: scripts/ci/docker
+          platforms: linux/amd64
+          tags: kiyo-ci:local
+          load: true
+          push: false
+          cache-from: type=gha,scope=kiyo-ci-image-v1
+          cache-to: type=gha,mode=min,scope=kiyo-ci-image-v1
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v5
+      - name: Restore public dependency caches
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/kiyo-ci-cache/npm
+            ${{ runner.temp }}/kiyo-ci-cache/gradle/caches
+            ${{ runner.temp }}/kiyo-ci-cache/gradle/wrapper
+          key: kiyo-linux-amd64-android-${{ hashFiles('package-lock.json', 'android/**/build.gradle', 'android/gradle/wrapper/gradle-wrapper.properties', 'scripts/ci/docker/Dockerfile') }}
+          restore-keys: kiyo-linux-amd64-android-
 
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build web and sync Capacitor
-        run: npm run build && npx cap sync android
-
-      # 서명 정보가 없으면 release는 서명 없이 빌드된다(R8 축소/난독화 검증용).
-      - name: Android unit tests and release build
-        working-directory: android
-        run: ./gradlew testDebugUnitTest assembleRelease --console=plain
-
-      - name: Check release passkey caller allowlist
-        run: python3 scripts/ci/check-passkey-release.py
-
-      - name: Check debug logs are stripped from release
-        run: ./scripts/ci/check-release-dex-logs.sh
+      - name: Android unit tests, unsigned release build and security checks in common image
+        run: node scripts/ci/run-docker.mjs android --prebuilt

@@ -1,0 +1,1 @@
+export const fieldButtonClass = "flex min-h-[44px] w-[44px] shrink-0 items-center justify-center rounded-md text-[var(--color-text-muted)] hover:bg-[var(--color-border)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] disabled:opacity-30";

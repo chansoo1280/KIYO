@@ -35,7 +35,7 @@ const failWrites = () =>
 const open = (path: string) =>
   act(async () => {
     render(
-      h(MemoryRouter, { initialEntries: [path] },
+      h(MemoryRouter, { initialEntries: ["/accounts", path], initialIndex: 1 },
         h(SaveFailureBanner),
         h(Routes, null,
           h(Route, { path: "/accounts/new", element: h(AccountEdit) }),

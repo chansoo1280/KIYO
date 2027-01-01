@@ -9,6 +9,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import io.github.chansoo1280.kiyo.e2e.pageobjects.AccountsPage
 import io.github.chansoo1280.kiyo.e2e.pageobjects.AuthPage
 import io.github.chansoo1280.kiyo.e2e.pageobjects.BackupPage
 import io.github.chansoo1280.kiyo.e2e.pageobjects.SettingsPage
@@ -51,6 +52,7 @@ class BackupRestoreE2ETest {
         private const val NEW_PIN = "2468"
         private const val OVERWRITE_ROUNDS = 10
         private const val WRONG_PIN = "9999"
+        private const val REVOKED_NOTICE = "백업 폴더 접근 권한이 없어져 자동백업을 껐습니다."
         private const val EXPORT_PASSWORD = "Kiyo-Export-2026!"
     }
 
@@ -345,6 +347,43 @@ class BackupRestoreE2ETest {
             backupPage.submitRestore(NEW_PIN, PASSWORD_2)
             backupPage.expectRestoredWithAccount(account.title)
             Log.i(TAG, "autoBackup_keepsTwoPreviousGenerations PASS")
+        } finally {
+            disableAutoBackupQuietly()
+        }
+    }
+
+    @Test
+    fun revokedFolderPermission_turnsAutoBackupOffAndTellsTheUser() {
+        freshVault("bkv")
+        try {
+            settingsPage.enableAutoBackup(device, TestDataFactory.TEST_PIN, PASSWORD_1)
+
+            val resolver = context.contentResolver
+            val granted = resolver.persistedUriPermissions
+            assertTrue("No folder permission was persisted by enabling auto-backup", granted.isNotEmpty())
+            granted.forEach {
+                resolver.releasePersistableUriPermission(
+                    it.uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+            }
+            assertTrue("Folder permission is still persisted", resolver.persistedUriPermissions.isEmpty())
+
+            val accountsPage = AccountsPage(helper).navigateToAccounts()
+            assertTrue("Revoked folder notice not shown", helper.waitForTextContains(REVOKED_NOTICE, 10000))
+            assertTrue("Could not dismiss the notice", helper.clickByXPath("//button[@aria-label='확인']", "notice dismiss"))
+
+            settingsPage.navigateToSettings()
+            settingsPage.openSection(SettingsPage.SECTION_DATA)
+            assertTrue("Auto-backup is not off", helper.waitForText(SettingsPage.AUTO_BACKUP_OFF_TEXT, 5000))
+            assertFalse(
+                "Auto-backup password is still set",
+                helper.isTextPresent(SettingsPage.AUTO_BACKUP_PASSWORD_ROW),
+            )
+
+            accountsPage.navigateToAccounts()
+            assertFalse("Dismissed notice came back", helper.waitForTextContains(REVOKED_NOTICE, 2000))
+            Log.i(TAG, "revokedFolderPermission_turnsAutoBackupOffAndTellsTheUser PASS")
         } finally {
             disableAutoBackupQuietly()
         }

@@ -21,16 +21,19 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [34])
 class KiyoAutofillStatusContractTest {
-    private fun status(serviceInfo: Boolean = false): JSObject {
+    private fun status(
+        serviceInfo: Boolean = false,
+        appId: String = "io.github.chansoo1280.kiyo",
+        activeService: String = appId,
+    ): JSObject {
         val manager = mockk<AutofillManager>(relaxed = true)
         every { manager.isEnabled } returns true
         every { manager.hasEnabledAutofillServices() } returns true
-        every { manager.autofillServiceComponentName } returns ComponentName(
-            "io.github.chansoo1280.kiyo", "fixture.Service",
-        )
+        every { manager.autofillServiceComponentName } returns ComponentName(activeService, "fixture.Service")
 
         val context = mockk<Context>(relaxed = true)
         every { context.getSystemService(AutofillManager::class.java) } returns manager
+        every { context.packageName } returns appId
         val bridge = mockk<Bridge>()
         every { bridge.context } returns context
         val plugin = KiyoAutofillPlugin()
@@ -51,7 +54,28 @@ class KiyoAutofillStatusContractTest {
         val required = listOf("enabled", "hasService", "isOurService", "isEnabled", "hasEnabledServices", "servicePackageName", "serviceClassName")
         assertEquals(emptyList<String>(), required.filterNot(result::has))
         assertTrue(result.getBoolean("isEnabled"))
+        assertTrue(result.getBoolean("keyboardSuggestionsSupported"))
         assertTrue(result.getBoolean("hasEnabledServices"))
+    }
+
+    @Test
+    fun `build with a suffixed app id recognizes its own service`() {
+        for (serviceInfo in listOf(false, true)) {
+            val result = status(serviceInfo, appId = "io.github.chansoo1280.kiyo.devicechecks")
+            assertTrue(result.getBoolean("isOurService"))
+            assertTrue(result.getBoolean("enabled"))
+        }
+    }
+
+    @Test
+    fun `service of another build or another app is not ours`() {
+        val official = "io.github.chansoo1280.kiyo"
+        val suffixed = "$official.devicechecks"
+        for ((appId, activeService) in listOf(official to suffixed, suffixed to official, official to "com.other.manager")) {
+            val result = status(appId = appId, activeService = activeService)
+            assertFalse("$appId with $activeService", result.getBoolean("isOurService"))
+            assertFalse("$appId with $activeService", result.getBoolean("enabled"))
+        }
     }
 
     @Test

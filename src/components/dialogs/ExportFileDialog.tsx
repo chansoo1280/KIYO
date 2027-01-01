@@ -40,11 +40,11 @@ const ExportFileDialog = ({ open, defaultValue, passkeyCount = 0, onConfirm, onC
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!fileName.trim()) {
-      throw new Error("파일 이름을 입력해주세요.");
+      throw new Error("파일 이름을 입력해 주십시오.");
     }
     if (encrypted && !isValidExportPassword(password)) {
       throw new Error(
-        `비밀번호는 ${EXPORT_PASSWORD_MIN_LENGTH}~${EXPORT_PASSWORD_MAX_LENGTH}자로 입력해 주세요.`,
+        `비밀번호는 ${EXPORT_PASSWORD_MIN_LENGTH}~${EXPORT_PASSWORD_MAX_LENGTH}자로 입력해 주십시오.`,
       );
     }
     if (encrypted && password !== confirm) {
@@ -62,13 +62,12 @@ const ExportFileDialog = ({ open, defaultValue, passkeyCount = 0, onConfirm, onC
     <FormDialog
       open={open}
       title="백업 파일 저장"
-      description="백업 JSON 파일의 이름을 입력하세요."
       onClose={handleClose}
       onSubmit={handleSubmit}
       submitLabel="저장"
       disabled={confirmDisabled}
     >
-      <label htmlFor="export-name-input" className="mt-5 block text-sm font-medium text-[var(--color-text)]">
+      <label htmlFor="export-name-input" className="mt-3 block text-sm font-medium text-[var(--color-text)]">
         파일 이름
       </label>
       <div className="mt-2 flex items-center gap-2">
@@ -76,21 +75,21 @@ const ExportFileDialog = ({ open, defaultValue, passkeyCount = 0, onConfirm, onC
           id="export-name-input"
           value={fileName}
           onChange={(e) => setFileName(e.target.value)}
-          className="flex-1"
+          className="min-w-0 flex-1"
         />
         <span className="text-sm text-[var(--color-text)]">.json</span>
       </div>
 
-      <label className="mt-5 flex items-center gap-3 text-sm font-medium text-[var(--color-text)]" htmlFor="export-encrypt-checkbox">
+      <div className="mt-4 flex min-h-[44px] items-center rounded-lg border border-[var(--color-border)] px-3 py-1">
         <Checkbox
           label="파일 암호화 사용"
           id="export-encrypt-checkbox"
           checked={encrypted}
           onChange={(e) => setEncrypted(e.target.checked)}
         />
-      </label>
+      </div>
 
-      {!encrypted && passkeyCount > 0 && <p role="status" className="mt-3 text-sm">패스키 {passkeyCount}개는 암호화하지 않은 파일에 들어가지 않아요.</p>}
+      {!encrypted && passkeyCount > 0 && <p role="status" className="mt-3 text-sm">패스키 {passkeyCount}개는 암호화하지 않은 파일에 들어가지 않습니다.</p>}
       {encrypted && (
         <div className="mt-4">
           <label htmlFor="export-password-input" className="block text-sm font-medium text-[var(--color-text)]">
@@ -109,7 +108,7 @@ const ExportFileDialog = ({ open, defaultValue, passkeyCount = 0, onConfirm, onC
           <PasswordStrengthMeter password={password} className="mt-2" />
           {tooShort && (
             <p className="mt-2 text-xs text-[var(--color-error)]" data-testid="export-password-length">
-              {EXPORT_PASSWORD_MIN_LENGTH}자 이상 입력해 주세요.
+              {EXPORT_PASSWORD_MIN_LENGTH}자 이상 입력해 주십시오.
             </p>
           )}
 
@@ -132,7 +131,7 @@ const ExportFileDialog = ({ open, defaultValue, passkeyCount = 0, onConfirm, onC
             </p>
           )}
           <p className="mt-3 text-xs text-[var(--color-text-muted)]">
-            파일이 기기 밖으로 나가도 안전하도록 PIN보다 긴 비밀번호를 써요. 가져올 때 이 비밀번호가 그 볼트의 PIN이 돼요.
+            파일이 기기 밖으로 나가도 안전하도록 PIN보다 긴 비밀번호를 사용합니다. 가져올 때 이 비밀번호가 그 볼트의 PIN이 됩니다.
           </p>
         </div>
       )}

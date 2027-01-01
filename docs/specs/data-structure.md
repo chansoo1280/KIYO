@@ -23,7 +23,7 @@ interface KiyoVaultData {
 
 `AccountField`: `id`, `accountId?`, `label`, `type`, `value`, `order`, `options?[]`
 
-`AccountPasskey` (`src/models/passkey.ts`): `id`(32바이트 식별자), `rpId`, `rpName`, `userHandle`, `userName`, `privateKey`(ES256 PKCS#8), `createdAt`(ms). 식별자·사용자 핸들·키 바이트는 base64url을 쓴다. 선택 필드이므로 v1 버전은 유지한다. 일반 편집은 Store의 현재 패스키를 보존한다. 패스키 저장 대상은 같은 도메인(상·하위 도메인 포함)·같은 아이디(대소문자 무시)가 정확히 하나일 때만 기존 계정이고, 나머지는 별도 계정이다.
+`AccountPasskey` (`src/models/passkey.ts`): `id`(32바이트 식별자), `rpId`, `rpName`, `userHandle`, `userName`, `privateKey`(ES256 PKCS#8), `createdAt`(ms). 식별자·사용자 핸들·키 바이트는 base64url을 쓴다. 선택 필드이므로 v1 버전은 유지한다. 일반 편집은 Store의 현재 패스키를 보존한다. 패스키 저장 대상은 [018 FR-009](018-passkey/spec.md)의 사이트·아이디 또는 동일 RP의 유효한 userHandle 증거로 충돌 없이 유일한 경우에만 기존 계정이다. 사이트·아이디 판별은 [017 FR-006](017-autofill-save-request/spec.md)과 공유한다. 나머지는 별도 계정이다.
 
 패스키는 암호화된 볼트와 암호화된 백업·내보내기에만 들어간다. 평문을 읽거나 쓸 때와 자동완성 네이티브 호출 직전에는 `withoutPasskeys`로 필드 전체를 뺀다. 비밀번호 없는 패스키 전용 계정은 자동완성 추천·미동기화 안내에서 제외한다. 디버그 계정 조회 및 Redux DevTools로도 패스키를 내보내지 않는다([018](018-passkey/plan.md)).
 
@@ -68,12 +68,12 @@ interface KiyoVaultData {
 | 키 | 항목 |
 | --- | --- |
 | `kiyo-session` | `activeFileName`, `salt`, `lastSyncTime`, `lastSyncedAutofillCount`, `autofillSource`(자동완성에 들어 있는 계정의 볼트 이름, 모르면 빈 문자열, 없으면 `null`), `autofillPending`(`null`/`waiting`/`failed`) |
-| `kiyo-settings` | `theme`, `fontSize`, `autoLockTimeout`, `autofillEnabledFiles`(자동완성을 켠 볼트 이름 배열), `askToSaveLogins`(로그인할 때 저장 물어보기), `autoBackupEnabled`, `autoBackupUri`, `autoBackupNotice` |
+| `kiyo-settings` | `theme`, `fontSize`, `autoLockTimeout`, `autofillEnabledFiles`(자동완성을 켠 볼트 이름 배열), `askToSaveLogins`(로그인할 때 저장 물어보기), `keyboardSuggestions`(키보드 위에 추천 표시), `autoBackupEnabled`, `autoBackupUri`, `autoBackupNotice` |
 | `kiyo_onboarding` | 온보딩 상태 문자열 `"guide"`(소개를 끝냈고 시작 안내 진행 중) 또는 `"done"`(끝남). 키가 없거나 다른 값이면 소개를 아직 보지 않은 상태로 읽는다. 사용자 데이터는 담지 않으며 볼트·백업·내보내기 파일에 들어가지 않는다([010-onboarding](010-onboarding/spec.md)) |
 | `kiyo_password_symbols` | 비밀번호 생성기의 사용할 특수문자 문자열(zustand 아님). 기본값(`!@#$%^&*-_`)이면 키가 없다. 읽을 때 공백을 뺀 ASCII 기호만 남기고, 비면 기본값으로 읽는다. 볼트·백업·내보내기 파일에 들어가지 않는다([011-password-symbols](011-password-symbols/specification.md)) |
 | `kiyo_error_log` | 오류 기록 항목 배열(zustand 아님). 항목: `kind`, `operation`, `route`, `frames`(최대 5개), `appVersion`, `firstAt`, `lastAt`, `count`. 최근 30일, 최대 200건. 읽을 때 형식이 맞지 않는 항목은 버린다([security.md](security.md) S-18) |
 
-Android의 SharedPreferences `kiyo_autofill_save`에는 저장 창을 띄워도 되는지(`allowed`)만 둔다. 앱이 꺼져 있어도 자동완성 서비스가 읽기 위해서다([017](017-autofill-save-request/plan.md)).
+Android의 SharedPreferences `kiyo_autofill_save`에는 저장 창을 띄워도 되는지(`allowed`)만 둔다. 앱이 꺼져 있어도 자동완성 서비스가 읽기 위해서다([017](017-autofill-save-request/plan.md)). 같은 이유로 `kiyo_autofill_keyboard`에는 키보드 위에 추천을 띄워도 되는지(`allowed`, 값이 없으면 켜짐)만 둔다([019](019-keyboard-suggestions/plan.md)).
 
 비밀이 아닌 값만 둔다. 볼트 키, PIN은 여기에 두지 않는다.
 
@@ -85,10 +85,13 @@ Android의 SharedPreferences `kiyo_autofill_save`에는 저장 창을 띄워도 
 ### Autofill DB `kiyo_autofill.db` (SQLCipher, DB_KEY, `user_version` 6)
 테이블 `accounts`: `_id`(PK), `username`, `password`, `title`, `package_names`(JSON 배열 문자열), `app_name`, `domain`, `created_at`, `updated_at`, `favorite`. 인덱스: `package_names`, `domain`, `username`, `app_name`.
 
-### 인덱스 DB `kiyo_autofill_index.db` (SQLCipher, INDEX_KEY, `user_version` 1)
-`_id`, `account_id`, `domain`, `package_names`, `updated_at`. 자격증명은 두지 않는다.
+### 인덱스 DB `kiyo_autofill_index.db` (SQLCipher, INDEX_KEY, `user_version` 2)
+- 테이블 `autofill_index`: `_id`, `account_id`, `domain`, `package_names`, `updated_at`, `account_key`. `account_key`는 `"<볼트 계정 id>:<createdAt>"`이고 둘 중 하나가 없으면 비운다. 동기화할 때마다 `account_id`가 바뀌므로 같은 계정인지는 이 값으로 안다.
+- 테이블 `autofill_usage`: `account_key`(PK), `used_at`. 추천에서 마지막으로 고른 시각 하나만 둔다([019](019-keyboard-suggestions/spec.md) FR-015).
 
-두 DB 모두 React 볼트에서 파생되며 동기화로 다시 만들 수 있다.
+자격증명은 두지 않는다. 버전 1에서 올릴 때 `autofill_index`의 행은 그대로 두고, `account_key`는 다음 동기화 때 채운다.
+
+두 DB 모두 React 볼트에서 파생되며 동기화로 다시 만들 수 있다. `autofill_usage`만 예외로, 지워지면 처음부터 다시 쌓인다.
 
 ### 키·비밀 저장소
 | 이름 | 종류 | 항목 |

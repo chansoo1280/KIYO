@@ -36,7 +36,7 @@ describe("패스키 처리 안내", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     fireEvent.change(screen.getByRole("textbox", { name: "편집 중인 제목" }), { target: { value: "아직 저장하지 않은 제목" } });
     act(() => service.callbacks!.progress("creating"));
-    expect(screen.getByRole("dialog", { name: "패스키 요청" })).toHaveTextContent("패스키를 저장하고 있어요.");
+    expect(screen.getByRole("dialog", { name: "패스키 요청" })).toHaveTextContent("패스키를 저장하고 있습니다.");
     expect(screen.getByTestId("path")).toHaveTextContent("/accounts/72/edit");
     expect(screen.getByRole("textbox", { name: "편집 중인 제목" })).toHaveValue("아직 저장하지 않은 제목");
     expect(runBackButtonOverride()).toBe(true);
@@ -57,7 +57,7 @@ describe("패스키 처리 안내", () => {
     });
     expect(screen.getByTestId("path")).toHaveTextContent("/auth");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("볼트 잠금을 풀어 주세요.");
+    expect(screen.getByRole("status")).toHaveTextContent("볼트 잠금을 풀어 주십시오.");
     fireEvent.click(screen.getByRole("button", { name: "취소" }));
     expect(service.cancel).toHaveBeenCalledTimes(1);
     act(() => {

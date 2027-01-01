@@ -25,6 +25,7 @@ class PasskeyTestActivity : Activity() {
         "io.github.chansoo1280.kiyo.passkey.service.KiyoCredentialProviderService")
     private lateinit var manager: CredentialManager
     private lateinit var status: TextView
+    private lateinit var scroll: ScrollView
     private val registered = linkedMapOf<String, SyntheticRp.Registered>()
     private var active: CancellationSignal? = null
 
@@ -39,18 +40,25 @@ class PasskeyTestActivity : Activity() {
         }
         button("Create fixture A") { create("fixture-a") }
         button("Create fixture B") { create("fixture-b") }
+        button("Create native A") { create("fixture-a", native = true) }
+        button("Create native untrusted") { create("fixture-a", native = true, rpId = "other.test") }
         button("Create unsupported") { create("fixture-unsupported", -257) }
         button("Get fixture A") { get("fixture-a") }
         button("Get fixture B") { get("fixture-b") }
+        button("Get native A") { get("fixture-a", native = true) }
         button("Get any") { get(null) }
         button("Get unknown") { get(null, true) }
         button("Cancel pending") { active?.cancel() }
-        setContentView(ScrollView(this).apply { addView(content) })
+        button("Create renamed A") { create("fixture-a-renamed", handleName = "fixture-a") }
+        button("Get renamed A") { get("fixture-a-renamed") }
+        scroll = ScrollView(this).apply { addView(content) }
+        setContentView(scroll)
     }
 
     private fun begin(): CancellationSignal? {
         if (active != null) return null
         status.text = "WAIT"
+        scroll.scrollTo(0, 0)
         return CancellationSignal().also { active = it }
     }
 
@@ -59,13 +67,13 @@ class PasskeyTestActivity : Activity() {
         status.text = label
     }
 
-    private fun create(name: String, algorithm: Int = -7) {
+    private fun create(name: String, algorithm: Int = -7, native: Boolean = false, rpId: String = SyntheticRp.RP_ID, handleName: String = name) {
         val cancellation = begin() ?: return
-        val request = SyntheticRp.create(name, algorithm)
+        val request = SyntheticRp.create(name, algorithm, native, rpId, handleName)
         try {
             manager.createCredentialAsync(this, CreatePublicKeyCredentialRequest(
-                requestJson = request.json, clientDataHash = request.clientDataHash,
-                origin = SyntheticRp.ORIGIN, preferImmediatelyAvailableCredentials = true
+                requestJson = request.json, clientDataHash = request.clientDataHash.takeUnless { native },
+                origin = SyntheticRp.ORIGIN.takeUnless { native }, preferImmediatelyAvailableCredentials = true
             ), cancellation, mainExecutor, object : CredentialManagerCallback<CreateCredentialResponse, CreateCredentialException> {
                 override fun onResult(result: CreateCredentialResponse) {
                     try {
@@ -84,19 +92,19 @@ class PasskeyTestActivity : Activity() {
         }
     }
 
-    private fun get(name: String?, unknown: Boolean = false) {
+    private fun get(name: String?, unknown: Boolean = false, native: Boolean = false) {
         if (name != null && name !in registered) {
             done("LOCAL FIXTURE MISSING")
             return
         }
         val cancellation = begin() ?: return
-        val request = SyntheticRp.get(registered[name], unknown)
+        val request = SyntheticRp.get(registered[name], unknown, native)
         try {
             val option = GetPublicKeyCredentialOption(
-                requestJson = request.json, clientDataHash = request.clientDataHash, allowedProviders = setOf(provider)
+                requestJson = request.json, clientDataHash = request.clientDataHash.takeUnless { native }, allowedProviders = if (native) emptySet() else setOf(provider)
             )
             val getRequest = GetCredentialRequest(
-                credentialOptions = listOf(option), origin = SyntheticRp.ORIGIN, preferImmediatelyAvailableCredentials = true
+                credentialOptions = listOf(option), origin = SyntheticRp.ORIGIN.takeUnless { native }, preferImmediatelyAvailableCredentials = true
             )
             manager.getCredentialAsync(this, getRequest, cancellation, mainExecutor,
                 object : CredentialManagerCallback<GetCredentialResponse, GetCredentialException> {

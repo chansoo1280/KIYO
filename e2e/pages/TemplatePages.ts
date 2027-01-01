@@ -19,7 +19,7 @@ export class TemplateListPage {
       return;
     }
     await leaveSettingsDetail(this.page);
-    const templatesTab = this.page.locator('button[aria-label="Templates"]').first();
+    const templatesTab = this.page.locator('button[aria-label="템플릿"]').first();
     await templatesTab.waitFor({ state: 'visible', timeout: 10000 });
     await templatesTab.click();
     await this.page.waitForLoadState('networkidle');
@@ -86,8 +86,8 @@ export class TemplateEditPage {
 
   constructor(page: Page) {
     this.page = page;
-    this.nameInput = page.locator('input[placeholder="예: 로그인, API 키, 신용카드"]');
-    this.descriptionInput = page.locator('textarea[placeholder="이 템플릿에 대한 설명을 입력하세요."]');
+    this.nameInput = page.getByRole('textbox', { name: '템플릿 이름', exact: true });
+    this.descriptionInput = page.getByRole('textbox', { name: '설명 (선택)', exact: true });
     this.addFieldButton = page.getByRole('button', { name: '필드 추가' });
     this.saveButton = page.getByRole('button', { name: '저장' });
     this.cancelButton = page.getByRole('button', { name: '뒤로 가기' });
@@ -175,12 +175,12 @@ export class TemplateEditPage {
 
   async moveFieldUp(index: number): Promise<void> {
     const field = this.fieldEditors.nth(index);
-    await field.getByRole('button', { name: '위로 이동' }).click();
+    await field.getByRole('button', { name: /위로 이동$/ }).click();
   }
 
   async moveFieldDown(index: number): Promise<void> {
     const field = this.fieldEditors.nth(index);
-    await field.getByRole('button', { name: '아래로 이동' }).click();
+    await field.getByRole('button', { name: /아래로 이동$/ }).click();
   }
 
   async getFields(): Promise<{ label: string; type: string }[]> {

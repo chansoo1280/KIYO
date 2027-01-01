@@ -8,6 +8,8 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PersistableBundle
+import android.provider.Settings
+import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
@@ -27,7 +29,16 @@ class KiyoClipboardPlugin : Plugin() {
         @Volatile
         @JvmStatic
         var debugClearAfterSecondsOverride: Int? = null
+
+        private val SAMSUNG_KEYBOARD_PACKAGES =
+            setOf("com.samsung.android.honeyboard", "com.sec.android.inputmethod")
+
+        internal fun isSamsungKeyboard(inputMethodId: String?): Boolean =
+            inputMethodId?.substringBefore('/') in SAMSUNG_KEYBOARD_PACKAGES
     }
+
+    private fun currentKeyboardId(): String? =
+        Settings.Secure.getString(context.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
 
     private val handler = Handler(Looper.getMainLooper())
     private var pendingClear: Runnable? = null
@@ -71,7 +82,7 @@ class KiyoClipboardPlugin : Plugin() {
             pendingClear = runnable
             handler.postDelayed(runnable, clearAfterSeconds * 1000L)
         }
-        call.resolve()
+        call.resolve(JSObject().put("keyboardKeepsHistory", isSamsungKeyboard(currentKeyboardId())))
     }
 
     @PluginMethod

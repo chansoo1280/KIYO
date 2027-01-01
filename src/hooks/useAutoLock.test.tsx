@@ -69,6 +69,8 @@ describe("useAutoLock - Absolute Time Comparison", () => {
       setPasskeyEnabled: vi.fn(),
       askToSaveLogins: true,
       setAskToSaveLogins: vi.fn(),
+      keyboardSuggestions: true,
+      setKeyboardSuggestions: vi.fn(),
       autoBackupEnabled: false,
       autoBackupUri: null,
       autoBackupNotice: null,

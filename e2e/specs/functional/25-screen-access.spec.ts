@@ -81,6 +81,7 @@ test.describe('작은 화면, 종류 변경, 평문 안내, 접근성 회귀', (
     await createVault(page, { fileName: 'ux-label-width' });
     await editSavedLogin(page);
     await page.setViewportSize({ width: 320, height: 640 });
+    await fieldRow(page, 0).getByRole('button', { name: /항목 수정/ }).click();
     const name = fieldRow(page, 0).getByPlaceholder('항목 이름');
     await expect(name).toBeVisible();
     await expect(name).toHaveValue('아이디/이메일');
@@ -102,14 +103,19 @@ test.describe('작은 화면, 종류 변경, 평문 안내, 접근성 회귀', (
     await createVault(page, { fileName: 'ux-compatible-type' });
     await editSavedLogin(page);
     const row = fieldRow(page, 0);
+    const editType = row.getByRole('button', { name: /항목 수정/ });
+    await editType.click();
     const kind = row.locator('select');
     await expect(kind).toHaveValue('email');
     await expect(row.locator('input[type="email"]')).toHaveValue(username);
     await kind.selectOption('text');
+    await row.getByRole('button', { name: '항목 변경 완료' }).click();
     const textValue = row.locator('input[type="text"]').last();
     await expect(textValue).toBeVisible();
     const converted = await textValue.inputValue();
+    await editType.click();
     await kind.selectOption('email');
+    await row.getByRole('button', { name: '항목 변경 완료' }).click();
     const emailValue = row.locator('input[type="email"]');
     await expect(emailValue).toBeVisible();
     const reverted = await emailValue.inputValue();
@@ -149,11 +155,39 @@ test.describe('작은 화면, 종류 변경, 평문 안내, 접근성 회귀', (
     await expect.soft(dialog).toHaveCount(0);
   });
 
+  test('UX-08: 사용자 가이드 FAQ 제목과 목록 사이의 여백은 설정 그룹과 동일하다', async ({ page }) => {
+    await createVault(page, { fileName: 'ux-faq-spacing', encrypted: false });
+    await button(page, '설정').click();
+    const referenceHeading = page.getByRole('heading', { name: '도움말', exact: true });
+    const settingsGaps = new Map<number, number>();
+    for (const width of [320, 390, 1280]) {
+      await page.setViewportSize({ width, height: 640 });
+      const gap = await referenceHeading.evaluate((heading) =>
+        heading.nextElementSibling!.getBoundingClientRect().top - heading.getBoundingClientRect().bottom,
+      );
+      expect(gap).toBeGreaterThan(0);
+      settingsGaps.set(width, gap);
+    }
+    await page.getByRole('link', { name: '사용자 가이드' }).click();
+    const faq = page.getByRole('region', { name: '자주 묻는 질문' });
+    await expect(faq).toBeVisible();
+    for (const width of [320, 390, 1280]) {
+      await page.setViewportSize({ width, height: 640 });
+      const gap = await faq.evaluate((region) => {
+        const heading = region.querySelector('h2')!.getBoundingClientRect();
+        const list = region.querySelector('ul')!.getBoundingClientRect();
+        return list.top - heading.bottom;
+      });
+      expect(gap, `FAQ title gap at ${width}px`).toBeCloseTo(settingsGaps.get(width)!, 0);
+    }
+  });
+
   test('UX-07b: 로그인 편집의 동적 이름·종류·내용 입력에 구체적인 접근 이름이 연결된다', async ({ page }) => {
     await createVault(page, { fileName: 'ux-dynamic-labels' });
     await editSavedLogin(page);
     const rows = page.getByTestId('account-field-editor');
     await expect(rows).toHaveCount(3);
+    for (let i = 0; i < 3; i += 1) await rows.nth(i).getByRole('button', { name: /항목 수정/ }).click();
     const controls = await rows.locator('input:not([type="hidden"]),select,textarea').evaluateAll(
       (elements) =>
         elements.map((el) => {

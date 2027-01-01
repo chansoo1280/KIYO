@@ -23,23 +23,25 @@ describe("SettingsSection (Plan-G1)", () => {
     expect(screen.getByTestId("child-row")).toHaveTextContent("child content");
   });
 
-  it("④ 헤더 className 보존 (uppercase tracking-section)", () => {
+  it("④ 헤더는 간결한 왼쪽 정렬 명사형 제목", () => {
     render(<SettingsSection title="UI">x</SettingsSection>);
     const heading = screen.getByRole("heading", { level: 2 });
-    expect(heading.className).toContain("uppercase");
-    expect(heading.className).toContain("tracking-section");
+    expect(heading.className).toContain("text-sm");
+    expect(heading.className).toContain("font-semibold");
     expect(heading.className).toContain("text-[var(--color-text)]");
   });
 
-  it("⑤ space-y-3 내부 컨테이너 렌더 (row 간격)", () => {
+  it("⑤ 단일 그룹 외곽과 행 사이 구분선 렌더", () => {
     const { container } = render(
       <SettingsSection title="Data">
         <div>r1</div>
         <div>r2</div>
       </SettingsSection>,
     );
-    const innerContainer = container.querySelector("div > div.space-y-3");
+    const innerContainer = container.querySelector("section > div.divide-y");
     expect(innerContainer).not.toBeNull();
+    expect(innerContainer?.className).toContain("rounded-xl");
+    expect(innerContainer?.className).toContain("border-[var(--color-border)]");
     expect(innerContainer?.children.length).toBe(2);
   });
 

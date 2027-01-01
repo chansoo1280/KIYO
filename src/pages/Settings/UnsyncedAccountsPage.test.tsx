@@ -64,8 +64,8 @@ describe("UnsyncedAccountsPage", () => {
       expect.stringContaining("빈 계정"),
       expect.stringContaining("끈 계정"),
     ]);
-    expect(within(items[1]).getByText(/아이디가 없어요/)).toBeInTheDocument();
-    expect(within(items[1]).getByText(/비밀번호가 없어요/)).toBeInTheDocument();
+    expect(within(items[1]).getByText(/아이디가 없습니다/)).toBeInTheDocument();
+    expect(within(items[1]).getByText(/비밀번호가 없습니다/)).toBeInTheDocument();
     expect(document.body.textContent).not.toContain("secret");
   });
 
@@ -75,6 +75,7 @@ describe("UnsyncedAccountsPage", () => {
       fireEvent.click(screen.getByRole("link", { name: /끈 계정/ }));
     });
     expect(screen.getByRole("heading", { name: "계정 수정" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /자동완성 설정/ }));
     fireEvent.click(screen.getByRole("switch", { name: /자동완성 사용/ }));
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "저장" }));
@@ -91,7 +92,7 @@ describe("UnsyncedAccountsPage", () => {
 
   it("안내는 자동 동기화가 동작하지 않을 때만 보인다", async () => {
     await renderPage();
-    expect(screen.getByText(/'동기화'를 눌러야 자동완성에 반영돼요/)).toBeInTheDocument();
+    expect(screen.getByText(/'동기화'를 눌러야 자동완성에 반영됩니다/)).toBeInTheDocument();
   });
 
   it("자동 동기화가 동작하면 안내가 없다", async () => {

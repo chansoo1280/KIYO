@@ -34,7 +34,7 @@ export function AccountIcon({ iconId, size = 24, className }: AccountIconProps) 
     return (
       <span role="img" aria-label={`${option.name} 아이콘`} className={`inline-flex items-center justify-center ${className ?? ""}`}>
         <Suspense fallback={<span style={{ width: size, height: size }} />}>
-          <Icon width={size} height={size} aria-hidden="true" />
+          <Icon width={size} height={size} fill="currentColor" className="text-[var(--color-text-h)]" aria-hidden="true" />
         </Suspense>
       </span>
     );

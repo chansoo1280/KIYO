@@ -18,6 +18,7 @@ Android 쪽은 요청을 받고, 브라우저를 확인하고, 기기 인증을 
 | --- | --- | --- |
 | Android `passkey/service` | `KiyoCredentialProviderService` | 선택 창 항목 만들기. 디스크 볼트를 읽지 않는다 |
 | Android `passkey/caller` | `TrustedCallers` | 신뢰 목록, 주소와 사이트 비교 |
+| Android `passkey/caller` | `NativeCatalog` | 일반 앱 목록(이름, 서명, 사이트) 확인([spec.md](spec.md) 12장) |
 | Android `passkey/request` | `PasskeyGate` | 요청 하나의 상태와 제한 시간. 메모리에만 둔다 |
 | Android `passkey/ui` | `PasskeyCreateActivity`, `PasskeyGetActivity`, `PasskeyUnlockActivity` | 중계 화면. `exported=false` |
 | Android `passkey/webauthn` | 인증기 데이터, CBOR, 응답 JSON | 순수 함수 |
@@ -30,7 +31,7 @@ Android 쪽은 요청을 받고, 브라우저를 확인하고, 기기 인증을 
 
 의존성은 `androidx.credentials:credentials` 하나를 더한다(시험판에서 쓴 안정판 1.6.0). Google Play 서비스용 라이브러리는 넣지 않는다. 오픈소스 고지 목록(`scripts/licenses/android-libraries.json`)에도 더한다.
 
-서비스는 리소스 값으로 Android 14 이상에서만 켠다. 마지막 PR 전까지 릴리스 빌드에서는 꺼 둔다.
+서비스는 리소스 값으로 Android 14 이상에서만 켠다(`values-v34/passkey.xml`).
 
 ## 볼트에 저장하는 값
 
@@ -147,18 +148,18 @@ KIYO의 생체 잠금 해제를 켠 사용자는 지문 한 번으로 끝나게 
 
 - 인증 성공은 네이티브의 인증 콜백에서만 기록한다. 앱(웹뷰)이 "인증했다"고 알리는 길은 없다.
 - 기록은 잠금 해제 뒤 돌려준 선택 항목에 묶인 일회용 표다. 같은 사이트, 그 선택 창, 1분 안에서만 쓰고, 한 번 쓰면 버린다. 표가 없거나 지났으면 새로 인증한다.
-- 볼트 키의 30분 유효 시간은 근거로 쓰지 않는다. 이 요청에서 방금 받은 생체 인증이 있을 때만 화면 없이 키를 꺼낸다. [0002](../../decisions/0002-biometric-no-cryptoobject.md)에 이 사용처를 더한다.
+- 볼트 키의 유효 시간(1분)은 근거로 쓰지 않는다. 이 요청에서 방금 받은 생체 인증이 있을 때만 화면 없이 키를 꺼낸다. [0002](../../decisions/0002-biometric-no-cryptoobject.md)에 이 사용처를 더한다.
 
-실기기에서 안 되면 인증을 두 번 받는 방식으로 낸다. 기능과 저장 형식은 달라지지 않는다.
+`passkey_biometric_reuse_enabled`로 켠다. 에뮬레이터 E2E와 갤럭시 A35(2026-12-28)에서 확인해 릴리스에도 켰다. 끄면 인증을 두 번 받을 뿐 기능과 저장 형식은 같다.
 
 Android 15의 한 번에 만들기(`BiometricPromptData`)는 이번에 쓰지 않는다. Android 14에는 없고, 화면 잠금만 쓰는 기기에서는 기존 방식으로 돌아가 경로가 둘이 된다.
 
 ## 브라우저 확인
 
-- 목록은 Google이 공개한 목록과 같은 형식의 JSON 파일로 앱에 넣는다. 처음에는 Chrome 안정판만 넣는다. 비교는 `androidx.credentials`의 `getOrigin`이 한다.
+- 목록은 Google이 공개한 목록과 같은 형식의 JSON 파일로 앱에 넣는다. 릴리스와 디버그에 FR-003의 브라우저 9개와 Google Play 서비스의 배포 서명을 넣는다. 비교는 `androidx.credentials`의 `getOrigin`이 한다. 기존 HTTPS·RP 검증, 권한, 키 보관 정책은 유지한다.
 - 주소는 `https`여야 하고, 사이트(`rpId`)와 같거나 그 하위여야 한다.
 - 디버그 빌드에만 시험용 앱을 더한다. 시험용 앱은 저장소에 둔 시험 전용 키로 서명한다. CI에서 릴리스 APK의 목록에 시험용 앱이 없는지 확인한다.
-- `docs/specs/workflow.md`의 릴리스 절차에 "공개 목록과 비교해 갱신"을 더한다.
+- 릴리스 PR의 패스키 E2E가 공개 목록과 비교한다. 목록에 없는 서명이 있으면 실패하고, 빠진 서명은 로그에 남긴다.
 
 ## 사이트에 보내는 값
 
@@ -166,8 +167,8 @@ Android 15의 한 번에 만들기(`BiometricPromptData`)는 이번에 쓰지 �
 | --- | --- |
 | 상태 표시 | 사용자 확인함, BE=1, BS=0 |
 | 서명 횟수 | 항상 0 |
-| 증명 | `none`. AAGUID는 0으로 두어 저장소를 알리지 않는다 |
-| `clientDataJSON` | 브라우저가 해시를 주므로 자리만 채운다 |
+| 증명 | `none`. FR-026에 따라 `WebAuthn.kt`에 고정한 KIYO 제품 식별자를 모든 빌드에서 쓴다. 등록 응답에만 네트워크 바이트 순서로 넣는다. 공개 제품 식별자 외에 키 저장·인증·권한 변경은 없다. |
+| `clientDataJSON` | 브라우저는 해시를 주므로 자리만 채운다. 일반 앱은 KIYO가 앱 서명으로 만든 출처를 넣어 만들고, 돌려준 값의 해시에 서명한다(FR-N03) |
 
 ## 화면
 
@@ -175,9 +176,9 @@ Android 15의 한 번에 만들기(`BiometricPromptData`)는 이번에 쓰지 �
 | --- | --- |
 | 계정 상세 | 패스키 목록(사이트, 아이디, 만든 날짜)과 삭제. "패스키 사용"이 꺼져 있으면 쓸 수 없다고 알림 |
 | 계정·볼트 삭제 확인 | 패스키도 지워진다는 문장 |
-| 설정 > 패스키(`/settings/passkey`) | 볼트별 스위치, Android 설정 상태와 버튼, 기본 저장소 안내. Android 14 미만이면 메뉴를 보이지 않음 |
-| 내보내기 | 암호화를 끄면 "패스키 N개는 파일에 들어가지 않아요" |
-| 불러오기 | "백업한 뒤에 만든 패스키는 이 파일에 없어요" |
+| 설정 > 패스키(`/settings/passkey`) | 볼트별 스위치, Android 설정 상태와 버튼, 지원 앱 목록의 확인일과 앱 이름, 지원 앱 추가 요청 링크. 기본 저장소 안내는 사용자 가이드에 둔다. Android 14 미만이면 메뉴를 보이지 않음 |
+| 내보내기 | 암호화를 끄면 "패스키 N개는 파일에 들어가지 않습니다" |
+| 불러오기 | "백업한 뒤에 만든 패스키는 이 파일에 없습니다" |
 | 사용자 가이드 | FR-020의 내용 |
 
 스위치는 꺼 둔 볼트의 이름만 `settingsStore`의 `passkeyDisabledFiles`에 적는다. 기본이 켜짐이기 때문이다. 이름을 바꾸면 따라가고, 지우거나 새로 만들거나 가져오면 목록에서 뺀다.

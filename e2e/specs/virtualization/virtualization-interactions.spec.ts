@@ -206,7 +206,7 @@ test.describe('Virtualization: search / sort / data mutation', () => {
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(1000);
 
-    await page.getByRole('button', { name: '수정' }).first().click();
+    await page.getByRole('button', { name: '수정', exact: true }).first().click();
     await page.waitForTimeout(800);
 
     const titleInput = page.getByRole('textbox', { name: /제목|타이틀|title/i }).first();

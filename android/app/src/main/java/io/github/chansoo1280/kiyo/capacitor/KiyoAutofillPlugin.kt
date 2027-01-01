@@ -21,6 +21,7 @@ import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 import io.github.chansoo1280.kiyo.autofill.repository.AutofillRepository
 import io.github.chansoo1280.kiyo.autofill.save.PendingSaveHolder
+import io.github.chansoo1280.kiyo.autofill.response.KeyboardSuggestionSettings
 import io.github.chansoo1280.kiyo.autofill.save.SavePromptSettings
 import io.github.chansoo1280.kiyo.security.DatabaseKeyManager
 import kotlinx.coroutines.CoroutineScope
@@ -34,7 +35,6 @@ class KiyoAutofillPlugin : Plugin() {
 
     companion object {
         private const val TAG = "KiyoAutofillPlugin"
-        private const val KIYO_PACKAGE_NAME = "io.github.chansoo1280.kiyo"
     }
 
     private var autofillRepository: AutofillRepository? = null
@@ -121,7 +121,7 @@ class KiyoAutofillPlugin : Plugin() {
     }
 
     private fun isKiyoAutofillServiceActive(context: Context): Boolean {
-        return KIYO_PACKAGE_NAME == getActiveAutofillServicePackageName(context)
+        return context.packageName == getActiveAutofillServicePackageName(context)
     }
 
     private fun buildAutofillStatus(context: Context): JSObject {
@@ -130,7 +130,7 @@ class KiyoAutofillPlugin : Plugin() {
         val hasEnabledServices = autofillManager?.hasEnabledAutofillServices() == true
 
         val servicePackageName = getActiveAutofillServicePackageName(context)
-        val isOurService = KIYO_PACKAGE_NAME == servicePackageName
+        val isOurService = isKiyoAutofillServiceActive(context)
 
         val enabled = isOurService && isEnabled
 
@@ -146,6 +146,7 @@ class KiyoAutofillPlugin : Plugin() {
             put("isOurService", isOurService)
             put("serviceClassName", serviceClassName ?: JSONObject.NULL)
             put("saveSupported", SavePromptSettings.isSupported())
+            put("keyboardSuggestionsSupported", KeyboardSuggestionSettings.isSupported())
         }
     }
 
@@ -424,6 +425,13 @@ class KiyoAutofillPlugin : Plugin() {
     fun setSavePromptAllowed(call: PluginCall) {
         val context = getContext() ?: return call.reject("Context is null")
         SavePromptSettings(context).setAllowed(call.getBoolean("allowed", false) == true)
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun setKeyboardSuggestionsAllowed(call: PluginCall) {
+        val context = getContext() ?: return call.reject("Context is null")
+        KeyboardSuggestionSettings(context).setAllowed(call.getBoolean("allowed", true) == true)
         call.resolve()
     }
 

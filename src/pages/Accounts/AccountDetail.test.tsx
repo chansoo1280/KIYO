@@ -3,11 +3,14 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import AccountDetail from "./AccountDetail";
+import { usePasskeyStatus } from "@/hooks/usePasskeyStatus";
+vi.mock("@/hooks/usePasskeyStatus", () => ({ usePasskeyStatus: vi.fn().mockReturnValue({ supported: false, enabled: null }) }));
 
 vi.mock("@/plugins/kiyoclipboard", () => ({
   KiyoClipboard: { copy: vi.fn().mockResolvedValue(undefined), clear: vi.fn() },
 }));
 
+const { passkeys } = vi.hoisted(() => ({ passkeys: { present: false } }));
 const mockDeleteAccount = vi.fn();
 const mockUpdateAccount = vi.fn();
 
@@ -24,6 +27,7 @@ vi.mock("@/store/accountStore", () => ({
             { label: "password", type: "password", value: "secret", order: 1 },
           ],
           favorite: false,
+          ...(passkeys.present ? { passkeys: [{ id: "synthetic" }] } : {}),
         },
       ],
       addAccount: () => undefined,
@@ -52,6 +56,8 @@ const renderDetail = () =>
 
 describe("AccountDetail (Plan-A1)", () => {
   beforeEach(() => {
+    passkeys.present = false;
+    vi.mocked(usePasskeyStatus).mockClear();
     mockDeleteAccount.mockReset();
     mockUpdateAccount.mockReset();
   });
@@ -62,6 +68,15 @@ describe("AccountDetail (Plan-A1)", () => {
     expect(screen.getByRole("button", { name: "수정" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "삭제" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "즐겨찾기" })).toBeInTheDocument();
+  });
+
+  it("패스키가 없는 계정은 기기 상태를 요청하지 않고, 있는 계정은 조회한다", () => {
+    const view = renderDetail();
+    expect(usePasskeyStatus).not.toHaveBeenCalled();
+    view.unmount();
+    passkeys.present = true;
+    renderDetail();
+    expect(usePasskeyStatus).toHaveBeenCalled();
   });
 
   it("② 삭제 버튼 클릭 → ConfirmDialog 열림", async () => {

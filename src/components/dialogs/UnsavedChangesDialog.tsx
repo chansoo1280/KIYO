@@ -28,9 +28,9 @@ export function UnsavedChangesDialog({ open, onClose, onContinue }: UnsavedChang
   };
 
   return (
-    <BaseDialog open={open} title="저장되지 않은 변경이 사라져요" onClose={onClose} showCloseButton={false}>
+    <BaseDialog open={open} title="저장되지 않은 변경이 사라집니다" onClose={onClose} showCloseButton={false}>
       <p className="mt-4 text-[var(--color-text)]">
-        마지막으로 바꾼 내용을 저장하지 못했어요. 지금 계속하면 그 변경은 사라져요. 다시 저장해 볼까요?
+        마지막으로 바꾼 내용을 저장하지 못했습니다. 지금 계속하면 그 변경은 사라집니다. 다시 저장하시겠습니까?
       </p>
       {error && (
         <p
@@ -40,16 +40,16 @@ export function UnsavedChangesDialog({ open, onClose, onContinue }: UnsavedChang
           {error}
         </p>
       )}
-      <div className="mt-6 flex flex-wrap justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={onClose} disabled={saving} label="취소" />
-        <Button type="button" variant="danger" onClick={onContinue} disabled={saving} label="버리고 계속" />
+      <div className="mt-5 flex flex-wrap justify-end gap-2">
+        <Button type="button" variant="ghost" onClick={onClose} disabled={saving} label="취소" className="min-h-[44px]" />
+        <Button type="button" variant="danger" onClick={onContinue} disabled={saving} label="버리고 계속" className="min-h-[44px]" />
         <Button
           type="button"
           variant="primary"
           onClick={() => void handleRetry()}
           loading={saving}
           disabled={saving}
-          label={saving ? "저장 중…" : "다시 저장"}
+          label={saving ? "저장 중…" : "다시 저장"} className="min-h-[44px]"
         />
       </div>
     </BaseDialog>

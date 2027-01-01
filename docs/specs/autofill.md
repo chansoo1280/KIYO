@@ -103,6 +103,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 **Given** 자동완성을 요청한 화면이 있다  
 **When** 매칭할 계정을 찾는다  
 **Then** 다음 규칙에 따라 계정을 매칭해야 한다:
+- KIYO 자기 화면과 `isOurService`는 실행 중인 빌드의 앱 ID로 판단한다. 앱 ID에 접미사를 붙인 테스트용 빌드도 자기 서비스를 알아본다
 - 요청한 앱은 시스템이 알려 준 실행 중 액티비티의 패키지 이름 하나로 정한다. 화면 노드가 보고한 패키지(`idPackage`)는 쓰지 않는다
 - 패키지 이름은 정확히 같을 때만 맞는다(`com.example.app` ≠ `com.example.app.beta`)
 - 웹 도메인은 요청한 앱이 알려진 브라우저(Chrome, 삼성 인터넷, 웨일, Firefox, Edge, Brave, Opera, Vivaldi, DuckDuckGo)일 때만 쓴다. 다른 앱이 보고한 웹 도메인은 무시한다(앱이 마음대로 넣을 수 있는 값이라 피싱에 쓰일 수 있음, [보안 점검 H-1](../reviews/2026-12-04-security-audit.md))
@@ -130,6 +131,10 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 **Given** 추천 목록에서 잠금 해제를 눌러 인증했다  
 **When** `AutofillAuthActivity`가 같은 화면의 추천을 다시 만든다  
 **Then** 인증 전과 같은 `FieldDetector.findLoginFields` 결과(`before-password` 규칙 포함)로 두 칸을 채우고, 결과와 관계없이 연 DB를 닫는다 (단위 `AuthenticatedFillResponseTest`)
+
+**Given** 추천 목록에서 잠금 해제를 눌러 인증 창이 떴다  
+**When** 사용자가 인증을 취소한다  
+**Then** 같은 칸에 잠금 해제 항목이 남아 있어 다시 눌러 인증하고 채울 수 있어야 한다 (E2E `AutofillE2ETest.authResync`, 이유는 [0004](../decisions/0004-android-platform-workarounds.md) 7장)
 
 ### AFR-7: 계정 동기화 (React → Android SQLCipher)
 
@@ -172,7 +177,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 
 ### AFR-11: 계정 저장 (onSaveRequest)
 
-다른 앱이나 웹에서 로그인할 때 "저장할까요?"를 묻는다. 저장을 누르면 KIYO를 열고, 잠금이 풀리면 계정을 볼트에 저장한 뒤 상세 화면을 보인다. 요구사항은 [017-autofill-save-request](017-autofill-save-request/spec.md)에 있다.
+다른 앱이나 웹에서 로그인할 때 "저장할까요?"를 묻는다. 저장을 누르면 KIYO를 열고, 잠금이 풀리면 계정을 볼트에 저장한 뒤 목록 위에 상세 시트를 연다. 요구사항은 [017-autofill-save-request](017-autofill-save-request/spec.md)에 있다.
 
 **Given** 마지막으로 연 볼트의 "자동완성 사용"과 "로그인할 때 저장 물어보기"가 켜져 있고 Android 9 이상이다  
 **When** 비밀번호 칸이 있는 화면의 추천 요청에 응답한다  
@@ -192,7 +197,7 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 
 ### AFR-12: 크롬 자동완성 설정 안내
 
-설정 > 비밀번호 자동완성에서 크롬의 "다른 서비스를 사용한 자동 완성" 설정 화면을 바로 열고, 이 설정이 꺼져 있으면 알려 준다. 요구사항은 [014-chrome-autofill-settings](014-chrome-autofill-settings/spec.md)에 있다.
+설정 > 비밀번호 자동완성에서 크롬의 "다른 서비스를 사용하여 자동 완성" 설정 화면을 바로 열고, 이 설정이 꺼져 있으면 알려 준다. 요구사항은 [014-chrome-autofill-settings](014-chrome-autofill-settings/spec.md)에 있다.
 
 ### AFR-13: 동기화되지 않는 계정과 사유 보기
 
@@ -201,6 +206,10 @@ React WebView 측의 볼트 데이터와 Android 네이티브 측의 AutofillSer
 ### AFR-14: 자동 동기화
 
 계정을 바꾸거나 볼트를 열면 자동완성을 열린 볼트의 계정으로 자동으로 맞춘다. "자동완성 사용"은 볼트마다 따로 두고 기본은 꺼짐이다. 꺼진 볼트를 열면 자동완성 목록을 비운다. 기기 인증이 필요하면 인증 창을 띄우고, 취소하면 반영 대기로 표시한다. 볼트를 잠가도 목록은 그대로 둔다. 요구사항은 [016-autofill-auto-sync](016-autofill-auto-sync/spec.md)에 있다.
+
+### AFR-15: 키보드 위 추천
+
+Android 11 이상에서 키보드가 지원하면 추천을 칸 아래 목록 대신 키보드 위에 띄운다. 아이콘과 아이디만 보이고, 인증이 필요하면 "잠금 해제"만 보인다. 길게 누르면 자동완성 설정이 열린다(Android 14에서는 로그인하는 앱에 따라 열리지 않을 수 있다. [0004](../decisions/0004-android-platform-workarounds.md) 8장). 최근에 쓴 계정부터 보이고, 맞는 계정이 키보드가 받는 개수보다 많으면 마지막 자리에 "모두 보기"가 뜬다. 누르면 맞는 계정을 모두 보여 주는 화면(`AutofillPickerActivity`)에서 고른다. 칸 아래 목록의 순서는 그대로다. 요구사항은 [019-keyboard-suggestions](019-keyboard-suggestions/spec.md)에 있다.
 
 ---
 

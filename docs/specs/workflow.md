@@ -63,7 +63,7 @@
 | 확인 | 실행 위치 | 필수 |
 |------|-----------|------|
 | `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` | 로컬 + CI `test` 잡(PR 자동) | 필수 |
-| 웹 E2E (`npm run test:e2e`, Playwright) | CI(PR 자동) | 필수 |
+| 웹 E2E (`npm run test:e2e`, Playwright) 및 PR 기준 대비 시각 회귀 (`npm run test:visual -- --base <commit>`) | CI(PR 자동, `e2e-web` 동일 잡) | 필수 |
 | Android 단위 테스트 + release 빌드 | CI `android` 잡(PR 자동) | 필수 |
 | Android 에뮬레이터 E2E | `android-e2e` 워크플로. `master` 대상 PR(릴리스)에서만 자동 실행(문서만 바뀐 경우 제외). 새 커밋을 올리면 이전 실행은 취소되고 다시 돈다. `dev` 대상 PR과 push에서는 돌지 않는다 | 릴리스 PR에서 필수 (15~20분). `dev` 대상 PR은 필요할 때 PR 브랜치에서 수동 실행(`workflow_dispatch`) |
 | **버그 수정 시 회귀 테스트 포함** (`testing.md` §20: "고치기 전에 실패하고 고친 뒤 통과하는 테스트 하나 이상") | PR 설명/코드 리뷰에서 확인 | **버그 수정 PR만 필수** |
@@ -83,6 +83,15 @@
 - CI가 실패하면 자동 병합되지 않는다. 실패한 채로 병합하는 경우는 자동 병합이 아니라 직접 병합하고, 위 규칙대로 사유를 적는다.
 - `master` 대상 PR(릴리스, 긴급 수정)은 자동 병합하지 않는다. 실사용 검토를 마친 뒤 직접 병합한다.
 - 필요한 저장소 설정: Settings > General > "Allow auto-merge" 켜기, Settings > Branches에 `dev` 규칙을 만들고 "Require status checks to pass"에 `test`, `e2e-web`, `android`를 지정. GitHub는 필수 확인이 있는 브랜치에서만 자동 병합을 기다린다.
+
+### 로컬과 CI 공용 Linux 검사 환경
+
+- Docker Desktop에서 Linux 컨테이너가 실행 중이어야 한다. 커밋한 후보를 대상으로 `node scripts/ci/run-docker.mjs test` (typecheck, lint, Vitest, build), `node scripts/ci/run-docker.mjs android` (Android 단위 테스트·서명 없는 release/R8 빌드 및 기존 release 보안 검사)를 실행한다. Windows에서도 Node와 Git만으로 호출한다.
+- Ubuntu 24.04 기반 Temurin JDK 21과 Node 22 공식 이미지 digest, SDK command-line tools 19.0/Android SDK 36/build-tools 36.0.0(AGP 8.13에서 사용하는 35.0.0도 함께 설치), 저장소의 Gradle wrapper 8.14.3을 공유한다. SDK 플랫폼·platform-tools와 Ubuntu apt 패키지의 세부 revision은 업스트림 갱신 여지가 있으므로 완전한 byte-for-byte 재현성까지 보장하지 않는다.
+- CI의 필수 `test`, `android` 잡은 같은 Dockerfile 및 실행 스크립트를 사용하며, 별도의 레지스트리 공개/푸시 없이 CI 이미지 빌드 캐시를 사용한다. GitHub에서는 npm·Gradle 공개 의존성 캐시를 사용한다. 로컬 Docker 볼륨은 npm·Gradle 공개 의존성 캐시 용도로만 사용한다.
+- 소스는 현재 커밋의 Git archive로 전달하며 dirty tracked changes는 거절한다. .git, 미추적·ignored 파일, 개인 볼트 및 실제 릴리스 서명 자격증명, 로컬 Android SDK·node_modules는 전달하지 않는다. 빌드 결과는 컨테이너 내부 임시 검사 결과로만 사용하며 실제 서명·배포는 기존 릴리스 방식 그대로 수행한다.
+- Windows Robolectric 환경에서 SQLite UPSERT 문법 오류가 난 경우 `node scripts/ci/run-docker.mjs android-sqlite`로 같은 `AutofillUsageTableTest` 5건을 빠르게 확인할 수 있다. 이 비교 테스트는 전체 Android 검사나 E2E를 대신하지 않는다.
+- 웹 E2E 및 시각 회귀는 기존 CI, Android 에뮬레이터 테스트는 기존 Linux 러너/API34, iOS는 macOS 러너/Xcode를 유지한다. Docker Linux 단위 테스트 통과만으로 실제 기기 검증을 대체하지 않는다.
 
 ### CI 실패 처리
 
@@ -115,13 +124,15 @@
      - **결과 문서화**: `docs/reviews/YYYY-MM-DD-<감사 이름>.md`(예: `2026-12-04-mutation-audit.md`)로 저장
      - 가짜·약한 테스트는 `dev` 대상 PR로 고치거나 GitHub 이슈로 남김
 2. `dev` 대상 PR로 `package.json`의 `version`을 릴리스 버전으로 바꾼다(예: `0.2.0-dev.3` → `0.2.0`). 1단계 검토 문서(**브라우저 자동화 사용성 검토 + 테스트 감사 문서**)도 이 PR에 넣는다.
-3. `dev` → `master` PR을 올리고, PR에서 자동으로 도는 CI와 `android-e2e`가 모두 통과했는지 확인한다.
-4. **실사용 검토(Android)**: 릴리스 PR 브랜치로 앱을 빌드해(`npm run android:build`) 실제 기기에 설치하고, 볼트 열기·잠금, 자동완성, 생체인증, 백업 같은 주요 흐름을 직접 써 본다. 문제가 있으면 `dev`에서 고친 뒤 3단계부터 다시 한다.
+3. `dev` → `master` PR을 올리고, PR에서 자동으로 도는 CI와 `android-e2e`가 모두 통과했는지 확인한다. 일반 앱 패스키는 공식 DAL의 패키지·RP·두 관계별 공개 SHA-256 전체 집합을 자동 비교한다. 변화가 없으면 매 릴리스마다 설치 앱을 재검증할 필요가 없다. 추가·삭제·단독 관계 변화가 발견되면 릴리스를 중단하고 변경된 앱만 공식 Play APK의 현재 서명을 수동 대조한다. 조회 실패·불완전 응답은 변경 없음으로 간주하지 않고 다시 확인한다. 수동 검토 후 비교 기준선과 필요한 경우에만 실제 허용 목록을 수정하고 PR 검사를 다시 실행한다. 확인한 지 150일 이상 지난 목록은 이 PR의 검사에서 실패한다([018](018-passkey/spec.md) FR-N05).
+4. **실사용 검토(Android)**: 릴리스 PR 브랜치로 서명된 릴리스 APK를 만들어(`npm run android:release:apk`) 실제 기기에 설치하고, [device-checks.md](device-checks.md)의 "출시 전 필수"를 확인한다. 문제가 있으면 `dev`에서 고친 뒤 3단계부터 다시 한다.
 5. 이상이 없으면 merge commit으로 병합한다.
-6. 병합 커밋에 `v<버전>` 태그를 달고, `master`에서 서명된 AAB를 빌드한다(아래 "서명된 릴리스 빌드").
+6. 병합 커밋에 `v<버전>` 태그를 달고, `master`에서 서명된 AAB를 빌드한다(아래 "서명된 릴리스 빌드"). Play 테스트 트랙에 올린 뒤 [device-checks.md](device-checks.md)의 "Play에 처음 올린 뒤에만 할 수 있는 것"을 확인하고 공개한다.
 7. `dev` 대상 PR로 버전을 다음 개발 버전으로 올린다(예: `0.3.0-dev.1`, 아래 "버전").
 
 ### 서명된 릴리스 빌드 (Play 업로드)
+
+공개 테스트용 AAB를 비롯해 Play에 올릴 빌드는 위 PR 검사 결과(동일 후보 커밋)를 확인한다. 별도 릴리스 후보 브랜치에서 빌드할 경우에도 먼저 `python scripts/ci/check-passkey-native-source.py --online`이 통과해야 한다. 실패한 연결과 앱을 확인하고 변경 검토를 완료하기 전에는 공개 테스트용으로도 배포하지 않는다.
 
 1. 업로드 키를 만든다(최초 1회, 키와 비밀번호는 안전한 곳에 따로 백업).
    ```bash
@@ -141,7 +152,7 @@
 ### 난독화 빌드 e2e
 
 - Gradle 속성 `e2eMinified=true`(`-Pe2eMinified=true` 또는 환경변수 `ORG_GRADLE_PROJECT_e2eMinified=true`)를 주면 `debug` 빌드가 릴리스와 같은 R8 설정(`minifyEnabled`, `shrinkResources`, `proguard-rules.pro`)과 `debuggable false`로 만들어진다. 로그 제거 규칙(`proguard-release-logs.pro`)은 빼는데, 계측 테스트 일부가 `Log.d/i` 줄로 앱 동작을 확인하기 때문이다. `proguard-e2e.pro`는 계측 테스트가 쓰는 디버그 훅과, 테스트 APK가 앱에서 빌려 쓰는 라이브러리(AndroidX, Kotlin, 코루틴, Guava)를 남긴다. 그래서 이 e2e는 앱 자체 코드, Capacitor, SQLCipher의 R8 처리를 확인하고, 그 라이브러리들의 축소는 확인하지 못한다. 테스트 APK는 `proguard-e2e-test.pro`로 줄이지 않는다.
-- `android-e2e` 워크플로는 `master` 대상 PR에서 늘 이 빌드로 돈다. 수동 실행은 `build` 입력으로 `minified`(기본)와 `debug`를 고른다. `autofill_class`에 클래스 이름을 넣으면 a 잡에서 그 자동완성 테스트만 돈다.
+- `android-e2e` 워크플로는 `master` 대상 PR에서 늘 이 빌드로 돈다. 수동 실행은 `build` 입력으로 `minified`(기본)와 `debug`를 고른다. 패스키 E2E(`passkey` 잡)도 같다. `autofill_class`에 클래스 이름을 넣으면 a 잡에서 그 자동완성 테스트만, `none`을 넣으면 생체인증 테스트만 돈다.
 - 로그 확인([security.md](security.md) S-7): 난독화 e2e에서는 `scripts/ci/check-release-logs.sh`가 logcat에 `Capacitor/Console`(웹 콘솔) 줄이 없는지 본다. 앱의 `Log.v/d/i` 제거는 CI `android` 잡이 서명 없는 릴리스 APK에서 `scripts/ci/check-release-dex-logs.sh`로 확인한다(그 호출에만 쓰이던 문자열이 dex에 없고, `Log.w` 문자열은 있는지).
 - 플러그인이나 리플렉션으로 부르는 클래스를 추가했는데 이 e2e가 실패하면 `proguard-rules.pro`에 keep 규칙을 더한다. `proguard-e2e.pro`에 넣으면 릴리스에는 적용되지 않는다.
 - Play Console에서는 Play App Signing을 쓰고 위 키를 업로드 키로 등록한다.

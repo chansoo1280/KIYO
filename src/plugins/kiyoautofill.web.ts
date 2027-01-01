@@ -85,6 +85,8 @@ export class KiyoAutofillWeb extends WebPlugin implements KiyoAutofillPlugin {
 
   async setSavePromptAllowed(): Promise<void> {}
 
+  async setKeyboardSuggestionsAllowed(): Promise<void> {}
+
   async getSaveRequest(): Promise<{ id: string | null; expired: boolean }> {
     return { id: null, expired: false };
   }

@@ -1,7 +1,8 @@
-import { useRef, useState } from "react";
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Button from "@/components/Button";
 import { Plus } from "lucide-react";
+import { EditGate } from "@/components/EditGate";
 import { BackButton } from "@/components/BackButton";
 import { DeleteButton } from "@/components/DeleteButton";
 import { SaveButton } from "@/components/SaveButton";
@@ -16,6 +17,10 @@ import { Switch } from "@/components/Switch";
 import { Input } from "@/components/inputs";
 import IconPicker from "./components/IconPicker";
 import { TemplateFieldEditor } from "./components/TemplateFieldEditor";
+import type { TemplateFieldEditorProps } from "./components/TemplateFieldEditor";
+import { SortableFieldList } from "@/components/sortableFields/SortableFieldList";
+import { useSortableField } from "@/components/sortableFields/useSortableField";
+import { fieldMovedMessage, moveItem } from "@/components/sortableFields/moveItem";
 import { ConfirmDialog } from "@/components/dialogs/ConfirmDialog";
 import ErrorMessage from "@/components/feedback/ErrorMessage";
 import { devLog } from "@/utils/devLog";
@@ -34,7 +39,16 @@ const toTemplateInput = ({ fields, ...rest }: TemplateForm) => ({
   fields: fields.map(({ field }) => field),
 });
 
-const TemplateEdit = () => {
+const SortableTemplateFieldEditor = memo(function SortableTemplateFieldEditor({
+  onMoveTo, ...props
+}: TemplateFieldEditorProps & { onMoveTo: (key: string, targetIndex: number) => void }) {
+  const onMove = useCallback((delta: -1 | 1) => {
+    onMoveTo(props.fieldKey, props.index + delta);
+  }, [onMoveTo, props.fieldKey, props.index]);
+  return <TemplateFieldEditor {...props} onMove={onMove} {...useSortableField(props.fieldKey, props.index)} />;
+});
+
+const TemplateEditForm = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const isEdit = Boolean(id);
@@ -68,12 +82,13 @@ const TemplateEdit = () => {
   const [errors, setErrors] = useState<string[]>([]);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [moveAnnouncement, setMoveAnnouncement] = useState("");
 
   const validateForm = (): boolean => {
     const newErrors: string[] = [];
 
     if (!form.name.trim()) {
-      newErrors.push("템플릿 이름을 입력해주세요.");
+      newErrors.push("템플릿 이름을 입력해 주십시오.");
     }
 
     if (form.fields.length === 0) {
@@ -87,7 +102,7 @@ const TemplateEdit = () => {
     }
 
     if (form.fields.some(({ field }) => !field.label.trim())) {
-      newErrors.push("모든 필드에 이름을 입력해주세요.");
+      newErrors.push("모든 필드에 이름을 입력해 주십시오.");
     }
 
     setErrors(newErrors);
@@ -123,7 +138,7 @@ const TemplateEdit = () => {
     }));
   };
 
-  const updateField = (index: number, patch: Partial<TemplateField>) => {
+  const updateField = useCallback((index: number, patch: Partial<TemplateField>) => {
     setForm((prev) => {
       const newFields = [...prev.fields];
       const { key, field: previous } = newFields[index];
@@ -134,39 +149,32 @@ const TemplateEdit = () => {
       newFields[index] = { key, field };
       return { ...prev, fields: newFields };
     });
-  };
+  }, []);
 
-  const moveFieldUp = (index: number) => {
-    if (index === 0) return;
-    setForm((prev) => {
-      const newFields = [...prev.fields];
-      [newFields[index], newFields[index - 1]] = [
-        newFields[index - 1],
-        newFields[index],
-      ];
-      return { ...prev, fields: newFields };
-    });
-  };
+  const committedFields = useRef(form.fields);
+  useLayoutEffect(() => { committedFields.current = form.fields; }, [form.fields]);
+  const moveFieldTo = useCallback((key: string, targetIndex: number) => {
+    const current = committedFields.current;
+    const index = current.findIndex((item) => item.key === key);
+    const reordered = moveItem(current, index, targetIndex);
+    if (!reordered) return;
+    setForm((prev) => ({ ...prev, fields: reordered }));
+    setMoveAnnouncement(fieldMovedMessage(current[index].field.label, targetIndex));
+  }, []);
 
-  const moveFieldDown = (index: number) => {
-    if (index >= form.fields.length - 1) return;
-    setForm((prev) => {
-      const newFields = [...prev.fields];
-      [newFields[index], newFields[index + 1]] = [
-        newFields[index + 1],
-        newFields[index],
-      ];
-      return { ...prev, fields: newFields };
-    });
-  };
-
-  const deleteField = (index: number) => {
-    if (form.fields.length <= 1) return;
-    setForm((prev) => ({
+  const deleteField = useCallback((index: number) => {
+    setForm((prev) => prev.fields.length <= 1 ? prev : ({
       ...prev,
       fields: prev.fields.filter((_, i) => i !== index),
     }));
-  };
+  }, []);
+  const labelCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const { field } of form.fields) {
+      counts.set(field.label, (counts.get(field.label) ?? 0) + 1);
+    }
+    return counts;
+  }, [form.fields]);
 
   const handleIconSelect = (icon: string) => {
     setForm((prev) => ({ ...prev, icon }));
@@ -197,7 +205,7 @@ const TemplateEdit = () => {
 
   return (
     <>
-      <PageShell maxWidth="lg">
+      <PageShell maxWidth="md">
         <PageHeader
           title={isEdit ? "템플릿 수정" : "새 템플릿"}
           leftActions={
@@ -217,8 +225,8 @@ const TemplateEdit = () => {
 
           <ErrorMessage items={errors} testId="template-edit-error" />
 
-          <section className="space-y-4 rounded-2xl text-left border border-[var(--color-border)] bg-[var(--color-bg)] p-5">
-            <h2 className="text-2xl font-bold text-[var(--color-text-h)]">기본 정보</h2>
+          <section className="space-y-3 text-left">
+            <h2 className="text-base font-semibold text-[var(--color-text-h)]">기본 정보</h2>
 
             <div className="space-y-4">
               <div>
@@ -238,14 +246,14 @@ const TemplateEdit = () => {
                   as="textarea"
                   value={form.description}
                   onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
-                  placeholder="이 템플릿에 대한 설명을 입력하세요."
+                  placeholder="이 템플릿에 대한 설명을 입력하십시오."
                   rows={2}
                   className="resize-none"
                 />
               </div>
 
-              <div className="flex items-center justify-between mt-2">
-                <div>
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-[var(--color-border)] px-3 py-2">
+                <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-[var(--color-text)]">
                     자동완성 사용 기본값
                   </p>
@@ -266,9 +274,6 @@ const TemplateEdit = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[var(--color-text-muted)] mb-1">
-                  아이콘
-                </label>
                 <IconPicker
                   value={form.icon}
                   onChange={handleIconSelect}
@@ -279,31 +284,33 @@ const TemplateEdit = () => {
 
           <section className="space-y-4 text-left">
             <div className="flex items-center justify-between">
-              <h2 className="text-2xl font-bold text-[var(--color-text-h)]">필드 정의</h2>
+              <h2 className="text-base font-semibold text-[var(--color-text-h)]">필드 정의</h2>
               <Button
                 variant="secondary"
                 size="sm"
                 onClick={addField}
-                label={<Plus className="h-5 w-5" />}
+                label={<Plus size={18} aria-hidden="true" />}
                 aria-label="필드 추가"
+                className="!size-[44px] !p-0 !border-0 !bg-[var(--color-accent-bg)] !text-[var(--color-accent)]"
               />
             </div>
 
-            <div className="space-y-3" data-testid="template-field-editor-list">
+            <SortableFieldList testId="template-field-editor-list" moveAnnouncement={moveAnnouncement} onDropField={moveFieldTo}>
               {form.fields.map(({ key, field }, index) => (
-                <TemplateFieldEditor
+                <SortableTemplateFieldEditor
                   key={key}
+                  fieldKey={key}
                   testId="template-field-editor"
                   field={field}
                   index={index}
                   onChange={updateField}
-                  onMoveUp={moveFieldUp}
-                  onMoveDown={moveFieldDown}
+                  onMoveTo={moveFieldTo}
                   onDelete={deleteField}
-                  allLabels={form.fields.map((f) => f.field.label)}
+                  fieldCount={form.fields.length}
+                  isDuplicateLabel={(labelCounts.get(field.label) ?? 0) > 1}
                 />
               ))}
-            </div>
+            </SortableFieldList>
           </section>
       </PageShell>
 
@@ -318,6 +325,26 @@ const TemplateEdit = () => {
         error={deleteError}
       />
     </>
+  );
+};
+
+const TemplateEdit = () => {
+  const navigate = useNavigate();
+  const { id } = useParams<{ id: string }>();
+  const templateExists = useTemplateStore((state) =>
+    state.templates.some((template) => template.id === id),
+  );
+
+  return (
+    <EditGate
+      key={id}
+      title={id ? "템플릿 수정" : "새 템플릿"}
+      targetExists={!id || templateExists}
+      notFoundMessage="템플릿을 찾을 수 없습니다."
+      onBack={() => navigate("/templates")}
+    >
+      <TemplateEditForm />
+    </EditGate>
   );
 };
 

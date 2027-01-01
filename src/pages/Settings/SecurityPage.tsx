@@ -10,7 +10,7 @@ export function SecurityPage() {
   useFileAuthGuard();
 
   return (
-    <PageShell maxWidth="lg">
+    <PageShell maxWidth="md">
       <PageHeader
         title="잠금·인증"
         leftActions={<BackButton onClick={() => navigate("/settings")} />}

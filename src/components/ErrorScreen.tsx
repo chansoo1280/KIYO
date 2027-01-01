@@ -13,13 +13,13 @@ export function ErrorScreen(props: ErrorScreenProps) {
       <main
         role="alert"
         aria-live="assertive"
-        className="flex min-h-screen items-center justify-center bg-[var(--color-bg)] px-5 py-8 text-[var(--color-text)]"
+        className="flex min-h-svh items-center justify-center bg-[var(--color-bg)] px-5 py-8 text-[var(--color-text)]"
       >
-        <div className="mx-auto flex w-full max-w-md flex-col items-center gap-5 rounded-4xl border border-[var(--color-border)] bg-[var(--color-bg)] p-7 shadow-sm">
-          <div className="grid h-12 w-12 place-items-center rounded-md bg-[var(--color-error-bg)] text-[var(--color-error)]">
+        <div className="mx-auto flex w-full max-w-md flex-col items-center gap-4 text-center">
+          <div className="grid size-[64px] place-items-center rounded-2xl text-2xl font-semibold bg-[var(--color-error-bg)] text-[var(--color-error)]">
             !
           </div>
-          <h1 className="text-xl font-semibold text-[var(--color-text-h)]">
+          <h1 className="m-0 text-xl font-semibold text-[var(--color-text-h)]">
             활성 파일을 찾을 수 없습니다
           </h1>
           <p className="text-center text-sm leading-6 text-[var(--color-text)]">
@@ -27,12 +27,12 @@ export function ErrorScreen(props: ErrorScreenProps) {
             <br />
             다른 파일을 선택하거나 새로 만들 수 있습니다.
           </p>
-          <p className="text-xs text-[var(--color-text-muted)]" aria-label="누락된 파일명">
+          <p className="max-w-full break-all text-xs text-[var(--color-text-muted)]" aria-label="누락된 파일명">
             {props.missingFileName}
           </p>
           <div className="flex w-full flex-col gap-2">
             <Button
-              label="홈으로"
+              label="홈으로" className="min-h-[44px]"
               variant="primary"
               onClick={() => navigate("/home", { replace: true })}
             />
@@ -47,13 +47,13 @@ export function ErrorScreen(props: ErrorScreenProps) {
     <main
       role="alert"
       aria-live="assertive"
-      className="flex min-h-screen items-center justify-center bg-[var(--color-bg)] px-5 py-8 text-[var(--color-text)]"
+      className="flex min-h-svh items-center justify-center bg-[var(--color-bg)] px-5 py-8 text-[var(--color-text)]"
     >
-      <div className="mx-auto flex w-full max-w-md flex-col items-center gap-5 rounded-4xl border border-[var(--color-border)] bg-[var(--color-bg)] p-7 shadow-sm">
-        <div className="grid h-12 w-12 place-items-center rounded-md bg-[var(--color-error-bg)] text-[var(--color-error)]">
+      <div className="mx-auto flex w-full max-w-md flex-col items-center gap-4 text-center">
+        <div className="grid size-[64px] place-items-center rounded-2xl text-2xl font-semibold bg-[var(--color-error-bg)] text-[var(--color-error)]">
           !
         </div>
-        <h1 className="text-xl font-semibold text-[var(--color-text-h)]">
+        <h1 className="m-0 text-xl font-semibold text-[var(--color-text-h)]">
           데이터를 불러올 수 없습니다
         </h1>
         <p className="text-center text-sm leading-6 text-[var(--color-text)]">
@@ -61,17 +61,17 @@ export function ErrorScreen(props: ErrorScreenProps) {
           <br />
           다른 파일을 선택하거나 새로 만들 수 있습니다.
         </p>
-        <p className="text-xs text-[var(--color-text-muted)]" aria-label="에러 상세">
+        <p className="max-w-full break-all text-xs text-[var(--color-text-muted)]" aria-label="에러 상세">
           {message}
         </p>
         <div className="flex w-full flex-col gap-2">
           <Button
-            label="홈으로"
+            label="홈으로" className="min-h-[44px]"
             variant="primary"
             onClick={() => navigate("/home", { replace: true })}
           />
           <Button
-            label="오류 기록 보기"
+            label="오류 기록 보기" className="min-h-[44px]"
             variant="secondary"
             onClick={() => navigate("/error-log")}
           />

@@ -55,8 +55,8 @@ describe("resolveGuideStep", () => {
 
 describe("GUIDE_STEP_TEXT", () => {
   it("모든 단계 문구가 있다", () => {
-    expect(GUIDE_STEP_TEXT["create-vault"]).toContain("파일 생성");
-    expect(GUIDE_STEP_TEXT["vault-name"]).toContain("나중에 설정에서 바꿀 수 있어요");
+    expect(GUIDE_STEP_TEXT["create-vault"]).toContain("파일 만들기");
+    expect(GUIDE_STEP_TEXT["vault-name"]).toContain("나중에 설정에서 바꿀 수 있습니다");
     expect(GUIDE_STEP_TEXT["vault-pin"]).toContain("되찾을 수 없");
     expect(GUIDE_STEP_TEXT["add-account"]).toContain("계정 추가");
     expect(GUIDE_STEP_TEXT["template-list"]).toContain("어떤 정보를 넣을지");
@@ -64,7 +64,7 @@ describe("GUIDE_STEP_TEXT", () => {
     expect(GUIDE_STEP_TEXT["account-fields"]).toContain("제목과 내용");
     expect(GUIDE_STEP_TEXT["account-fields"]).toContain("비워 둔 채");
     expect(GUIDE_STEP_TEXT["account-save"]).toContain("저장");
-    expect(GUIDE_STEP_TEXT.done).toContain("첫 계정이 저장됐어요");
-    expect(GUIDE_STEP_TEXT.done).toContain("준비가 끝났어요");
+    expect(GUIDE_STEP_TEXT.done).toContain("첫 계정이 저장되었습니다");
+    expect(GUIDE_STEP_TEXT.done).toContain("준비가 끝났습니다");
   });
 });

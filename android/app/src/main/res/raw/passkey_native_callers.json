@@ -1,0 +1,337 @@
+{
+  "schemaVersion": 1,
+  "catalogVersion": "2026-12-30.1",
+  "verifiedAt": "2026-12-30",
+  "entries": [
+    {
+      "name": "네이버",
+      "packageName": "com.nhn.android.search",
+      "sha256": "0b8b8523bb4aeffa346e4bdd4fbf7d193450569aa14aaad4adfd94a3f7b227bb",
+      "versionName": "12.24.72",
+      "versionCode": 12247201,
+      "verifiedAt": "2026-12-30",
+      "associations": [
+        {
+          "rpId": "naver.com",
+          "source": "https://naver.com/.well-known/assetlinks.json",
+          "relations": [
+            "delegate_permission/common.get_login_creds",
+            "delegate_permission/common.handle_all_urls"
+          ]
+        },
+        {
+          "rpId": "nid.naver.com",
+          "source": "https://nid.naver.com/.well-known/assetlinks.json",
+          "relations": [
+            "delegate_permission/common.get_login_creds",
+            "delegate_permission/common.handle_all_urls"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "파파고",
+      "packageName": "com.naver.labs.translator",
+      "sha256": "0b8b8523bb4aeffa346e4bdd4fbf7d193450569aa14aaad4adfd94a3f7b227bb",
+      "versionName": "1.13.1",
+      "versionCode": 11301090,
+      "verifiedAt": "2026-12-30",
+      "associations": [
+        {
+          "rpId": "naver.com",
+          "source": "https://naver.com/.well-known/assetlinks.json",
+          "relations": [
+            "delegate_permission/common.get_login_creds",
+            "delegate_permission/common.handle_all_urls"
+          ]
+        },
+        {
+          "rpId": "nid.naver.com",
+          "source": "https://nid.naver.com/.well-known/assetlinks.json",
+          "relations": [
+            "delegate_permission/common.get_login_creds",
+            "delegate_permission/common.handle_all_urls"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "네이버 카페",
+      "packageName": "com.nhn.android.navercafe",
+      "sha256": "0b8b8523bb4aeffa346e4bdd4fbf7d193450569aa14aaad4adfd94a3f7b227bb",
+      "versionName": "26.1214.2",
+      "versionCode": 30000050,
+      "verifiedAt": "2026-12-30",
+      "associations": [
+        {
+          "rpId": "naver.com",
+          "source": "https://naver.com/.well-known/assetlinks.json",
+          "relations": [
+            "delegate_permission/common.get_login_creds",
+            "delegate_permission/common.handle_all_urls"
+          ]
+        },
+        {
+          "rpId": "nid.naver.com",
+          "source": "https://nid.naver.com/.well-known/assetlinks.json",
+          "relations": [
+            "delegate_permission/common.get_login_creds",
+            "delegate_permission/common.handle_all_urls"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "네이버페이",
+      "packageName": "com.naverfin.payapp",
+      "sha256": "0b8b8523bb4aeffa346e4bdd4fbf7d193450569aa14aaad4adfd94a3f7b227bb",
+      "versionName": "3.11.1",
+      "versionCode": 3110110,
+      "verifiedAt": "2026-12-30",
+      "associations": [
+        {
+          "rpId": "naver.com",
+          "source": "https://naver.com/.well-known/assetlinks.json",
+          "relations": [
+            "delegate_permission/common.get_login_creds",
+            "delegate_permission/common.handle_all_urls"
+          ]
+        },
+        {
+          "rpId": "nid.naver.com",
+          "source": "https://nid.naver.com/.well-known/assetlinks.json",
+          "relations": [
+            "delegate_permission/common.get_login_creds",
+            "delegate_permission/common.handle_all_urls"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "네이버 웹툰",
+      "packageName": "com.nhn.android.webtoon",
+      "sha256": "0b8b8523bb4aeffa346e4bdd4fbf7d193450569aa14aaad4adfd94a3f7b227bb",
+      "versionName": "2.50.0",
+      "versionCode": 25000400,
+      "verifiedAt": "2026-12-30",
+      "associations": [
+        {
+          "rpId": "naver.com",
+          "source": "https://naver.com/.well-known/assetlinks.json",
+          "relations": [
+            "delegate_permission/common.get_login_creds",
+            "delegate_permission/common.handle_all_urls"
+          ]
+        },
+        {
+          "rpId": "nid.naver.com",
+          "source": "https://nid.naver.com/.well-known/assetlinks.json",
+          "relations": [
+            "delegate_permission/common.get_login_creds",
+            "delegate_permission/common.handle_all_urls"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "카카오톡",
+      "packageName": "com.kakao.talk",
+      "sha256": "2b06cc3d47782d7c497c07f17cb5f859cd6bbcb66829f3e67b96b7a44820d2ce",
+      "versionName": "26.11.1",
+      "versionCode": 29261110,
+      "verifiedAt": "2026-12-30",
+      "associations": [
+        {
+          "rpId": "kakao.com",
+          "source": "https://kakao.com/.well-known/assetlinks.json",
+          "relations": [
+            "delegate_permission/common.get_login_creds",
+            "delegate_permission/common.handle_all_urls"
+          ]
+        },
+        {
+          "rpId": "accounts.kakao.com",
+          "source": "https://accounts.kakao.com/.well-known/assetlinks.json",
+          "relations": [
+            "delegate_permission/common.get_login_creds",
+            "delegate_permission/common.handle_all_urls"
+          ]
+        },
+        {
+          "rpId": "www.kakao.com",
+          "source": "https://www.kakao.com/.well-known/assetlinks.json",
+          "relations": [
+            "delegate_permission/common.get_login_creds",
+            "delegate_permission/common.handle_all_urls"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "쿠팡",
+      "packageName": "com.coupang.mobile",
+      "sha256": "b29fdc6c3b016d552febe507b88add895316305c8b2d4f23f619753b1ede74e7",
+      "versionName": "9.5.6",
+      "versionCode": 2409560,
+      "verifiedAt": "2026-12-30",
+      "associations": [
+        {
+          "rpId": "coupang.com",
+          "source": "https://coupang.com/.well-known/assetlinks.json",
+          "relations": [
+            "delegate_permission/common.get_login_creds",
+            "delegate_permission/common.handle_all_urls"
+          ]
+        },
+        {
+          "rpId": "www.coupang.com",
+          "source": "https://www.coupang.com/.well-known/assetlinks.json",
+          "relations": [
+            "delegate_permission/common.get_login_creds",
+            "delegate_permission/common.handle_all_urls"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "쿠팡이츠",
+      "packageName": "com.coupang.mobile.eats",
+      "sha256": "b29fdc6c3b016d552febe507b88add895316305c8b2d4f23f619753b1ede74e7",
+      "versionName": "1.28.0",
+      "versionCode": 1028004,
+      "verifiedAt": "2026-12-30",
+      "associations": [
+        {
+          "rpId": "coupang.com",
+          "source": "https://coupang.com/.well-known/assetlinks.json",
+          "relations": [
+            "delegate_permission/common.get_login_creds",
+            "delegate_permission/common.handle_all_urls"
+          ]
+        },
+        {
+          "rpId": "www.coupang.com",
+          "source": "https://www.coupang.com/.well-known/assetlinks.json",
+          "relations": [
+            "delegate_permission/common.get_login_creds",
+            "delegate_permission/common.handle_all_urls"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "11번가",
+      "packageName": "com.elevenst",
+      "sha256": "068e7f2c3e7af5851c0b5b8d352c7b89778526111374a11e81aad73ac637d1cd",
+      "versionName": "10.4.8",
+      "versionCode": 104800,
+      "verifiedAt": "2026-12-30",
+      "associations": [
+        {
+          "rpId": "11st.co.kr",
+          "source": "https://11st.co.kr/.well-known/assetlinks.json",
+          "relations": [
+            "delegate_permission/common.get_login_creds",
+            "delegate_permission/common.handle_all_urls"
+          ]
+        },
+        {
+          "rpId": "www.11st.co.kr",
+          "source": "https://www.11st.co.kr/.well-known/assetlinks.json",
+          "relations": [
+            "delegate_permission/common.get_login_creds",
+            "delegate_permission/common.handle_all_urls"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Discord",
+      "packageName": "com.discord",
+      "sha256": "3c39d23cf9367849a5c699395647fe0e5bfea5a1f1f40d8c717ddc70f8bfa113",
+      "versionName": "359.24 - Stable",
+      "versionCode": 359024,
+      "verifiedAt": "2026-12-30",
+      "associations": [
+        {
+          "rpId": "discord.com",
+          "source": "https://discord.com/.well-known/assetlinks.json",
+          "relations": [
+            "delegate_permission/common.get_login_creds",
+            "delegate_permission/common.handle_all_urls"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Amazon Shopping",
+      "packageName": "com.amazon.mShop.android.shopping",
+      "sha256": "2f19adeb284eb36f7f07786152b9a1d14b21653203ad0b04ebbf9c73ab6d7625",
+      "versionName": "32.21.0.100",
+      "versionCode": 1243270506,
+      "verifiedAt": "2026-12-30",
+      "associations": [
+        {
+          "rpId": "amazon.com",
+          "source": "https://amazon.com/.well-known/assetlinks.json",
+          "relations": [
+            "delegate_permission/common.get_login_creds",
+            "delegate_permission/common.handle_all_urls"
+          ]
+        },
+        {
+          "rpId": "www.amazon.com",
+          "source": "https://www.amazon.com/.well-known/assetlinks.json",
+          "relations": [
+            "delegate_permission/common.get_login_creds",
+            "delegate_permission/common.handle_all_urls"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Dropbox",
+      "packageName": "com.dropbox.android",
+      "sha256": "3467b909be2a577043bb77406388320df882276c937d09689c4d894193984c01",
+      "versionName": "502.2.2",
+      "versionCode": 50220200,
+      "verifiedAt": "2026-12-30",
+      "associations": [
+        {
+          "rpId": "dropbox.com",
+          "source": "https://dropbox.com/.well-known/assetlinks.json",
+          "relations": [
+            "delegate_permission/common.get_login_creds",
+            "delegate_permission/common.handle_all_urls"
+          ]
+        },
+        {
+          "rpId": "www.dropbox.com",
+          "source": "https://www.dropbox.com/.well-known/assetlinks.json",
+          "relations": [
+            "delegate_permission/common.get_login_creds",
+            "delegate_permission/common.handle_all_urls"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "LinkedIn",
+      "packageName": "com.linkedin.android",
+      "sha256": "3b6a403ca91d56ab854517720203176640816d3f923f92cca16138f5cc3d0727",
+      "versionName": "4.1.1288",
+      "versionCode": 219600,
+      "verifiedAt": "2026-12-30",
+      "associations": [
+        {
+          "rpId": "www.linkedin.com",
+          "source": "https://www.linkedin.com/.well-known/assetlinks.json",
+          "relations": [
+            "delegate_permission/common.get_login_creds",
+            "delegate_permission/common.handle_all_urls"
+          ]
+        }
+      ]
+    }
+  ]
+}

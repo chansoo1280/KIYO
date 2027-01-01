@@ -1,3 +1,4 @@
+import { IOSProviderSection } from "./IOSProviderSection";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Capacitor } from "@capacitor/core";
 import { Link } from "react-router-dom";
@@ -10,8 +11,12 @@ import { ChromeAutofillRow } from "@/pages/Settings/components/ChromeAutofillRow
 import {
   KiyoAutofill,
   type AutofillStatus,
-  type ChromeAutofillState,
 } from "@/plugins/kiyoautofill";
+import {
+  isActiveAutofillService,
+  knownAutofillState,
+  readAutofillState,
+} from "@/plugins/deviceStatus";
 import { selectUnsyncedAccounts } from "@/models/autofillEligibility";
 import { runAutofillSync, type AutofillSyncResult } from "@/persistence/autofillSync";
 import { useAccountStore } from "@/store/accountStore";
@@ -21,12 +26,9 @@ import { useAppResume } from "@/hooks/useAppResume";
 import { mapError } from "@/utils/mapError";
 import { recordError } from "@/errorLog";
 
-const isActiveService = (status: AutofillStatus | null): boolean =>
-  !!status?.enabled && status.isOurService;
-
 export const AutofillSection: React.FC = () => {
-  const [status, setStatus] = useState<AutofillStatus | null>(null);
-  const [chromeStatus, setChromeStatus] = useState<ChromeAutofillState>("notInstalled");
+  const [deviceState, setDeviceState] = useState(knownAutofillState);
+  const status = deviceState?.status ?? null;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -46,33 +48,27 @@ export const AutofillSection: React.FC = () => {
   );
   const askToSaveLogins = useSettingsStore((state) => state.askToSaveLogins);
   const setAskToSaveLogins = useSettingsStore((state) => state.setAskToSaveLogins);
+  const keyboardSuggestions = useSettingsStore((state) => state.keyboardSuggestions);
+  const setKeyboardSuggestions = useSettingsStore((state) => state.setKeyboardSuggestions);
   const setAutofillEnabled = useSettingsStore((state) => state.setAutofillEnabled);
 
   const checkStatus = useCallback(async () => {
     if (Capacitor.getPlatform() !== "android") return;
 
-    setLoading(true);
     setError(null);
     try {
-      const statusResult = await KiyoAutofill.isAutofillEnabled();
+      const nextState = await readAutofillState();
+      const statusResult = nextState.status;
       const becameActive =
         lastStatusRef.current !== null &&
-        !isActiveService(lastStatusRef.current) &&
-        isActiveService(statusResult);
+        !isActiveAutofillService(lastStatusRef.current) &&
+        isActiveAutofillService(statusResult);
       lastStatusRef.current = statusResult;
-      setStatus(statusResult);
+      setDeviceState(nextState);
       if (becameActive) void runAutofillSync("open");
-      if (isActiveService(statusResult)) {
-        const chrome = await KiyoAutofill.getChromeAutofillStatus().catch(
-          () => ({ status: "unknown" }) as const,
-        );
-        setChromeStatus(chrome.status);
-      }
     } catch (err) {
       recordError(err, "autofill-settings");
       setError(mapError(err));
-    } finally {
-      setLoading(false);
     }
   }, []);
 
@@ -82,7 +78,7 @@ export const AutofillSection: React.FC = () => {
     try {
       await KiyoAutofill.requestAutofillEnable();
       await checkStatus();
-      setMessage("자동완성 설정 화면이 열렸습니다. KIYO 자동완성을 활성화해주세요.");
+      setMessage("자동완성 설정 화면이 열렸습니다. KIYO 자동완성을 활성화해 주십시오.");
     } catch (err) {
       recordError(err, "autofill-settings");
       setError(mapError(err));
@@ -97,7 +93,7 @@ export const AutofillSection: React.FC = () => {
         setMessage(`자동완성 계정 ${result.syncedCount}개 동기화 완료`);
         break;
       case "cleared":
-        setMessage("자동완성에서 계정을 모두 지웠어요.");
+        setMessage("자동완성에서 계정을 모두 지웠습니다.");
         break;
       case "partial":
         setMessage(`동기화 완료 (${result.errorCount}개 오류)`);
@@ -106,7 +102,7 @@ export const AutofillSection: React.FC = () => {
         setError("인증이 취소되거나 실패했습니다.");
         break;
       case "unsaved":
-        setError("아직 저장하지 못한 변경이 있어 동기화하지 않았어요. 먼저 저장해 주세요.");
+        setError("아직 저장하지 못한 변경이 있어 동기화하지 않았습니다. 먼저 저장해 주십시오.");
         break;
       case "failed":
         setMessage("동기화 실패");
@@ -148,6 +144,7 @@ export const AutofillSection: React.FC = () => {
 
   useAppResume(checkStatus);
 
+  if (Capacitor.getPlatform() === "ios") return <IOSProviderSection />;
   if (Capacitor.getPlatform() !== "android") {
     return (
       <SettingsSection>
@@ -175,12 +172,27 @@ export const AutofillSection: React.FC = () => {
       .replace(/\.$/, "");
   };
 
+  const checking = autofillEnabled && deviceState === null && !error;
   const isEnabled = status?.enabled;
   const isOurService = status?.isOurService;
 
   const unsyncedCount = selectUnsyncedAccounts(accounts, failedAccountIds).length;
   const showPending = !autofillSyncing && !syncing && autofillPending !== null;
   const showLeftover = !autofillEnabled && showPending && autofillSource !== null;
+
+  const feedback = (
+    <>
+      {error && (
+        <div role="alert" className="rounded-lg bg-[var(--color-error-bg)] px-2 py-2 text-left text-sm text-[var(--color-error)]">
+          {error}
+        </div>
+      )}
+      {message && (
+        <p role="status" data-testid="autofill-sync-message" className="text-left text-sm font-medium break-words text-[var(--color-text)]">{message}</p>
+      )}
+    </>
+  );
+  if (checking) return null;
 
   return (
     <SettingsSection>
@@ -189,7 +201,7 @@ export const AutofillSection: React.FC = () => {
           <div className="flex flex-col gap-1 text-left">
             <span className="font-medium">자동완성 사용</span>
             <span className="text-xs text-[var(--color-text-muted)]">
-              지금 열린 파일에만 적용돼요. 다른 파일은 따로 켜야 해요.
+              지금 열린 파일에만 적용됩니다. 다른 파일은 따로 켜야 합니다.
             </span>
           </div>
         }
@@ -204,13 +216,14 @@ export const AutofillSection: React.FC = () => {
         <SettingsRow
           label={
             <span className="text-xs text-[var(--color-text-muted)]">
-              자동완성에 지우지 못한 계정이 남아 있어요. 인증하면 지워요.
+              자동완성에 지우지 못한 계정이 남아 있습니다. 인증하면 지웁니다.
             </span>
           }
         >
           <Button variant="ghost" onClick={() => void runSync("manual")} label="지우기" />
         </SettingsRow>
       )}
+      {!autofillEnabled && (error || message) && <div className="px-3 py-2">{feedback}</div>}
       {autofillEnabled && (
         <>
           {status?.saveSupported && (
@@ -219,7 +232,7 @@ export const AutofillSection: React.FC = () => {
                 <div className="flex flex-col gap-1 text-left">
                   <span className="font-medium">로그인할 때 저장 물어보기</span>
                   <span className="text-xs text-[var(--color-text-muted)]">
-                    다른 앱이나 웹에서 로그인하면 계정을 KIYO에 저장할지 물어봐요.
+                    다른 앱이나 웹에서 로그인하면 계정을 KIYO에 저장할지 묻습니다.
                   </span>
                 </div>
               }
@@ -228,6 +241,24 @@ export const AutofillSection: React.FC = () => {
                 checked={askToSaveLogins}
                 onChange={() => setAskToSaveLogins(!askToSaveLogins)}
                 label="로그인할 때 저장 물어보기"
+              />
+            </SettingsRow>
+          )}
+          {status?.keyboardSuggestionsSupported && (
+            <SettingsRow
+              label={
+                <div className="flex flex-col gap-1 text-left">
+                  <span className="font-medium">키보드 위에 추천 표시</span>
+                  <span className="text-xs text-[var(--color-text-muted)]">
+                    키보드가 지원하면 추천을 키보드 위에 보여 줍니다. 추천이 안 보이면 꺼 주십시오.
+                  </span>
+                </div>
+              }
+            >
+              <Switch
+                checked={keyboardSuggestions}
+                onChange={() => setKeyboardSuggestions(!keyboardSuggestions)}
+                label="키보드 위에 추천 표시"
               />
             </SettingsRow>
           )}
@@ -247,7 +278,8 @@ export const AutofillSection: React.FC = () => {
           >
             <div className="flex items-center gap-2">
               <span
-                className={`w-2 h-2 rounded-full ${isEnabled ? "bg-[var(--color-success)]" : isOurService ? "bg-[var(--color-warning)]" : "bg-[var(--color-border)]"}`}
+                aria-hidden="true"
+                className={`h-2 w-2 rounded-full ${isEnabled && isOurService ? "bg-[var(--color-success)]" : isEnabled ? "bg-[var(--color-warning)]" : "bg-[var(--color-border)]"}`}
               />
               {isEnabled ? (
                 <Button
@@ -256,6 +288,7 @@ export const AutofillSection: React.FC = () => {
                   disabled={loading}
                   label={<ExternalLink className="h-5 w-5" />}
                   aria-label="설정"
+                  className="!h-[44px] !w-[44px] !p-0"
                 />
               ) : (
                 <Button
@@ -269,7 +302,7 @@ export const AutofillSection: React.FC = () => {
             </div>
           </SettingsRow>
 
-          {isActiveService(status) && <ChromeAutofillRow status={chromeStatus} />}
+          {deviceState && <ChromeAutofillRow status={deviceState.chrome} />}
 
           <SettingsRow
             label={
@@ -281,7 +314,7 @@ export const AutofillSection: React.FC = () => {
               </div>
             }
           >
-            <span className="text-lg font-bold text-[var(--color-accent)]">
+            <span className="text-base font-semibold tabular-nums text-[var(--color-text-h)]">
               {accountCount}
             </span>
           </SettingsRow>
@@ -289,7 +322,7 @@ export const AutofillSection: React.FC = () => {
           {unsyncedCount > 0 ? (
             <Link
               to="/settings/autofill/unsynced"
-              className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-offset-2"
+              className="block focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
             >
               <SettingsRow label={<span className="font-medium">동기화되지 않는 계정</span>}>
                 <span className="flex items-center gap-2">
@@ -314,11 +347,12 @@ export const AutofillSection: React.FC = () => {
                 <span className="text-xs text-[var(--color-text-muted)]">
                   {formatTime(lastSyncTime)}
                 </span>
+                {feedback}
                 {showPending && (
                   <span className="text-xs text-[var(--color-error)]">
                     {autofillPending === "failed"
-                      ? "자동완성에 반영하지 못했어요. '동기화'를 눌러 다시 시도해 주세요."
-                      : "아직 자동완성에 반영되지 않은 변경이 있어요. '동기화'를 눌러 인증해 주세요."}
+                      ? "자동완성에 반영하지 못했습니다. '동기화'를 눌러 다시 시도해 주십시오."
+                      : "아직 자동완성에 반영되지 않은 변경이 있습니다. '동기화'를 눌러 인증해 주십시오."}
                   </span>
                 )}
               </div>
@@ -335,15 +369,6 @@ export const AutofillSection: React.FC = () => {
         </>
       )}
 
-      {error && (
-        <div className="rounded-xl border border-[var(--color-error)]/20 bg-[var(--color-error)]/10 px-4 py-3 text-sm text-[var(--color-error)] dark:border-[var(--color-error)]/40 dark:bg-[var(--color-error)]/20 dark:text-[var(--color-error)]">
-          {error}
-        </div>
-      )}
-
-      {message && (
-        <p className="text-sm font-medium text-[var(--color-accent)]">{message}</p>
-      )}
     </SettingsSection>
   );
 };

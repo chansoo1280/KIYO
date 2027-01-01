@@ -128,7 +128,7 @@ object E2EEnv {
     private const val DETECT_POLL_INTERVAL_MS = 300L
     private const val DETECT_TIMEOUT_MS = 10000L
 
-    private fun detectScreen(homePage: HomePage, authPage: AuthPage, accountsPage: AccountsPage): ScreenState {
+    private fun detectScreen(env: BaseEnv): ScreenState = with(env) {
         val startTime = System.currentTimeMillis()
         while (true) {
             if (homePage.isCurrent()) return ScreenState.NONE
@@ -137,8 +137,8 @@ object E2EEnv {
             if (System.currentTimeMillis() - startTime >= DETECT_TIMEOUT_MS) break
             runCatching { Thread.sleep(DETECT_POLL_INTERVAL_MS) }
         }
-        Log.i(TAG, "Screen state: UNKNOWN — falling back to NONE")
-        return ScreenState.NONE
+        val heading = runCatching { helper.getTextByXPath("//h1") }.getOrNull()
+        throw AssertionError("Unknown screen: not home, auth or accounts after ${DETECT_TIMEOUT_MS}ms (h1='$heading')")
     }
 
     fun ensureBaseEnvironment(
@@ -165,7 +165,7 @@ object E2EEnv {
         )
 
         val bound = launchAppAndBind(env)
-        val state = detectScreen(bound.homePage, bound.authPage, bound.accountsPage)
+        val state = detectScreen(bound)
 
         val targetStem = vaultName.removeSuffix(".json").replace(" (1)", "").replace(" (2)", "").trim()
 
@@ -197,7 +197,7 @@ object E2EEnv {
             if (!opened) {
                 throw AssertionError("Could not open existing vault '$vaultName.json' on home screen")
             }
-            val stateAfterOpen = detectScreen(bound.homePage, bound.authPage, bound.accountsPage)
+            val stateAfterOpen = detectScreen(bound)
             if (stateAfterOpen == ScreenState.ENCRYPTED_LOCKED && encrypted) {
                 Log.i(TAG, "Target vault '$vaultName' opened to auth screen — unlocking with PIN")
                 bound.authPage.unlockWithPin(TestDataFactory.TEST_PIN)
@@ -221,7 +221,7 @@ object E2EEnv {
             }
         }
 
-        val homeState = detectScreen(bound.homePage, bound.authPage, bound.accountsPage)
+        val homeState = detectScreen(bound)
         if (homeState == ScreenState.NONE) {
             val existingFound = helper.isTextPresent(targetStem + ".json")
             Log.i(TAG, "Home screen recheck: targetFile='$targetStem.json' found=$existingFound")
@@ -231,7 +231,7 @@ object E2EEnv {
                 if (!opened) {
                     throw AssertionError("Could not open existing vault '$vaultName.json' on home screen")
                 }
-                val stateAfterOpen = detectScreen(bound.homePage, bound.authPage, bound.accountsPage)
+                val stateAfterOpen = detectScreen(bound)
                 if (stateAfterOpen == ScreenState.ENCRYPTED_LOCKED && encrypted) {
                     Log.i(TAG, "Target vault '$vaultName' opened to auth screen — unlocking with PIN")
                     bound.authPage.unlockWithPin(TestDataFactory.TEST_PIN)
@@ -266,6 +266,7 @@ object E2EEnv {
         val settings = SettingsPage(helper, nativeAuth).navigateToSettings()
         settings.enableAutofillToggle()
         settings.activateAutofillService()
+        settings.setSwitch(SettingsPage.KEYBOARD_SUGGESTION_SWITCH, false)
 
         return bind(bound)
     }

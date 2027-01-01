@@ -5,6 +5,7 @@ import android.content.Intent
 import android.util.Log
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import io.github.chansoo1280.kiyo.e2e.testutil.NativeAuthPromptHandler
@@ -17,11 +18,16 @@ class AutofillLoginPage(private val device: UiDevice) {
         const val ACTIVITY = NativeAuthPromptHandler.ACTIVITY
         const val EXTRA_DOMAIN_HINT = "domain_hint"
         private const val TAG = "AutofillLoginPage"
+        private const val SUGGESTION_CLICK_ATTEMPTS = 3
+        private const val UNLOCK_TEXT = "잠금 해제하여 자동완성을 사용하십시오"
         private val LOGIN_BUTTON = java.util.regex.Pattern.compile("login", java.util.regex.Pattern.CASE_INSENSITIVE)
     }
 
     fun launch(domainHint: String = "example.com"): androidx.test.uiautomator.UiObject2 {
-        val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        // 결정: docs/decisions/0004-android-platform-workarounds.md 7장
+        instrumentation.setInTouchMode(true)
+        val context: Context = instrumentation.targetContext
         val intent = Intent().apply {
             setClassName(PACKAGE, ACTIVITY)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
@@ -39,30 +45,34 @@ class AutofillLoginPage(private val device: UiDevice) {
         return appWindow
     }
 
-    fun clickUsernameField(username: String): androidx.test.uiautomator.UiObject2 {
+    fun tapUsernameField() {
         val field = device.wait(
             Until.findObject(By.clazz("android.widget.EditText")
                 .hint("example@email.com")
                 .enabled(true)),
             10000
         ) ?: throw AssertionError("Username field not found")
+        if (field.isFocused) throw AssertionError("Username field was focused before the tap, so the tap would close the suggestion")
         field.click()
-        val dropdownVisible = isDropdownVisible(username)
-
-        if(!dropdownVisible) {
-            Log.w(TAG, "Autofill dropdown not visible, clicking username field to trigger autofill")
-            field.click()
-            val dropdownVisibleAfterClick = isDropdownVisible(username)
-            if (!dropdownVisibleAfterClick) {
-                Log.e(TAG, "Autofill dropdown still not visible after clicking username field")
-                Log.w(TAG, "FALLBACK: tapping the password field because no suggestion appeared under the username field")
-                val passwordField = getPasswordField()
-                passwordField.click()
-            }
-        }
-
-        return field
     }
+
+    fun tapUsernameFieldAgain() {
+        val field = device.findObject(By.pkg(PACKAGE).clazz("android.widget.EditText").focused(true))
+            ?: throw AssertionError("The username field lost focus")
+        field.click()
+    }
+
+    fun waitForUnlockItem(timeoutMs: Long = 10_000): Boolean =
+        device.wait(Until.hasObject(By.textContains(UNLOCK_TEXT)), timeoutMs) == true
+
+    fun tapUnlockItem() {
+        val item = device.wait(Until.findObject(By.textContains(UNLOCK_TEXT)), 10_000)
+            ?: throw AssertionError("Unlock item not found")
+        item.click()
+    }
+
+    fun waitForScreen(): Boolean =
+        device.wait(Until.hasObject(By.pkg(PACKAGE).clazz("android.widget.EditText")), 3_000) == true
 
     fun logIn(username: String, password: String) {
         val usernameField = device.wait(
@@ -93,12 +103,19 @@ class AutofillLoginPage(private val device: UiDevice) {
     }
 
     fun selectAutofillSuggestion(username: String): androidx.test.uiautomator.UiObject2 {
-        val suggestion = device.wait(
-            Until.findObject(By.text(username).clazz("android.widget.TextView")),
-            15000
-        ) ?: throw AssertionError("Autofill suggestion not found for: $username")
-        suggestion.click()
-        return suggestion
+        repeat(SUGGESTION_CLICK_ATTEMPTS) {
+            val suggestion = device.wait(
+                Until.findObject(By.text(username).clazz("android.widget.TextView")),
+                15000
+            ) ?: throw AssertionError("Autofill suggestion not found for: $username")
+            try {
+                suggestion.click()
+                return suggestion
+            } catch (e: StaleObjectException) {
+                Log.i(TAG, "Autofill suggestion was redrawn before the click, finding it again")
+            }
+        }
+        throw AssertionError("Autofill suggestion kept being redrawn for: $username")
     }
 
     fun isDropdownVisible(username: String): Boolean {
@@ -117,6 +134,15 @@ class AutofillLoginPage(private val device: UiDevice) {
         ) != null
         Log.i(TAG, "waitForDropdown('$username'): $appeared")
         return appeared
+    }
+
+    fun waitForPasswordFilled(expectedPassword: String, timeoutMs: Long = 10_000): Boolean {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            if (verifyPasswordFilled(expectedPassword)) return true
+            Thread.sleep(300)
+        }
+        return false
     }
 
     fun verifyPasswordFilled(expectedPassword: String): Boolean {

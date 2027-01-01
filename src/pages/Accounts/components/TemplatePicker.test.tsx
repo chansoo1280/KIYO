@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { BrowserRouter } from "react-router-dom";
 import TemplatePicker from "@/pages/Accounts/components/TemplatePicker";
 import { useTemplateStore } from "@/store/templateStore";
@@ -57,8 +58,8 @@ describe("TemplatePicker - Component Tests", () => {
   it("open=true일 때 다이얼로그 렌더링", () => {
     renderWithRouter(<TemplatePicker open={true} onClose={vi.fn()} />);
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByText("템플릿 선택")).toBeInTheDocument();
-    expect(screen.getByText("기본 항목을 선택한 뒤 내용을 입력하세요.")).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "계정 생성 - 템플릿 선택" })).toBeInTheDocument();
+    expect(screen.getByText("기본 항목을 선택한 뒤 내용을 입력하십시오.")).toBeInTheDocument();
   });
 
   it("직접 입력(빈 양식)이 항상 첫 번째에 표시됨", () => {
@@ -107,22 +108,22 @@ describe("TemplatePicker - Component Tests", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("닫기 버튼 클릭 시 onClose 호출", () => {
+  it("닫기 버튼 클릭 시 onClose 호출", async () => {
     const onClose = vi.fn();
     renderWithRouter(<TemplatePicker open={true} onClose={onClose} />);
     
     fireEvent.click(screen.getByLabelText("템플릿 선택 닫기"));
     
-    expect(onClose).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 
-  it("오버레이 클릭 시 onClose 호출", () => {
+  it("시트 바깥을 누르면 onClose 호출", async () => {
     const onClose = vi.fn();
     renderWithRouter(<TemplatePicker open={true} onClose={onClose} />);
     
-    fireEvent.click(screen.getByRole("dialog"));
+    await userEvent.click(screen.getByRole("dialog").parentElement!);
     
-    expect(onClose).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 
   it("빈 이름 템플릿은 표시되지 않음", () => {

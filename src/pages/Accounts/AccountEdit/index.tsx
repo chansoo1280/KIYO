@@ -1,31 +1,36 @@
-import { useState, useMemo, useCallback, useRef } from "react";
+import { useState, useMemo, useCallback, useRef, useLayoutEffect } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
-import { ImagePlus } from "lucide-react";
+import { ChevronRight, ImagePlus, Trash2 } from "lucide-react";
 import type { Account, AccountField } from "@/models/account";
 import { isAutofillEnabled, toStoredAutofillEnabled } from "@/models/account";
 import { useAccountStore } from "@/store/accountStore";
 import { useTemplateStore } from "@/store/templateStore";
 import { BLANK_TEMPLATE_FIELDS } from "@/models/template";
-import { useFileAuthGuard } from "@/hooks/useFileAuthGuard";
 import { useAutofillAutoSyncActive } from "@/hooks/useAutofillAutoSyncActive";
 import { resolveAccountIconId } from "@/utils/accountIcon";
 import { isSameHost, resolveWebsiteDomain } from "@/utils/websiteDomain";
+import { createAccountSheetState, isCurrentSheetToken } from "@/pages/Accounts/accountSheetNavigation";
+import { useSessionStore } from "@/store/sessionStore";
 import { fieldLabelInputId, hasUnnamedValue } from "./fieldLabel";
 import { mapError } from "@/utils/mapError";
 import { recordError } from "@/errorLog";
+import { EditGate } from "@/components/EditGate";
 import { BackButton } from "@/components/BackButton";
+import { ConfirmDialog } from "@/components/dialogs/ConfirmDialog";
 import { SaveButton } from "@/components/SaveButton";
 import { PageShell } from "@/components/PageShell";
 import { PageHeader } from "@/components/PageHeader";
 import { AccountTitleSection } from "./components/AccountTitleSection";
 import { AccountFieldsSection } from "./components/AccountFieldsSection";
+import type { FieldEditorMetadataHandle, FieldMetadataIssue, FieldMetadataSnapshot } from "./components/FieldEditor";
 import WebsiteSelector from "./components/WebsiteSelector";
 import { PasswordGenerator } from "./components/PasswordGenerator";
 import { AccountAvatar } from "@/components/AccountAvatar";
 import AccountIconPicker from "./components/AccountIconPicker";
+import { fieldMovedMessage, moveItem } from "@/components/sortableFields/moveItem";
 import ErrorMessage from "@/components/feedback/ErrorMessage";
 
-const AccountEdit = () => {
+const AccountEditForm = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { id } = useParams();
@@ -33,14 +38,14 @@ const AccountEdit = () => {
   const accounts = useAccountStore((state) => state.accounts);
   const updateAccount = useAccountStore((state) => state.updateAccount);
   const addAccount = useAccountStore((state) => state.addAccount);
+  const deleteAccount = useAccountStore((state) => state.deleteAccount);
   const templates = useTemplateStore((state) => state.templates);
 
   const templateIdFromState = location.state?.templateId as string | undefined;
   const returnToPrevious = location.state?.returnToPrevious === true;
+  const openedFromSheet = isCurrentSheetToken(location.state?.sheetToken as string | undefined);
   const isNew = !accountId;
   const autoSyncActive = useAutofillAutoSyncActive();
-
-  useFileAuthGuard();
 
   const storedAccount = useAccountStore((state) =>
     Number.isInteger(accountId)
@@ -48,7 +53,8 @@ const AccountEdit = () => {
       : undefined,
   );
 
-  const account = storedAccount;
+  const [deletingAccount, setDeletingAccount] = useState<Account | null>(null);
+  const account = storedAccount ?? (deletingAccount?.id === accountId ? deletingAccount : undefined);
 
   const effectiveAccount = useMemo(
     () =>
@@ -141,6 +147,42 @@ const AccountEdit = () => {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const addedIdRef = useRef<number | null>(null);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [moveAnnouncement, setMoveAnnouncement] = useState("");
+  const [autoEditFieldId, setAutoEditFieldId] = useState<string | null>(null);
+  const [metadataIssue, setMetadataIssue] = useState<FieldMetadataIssue | null>(null);
+  const [showTypeLossConfirm, setShowTypeLossConfirm] = useState(false);
+  const metadataEditors = useRef(new Map<string, FieldEditorMetadataHandle>());
+  const registerMetadataEditor = useCallback((id: string, editor: FieldEditorMetadataHandle | null) => {
+    if (editor) metadataEditors.current.set(id, editor);
+    else metadataEditors.current.delete(id);
+  }, []);
+
+  const handleDelete = async () => {
+    if (!account || isSaving || isDeleting) return;
+    setDeletingAccount(account);
+    setIsDeleting(true);
+    try {
+      await deleteAccount(account.id);
+      setDeleteError(null);
+      setShowDeleteConfirm(false);
+      navigate("/accounts");
+    } catch (err) {
+      recordError(err, "account-delete");
+      setDeleteError(mapError(err));
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleDeleteDialogClose = () => {
+    if (isDeleting) return;
+    setDeleteError(null);
+    setShowDeleteConfirm(false);
+    if (!storedAccount) navigate("/accounts");
+  };
 
   const suggestions = useMemo(() => {
     const tagSet = new Set<string>();
@@ -177,7 +219,7 @@ const AccountEdit = () => {
 
   const addField = useCallback(() => {
     const newField: AccountField = {
-      id: `field-${Date.now()}`,
+      id: `field-${crypto.randomUUID()}`,
       accountId: effectiveAccount.id,
       label: "",
       type: "text",
@@ -185,12 +227,27 @@ const AccountEdit = () => {
       order: fields.length + 1,
     };
     setFields((current) => [...current, newField]);
+    setAutoEditFieldId(newField.id);
   }, [effectiveAccount.id, fields.length]);
 
   const removeField = useCallback((id: string) => {
     setFields((current) => current.filter((field) => field.id !== id));
   }, []);
 
+  const committedFields = useRef(fields);
+  useLayoutEffect(() => { committedFields.current = fields; }, [fields]);
+
+  const moveFieldTo = useCallback((id: string, targetIndex: number) => {
+    const current = committedFields.current;
+    const index = current.findIndex((field) => field.id === id);
+    const reordered = moveItem(current, index, targetIndex);
+    if (!reordered) return;
+    setFields(reordered);
+    setMoveAnnouncement(fieldMovedMessage(current[index].label, targetIndex));
+  }, []);
+  const moveFieldBy = useCallback((id: string, delta: -1 | 1) => {
+    moveFieldTo(id, committedFields.current.findIndex((field) => field.id === id) + delta);
+  }, [moveFieldTo]);
   const openPasswordGenerator = useCallback((fieldId: string) => {
     setPasswordGeneratorOpen(fieldId);
   }, []);
@@ -202,24 +259,37 @@ const AccountEdit = () => {
     }
   }, [passwordGeneratorOpen, updateField]);
 
-  const handleSave = useCallback(async () => {
-    const unnamedField = fields.find(hasUnnamedValue);
-    if (unnamedField) {
+  const handleSave = useCallback(async (confirmTypeLoss = false) => {
+    setSaveError(null);
+    const snapshots: FieldMetadataSnapshot[] = [];
+    for (const field of fields) {
+      const snapshot = metadataEditors.current.get(field.id)?.snapshot();
+      if (!snapshot) {
+        setSaveError("항목 편집 상태를 확인하지 못했습니다. 다시 저장해 주십시오.");
+        return;
+      }
+      snapshots.push(snapshot);
+    }
+    const issue = snapshots.find((snapshot) => snapshot.issue)?.issue;
+    const pendingFields = snapshots.map((snapshot) => snapshot.field);
+    const unnamedField = pendingFields.find(hasUnnamedValue);
+    if (issue || unnamedField) {
+      const nextIssue = issue ?? { id: unnamedField!.id, kind: "name" as const, message: "항목 이름을 입력해 주십시오. 필요 없는 항목이면 삭제해 주십시오." };
+      setMetadataIssue(nextIssue);
       setShowFieldErrors(true);
-      document.getElementById(fieldLabelInputId(unnamedField.id))?.focus();
+      const inputId = fieldLabelInputId(nextIssue.id) + (nextIssue.kind === "type" ? "-type" : "");
+      requestAnimationFrame(() => document.getElementById(inputId)?.focus());
       return;
     }
-
-    const cleanedFields = fields
-      .filter((field) => {
-        const trimmedLabel = field.label.trim();
-        return trimmedLabel.length > 0;
-      })
-      .map((field, index) => ({
-        ...field,
-        order: index + 1,
-      }));
-
+    setMetadataIssue(null);
+    if (!confirmTypeLoss && snapshots.some((snapshot) => snapshot.discardsValue)) {
+      setShowTypeLossConfirm(true);
+      return;
+    }
+    setShowTypeLossConfirm(false);
+    const cleanedFields = pendingFields
+      .filter((field) => field.label.trim().length > 0)
+      .map((field, index) => ({ ...field, order: index + 1 }));
     const packageNames = packageName
       .split(",")
       .map((p) => p.trim())
@@ -255,10 +325,13 @@ const AccountEdit = () => {
         await updateAccount(updatedAccount);
       }
 
-      if (returnToPrevious) {
+      if (returnToPrevious || openedFromSheet) {
         navigate(-1);
       } else {
-        navigate(`/accounts/${savedAccount.id}`);
+        navigate(`/accounts/${savedAccount.id}`, {
+          replace: true,
+          state: createAccountSheetState(useSessionStore.getState().activeFileName),
+        });
       }
     } catch (err) {
       recordError(err, "account-save");
@@ -281,38 +354,34 @@ const AccountEdit = () => {
     updateAccount,
     navigate,
     returnToPrevious,
+    openedFromSheet,
   ]);
 
   const iconSource = { title, iconId, domain, websiteUrl: websiteUrl || undefined };
   const isAvatarEmpty = !title.trim() && !resolveAccountIconId(iconSource);
 
   return (
-    <PageShell>
+    <PageShell maxWidth="md">
       <PageHeader
         title={isNew ? "새 계정" : "계정 수정"}
         leftActions={
           <BackButton
             onClick={() => navigate(-1)}
-            disabled={isSaving}
+            disabled={isSaving || isDeleting}
           />
         }
         actions={
           <>
-            <button
-              type="button"
-              aria-label="아이콘 변경"
-              onClick={() => setIconPickerOpen(true)}
-              disabled={isSaving}
-              className="rounded-xl transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
-            >
-              <AccountAvatar account={iconSource}>
-                {isAvatarEmpty && <ImagePlus size={20} aria-hidden />}
-              </AccountAvatar>
-            </button>
+            {!isNew && account && (
+              <button type="button" aria-label="계정 삭제" onClick={() => setShowDeleteConfirm(true)}
+                disabled={isSaving || isDeleting} className="flex size-[44px] items-center justify-center rounded-lg text-[var(--color-error)] hover:bg-[var(--color-error)]/10">
+                <Trash2 size={18} aria-hidden="true" />
+              </button>
+            )}
             <span data-guide="account-save">
               <SaveButton
-                onClick={handleSave}
-                loading={isSaving}
+                onClick={() => void handleSave()}
+                loading={isSaving || isDeleting}
               />
             </span>
           </>
@@ -321,7 +390,15 @@ const AccountEdit = () => {
 
       <ErrorMessage items={saveError} testId="account-edit-error" />
 
-      <article data-guide="account-fields" className="mt-6 rounded-3xl text-left border border-[var(--color-border)] bg-[var(--color-bg)] p-6 shadow-sm">
+      <article data-guide="account-fields" className="space-y-2 text-left">
+        <button type="button" aria-label="아이콘 변경" onClick={() => setIconPickerOpen(true)} disabled={isSaving || isDeleting}
+          className="flex min-h-12 w-full items-center gap-3 rounded-lg text-left hover:bg-[var(--color-code-bg)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]">
+          <AccountAvatar account={iconSource}>
+            {isAvatarEmpty && <ImagePlus size={20} aria-hidden />}
+          </AccountAvatar>
+          <span className="flex-1 font-semibold text-[var(--color-text-h)]">아이콘 변경</span>
+          <ChevronRight size={17} aria-hidden="true" className="text-[var(--color-text-muted)]" />
+        </button>
         <AccountTitleSection
           title={title}
           onTitleChange={setTitle}
@@ -362,19 +439,67 @@ const AccountEdit = () => {
         <AccountFieldsSection
           fields={fields}
           showErrors={showFieldErrors}
+          autoEditFieldId={autoEditFieldId}
+          metadataIssue={metadataIssue}
+          registerMetadataEditor={registerMetadataEditor}
           onUpdateField={updateField}
           onAddField={addField}
           onRemoveField={removeField}
           onOpenPasswordGenerator={openPasswordGenerator}
+          onMoveField={moveFieldBy}
+          onDropField={moveFieldTo}
+          moveAnnouncement={moveAnnouncement}
         />
       </article>
 
+      <ConfirmDialog
+        open={showTypeLossConfirm}
+        title="항목 종류 변경 확인"
+        message="새 종류로 저장하면 넣을 수 없는 기존 값이 삭제됩니다. 값을 유지하려면 취소하고 항목 종류를 되돌리십시오."
+        onClose={() => setShowTypeLossConfirm(false)}
+        onConfirm={() => void handleSave(true)}
+        confirmLabel="값을 비우고 저장"
+        variant="danger"
+      />
+      <ConfirmDialog
+        open={showDeleteConfirm}
+        title="계정 삭제"
+        message={account && ('"' + account.title + '" 계정을 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.' + (account.passkeys?.length ? " 이 계정의 패스키도 함께 삭제됩니다." : ""))}
+        onClose={handleDeleteDialogClose}
+        onConfirm={handleDelete}
+        confirmLabel="삭제"
+        variant="danger"
+        isLoading={isDeleting}
+        error={deleteError}
+      />
       <PasswordGenerator
         open={passwordGeneratorOpen !== null}
         onClose={() => setPasswordGeneratorOpen(null)}
         onApply={handlePasswordGenerated}
       />
     </PageShell>
+  );
+};
+
+const AccountEdit = () => {
+  const navigate = useNavigate();
+  const { id } = useParams();
+  const accountId = Number(id);
+  const isNew = !accountId;
+  const accountExists = useAccountStore((state) =>
+    state.accounts.some((item) => item.id === accountId),
+  );
+
+  return (
+    <EditGate
+      key={id}
+      title={isNew ? "새 계정" : "계정 수정"}
+      targetExists={isNew || accountExists}
+      notFoundMessage="계정 정보를 찾을 수 없습니다."
+      onBack={() => navigate(-1)}
+    >
+      <AccountEditForm />
+    </EditGate>
   );
 };
 

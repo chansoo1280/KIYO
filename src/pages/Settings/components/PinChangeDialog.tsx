@@ -35,15 +35,15 @@ export const PinChangeDialog = ({
     event.preventDefault();
 
     if (isEncrypted && !currentPin) {
-      throw new Error("현재 PIN을 입력하세요.");
+      throw new Error("현재 PIN을 입력하십시오.");
     }
 
     if (!newPin) {
-      throw new Error("새 PIN을 입력하세요.");
+      throw new Error("새 PIN을 입력하십시오.");
     }
 
     if (newPin.length < 4 || newPin.length > 20) {
-      throw new Error("PIN은 4~20자로 입력해 주세요.");
+      throw new Error("PIN은 4~20자로 입력해 주십시오.");
     }
 
     if (newPin !== confirmPin) {
@@ -51,7 +51,7 @@ export const PinChangeDialog = ({
     }
 
     if (isEncrypted && currentPin === newPin) {
-      throw new Error("현재 PIN과 다른 PIN을 입력하세요.");
+      throw new Error("현재 PIN과 다른 PIN을 입력하십시오.");
     }
 
     const { fileData } = await fileTable.getFileInfo(fileName);
@@ -72,14 +72,14 @@ export const PinChangeDialog = ({
       title={isEncrypted ? "PIN 변경" : "PIN 설정"}
       description={
         isEncrypted
-          ? "현재 PIN을 확인하고 새 PIN을 설정하세요."
-          : "새 PIN을 설정하여 암호화를 활성화하세요."
+          ? "현재 PIN을 확인하고 새 PIN을 설정하십시오."
+          : "새 PIN을 설정하여 암호화를 활성화하십시오."
       }
       onClose={handleClose}
       onSubmit={handleSubmit}
       submitLabel={isEncrypted ? "변경" : "설정"}
     >
-      <div className="space-y-4">
+      <div className="mt-4 space-y-3">
         {isEncrypted && (
           <div>
             <label
@@ -93,7 +93,7 @@ export const PinChangeDialog = ({
               type="password"
               value={currentPin}
               onChange={(e) => setCurrentPin(e.target.value)}
-              className="mt-1"
+              className="mt-1 min-h-[44px]"
               placeholder="현재 PIN 입력"
               autoFocus
             />
@@ -112,7 +112,7 @@ export const PinChangeDialog = ({
             type="password"
             value={newPin}
             onChange={(e) => setNewPin(e.target.value)}
-            className="mt-1"
+            className="mt-1 min-h-[44px]"
             placeholder={
               isEncrypted
                 ? "새 PIN 입력 (4~20자)"
@@ -136,7 +136,7 @@ export const PinChangeDialog = ({
             type="password"
             value={confirmPin}
             onChange={(e) => setConfirmPin(e.target.value)}
-            className="mt-1"
+            className="mt-1 min-h-[44px]"
             placeholder={isEncrypted ? "새 PIN 재입력" : "PIN 재입력"}
             maxLength={20}
           />

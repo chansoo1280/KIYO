@@ -28,23 +28,23 @@ export function UnsyncedAccountsPage() {
         leftActions={<BackButton onClick={() => navigate("/settings/autofill")} />}
       />
       {autoSyncActive === false && (
-        <p className="mb-3 text-left text-xs text-[var(--color-text-muted)]">
-          계정을 고친 뒤 '동기화'를 눌러야 자동완성에 반영돼요.
+        <p className="text-left text-sm text-[var(--color-text)]">
+          계정을 고친 뒤 '동기화'를 눌러야 자동완성에 반영됩니다.
         </p>
       )}
       {unsynced.length === 0 ? (
-        <p className="text-sm text-[var(--color-text)]">동기화되지 않는 계정이 없어요.</p>
+        <p className="py-6 text-center text-sm text-[var(--color-text)]">동기화되지 않는 계정이 없습니다.</p>
       ) : (
-        <ul aria-label="동기화되지 않는 계정 목록" className="space-y-3">
+        <ul aria-label="동기화되지 않는 계정 목록" className="divide-y divide-[var(--color-border)] rounded-xl border border-[var(--color-border)] text-left">
           {unsynced.map(({ account, reasons }) => (
             <li key={account.id}>
               <Link
                 to={`/accounts/${account.id}/edit`}
                 state={{ returnToPrevious: true }}
-                className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] px-4 py-4 text-left text-sm transition hover:bg-[var(--color-code-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-offset-2"
+                className="flex min-h-[64px] w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm transition hover:bg-[var(--color-utility-bg)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
               >
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="break-words font-semibold text-[var(--color-text-h)]">
+                  <span className="[overflow-wrap:anywhere] text-base font-semibold text-[var(--color-text-h)]">
                     {account.title}
                   </span>
                   {reasons.map((reason) => (

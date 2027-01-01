@@ -118,7 +118,7 @@ class AutosaveE2ETest {
             settingsPage.revealAutoBackupPassword(TestDataFactory.TEST_PIN, BACKUP_PASSWORD)
             Log.i(TAG, "$scenario: auto-backup password stored and revealed — PASS")
 
-            if (!helper.clickByAriaLabel("List", "bottom tabs list tab")) {
+            if (!helper.clickByAriaLabel("계정", "bottom tabs list tab")) {
                 throw AssertionError("Could not navigate to accounts list (List tab not clickable)")
             }
             val accountsPage = AccountsPage(helper)

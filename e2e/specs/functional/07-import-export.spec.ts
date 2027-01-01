@@ -6,7 +6,7 @@ import { TEST_PIN } from '../../fixtures/test-data';
 import { HomePage, AccountListPage } from '../../pages/HomePage';
 import { createAccount, ACCOUNT_LIST_URL, type NewAccount } from '../../utils/account-helpers';
 import { createVault } from '../../utils/vault-creation';
-import { moveToOtherFile } from '../../utils/settings-helpers';
+import { moveToOtherFile, openRestoreDialog } from '../../utils/settings-helpers';
 
 const EXPORT_PASSWORD = 'export-pass-12';
 
@@ -20,7 +20,7 @@ async function exportBackup(
   accountListPage: AccountListPage,
   options: { encrypted: boolean; password?: string },
 ): Promise<{ download: Download; text: string }> {
-  await accountListPage.openSettingsSection('백업/복원');
+  await accountListPage.openSettingsSection('백업');
   await page.getByRole('button', { name: '저장' }).first().click();
 
   const dialog = page.getByRole('dialog').filter({ hasText: '백업 파일 저장' });
@@ -94,14 +94,15 @@ test.describe('백업 내보내기 / 가져오기 (Import/Export)', () => {
     const backupBuffer = await readFile(await download.path());
 
     await moveToOtherFile(page);
-    await expect(page.getByText('파일을 선택하세요', { exact: true })).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText('내 볼트', { exact: true })).toBeVisible({ timeout: 5000 });
     await createVault(page, { fileName: 'test-restore-target' });
     await accountListPage.expectAccountCount(0);
 
-    await accountListPage.openSettingsSection('백업/복원');
-    await page.getByRole('button', { name: '불러오기' }).click();
-    const dialog = page.getByRole('dialog').filter({ hasText: '파일 열기' });
-    await expect(dialog).toBeVisible({ timeout: 5000 });
+    await accountListPage.openSettingsSection('백업');
+    await expect(page.getByRole('button', { name: '불러오기' })).toHaveCount(0);
+    await expect(page.getByTestId('restore-guide')).toContainText("'파일 선택'");
+    await moveToOtherFile(page);
+    const dialog = await openRestoreDialog(page);
     await dialog.locator('input[type="file"]').setInputFiles({
       name: download.suggestedFilename(),
       mimeType: 'application/json',
@@ -113,7 +114,7 @@ test.describe('백업 내보내기 / 가져오기 (Import/Export)', () => {
 
     await dialog.getByTestId('restore-export-password').fill('wrong-password-1');
     await dialog.getByRole('button', { name: '열기' }).click();
-    await expect(dialog.locator('[role="alert"]')).toContainText('비밀번호가 맞지 않거나 파일이 손상됐어요', { timeout: 15000 });
+    await expect(dialog.locator('[role="alert"]')).toContainText('비밀번호가 맞지 않거나 파일이 손상되었습니다', { timeout: 15000 });
     await expect(dialog).toBeVisible();
 
     await dialog.getByTestId('restore-export-password').fill(EXPORT_PASSWORD);

@@ -43,38 +43,40 @@ test.describe('템플릿으로 계정 생성 (Template to Account)', () => {
     await page.getByRole('dialog').filter({ hasText: '템플릿 선택' }).getByRole('button', { name: '신용카드' }).click();
     await page.waitForURL('**/accounts/new**', { timeout: 10000 });
     await page.waitForLoadState('networkidle');
-    await page.waitForSelector('input[placeholder="항목 이름"]', { timeout: 15000 });
+    await page.waitForSelector('[data-testid="account-field-editor"]', { timeout: 15000 });
 
-    const fieldEditors = page.locator('[data-testid="account-field-editor"]').filter({ has: page.getByRole('button', { name: '삭제' }) });
+    const fieldEditors = page.getByTestId('account-field-editor');
     await expect(fieldEditors).toHaveCount(4);
-    await expect(fieldEditors.nth(0).locator('input[placeholder="항목 이름"]')).toHaveValue('카드번호');
-    await expect(fieldEditors.nth(1).locator('input[placeholder="항목 이름"]')).toHaveValue('만료일');
-    await expect(fieldEditors.nth(2).locator('input[placeholder="항목 이름"]')).toHaveValue('CVC');
-    await expect(fieldEditors.nth(3).locator('input[placeholder="항목 이름"]')).toHaveValue('카드사');
+    await expect(fieldEditors.nth(0)).toHaveAttribute('data-field-label', '카드번호');
+    await expect(fieldEditors.nth(1)).toHaveAttribute('data-field-label', '만료일');
+    await expect(fieldEditors.nth(2)).toHaveAttribute('data-field-label', 'CVC');
+    await expect(fieldEditors.nth(3)).toHaveAttribute('data-field-label', '카드사');
 
     await page.getByLabel('제목').fill('테스트 카드');
+    await page.getByRole('button', { name: /자동완성 설정/ }).click();
     await page.fill('input[placeholder="https://www.example.com/login"]', 'https://test.com');
 
-    await fieldEditors.nth(0).locator('input[placeholder="입력하세요"]').fill('1111 2222 3333 4444');
+    await fieldEditors.nth(0).locator('input[placeholder="입력하십시오"]').fill('1111 2222 3333 4444');
     await fieldEditors.nth(1).locator('input[type="date"]').fill('2025-12-31');
     await fieldEditors.nth(2).locator('input[type="number"]').fill('123');
-    await fieldEditors.nth(3).locator('select').nth(1).selectOption('Visa');
+    await fieldEditors.nth(3).locator('select[data-field-value="true"]').selectOption('Visa');
 
     await page.getByRole('button', { name: '저장' }).click();
     await page.waitForURL(/\/accounts\/\d+$/, { timeout: 10000 });
     await page.waitForLoadState('networkidle');
 
-    await expect(page.getByRole('button', { name: '수정' })).toBeVisible();
-    await page.getByRole('button', { name: '뒤로 가기' }).click();
+    await expect(page.getByRole('button', { name: '수정', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: '닫기' }).click();
     await page.waitForURL(/\/accounts$/, { timeout: 5000 });
     await page.waitForLoadState('networkidle');
     await accountListPage.expectAccountCount(1);
     await accountListPage.clickAccount('테스트 카드');
 
-    await expect(page.locator('text=테스트 카드')).toBeVisible();
-    await expect(page.locator('text=1111 2222 3333 4444')).toBeVisible();
-    await expect(page.locator('text=2025-12-31')).toBeVisible();
-    await expect(page.locator('text=123')).toBeVisible();
-    await expect(page.locator('text=Visa')).toBeVisible();
+    const detail = page.getByRole('dialog', { name: '테스트 카드' });
+    await expect(detail.getByRole('heading', { name: '테스트 카드', exact: true })).toBeVisible();
+    await expect(detail.getByText('1111 2222 3333 4444', { exact: true })).toBeVisible();
+    await expect(detail.getByText('2025-12-31', { exact: true })).toBeVisible();
+    await expect(detail.getByText('123', { exact: true })).toBeVisible();
+    await expect(detail.getByText('Visa', { exact: true })).toBeVisible();
   });
 });

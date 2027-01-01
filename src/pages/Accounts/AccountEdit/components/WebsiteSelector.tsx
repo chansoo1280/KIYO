@@ -90,14 +90,14 @@ const WebsiteSelector = ({
   }, [selectedPreset, onSelect, onClear, onClose]);
 
   const categoryLabels: Record<string, string> = {
-    email: "📧 이메일",
-    social: "💬 소셜",
-    development: "💻 개발",
-    entertainment: "🎮 엔터테인먼트",
-    gaming: "🎮 게임",
-    shopping: "🛒 쇼핑",
-    storage: "☁️ 스토리지",
-    other: "📦 기타",
+    email: "이메일",
+    social: "소셜",
+    development: "개발",
+    entertainment: "엔터테인먼트",
+    gaming: "게임",
+    shopping: "쇼핑",
+    storage: "스토리지",
+    other: "기타",
   };
 
   return (
@@ -113,9 +113,9 @@ const WebsiteSelector = ({
       submitLabel="선택 완료"
       disabled={false}
     >
-      <div className="space-y-6 max-h-[60vh] overflow-y-auto">
+      <div className="mt-3 max-h-[54svh] space-y-4 overflow-y-auto overscroll-contain text-left">
         <div>
-          <label className="sr-only">사이트 검색</label>
+          <label htmlFor="website-selector-search" className="sr-only">사이트 검색</label>
           <div className="relative">
             <svg
               className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[var(--color-text-muted)]"
@@ -132,25 +132,26 @@ const WebsiteSelector = ({
               />
             </svg>
             <input
+              id="website-selector-search"
               type="text"
               value={searchQuery}
               onChange={(e) => handleSearchChange(e.target.value)}
               placeholder="사이트 검색 (예: 구글, 네이버, github...)"
-              className="w-full rounded-2xl border border-[var(--color-border)] bg-[var(--color-code-bg)] pl-10 pr-4 py-3 text-sm text-[var(--color-text-h)] outline-none focus:border-[var(--color-accent)]"
+              className="min-h-[44px] w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] pl-10 pr-3 py-2 text-sm text-[var(--color-text-h)] outline-none focus:border-[var(--color-accent)]"
               autoFocus
             />
           </div>
         </div>
 
         {recommendation.show && recommendation.preset && (
-          <div className="space-y-3 border-t border-[var(--color-border)] pt-4">
+          <div className="space-y-2">
             <h3 className="text-sm font-semibold text-[var(--color-text-muted)]">
               추천 사이트
             </h3>
             <p className="text-xs text-[var(--color-text-muted)]">
               제목 "{currentTitle}"을(를) 기반으로 추천합니다.
             </p>
-            <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-code-bg)] p-4">
+            <div className="rounded-lg bg-[var(--color-utility-bg)] p-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3 flex-1 min-w-0">
                   <PresetIcon preset={recommendation.preset} size={32} className="flex-shrink-0 mt-1" />
@@ -162,7 +163,7 @@ const WebsiteSelector = ({
                 <button
                   type="button"
                   onClick={() => handleApplyRecommendation(onSelect, onClose)}
-                  className="flex-shrink-0 rounded-full bg-[var(--color-accent)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--color-accent)]/80 transition-colors"
+                  className="min-h-[44px] shrink-0 rounded-md bg-[var(--color-action)] px-3 text-sm font-semibold text-white transition-colors hover:opacity-90"
                 >
                   적용
                 </button>
@@ -172,17 +173,17 @@ const WebsiteSelector = ({
         )}
 
         {searchQuery.trim() && searchResults.length > 0 && (
-          <div className="space-y-3 border-t border-[var(--color-border)] pt-4">
+          <div className="space-y-2">
             <h3 className="text-sm font-semibold text-[var(--color-text-muted)]">
               검색 결과 ({searchResults.length}개)
             </h3>
-            <div className="space-y-2">
+            <div className="divide-y divide-[var(--color-border)] rounded-xl border border-[var(--color-border)]">
               {searchResults.map((preset) => (
                 <button
                   key={preset.id}
                   type="button"
                   onClick={() => handleSearchResultSelect(preset, onSelect, onClose)}
-                  className="w-full text-left rounded-2xl border p-3 transition-colors border-[var(--color-border)] bg-[var(--color-code-bg)] hover:bg-[var(--color-border)]"
+                  className="w-full min-h-[64px] px-3 py-2 text-left transition-colors hover:bg-[var(--color-utility-bg)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
                 >
                   <div className="flex items-center gap-3">
                     <PresetIcon preset={preset} size={28} className="flex-shrink-0" />
@@ -198,7 +199,7 @@ const WebsiteSelector = ({
         )}
 
         {!searchQuery.trim() && (
-          <div className="space-y-6">
+          <div className="space-y-4">
             {Object.entries(presetsByCategory).map(([category, presets]) => {
               const filteredPresets = presets.filter((preset) => {
                 if (!searchQuery.trim()) return true;
@@ -213,20 +214,21 @@ const WebsiteSelector = ({
               if (filteredPresets.length === 0) return null;
 
               return (
-                <div key={category} className="space-y-3">
+                <div key={category} className="space-y-2">
                   <h3 className="text-sm font-semibold text-[var(--color-text-muted)]">
                     {categoryLabels[category] || category}
                   </h3>
-                  <div className="space-y-2">
+                  <div className="divide-y divide-[var(--color-border)] overflow-hidden rounded-xl border border-[var(--color-border)]">
                     {filteredPresets.map((preset) => (
                       <button
                         key={preset.id}
                         type="button"
                         onClick={() => handlePresetSelect(preset)}
-                        className={`w-full text-left rounded-2xl border p-3 transition-colors ${
+                        aria-pressed={selectedPreset?.id === preset.id}
+                        className={`w-full min-h-[64px] p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] ${
                           selectedPreset?.id === preset.id
-                            ? "border-[var(--color-accent)] bg-[var(--color-accent-bg)]"
-                            : "border-[var(--color-border)] bg-[var(--color-code-bg)] hover:bg-[var(--color-border)]"
+                            ? "bg-[var(--color-accent-bg)]"
+                            : "hover:bg-[var(--color-utility-bg)]"
                         }`}
                       >
                         <div className="flex items-center gap-3">
@@ -260,30 +262,16 @@ const WebsiteSelector = ({
         )}
 
         {searchQuery.trim() && searchResults.length === 0 && (
-          <div className="text-center py-8 text-[var(--color-text-muted)]">
-            <svg
-              className="mx-auto mb-2 w-12 h-12 opacity-50"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1.5}
-                d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-              />
-            </svg>
+          <div className="py-6 text-center text-[var(--color-text)]">
             <p className="text-sm">검색 결과가 없습니다.</p>
-            <p className="text-xs mt-1">직접 URL을 입력하거나 다른 키워드로 검색해보세요.</p>
+            <p className="text-xs mt-1">직접 URL을 입력하거나 다른 키워드로 검색해 보십시오.</p>
           </div>
         )}
 
         {!searchQuery.trim() && (
-          <div className="border-t border-[var(--color-border)] pt-4">
-            <p className="text-xs text-[var(--color-text-muted)] text-center">
-              원하는 사이트가 없으신가요? 아래 URL 입력란에 직접 입력하실 수 있습니다.
+          <div>
+            <p className="text-left text-xs text-[var(--color-text)]">
+              원하는 사이트가 없습니까? 아래 URL 입력란에 직접 입력하실 수 있습니다.
             </p>
           </div>
         )}

@@ -73,6 +73,16 @@ class AccountEditPage(helper: WebViewTestHelper) : BasePage(helper) {
         return this
     }
 
+    fun changeLogin(username: String, password: String): AccountEditPage {
+        if (!helper.typeByFieldLabel("아이디/이메일", username, "username input")) {
+            throw AssertionError("Could not change the username")
+        }
+        if (!helper.typeByFieldLabel("비밀번호", password, "password input")) {
+            throw AssertionError("Could not change the password")
+        }
+        return this
+    }
+
     private fun verifyFilledValues(data: AccountData) {
         log("=== Verifying filled input values ===")
         val checks = listOf(
@@ -84,7 +94,7 @@ class AccountEditPage(helper: WebViewTestHelper) : BasePage(helper) {
             log("VERIFY $name: '$value' (expected contains '${if (name == "title") data.title else data.websiteUrl}')")
         }
                 val usernameValue = helper.readInputValue(
-                    "//input[@placeholder='항목 이름' and @value='아이디/이메일']/ancestor::*[@data-testid='account-field-editor'][1]//*[@data-field-value='true']"
+                    "//*[@data-testid='account-field-editor' and @data-field-label='아이디/이메일']//*[@data-field-value='true']"
                 )
         log("VERIFY username: '$usernameValue' (expected '${data.username}')")
     }
@@ -99,33 +109,7 @@ class AccountEditPage(helper: WebViewTestHelper) : BasePage(helper) {
             throw AssertionError("Could not find/save button or submit form")
         }
 
-        log("Save triggered, waiting for navigation...")
-
-        val currentTitle = helper.getPageTitle()
-        log("Current page after save: $currentTitle")
-        
-        val isDetailPage = helper.waitForElement("//*[@aria-label='뒤로 가기']", 3000)
-            || helper.waitForText("수정", 3000)
-            || helper.waitForText("삭제", 3000)
-
-        if (isDetailPage) {
-        }
-
-        if (isDetailPage) {
-            log("On Account Detail page, navigating back to Accounts list...")
-            val backClicked = helper.clickByAriaLabel("뒤로 가기", "back button (AccountDetail)")
-                ?: helper.clickByXPath("//*[@aria-label='뒤로 가기']", "back button (aria-label fallback)")
-
-            if (!backClicked) {
-                helper.goBack()
-            }
-        }
-        
-        log("Waiting for Accounts page...")
-        val accountsPage = AccountsPage(helper).waitForLoad()
-        log("AccountsPage loaded after save")
-        
-        return accountsPage
+        return AccountDetailPage(helper).waitForLoad().close()
     }
 
     fun cancel(): AccountsPage {
@@ -139,6 +123,7 @@ class AccountEditPage(helper: WebViewTestHelper) : BasePage(helper) {
 
     fun setAutofillEnabled(enabled: Boolean): AccountEditPage {
         log("Setting autofill enabled to $enabled")
+        helper.openAutofillSettings()
         val currentState = if (enabled) "켜짐" else "꺼짐"
         val targetAriaLabel = "자동완성 사용 $currentState"
         

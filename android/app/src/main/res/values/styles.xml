@@ -25,4 +25,7 @@
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
     </style>
+
+    <style name="Theme.Kiyo.AutofillPicker"
+        parent="Theme.AppCompat.DayNight.Dialog.MinWidth" />
 </resources>

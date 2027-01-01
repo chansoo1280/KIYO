@@ -7,6 +7,7 @@ import android.content.Context
 import android.service.autofill.FillResponse
 import android.view.View
 import android.view.autofill.AutofillId
+import android.view.inputmethod.InlineSuggestionsRequest
 import io.github.chansoo1280.kiyo.autofill.detection.FieldDetector
 import io.github.chansoo1280.kiyo.autofill.repository.AutofillRepository
 import io.github.chansoo1280.kiyo.autofill.response.FillResponseBuilder
@@ -33,6 +34,7 @@ class AuthenticatedFillResponseTest {
     private val context = mockk<Context>(relaxed = true)
     private val repository = mockk<AutofillRepository>(relaxed = true)
     private val response = mockk<FillResponse>()
+    private val inlineRequest = mockk<InlineSuggestionsRequest>()
     private val usernameField = node(className = "android.widget.EditText")
     private val passwordField = node(
         className = "android.widget.EditText",
@@ -49,7 +51,7 @@ class AuthenticatedFillResponseTest {
     fun setUp() {
         mockkObject(FillResponseBuilder)
         every { FillResponseBuilder.createSaveInfo(any(), any(), any(), any()) } returns null
-        every { FillResponseBuilder.createFillResponse(any(), any(), any(), any(), any()) } returns response
+        every { FillResponseBuilder.createFillResponse(any(), any(), any(), any(), any(), any()) } returns response
         every { repository.findMatchingAccountIdsByIndex(any(), any()) } returns listOf(1L)
         every { repository.getAccountsByIds(listOf(1L)) } returns listOf(account)
     }
@@ -87,7 +89,7 @@ class AuthenticatedFillResponseTest {
         val structure = mockk<AssistStructure>(relaxed = true)
         every { structure.activityComponent } returns ComponentName(packageName, "Login")
         every { structure.getWindowNodeAt(0).rootViewNode } returns root
-        return runBlocking { AuthenticatedFillResponse.load(context, structure) { repository } }
+        return runBlocking { AuthenticatedFillResponse.load(context, structure, inlineRequest) { repository } }
     }
 
     @Test
@@ -101,7 +103,7 @@ class AuthenticatedFillResponseTest {
         assertSame(response, load())
 
         verify(exactly = 1) {
-            FillResponseBuilder.createFillResponse(context, listOf(account), usernameId, passwordId, null)
+            FillResponseBuilder.createFillResponse(context, listOf(account), usernameId, passwordId, null, inlineRequest)
         }
     }
 

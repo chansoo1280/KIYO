@@ -8,10 +8,10 @@ interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "typ
 
 export const Checkbox = ({ label, errorId, className = "", ...props }: CheckboxProps) => {
   return (
-    <label className="flex items-center gap-2 cursor-pointer">
+    <label className="flex min-h-[44px] items-center gap-2 cursor-pointer">
       <input
         type="checkbox"
-        className={`h-4 w-4 rounded border-[var(--color-border)] text-[var(--color-accent)] focus:ring-2 focus:ring-[var(--color-accent)]/20 ${className}`}
+        className={`size-[18px] shrink-0 rounded border-[var(--color-border)] accent-[var(--color-action)] focus:ring-2 focus:ring-[var(--color-accent)]/20 ${className}`}
         aria-describedby={errorId}
         {...props}
       />

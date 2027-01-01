@@ -21,7 +21,7 @@ npx cap sync android
 
 ```powershell
 cd android
-.\run-autofill-e2e.ps1 -TestClass io.github.chansoo1280.kiyo.autofill.UsernameFieldAutofillE2ETest -VaultName debug-vault
+.\ps1\run-autofill-e2e.ps1 -TestClass io.github.chansoo1280.kiyo.autofill.UsernameFieldAutofillE2ETest -VaultName debug-vault
 ```
 
 - 아이디 칸만 눌러 추천이 떠야 통과한다. 비밀번호 칸으로 넘어가지 않는다.

@@ -8,6 +8,7 @@ interface StoredFileRecord {
 
 interface KiyoDebug {
   getAccountStore?: () => { accountsCount: number; accounts: Account[] };
+  getSession?: () => { activeFileName: string | null; initialized: boolean };
   __seedAccounts: (accounts: unknown[]) => void;
   __requestSave: () => Promise<void>;
   __setSession: (session: Record<string, unknown>) => void;

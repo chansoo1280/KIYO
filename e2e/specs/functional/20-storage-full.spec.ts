@@ -41,7 +41,7 @@ async function submitNewAccount(page: Page, title: string) {
   await page.getByRole('button', { name: /Add account|계정 추가/ }).first().click();
   await page.getByRole('dialog').filter({ hasText: '템플릿 선택' }).getByRole('button', { name: '로그인' }).click();
   await page.waitForURL('**/accounts/new**', { timeout: 10000 });
-  await page.waitForSelector('input[placeholder="항목 이름"]', { timeout: 15000 });
+  await page.waitForSelector('[data-testid="account-field-editor"]', { timeout: 15000 });
   await fillFixedField(page, '제목', title);
   await fillDynamicField(page, '아이디/이메일', 'user@example.com');
   await fillDynamicField(page, '비밀번호', 'pw-1234');
@@ -103,9 +103,10 @@ test.describe('저장 공간 부족 (Storage full)', () => {
     await expect(saveBanner(page)).toBeVisible({ timeout: 5000 });
 
     await navigateInApp(page, '/settings/file');
-    await page.getByRole('button', { name: '이동' }).click();
+    await expect(page.getByRole('heading', { name: '파일 관리' })).toBeVisible();
+    await page.getByRole('button', { name: '이동', exact: true }).click();
     const dialog = page.getByRole('dialog');
-    await expect(dialog.getByText('저장되지 않은 변경이 사라져요')).toBeVisible();
+    await expect(dialog.getByText('저장되지 않은 변경이 사라집니다')).toBeVisible();
 
     await setStorageFull(page, false);
     await dialog.getByRole('button', { name: '다시 저장' }).click();
@@ -141,7 +142,7 @@ test.describe('저장 공간 부족 (Storage full)', () => {
       await page.waitForURL(ACCOUNT_LIST_URL, { timeout: 10000 });
 
       const notice = page.getByTestId('save-lost-notice');
-      await expect(notice).toContainText('저장하지 못한 변경이 있어 사라졌어요.');
+      await expect(notice).toContainText('저장하지 못한 변경이 있어 사라졌습니다.');
       await expect(page.locator('article[role="button"]').filter({ hasText: '사라질 계정' })).toHaveCount(0);
       await notice.getByRole('button', { name: '확인' }).click();
       await expect(notice).toHaveCount(0);

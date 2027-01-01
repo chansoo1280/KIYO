@@ -13,10 +13,6 @@ import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.credentials.CreatePublicKeyCredentialRequest
 import androidx.credentials.GetPublicKeyCredentialOption
-import androidx.credentials.exceptions.domerrors.InvalidStateError
-import androidx.credentials.exceptions.domerrors.NotAllowedError
-import androidx.credentials.exceptions.publickeycredential.CreatePublicKeyCredentialDomException
-import androidx.credentials.exceptions.publickeycredential.GetPublicKeyCredentialDomException
 import androidx.credentials.provider.BeginGetPublicKeyCredentialOption
 import androidx.credentials.provider.CallingAppInfo
 import androidx.credentials.provider.PendingIntentHandler
@@ -87,8 +83,7 @@ abstract class PasskeyRelayActivity : AppCompatActivity() {
     }
 
     private fun matches(candidate: SelectionRegistry.Candidate, caller: CallingAppInfo?, rpId: String?, json: String): Boolean =
-        caller != null && caller.packageName == candidate.caller &&
-            TrustedCallers.bundled(this).verify(caller, rpId) == candidate.site &&
+        TrustedCallers.bundled(this).matchesFinal(caller, rpId, candidate.caller, candidate.site) &&
             SelectionRegistry.fingerprint(json) == candidate.challenge
 
     private fun readRequest(candidate: SelectionRegistry.Candidate): PendingUiRequest? = when (kind) {
@@ -101,9 +96,10 @@ abstract class PasskeyRelayActivity : AppCompatActivity() {
         val request = PendingIntentHandler.retrieveProviderCreateCredentialRequest(intent) ?: return null
         val publicKey = request.callingRequest as? CreatePublicKeyCredentialRequest ?: return null
         val options = PasskeyOptions.create(publicKey.requestJson) ?: return null
-        if (publicKey.clientDataHash?.size != 32 ||
-            !matches(candidate, request.callingAppInfo, options.rpId, publicKey.requestJson)) return null
-        return PendingUiRequest(kind, candidate.site, candidate.caller, create = options)
+        if (!matches(candidate, request.callingAppInfo, options.rpId, publicKey.requestJson)) return null
+        val client = WebAuthn.clientData(candidate.site.origin.takeIf { candidate.site.native != null },
+            options.challenge, "webauthn.create", publicKey.clientDataHash) ?: return null
+        return PendingUiRequest(kind, candidate.site, candidate.caller, create = options, clientDataJson = client.json)
     }
 
     private fun readGet(candidate: SelectionRegistry.Candidate): PendingUiRequest? {
@@ -111,11 +107,12 @@ abstract class PasskeyRelayActivity : AppCompatActivity() {
         val publicKey = request.credentialOptions.singleOrNull() as? GetPublicKeyCredentialOption ?: return null
         val options = PasskeyOptions.get(publicKey.requestJson) ?: return null
         val credentialId = candidate.credentialId ?: return null
-        val hash = publicKey.clientDataHash ?: return null
-        if (hash.size != 32 || !matches(candidate, request.callingAppInfo, options.rpId, publicKey.requestJson) ||
+        if (!matches(candidate, request.callingAppInfo, options.rpId, publicKey.requestJson) ||
             (options.allowed.isNotEmpty() && credentialId !in options.allowed)) return null
+        val client = WebAuthn.clientData(candidate.site.origin.takeIf { candidate.site.native != null },
+            options.challenge, "webauthn.get", publicKey.clientDataHash) ?: return null
         return PendingUiRequest(kind, candidate.site, candidate.caller, credentialId = credentialId,
-            signatureBase = WebAuthn.encode(WebAuthn.signatureBase(candidate.site.rpId, hash)))
+            signatureBase = WebAuthn.encode(WebAuthn.signatureBase(candidate.site.rpId, client.hash)), clientDataJson = client.json)
     }
 
     private fun readUnlock(candidate: SelectionRegistry.Candidate): PendingUiRequest? {
@@ -148,7 +145,7 @@ abstract class PasskeyRelayActivity : AppCompatActivity() {
         })
         try {
             prompt?.authenticate(BiometricPrompt.PromptInfo.Builder()
-                .setTitle("KIYO 패스키").setSubtitle("기기 인증을 진행하세요")
+                .setTitle("KIYO 패스키").setSubtitle("기기 인증을 진행하십시오")
                 .setAllowedAuthenticators(authenticators).build())
         } catch (_: RuntimeException) {
             PasskeyRuntime.end(id, PasskeyFailure.INVALID)
@@ -186,10 +183,9 @@ abstract class PasskeyRelayActivity : AppCompatActivity() {
         val result = Intent()
         try {
             if (kind == PasskeyGate.Kind.CREATE) {
-                val error = if (reason == PasskeyFailure.DUPLICATE) InvalidStateError() else NotAllowedError()
-                PendingIntentHandler.setCreateCredentialException(result, CreatePublicKeyCredentialDomException(error, reason.message))
+                PendingIntentHandler.setCreateCredentialException(result, PasskeyExceptions.create(reason))
             } else {
-                PendingIntentHandler.setGetCredentialException(result, GetPublicKeyCredentialDomException(NotAllowedError(), reason.message))
+                PendingIntentHandler.setGetCredentialException(result, PasskeyExceptions.get(reason))
             }
             if (!finishWithResult(Activity.RESULT_OK, result)) runCatching { finish() }
         } catch (_: RuntimeException) {

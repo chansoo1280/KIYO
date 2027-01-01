@@ -5,6 +5,7 @@ import { ErrorScreen } from "@/components/ErrorScreen";
 import { useSessionStore } from "@/store/sessionStore";
 import { fileTable } from "@/database/fileTable";
 import type { ActiveFileInfo } from "@/database/fileTable";
+import { adoptIOSVaultRevision } from "@/database/iosFileTable";
 import { loadVaultToStores } from "@/persistence/vaultPersistence";
 import { requestAutofillSync } from "@/persistence/autofillSyncPort";
 import type { KiyoVaultData } from "@/models/vault";
@@ -38,9 +39,9 @@ export function RootRedirect() {
       let cancelledNoFile = false;
       (async () => {
         try {
-          const files = await fileTable.getAllFiles();
+          const hasFiles = await fileTable.hasFiles();
           if (cancelledNoFile) return;
-          if (files.length > 0) {
+          if (hasFiles) {
             onboarding.endGuide();
             setStatus({ kind: "redirecting", target: "/home" });
             return;
@@ -106,6 +107,7 @@ export function RootRedirect() {
         );
       });
       try {
+        if (!info!.encrypted && info!.activeFileName) adoptIOSVaultRevision(info!.activeFileName, info!.revision);
         await Promise.race([
           loadVaultToStores(info!.fileData as KiyoVaultData),
           timeoutPromise,
