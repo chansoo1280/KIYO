@@ -438,6 +438,8 @@ test("Android-gated settings rendered in the web shell: autofill, unsynced, pass
   await back(page);
   await section(page, "사용자 가이드");
   await page.getByText("패스키는 어디에서 쓰고 어떻게 백업합니까?", { exact: true }).click();
+  // Full-page evidence anchors the fixed status footer at the same scroll position.
+  await page.evaluate(() => window.scrollTo(0, 0));
   await shot(page, "guide-passkey-expanded-android-fixture", true);
 });
 
