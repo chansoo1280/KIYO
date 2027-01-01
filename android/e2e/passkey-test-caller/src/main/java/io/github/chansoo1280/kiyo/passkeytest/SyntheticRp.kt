@@ -36,9 +36,9 @@ internal object SyntheticRp {
         JSONObject().put("type", type).put("challenge", b64(challenge)).put("origin", if (native) NATIVE_ORIGIN else ORIGIN)
             .put("crossOrigin", false).toString().toByteArray(Charsets.UTF_8)
 
-    fun create(name: String, algorithm: Int = -7, native: Boolean = false, rpId: String = RP_ID): Request {
+    fun create(name: String, algorithm: Int = -7, native: Boolean = false, rpId: String = RP_ID, handleName: String = name): Request {
         val challenge = random()
-        val handle = hash(name.toByteArray(Charsets.UTF_8))
+        val handle = hash(handleName.toByteArray(Charsets.UTF_8))
         val json = JSONObject()
             .put("challenge", b64(challenge))
             .put("rp", JSONObject().put("id", rpId).put("name", "KIYO E2E"))

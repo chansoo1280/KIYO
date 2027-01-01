@@ -2,7 +2,7 @@ import { useState } from "react";
 import { BaseDialog } from "./BaseDialog";
 import Button from "@/components/Button";
 import { useAccountStore } from "@/store/accountStore";
-import { getLoginUsername } from "@/models/autofillSaveRequest";
+import { getLoginUsername } from "@/models/loginIdentity";
 
 interface SaveConflictDialogProps {
   accountIds: number[];

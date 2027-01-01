@@ -23,7 +23,7 @@ interface KiyoVaultData {
 
 `AccountField`: `id`, `accountId?`, `label`, `type`, `value`, `order`, `options?[]`
 
-`AccountPasskey` (`src/models/passkey.ts`): `id`(32바이트 식별자), `rpId`, `rpName`, `userHandle`, `userName`, `privateKey`(ES256 PKCS#8), `createdAt`(ms). 식별자·사용자 핸들·키 바이트는 base64url을 쓴다. 선택 필드이므로 v1 버전은 유지한다. 일반 편집은 Store의 현재 패스키를 보존한다. 패스키 저장 대상은 같은 도메인(상·하위 도메인 포함)·같은 아이디(대소문자 무시)가 정확히 하나일 때만 기존 계정이고, 나머지는 별도 계정이다.
+`AccountPasskey` (`src/models/passkey.ts`): `id`(32바이트 식별자), `rpId`, `rpName`, `userHandle`, `userName`, `privateKey`(ES256 PKCS#8), `createdAt`(ms). 식별자·사용자 핸들·키 바이트는 base64url을 쓴다. 선택 필드이므로 v1 버전은 유지한다. 일반 편집은 Store의 현재 패스키를 보존한다. 패스키 저장 대상은 [018 FR-009](018-passkey/spec.md)의 사이트·아이디 또는 동일 RP의 유효한 userHandle 증거로 충돌 없이 유일한 경우에만 기존 계정이다. 사이트·아이디 판별은 [017 FR-006](017-autofill-save-request/spec.md)과 공유한다. 나머지는 별도 계정이다.
 
 패스키는 암호화된 볼트와 암호화된 백업·내보내기에만 들어간다. 평문을 읽거나 쓸 때와 자동완성 네이티브 호출 직전에는 `withoutPasskeys`로 필드 전체를 뺀다. 비밀번호 없는 패스키 전용 계정은 자동완성 추천·미동기화 안내에서 제외한다. 디버그 계정 조회 및 Redux DevTools로도 패스키를 내보내지 않는다([018](018-passkey/plan.md)).
 
