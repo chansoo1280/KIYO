@@ -84,6 +84,15 @@
 - `master` 대상 PR(릴리스, 긴급 수정)은 자동 병합하지 않는다. 실사용 검토를 마친 뒤 직접 병합한다.
 - 필요한 저장소 설정: Settings > General > "Allow auto-merge" 켜기, Settings > Branches에 `dev` 규칙을 만들고 "Require status checks to pass"에 `test`, `e2e-web`, `android`를 지정. GitHub는 필수 확인이 있는 브랜치에서만 자동 병합을 기다린다.
 
+### 로컬과 CI 공용 Linux 검사 환경
+
+- Docker Desktop에서 Linux 컨테이너가 실행 중이어야 한다. 커밋한 후보를 대상으로 `node scripts/ci/run-docker.mjs test` (typecheck, lint, Vitest, build), `node scripts/ci/run-docker.mjs android` (Android 단위 테스트·서명 없는 release/R8 빌드 및 기존 release 보안 검사)를 실행한다. Windows에서도 Node와 Git만으로 호출한다.
+- Ubuntu 24.04 기반 Temurin JDK 21과 Node 22 공식 이미지 digest, SDK command-line tools 19.0/Android SDK 36/build-tools 36.0.0(AGP 8.13에서 사용하는 35.0.0도 함께 설치), 저장소의 Gradle wrapper 8.14.3을 공유한다. SDK 플랫폼·platform-tools와 Ubuntu apt 패키지의 세부 revision은 업스트림 갱신 여지가 있으므로 완전한 byte-for-byte 재현성까지 보장하지 않는다.
+- CI의 필수 `test`, `android` 잡은 같은 Dockerfile 및 실행 스크립트를 사용하며, 별도의 레지스트리 공개/푸시 없이 CI 이미지 빌드 캐시를 사용한다. GitHub에서는 npm·Gradle 공개 의존성 캐시를 사용한다. 로컬 Docker 볼륨은 npm·Gradle 공개 의존성 캐시 용도로만 사용한다.
+- 소스는 현재 커밋의 Git archive로 전달하며 dirty tracked changes는 거절한다. .git, 미추적·ignored 파일, 개인 볼트 및 실제 릴리스 서명 자격증명, 로컬 Android SDK·node_modules는 전달하지 않는다. 빌드 결과는 컨테이너 내부 임시 검사 결과로만 사용하며 실제 서명·배포는 기존 릴리스 방식 그대로 수행한다.
+- Windows Robolectric 환경에서 SQLite UPSERT 문법 오류가 난 경우 `node scripts/ci/run-docker.mjs android-sqlite`로 같은 `AutofillUsageTableTest` 5건을 빠르게 확인할 수 있다. 이 비교 테스트는 전체 Android 검사나 E2E를 대신하지 않는다.
+- 웹 E2E 및 시각 회귀는 기존 CI, Android 에뮬레이터 테스트는 기존 Linux 러너/API34, iOS는 macOS 러너/Xcode를 유지한다. Docker Linux 단위 테스트 통과만으로 실제 기기 검증을 대체하지 않는다.
+
 ### CI 실패 처리
 
 - 코드 문제, 환경 문제, 불안정한 테스트를 다루는 기준은 `docs/specs/testing.md` "실패와 불안정한 테스트"를 따른다.

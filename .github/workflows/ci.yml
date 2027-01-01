@@ -8,32 +8,43 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
-
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
-      - name: Setup Node.js
+      - name: Setup Node.js (CI orchestrator)
         uses: actions/setup-node@v5
         with:
           node-version: 22
-          cache: npm
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
 
-      - name: Run typecheck
-        run: npm run typecheck
+      - name: Build common Linux CI image (no registry publish)
+        uses: docker/build-push-action@v6
+        with:
+          context: scripts/ci/docker
+          platforms: linux/amd64
+          tags: kiyo-ci:local
+          load: true
+          push: false
+          cache-from: type=gha,scope=kiyo-ci-image-v1
+          cache-to: type=gha,mode=min,scope=kiyo-ci-image-v1
 
-      - name: Run lint
-        run: npm run lint
+      - name: Restore public dependency caches
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/kiyo-ci-cache/npm
+          key: kiyo-linux-amd64-test-${{ hashFiles('package-lock.json', 'android/**/build.gradle', 'android/gradle/wrapper/gradle-wrapper.properties', 'scripts/ci/docker/Dockerfile') }}
+          restore-keys: kiyo-linux-amd64-test-
 
-      - name: Run tests
-        run: npm run test
-
-      - name: Build
-        run: npm run build
+      - name: Typecheck, lint, unit tests and build in common image
+        run: node scripts/ci/run-docker.mjs test --prebuilt
 
   e2e-web:
     runs-on: ubuntu-latest
@@ -192,44 +203,43 @@ jobs:
               else throw error;
             }
   android:
-    runs-on: ubuntu-latest
-
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
-      - name: Setup Node.js
+      - name: Setup Node.js (CI orchestrator)
         uses: actions/setup-node@v5
         with:
           node-version: 22
-          cache: npm
 
-      - name: Setup JDK 21
-        uses: actions/setup-java@v5
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build common Linux CI image (no registry publish)
+        uses: docker/build-push-action@v6
         with:
-          distribution: temurin
-          java-version: 21
+          context: scripts/ci/docker
+          platforms: linux/amd64
+          tags: kiyo-ci:local
+          load: true
+          push: false
+          cache-from: type=gha,scope=kiyo-ci-image-v1
+          cache-to: type=gha,mode=min,scope=kiyo-ci-image-v1
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v5
+      - name: Restore public dependency caches
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/kiyo-ci-cache/npm
+            ${{ runner.temp }}/kiyo-ci-cache/gradle/caches
+            ${{ runner.temp }}/kiyo-ci-cache/gradle/wrapper
+          key: kiyo-linux-amd64-android-${{ hashFiles('package-lock.json', 'android/**/build.gradle', 'android/gradle/wrapper/gradle-wrapper.properties', 'scripts/ci/docker/Dockerfile') }}
+          restore-keys: kiyo-linux-amd64-android-
 
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build web and sync Capacitor
-        run: npm run build && npx cap sync android
-
-      # 서명 정보가 없으면 release는 서명 없이 빌드된다(R8 축소/난독화 검증용).
-      - name: Android unit tests and release build
-        working-directory: android
-        run: ./gradlew testDebugUnitTest assembleRelease --console=plain
-
-      - name: Check release passkey caller allowlist
-        run: python3 scripts/ci/check-passkey-release.py
-      - name: Validate native app trust catalog
-        run: python3 scripts/ci/check-passkey-native-source.py
-      - name: Test native app DAL change detection
-        run: python3 -B -m unittest discover -s scripts/ci -p test_passkey_native_source.py
-
-      - name: Check debug logs are stripped from release
-        run: ./scripts/ci/check-release-dex-logs.sh
+      - name: Android unit tests, unsigned release build and security checks in common image
+        run: node scripts/ci/run-docker.mjs android --prebuilt
