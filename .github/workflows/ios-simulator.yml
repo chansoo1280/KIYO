@@ -139,15 +139,21 @@ jobs:
           # Only disposable simulator trust is changed. Generate new ephemeral local
           # certs on each run; never use a production CA, domain, or user secret.
           tls="$(mktemp -d "$RUNNER_TEMP/kiyo-fixture-tls.XXXXXX")"
-          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -sha256 -subj "/CN=KIYO temporary simulator fixture CA" -keyout "$tls/ca.key" -out "$tls/ca.pem" -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign,cRLSign"
-          openssl req -new -newkey rsa:2048 -nodes -sha256 -subj "/CN=localhost" -keyout "$tls/server.key" -out "$tls/server.csr"
-          printf 'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=DNS:localhost,IP:127.0.0.1\n' > "$tls/server.ext"
-          openssl x509 -req -in "$tls/server.csr" -CA "$tls/ca.pem" -CAkey "$tls/ca.key" -CAcreateserial -out "$tls/server.pem" -days 1 -sha256 -extfile "$tls/server.ext"
+          # Apple ships LibreSSL; use the runner's OpenSSL 3 with an explicit
+          # extensions config, and prove the exact generated chain + SAN.
+          export OPENSSL_BIN="$(brew --prefix openssl@3)/bin/openssl"
+          test -x "$OPENSSL_BIN"
+          bash scripts/ios/create-fixture-tls.sh "$tls"
           xcrun simctl keychain "$SIMULATOR_ID" add-root-cert "$tls/ca.pem"
-          python3 scripts/ios/serve-autofill-fixture.py "$tls/server.pem" "$tls/server.key" > "$RUNNER_TEMP/kiyo-loopback.log" 2>&1 &
+          python3 -u scripts/ios/serve-autofill-fixture.py "$tls/server.pem" "$tls/server.key" > "$RUNNER_TEMP/kiyo-loopback.log" 2>&1 &
           server=$!
-          trap 'kill "$server" 2>/dev/null || true; rm -f "$tls"/ca.key "$tls"/ca.pem "$tls"/ca.srl "$tls"/server.key "$tls"/server.csr "$tls"/server.pem "$tls"/server.ext; rmdir "$tls"' EXIT
-          node scripts/ios/verify-fixture-tls.mjs "$tls/ca.pem"
+          trap 'kill "$server" 2>/dev/null || true; rm -f "$tls"/ca.key "$tls"/ca.pem "$tls"/ca.srl "$tls"/server.key "$tls"/server.csr "$tls"/server.pem "$tls"/ca.cnf "$tls"/server.cnf; rmdir "$tls"' EXIT
+          if ! node scripts/ios/verify-fixture-tls.mjs "$tls/ca.pem" "$tls/server.pem"; then
+            cat "$RUNNER_TEMP/kiyo-loopback.log"
+            kill -0 "$server"
+            "$OPENSSL_BIN" s_client -connect 127.0.0.1:18765 -CAfile "$tls/ca.pem" -verify_return_error -verify_ip 127.0.0.1 </dev/null
+            exit 1
+          fi
           # Both real Safari journeys run independently; a failing password test
           # must not suppress the WebAuthn registration and signed assertion test.
           password_status=0

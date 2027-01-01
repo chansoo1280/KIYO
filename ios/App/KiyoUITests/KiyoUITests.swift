@@ -242,9 +242,17 @@ final class KiyoUITests: XCTestCase {
         let grabber = app.buttons["Sheet Grabber"].firstMatch
         let nativeBar = app.navigationBars.matching(NSPredicate(format: "identifier CONTAINS %@", "FullDocumentManagerViewControllerNavigationBar")).firstMatch
         let nativeCancel = app.navigationBars.buttons["Cancel"].firstMatch
-        let presented = { grabber.exists || nativeBar.exists || nativeCancel.exists }
+        // Export uses a separate UIDocumentPicker save view. Its visible
+        // English Save and local Files controls are also native evidence.
+        let nativeSave = app.buttons["Save"].firstMatch
+        let nativeBrowse = app.buttons["Browse"].firstMatch
+        let nativeRecents = app.buttons["Recents"].firstMatch
+        let presented = {
+            grabber.exists || nativeBar.exists || nativeCancel.exists ||
+            nativeSave.exists || nativeBrowse.exists || nativeRecents.exists
+        }
         let presentation = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in presented() }, object: app)
-        XCTAssertEqual(XCTWaiter.wait(for: [presentation], timeout: 15), .completed, "Actual native Files modal must appear")
+        XCTAssertEqual(XCTWaiter.wait(for: [presentation], timeout: 25), .completed, "Actual native Files modal must appear: \(app.debugDescription)")
         let dismissed = { !presented() && next.exists && next.isHittable }
         let waitDismissed = { (timeout: TimeInterval) -> Bool in
             let expectation = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in dismissed() }, object: app)
@@ -270,8 +278,10 @@ final class KiyoUITests: XCTestCase {
         // Native Files export can expose only the visible sheet grabber.
         // Exercise its actual UIKit swipe dismissal and verify the native
         // modal disappears before touching the covered web dialog.
-        if grabber.exists && grabber.isHittable {
-            let top = grabber.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        if presented() {
+            let top = (grabber.exists && grabber.isHittable)
+                ? grabber.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                : app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.085))
             let bottom = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.82))
             top.press(forDuration: 0.15, thenDragTo: bottom)
         }

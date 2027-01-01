@@ -4,17 +4,20 @@
  * fixture using Node/OpenSSL with the specific CA, never a bypass.
  */
 import { readFileSync } from "node:fs";
+import { X509Certificate } from "node:crypto";
 import { get } from "node:https";
 import { setTimeout as delay } from "node:timers/promises";
 
 const ca = readFileSync(process.argv[2]);
+const expectedFingerprint = new X509Certificate(readFileSync(process.argv[3])).fingerprint256;
 const url = "https://127.0.0.1:18765/password-autofill.html";
 const request = (options) => new Promise((resolve, reject) => {
-  const req = get(url, options, (response) => {
+  const req = get(url, { ...options, agent: false }, (response) => {
     const authorized = response.socket.authorized;
+    const fingerprint = response.socket.getPeerCertificate().fingerprint256;
     response.resume();
     response.once("end", () => {
-      if (response.statusCode === 200 && authorized) resolve();
+      if (response.statusCode === 200 && authorized && fingerprint === expectedFingerprint) resolve();
       else reject(new Error("Fixture returned unexpected HTTP or TLS state: " + response.statusCode));
     });
     response.once("error", reject);
@@ -44,4 +47,4 @@ try {
   else throw error;
 }
 if (!rejected) throw new Error("Expected fixture rejection without its disposable CA");
-console.log("HTTPS fixture: exact CA, IP SAN, trusted connection and default-trust rejection verified.");
+console.log("HTTPS fixture: exact CA and leaf fingerprint, IP SAN, trusted connection and default-trust rejection verified.");
