@@ -9,7 +9,8 @@
 <button id="authenticate" disabled>Use synthetic passkey</button>
 <p id="result" role="status">Not checked</p>
 <script>
-const status = document.querySelector('#result');
+(function () { 'use strict';
+const result = document.querySelector('#result');
 const rp = 'localhost';
 const userId = new Uint8Array([18, 47, 26, 1, 2, 3]);
 const b64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
@@ -41,7 +42,8 @@ function derToRaw(input) {
   return raw;
 }
 document.querySelector('#register').onclick=async()=>{
-  status.textContent='Registration pending';
+  result.textContent='Registration pending';
+  document.querySelector('#register').disabled=true;
   try {
     const challenge=crypto.getRandomValues(new Uint8Array(32));
     const c=await navigator.credentials.create({publicKey:{rp:{id:rp,name:'Local fixture'},user:{id:userId,name:'kiyo-fixture@example.invalid',displayName:'KIYO synthetic'},challenge,pubKeyCredParams:[{type:'public-key',alg:-7}],authenticatorSelection:{residentKey:'required',userVerification:'required'},attestation:'none',timeout:90000}});
@@ -50,12 +52,13 @@ document.querySelector('#register').onclick=async()=>{
     await verifyAuthData(c.response.getAuthenticatorData());
     credentialID=c.rawId;
     verifier=await crypto.subtle.importKey('spki',c.response.getPublicKey(),{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
-    status.textContent='Registration verified';
+    result.textContent='Registration verified';
     document.querySelector('#authenticate').disabled=false;
-  } catch(e) {status.textContent='Registration failed: '+e.name+' '+e.message;}
+  } catch(e) {result.textContent='Registration failed: '+e.name+' '+e.message; document.querySelector('#register').disabled=false;}
 };
 document.querySelector('#authenticate').onclick=async()=>{
-  status.textContent='Assertion pending';
+  result.textContent='Assertion pending';
+  document.querySelector('#authenticate').disabled=true;
   try {
     const challenge=crypto.getRandomValues(new Uint8Array(32));
     const c=await navigator.credentials.get({publicKey:{rpId:rp,challenge,allowCredentials:[{type:'public-key',id:credentialID}],userVerification:'required',timeout:90000}});
@@ -65,7 +68,9 @@ document.querySelector('#authenticate').onclick=async()=>{
     if(c.response.userHandle && !equal(c.response.userHandle,userId)) throw Error('user handle mismatch');
     const signed=concat(c.response.authenticatorData,await hash(c.response.clientDataJSON));
     if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},verifier,derToRaw(c.response.signature),signed)) throw Error('signature mismatch');
-    status.textContent='Assertion signature verified';
-  } catch(e) {status.textContent='Assertion failed: '+e.name+' '+e.message;}
+    result.textContent='Assertion signature verified';
+  } catch(e) {result.textContent='Assertion failed: '+e.name+' '+e.message; document.querySelector('#authenticate').disabled=false;}
 };
+result.textContent='Ready for registration';
+})();
 </script></html>

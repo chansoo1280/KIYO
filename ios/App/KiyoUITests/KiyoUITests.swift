@@ -616,21 +616,29 @@ final class KiyoProviderUITests: XCTestCase {
         address.tap()
         address.typeText("https://localhost:18765/passkey.html\n")
         XCTAssertTrue(safari.staticTexts["Local WebAuthn fixture"].waitForExistence(timeout: 30), "Trusted loopback must load")
+        XCTAssertTrue(safari.staticTexts["Ready for registration"].waitForExistence(timeout: 15), "Fixture script must be running before a real click")
         func recordPicker(_ title: String) {
             let snapshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
             snapshot.name = title
             snapshot.lifetime = .keepAlways
             add(snapshot)
             print("\(title):\n\(springboard.debugDescription)")
+            if safari.state == .runningForeground { print("Safari foreground:\n\(safari.debugDescription)") }
         }
         // Resolve system controls in the foreground system app first.
         // Safari's background remote accessibility hierarchy was repeatedly
         // unavailable and caused XCTest's automatic 31s snapshot retries.
         func systemChoice(_ predicate: NSPredicate) -> XCUIElement? {
-            let candidates = [springboard.buttons.matching(predicate).firstMatch,
-                              springboard.cells.matching(predicate).firstMatch,
-                              springboard.staticTexts.matching(predicate).firstMatch]
-            return candidates.first { $0.exists && $0.isHittable }
+            // Exact provider label rather than contains("KIYO"): SpringBoard
+            // has a status-bar Return to KIYO breadcrumb that switches apps.
+            let surfaces = safari.state == .runningForeground ? [springboard, safari] : [springboard]
+            for surface in surfaces {
+                let candidates = [surface.buttons.matching(predicate).firstMatch,
+                                  surface.cells.matching(predicate).firstMatch,
+                                  surface.staticTexts.matching(predicate).firstMatch]
+                if let visible = candidates.first(where: { $0.exists && $0.isHittable && $0.identifier != "breadcrumb" }) { return visible }
+            }
+            return nil
         }
         func unlockProvider(register: Bool) throws {
             Thread.sleep(forTimeInterval: 2)
@@ -653,7 +661,7 @@ final class KiyoProviderUITests: XCTestCase {
                     continue
                 }
                 if !selectedProvider {
-                    if let provider = systemChoice(NSPredicate(format: "label CONTAINS[c] %@", "KIYO")) {
+                    if let provider = systemChoice(NSPredicate(format: "label ==[c] %@", "KIYO")) {
                         provider.tap()
                         selectedProvider = true
                         Thread.sleep(forTimeInterval: 0.7)
@@ -674,7 +682,7 @@ final class KiyoProviderUITests: XCTestCase {
                 }
                 // Only query Safari's view after the explicit KIYO selection.
                 // It may host the extension's remote UI rather than SpringBoard.
-                if selectedProvider && safari.state == .runningForeground {
+                if safari.state == .runningForeground {
                     let safariPIN = safari.secureTextFields["PIN 번호"].firstMatch
                     if safariPIN.exists && safariPIN.isHittable { input = safariPIN; break }
                 }
@@ -690,10 +698,21 @@ final class KiyoProviderUITests: XCTestCase {
             XCTAssertTrue(confirm.waitForExistence(timeout: 10), "Credential provider PIN action required")
             confirm.tap()
         }
-        tap(safari.buttons["Create synthetic passkey"], timeout: 15)
+        let registration = safari.buttons["Create synthetic passkey"]
+        XCTAssertTrue(registration.waitForExistence(timeout: 15) && registration.isHittable)
+        registration.tap()
+        Thread.sleep(forTimeInterval: 2)
+        // A first click must actually change the fixture state. In the
+        // previous screenshot it stayed Not checked, before any OS chooser.
+        if safari.staticTexts["Ready for registration"].exists && registration.isHittable {
+            recordPicker("Registration click not yet delivered")
+            registration.tap()
+        }
         try unlockProvider(register: true)
         XCTAssertTrue(safari.staticTexts["Registration verified"].waitForExistence(timeout: 30), "Actual WebAuthn registration must return a verified RP bound public key")
-        tap(safari.buttons["Use synthetic passkey"], timeout: 15)
+        let assertion = safari.buttons["Use synthetic passkey"]
+        XCTAssertTrue(assertion.waitForExistence(timeout: 15) && assertion.isHittable)
+        assertion.tap()
         try unlockProvider(register: false)
         let choice = NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "kiyo-fixture@example.invalid", "localhost")
         let first = safari.buttons.matching(choice).firstMatch
