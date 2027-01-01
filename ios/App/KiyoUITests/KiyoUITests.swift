@@ -762,10 +762,28 @@ final class KiyoFilesUITests: XCTestCase {
         XCTAssertNotNil(previous, "Actual previous generation in selected folder")
         XCTAssertNotNil(previous2, "Actual second previous generation in selected folder")
         // Restore the previous generation, not the original internal vault.
-        try XCTUnwrap(previous).tap()
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "자동백업")).firstMatch.waitForExistence(timeout: 20))
-        let backupPin = app.secureTextFields.matching(NSPredicate(format: "label CONTAINS %@", "PIN")).firstMatch
-        let backupPassword = app.secureTextFields.matching(NSPredicate(format: "label CONTAINS %@", "자동백업 비밀번호")).firstMatch
+        // Selecting an actual Files grid cell can merely select it first;
+        // prefer the displayed file name and wait for the actual dual-secret
+        // form, just as in the independently verified manual Files restore.
+        let previousName = name + ".prev1"
+        let previousFileLabel = app.staticTexts[previousName + ".json"].firstMatch
+        let hiddenExtensionLabel = app.staticTexts[previousName].firstMatch
+        if previousFileLabel.exists && previousFileLabel.isHittable { previousFileLabel.tap() }
+        else if hiddenExtensionLabel.exists && hiddenExtensionLabel.isHittable { hiddenExtensionLabel.tap() }
+        else { try XCTUnwrap(previous).tap() }
+        let backupPin = text(app, "PIN 번호", secure: true)
+        let backupPassword = text(app, "자동백업 비밀번호", secure: true)
+        if !backupPassword.waitForExistence(timeout: 8),
+           let stillVisible = visibleFileNode(app, previousName + ".json", timeout: 3)
+               ?? visibleFileNode(app, previousName, timeout: 3),
+           stillVisible.isHittable {
+            stillVisible.tap()
+        }
+        XCTAssertTrue(backupPassword.waitForExistence(timeout: 30),
+            "Previous Files generation must open the actual dual-secret form: \(app.debugDescription)")
+        XCTAssertTrue(backupPin.exists, "Previous generation also requires the original PIN")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", previousName)).firstMatch.exists,
+            "Selected file must be prev1, not current/internal vault: \(app.debugDescription)")
         fill(backupPin, "184726")
         fill(backupPassword, "SyntheticAutoBackup2027!")
         tap(button(app, "열기"))
