@@ -63,7 +63,7 @@
 | 확인 | 실행 위치 | 필수 |
 |------|-----------|------|
 | `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` | 로컬 + CI `test` 잡(PR 자동) | 필수 |
-| 웹 E2E (`npm run test:e2e`, Playwright) | CI(PR 자동) | 필수 |
+| 웹 E2E (`npm run test:e2e`, Playwright) 및 PR 기준 대비 시각 회귀 (`npm run test:visual -- --base <commit>`) | CI(PR 자동, `e2e-web` 동일 잡) | 필수 |
 | Android 단위 테스트 + release 빌드 | CI `android` 잡(PR 자동) | 필수 |
 | Android 에뮬레이터 E2E | `android-e2e` 워크플로. `master` 대상 PR(릴리스)에서만 자동 실행(문서만 바뀐 경우 제외). 새 커밋을 올리면 이전 실행은 취소되고 다시 돈다. `dev` 대상 PR과 push에서는 돌지 않는다 | 릴리스 PR에서 필수 (15~20분). `dev` 대상 PR은 필요할 때 PR 브랜치에서 수동 실행(`workflow_dispatch`) |
 | **버그 수정 시 회귀 테스트 포함** (`testing.md` §20: "고치기 전에 실패하고 고친 뒤 통과하는 테스트 하나 이상") | PR 설명/코드 리뷰에서 확인 | **버그 수정 PR만 필수** |

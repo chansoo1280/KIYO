@@ -1,4 +1,5 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+import { Buffer } from "node:buffer";
 import {
   toBase64,
   fromBase64,
@@ -26,6 +27,26 @@ describe("crypto.utils", () => {
       const result = toBase64(bytes);
       expect(result).toBe("AP+AQA==");
     });
+  });
+
+  describe("Base64 format on modern and legacy runtimes", () => {
+    it.each([0, 1, 2, 3, 16383, 16384, 16385, 256 * 1024])(
+      "keeps the exact standard padded encoding for a %i-byte subarray",
+      (length) => {
+        const buffer = Uint8Array.from({ length: length + 4 }, (_, i) => (i * 67 + 31) % 256);
+        const bytes = buffer.subarray(2, length + 2);
+        const expected = Buffer.from(bytes).toString("base64");
+        Object.defineProperty(bytes, "toBase64", { value: undefined, configurable: true });
+        expect(toBase64(bytes)).toBe(expected);
+        expect(fromBase64(expected)).toEqual(bytes);
+
+        const native = vi.fn(function (this: Uint8Array) { return Buffer.from(this).toString("base64"); });
+        Object.defineProperty(bytes, "toBase64", { value: native, configurable: true });
+        expect(toBase64(bytes)).toBe(expected);
+        expect(native).toHaveBeenCalledExactlyOnceWith();
+        expect(native.mock.contexts[0]).toBe(bytes);
+      },
+    );
   });
 
   describe("fromBase64", () => {
