@@ -25,6 +25,7 @@ class PasskeyTestActivity : Activity() {
         "io.github.chansoo1280.kiyo.passkey.service.KiyoCredentialProviderService")
     private lateinit var manager: CredentialManager
     private lateinit var status: TextView
+    private lateinit var scroll: ScrollView
     private val registered = linkedMapOf<String, SyntheticRp.Registered>()
     private var active: CancellationSignal? = null
 
@@ -48,12 +49,16 @@ class PasskeyTestActivity : Activity() {
         button("Get any") { get(null) }
         button("Get unknown") { get(null, true) }
         button("Cancel pending") { active?.cancel() }
-        setContentView(ScrollView(this).apply { addView(content) })
+        button("Create renamed A") { create("fixture-a-renamed", handleName = "fixture-a") }
+        button("Get renamed A") { get("fixture-a-renamed") }
+        scroll = ScrollView(this).apply { addView(content) }
+        setContentView(scroll)
     }
 
     private fun begin(): CancellationSignal? {
         if (active != null) return null
         status.text = "WAIT"
+        scroll.scrollTo(0, 0)
         return CancellationSignal().also { active = it }
     }
 
@@ -62,9 +67,9 @@ class PasskeyTestActivity : Activity() {
         status.text = label
     }
 
-    private fun create(name: String, algorithm: Int = -7, native: Boolean = false, rpId: String = SyntheticRp.RP_ID) {
+    private fun create(name: String, algorithm: Int = -7, native: Boolean = false, rpId: String = SyntheticRp.RP_ID, handleName: String = name) {
         val cancellation = begin() ?: return
-        val request = SyntheticRp.create(name, algorithm, native, rpId)
+        val request = SyntheticRp.create(name, algorithm, native, rpId, handleName)
         try {
             manager.createCredentialAsync(this, CreatePublicKeyCredentialRequest(
                 requestJson = request.json, clientDataHash = request.clientDataHash.takeUnless { native },

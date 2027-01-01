@@ -1,27 +1,15 @@
 import type { Account, AccountField } from "@/models/account";
 import type { AutofillSaveRequest } from "@/plugins/kiyoautofill";
 import { getAutofillTargets } from "@/models/autofillEligibility";
+import { matchesLoginIdentity, matchesLoginTarget } from "@/models/loginIdentity";
 import { BUILTIN_TEMPLATES } from "@/constants/builtinTemplates";
 import { websitePresets } from "@/constants/websitePresets";
 import { domainsMatch, normalizeDomain } from "@/utils/urlUtils";
 
 const LOGIN_TEMPLATE = BUILTIN_TEMPLATES[0];
 
-export const getLoginUsername = (account: Account): string =>
-  account.fields.find((field) => (field.type === "email" || field.type === "text") && !!field.value)
-    ?.value ?? "";
-
 const lastPasswordField = (account: Account): AccountField | undefined =>
   account.fields.filter((field) => field.type === "password").at(-1);
-
-function targetsRequest(account: Account, request: AutofillSaveRequest): boolean {
-  const { domain, packageNames } = getAutofillTargets(account);
-  if (request.webDomain) return domain !== null && domainsMatch(domain, request.webDomain);
-  return request.packageName !== null && packageNames.includes(request.packageName);
-}
-
-const sameUsername = (a: string, b: string): boolean =>
-  a.trim().toLowerCase() === b.trim().toLowerCase();
 
 export interface SaveMatches {
   alreadySaved: Account | null;
@@ -32,8 +20,7 @@ export function findSaveMatches(accounts: Account[], request: AutofillSaveReques
   const { username, password } = request;
   const candidates = accounts.filter(
     (account) =>
-      targetsRequest(account, request) &&
-      (!username || sameUsername(getLoginUsername(account), username)),
+      username ? matchesLoginIdentity(account, request, username) : matchesLoginTarget(getAutofillTargets(account), request),
   );
   return {
     alreadySaved:

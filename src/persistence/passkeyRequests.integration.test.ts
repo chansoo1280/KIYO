@@ -161,6 +161,27 @@ describe("018 배포용 패스키 브리지", () => {
     expect(bridge.api.addListener).not.toHaveBeenCalled();
   });
 
+  it("합성 Android 등록 요청의 네이버 이메일 별칭을 실제 볼트의 기존 아이디 계정에 저장한다", async () => {
+    await seed();
+    const before = useAccountStore.getState().accounts;
+    const original = before.find((row) => row.title === FILE)!;
+    const naver = { ...original, domain: "naver.com", fields: original.fields.map((f, i) =>
+      i === 0 ? { ...f, value: "fixture-id" } : f) };
+    await useAccountStore.getState().updateAccount(naver);
+    start();
+    await ready();
+    send(create("naver-alias", { rpId: "nid.naver.com", rpName: "NAVER fixture", userName: "fixture-id@naver.com" }));
+    await vi.waitFor(() => expect(bridge.api.completeCreate).toHaveBeenCalledTimes(1));
+    await finished();
+    for (const rows of [useAccountStore.getState().accounts, (await decoded()).accounts]) {
+      expect(rows.length).toBe(before.length);
+      const owner = rows.find((row) => row.id === original.id);
+      expect(owner?.fields).toEqual(naver.fields);
+      expect(owner?.passkeys?.[0]).toMatchObject({ rpId: "nid.naver.com", userName: "fixture-id@naver.com" });
+      expect(rows.filter((row) => row.id !== original.id)).toEqual(before.filter((row) => row.id !== original.id));
+    }
+  });
+
   it("콜드 시작에서 먼저 볼트 실제 상태를 확인하고 등록하며 동시 이벤트·재개로 중복 생성하지 않는다", async () => {
     await seed();
     send(create("cold"));

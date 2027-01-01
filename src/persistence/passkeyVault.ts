@@ -1,7 +1,7 @@
 import { decryptData, encryptData } from "@/crypto/encryption";
 import { fileTable } from "@/database/fileTable";
-import { preparePasskeyAccount, type AccountPasskey } from "@/models/passkey";
-import { findSaveMatches, loginTemplateIdOf } from "@/models/autofillSaveRequest";
+import { findPasskeyAccount, preparePasskeyAccount, type AccountPasskey } from "@/models/passkey";
+import { loginTemplateIdOf } from "@/models/autofillSaveRequest";
 import type { Account } from "@/models/account";
 import type { KiyoVaultData } from "@/models/vault";
 import { useAccountStore } from "@/store/accountStore";
@@ -79,14 +79,15 @@ export async function commitPasskey(request: PasskeyCommit): Promise<void> {
     }
     const { account, created, release } = preparePasskeyAccount(before.accounts, passkey, loginTemplateIdOf(before.templates));
     const attach = (accounts: Account[]): Account[] => {
+      if (accounts.some((a) => a.passkeys?.some((p) => p.id === passkey.id))) {
+        throw failure("PASSKEY_ALREADY_EXISTS");
+      }
+      const current = findPasskeyAccount(accounts, passkey);
       if (created) {
-        if (accounts.some((a) => a.id === account.id)) throw failure("PASSKEY_TARGET_CHANGED");
+        if (current || accounts.some((a) => a.id === account.id)) throw failure("PASSKEY_TARGET_CHANGED");
         return [account, ...accounts];
       }
-      const current = accounts.find((a) => a.id === account.id);
-      if (!current || current.createdAt !== account.createdAt ||
-          !findSaveMatches([current], { username: passkey.userName, webDomain: passkey.rpId,
-            password: "", packageName: null, appName: passkey.rpName }).sameUsername.length) {
+      if (!current || current.id !== account.id || current.createdAt !== account.createdAt) {
         throw failure("PASSKEY_TARGET_CHANGED");
       }
       return accounts.map((a) => a.id === account.id

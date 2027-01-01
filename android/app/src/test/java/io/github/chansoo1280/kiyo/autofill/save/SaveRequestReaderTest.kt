@@ -84,11 +84,22 @@ class SaveRequestReaderTest {
         assertNull(SaveRequestReader.read(listOf(loginStructure("io.github.chansoo1280.kiyo"))) { null })
     }
 
-    private fun loginStructure(packageName: String): AssistStructure {
+    @Test
+    fun `only the trusted browser carries the reported Naver web domain into a save request`() {
+        val browser = SaveRequestReader.read(listOf(loginStructure("com.android.chrome", "nid.naver.com"))) { null }!!
+        assertEquals("nid.naver.com", browser.webDomain)
+        assertNull(browser.packageName)
+        val app = SaveRequestReader.read(listOf(loginStructure("com.nhn.android.search", "nid.naver.com"))) { "NAVER fixture" }!!
+        assertNull(app.webDomain)
+        assertEquals("com.nhn.android.search", app.packageName)
+    }
+
+    private fun loginStructure(packageName: String, reportedDomain: String? = null): AssistStructure {
         val username = field(View.AUTOFILL_HINT_USERNAME, 0x21, "me@example.com")
         val password = field(View.AUTOFILL_HINT_PASSWORD, 0x81, "typed-secret")
         val root = mockk<ViewNode>(relaxed = true)
         stubCommon(root, listOf(username, password))
+        every { root.webDomain } returns reportedDomain
         every { root.className } returns "android.widget.LinearLayout"
         every { root.autofillId } returns null
         every { root.autofillHints } returns null
