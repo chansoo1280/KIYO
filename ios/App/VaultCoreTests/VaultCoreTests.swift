@@ -9,6 +9,37 @@ final class VaultCoreTests: XCTestCase {
         VaultRecord(id: name, fileName: name, fileData: #"{"version":1,"accounts":[{"id":1,"fields":[{"type":"password","value":"synthetic-only"}]}]}"#, encrypted: false, salt: nil, createdAt: 1, updatedAt: 1)
     }
 
+    func testOSPasskeysDefaultDeniedAndDiagnosticRequiresEveryFlag() {
+        XCTAssertFalse(NativePasskeyAvailability.isEnabled(simulator: true, info: [:]))
+        let capabilities: [String: Any] = ["ProvidesPasskeys": true]
+        let experimental: [String: Any] = [
+            "KiyoSimulatorPasskeysEnabled": true,
+            "KiyoProviderSimulatorOnly": true,
+            "KiyoSharedVaultEnabled": true,
+            "ASCredentialProviderExtensionCapabilities": capabilities,
+            "NSExtension": [
+                "NSExtensionAttributes": ["ASCredentialProviderExtensionCapabilities": capabilities]
+            ]
+        ]
+        XCTAssertTrue(NativePasskeyAvailability.isEnabled(simulator: true, info: experimental))
+        XCTAssertFalse(NativePasskeyAvailability.isEnabled(simulator: false, info: experimental), "Never enable on a physical device")
+        for flag in ["KiyoSimulatorPasskeysEnabled", "KiyoProviderSimulatorOnly", "KiyoSharedVaultEnabled"] {
+            var denied = experimental
+            denied[flag] = false
+            XCTAssertFalse(NativePasskeyAvailability.isEnabled(simulator: true, info: denied))
+        }
+        for key in ["ASCredentialProviderExtensionCapabilities", "NSExtension"] {
+            var denied = experimental
+            denied.removeValue(forKey: key)
+            XCTAssertFalse(NativePasskeyAvailability.isEnabled(simulator: true, info: denied))
+        }
+        var denied = experimental
+        denied["ASCredentialProviderExtensionCapabilities"] = ["ProvidesPasskeys": false]
+        XCTAssertFalse(NativePasskeyAvailability.isEnabled(simulator: true, info: denied))
+        denied = experimental
+        denied["NSExtension"] = ["NSExtensionAttributes": ["ASCredentialProviderExtensionCapabilities": ["ProvidesPasskeys": false]]]
+        XCTAssertFalse(NativePasskeyAvailability.isEnabled(simulator: true, info: denied))
+    }
     func testDeviceEncryptedStorageAndReadAfterRecreation() throws {
         let dir = temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: dir) }

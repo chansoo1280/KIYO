@@ -18,14 +18,15 @@ entitlements = {
   plist = Xcodeproj::Plist.read_from_path(info)
   plist.merge!({ "KiyoSharedVaultEnabled" => true, "KiyoProviderSimulatorOnly" => true,
                  "KiyoAppGroup" => group, "KiyoKeychainGroup" => group })
-  if ENV["KIYO_SIMULATOR_TEST_PASSKEYS"] == "1"
-    plist["KiyoSimulatorPasskeysEnabled"] = true
-    # Apple requires capabilities in both app and extension Info.plist.
-    plist["ASCredentialProviderExtensionCapabilities"] = { "ProvidesPasskeys" => true, "ProvidesPasswords" => true, "ShowsConfigurationUI" => true }
-    if folder == "CredentialProvider"
-      plist["NSExtension"]["NSExtensionAttributes"] ||= {}
-      plist["NSExtension"]["NSExtensionAttributes"]["ASCredentialProviderExtensionCapabilities"] = { "ProvidesPasskeys" => true, "ProvidesPasswords" => true, "ShowsConfigurationUI" => true }
-    end
+  # The default is password-only. Only the explicit manual diagnostic can
+  # advertise experimental passkeys on a disposable simulator.
+  passkeys = ENV["KIYO_SIMULATOR_TEST_PASSKEYS"] == "1"
+  plist["KiyoSimulatorPasskeysEnabled"] = passkeys
+  capabilities = { "ProvidesPasskeys" => passkeys, "ProvidesPasswords" => true, "ShowsConfigurationUI" => true }
+  plist["ASCredentialProviderExtensionCapabilities"] = capabilities
+  if folder == "CredentialProvider"
+    plist["NSExtension"]["NSExtensionAttributes"] ||= {}
+    plist["NSExtension"]["NSExtensionAttributes"]["ASCredentialProviderExtensionCapabilities"] = capabilities
   end
   Xcodeproj::Plist.write_to_path(plist, info)
   Xcodeproj::Plist.write_to_path(entitlements, File.join(directory, "SimulatorProvider.entitlements"))

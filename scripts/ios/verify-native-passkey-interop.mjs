@@ -23,6 +23,10 @@ const authData = decode(fixture.registrationAuthData);
 const rpHash = Buffer.from(await subtle.digest("SHA-256", Buffer.from("localhost")));
 assert.deepEqual(authData.subarray(0,32),rpHash);
 assert.equal(authData[32],0x4d);
+// Backup eligibility is not proof of actual backup. Never set BS for this fresh fixture.
+assert.equal(authData[32] & 0x08, 0x08);
+assert.equal(authData[32] & 0x10, 0);
+assert.equal(decode(fixture.assertionAuthData)[32], 0x0d);
 assert.deepEqual(authData.subarray(33,37),Buffer.alloc(4));
 assert.equal(authData.subarray(37,53).toString("hex"),"3a662a79e25047d2bfc56c27cfbc3956");
 assert.equal(authData.readUInt16BE(53),32);

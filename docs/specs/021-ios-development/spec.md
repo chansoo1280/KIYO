@@ -1,7 +1,7 @@
 # iOS 개발 검증 스펙 (021)
 
-- 상태: iOS 실제 Xcode 빌드/확장 컴파일 완료, Simulator 보안 코어 10/10 통과(App-host Keychain 포함). 사용자 화면 E2E 재검증 중. 실기기 미검증.
-- 사용자 결정: App Store 출시·실기기 서명은 보류하고 iOS 개발/Simulator E2E를 진행한다.
+- 상태: iOS 실제 Xcode/Simulator 기본 앱·비밀번호 자동완성·파일·클립보드 등 실제 E2E 통과 증거 확보, 지원 범위 최종 CI 재검증 중. 실기기 및 iOS OS 패스키 미지원.
+- 사용자 결정: App Store 출시·실기기 서명은 보류하고 iOS 개발/Simulator E2E를 진행한다. 2027-01-01 사용자는 iOS 시스템 패스키를 보류하고 실제 비밀번호 자동완성까지 마무리하기로 결정했다.
 - 원칙: `docs/reviews/2026-12-31-ios-support-feasibility.md` 조사, 기존 Android 보안 정책 유지. 별도 iOS 작업 브랜치에서만 변경.
 
 ## 범위와 수용 기준
@@ -12,10 +12,10 @@
 | 저장 | native `KiyoVaultStore`가 iOS에서 유일 원본. 기기 내 AES-GCM wrapper + 기존 PIN envelope | 원본 암호화 형식 및 데이터 이식성 유지. revision 일치 조건/원자 저장/실패 시 IndexedDB fallback 금지. Xcode XCTest + TS 브리지 mock |
 | 생체인증 | `KiyoSecureKey`, Keychain access control biometryCurrentSet + WhenPasscodeSetThisDeviceOnly | 시뮬레이터 native UI/키 접근 별도 검증. 실제 Face ID 보안/기기 암호 삭제는 실기기 필요 |
 | 파일 | UIDocumentPicker, 사용자 선택 import/export; security scoped bookmark 자동백업, 3세대 회전 | 파일 저장 및 기존 암호화 백업 복원 호환. 권한 회수·폴더 이동·강제 종료는 후속 Simulator 및 실기기 테스트 |
-| clipboard | UIPasteboard localOnly, expirationDate, 복사값 변경 시 타 앱 값 삭제 금지 | native Simulator/실기기 동작 검증 필요 |
+| clipboard | UIPasteboard localOnly, expirationDate, 복사값 변경 시 타 앱 값 삭제 금지 | 실제 Safari paste 양성 대조, 30초 만료 및 다른 앱 값 보존 Simulator E2E. 실기기 미검증. |
 | 외부 통신 | 기존 CSP를 iOS에서 더 강화(connect-src none), WKWebView 콘텐츠 규칙; native 네트워크 요청 없음 | Android INTERNET 권한 차단과 동일하지 않음. 외부 통신/스크린샷 차단 보장 문구 금지 |
-| 자동완성 provider | 별도 Swift extension target, 엄격 domain match, PIN 확인·revision 확인, 의도적 fail-closed 비활성 | CI에서 unsigned *컴파일만* 및 조회 코어 XCTest. 앱에 embed/enable/설정 쓰기 하지 않음. 최초 실기기 provider 검증은 유료 Apple Developer Program 필요 |
-| 패스키 | 기존 encrypted PKCS#8 데이터 import/export 유지, Swift 서명 코어 및 RP 불일치 거절 XCTest 추가 | **iOS OS 패스키 등록/assertion 미구현 및 미검증**, ProvidesPasskeys 선언 금지. 기존 Android 경로 변경 없음 |
+| 자동완성 provider | 별도 Swift extension, 정확 도메인·PIN·revision·암호화 볼트. 기본 private/device 빌드는 비활성. | 별도 simulator-only App Group/Keychain 및 실제 OS 활성/해제, Safari password AutoFill E2E. 실제 기기 지원·서명·native 비밀번호 저장 요청 미검증. |
+| 패스키 | 기존 encrypted PKCS#8 데이터 import/export 유지, Swift 서명 코어·상호운용·RP 불일치 거절 검증 | **iOS OS 패스키 보류/미지원**. 기본 app/extension ProvidesPasskeys=false 및 runtime fail closed. 명시적 manual diagnostic만 실험 경로(실제 OS NotAllowedError 증거 기록). Android 경로 변경 없음. |
 
 ## 저장 설계
 
@@ -159,3 +159,12 @@ iOS 네이티브 라이선스: @capacitor/ios가 앱 화면 그룹에 섞이지 
 실제 CI 통과 판정에는 fixture의 독립 서명 검증뿐 아니라 simulator-only KIYO passkey-registration 및 passkey-list 또는 passkey-identity-request, show-pin 상수 이벤트 관측도 필요하다. 비밀번호 callback만으로 대체하지 않는다.
 
 - 8cd1765e 독립 run 53078222565: 실제 첫 클릭 준비상태가 남아 정상 1회 재클릭 후 Safari Registration pending 및 OS가 KIYO에 저장한다는 실제 화면 확인(스크린샷 증거), Add Passkey 선택, 실제 KIYO passkey-registration 및 show-pin callback 관측, 실제 PIN 입력과 등록 버튼 tap까지 도달했다. 이후 Safari Registration verified를 30초 안에 얻지 못해 실패. native core13/13·WebCrypto 상호운용·strict TLS·설치 양쪽 capability는 PASS, registration/assertion은 완료가 아니다. 이전 진단에서는 PIN action/commit/response 별도 상수 event가 없었으므로 미확인 구간을 직접 관측한다. 실제 키나 PIN, 도메인·계정 값을 로그에 추가하지 않는다. Safari의 실제 RP 90초 요청 제한에 맞춰 결과/실패 이유를 최대95초 기다리고, 명시적 성공만 허용한다. 실패를 기록하고 서명을 건너뛰어 성공 처리하지 않는다. 8cd 공통 CI 53078224207 전체4 jobs 및 strict visual 승인2만 PASS; fcafd 일반 앱600초 재검증 53077115383 PASS.
+
+- 31d77cb0 실제 run 53080778594에서 OS의 KIYO 저장 대상 확인→Add Passkey→KIYO 등록 callback→실제 PIN action, PIN 인증, registration material 생성, 암호화 볼트 CAS commit, completeRegistrationRequest 응답 호출을 모두 확인했다. 바로 뒤 Safari가 NotAllowedError를 표시했고 RP 등록/서명 검증은 실패했다. 실제 저장된 합성 credential의 RP 등록이 확인됐다고 간주하지 않는다. 기존 기록/계정 덮어쓰기·추정 rollback 없음.
+- 공식 계약: Apple 문서 https://developer.apple.com/documentation/authenticationservices/ascredentialproviderextensioncontext/completeregistrationrequest%28using%3Acompletionhandler%3A%29 에서 completion handler Bool은 cleanup의 조기 종료(expired)이지 RP 승인 성공이 아니므로 분리 관측한다. Apple Systems Engineer https://developer.apple.com/forums/thread/745605 에서 BE/BS 모두 요구한다고 설명하고, Apple DTS https://developer.apple.com/forums/thread/813844 에서 2026-11에도 기기 전용 credential 제한이 고의적인 설계라고 답변했다. W3C https://www.w3.org/TR/webauthn-3/#sctn-credential-backup 의 BE는 backup 가능 여부, BS는 실제 현재 백업 여부이다. KIYO Android/iOS는 등록 0x4d, 인증 0x0d, 즉 BE=1, BS=0인 정확한 상태를 사용한다. 새로운 credential는 독립 백업이 보장되지 않아 OS 통과만을 위해 BS=1을 허위 설정하지 않는다. 동일한 NotAllowedError의 별도 사례 https://developer.apple.com/forums/thread/787629 는 필수 flag 누락을 보고한다. 우리 OS에서의 정확한 validation error는 disposable simulator의 Apple Authorization 로그에서 고정된 분류(이름, RP, credential ID/hash 및 raw 로그 제외)만 추가 관측한다. 근거가 나오기 전까지 OS 실제 registration/assertion은 미완, 기존 네이티브 core와 WebCrypto 상호운용 성공만 별도로 표기한다.
+
+## 2027-01-01 사용자 결정: 시스템 패스키 보류/지원 범위 확정
+- 기본/실기기 소스 App 및 extension의 ProvidesPasskeys=false, KiyoSimulatorPasskeysEnabled=false. 기본 private 빌드는 실제 기기 provider와 password advertisement 또한 비활성이다. simulator-only password provider full/safari suite에는 ProvidesPasswords=true, ProvidesPasskeys=false; 실제 설치된 App/embedded extension plist/flag 검사 실패는 CI 실패다. native 등록, 인증, 목록 callback 모두 runtime guard로 거절하며 비-simulator는 어떤 flag에도 비활성이다.
+- 일반 지원 범위 full suite는 실제 앱 CRUD/PIN/자동잠금, 수동 Files/자동 backup, 생체 실패·취소, native core/portable WebCrypto, 실제 OS provider 활성·해제, Safari 비밀번호 자동완성, clipboard 양성대조/만료/다른 앱 값 보존을 유지한다. OS passkey는 이 suite의 성공 판정에 포함하지 않고, 별도의 수동 suite=passkey만 명시적 실험 광고/실제 registration+assertion 및 실제 KIYO callback gate를 유지한다. diagnostic failure를 성공/skip으로 바꾸지 않는다.
+- 실제 31d77cb0의 registration 요청·PIN·key material·CAS commit·OS response 호출에 이어 발생한 Safari NotAllowedError와 Apple/W3C backup state 근거를 위에 기록했다. 저장된 합성 credential가 RP 등록에 성공한 것으로 간주하지 않으며 사용자 실제 credential rollback/overwrite를 하지 않는다. 기본 앱의 내보내기와 가져오기에 포함된 portable passkey 자료는 유지한다. iOS 설정의 패스키 메뉴 및 Android 전용 기능은 제공하지 않고 iOS 비밀번호 자동완성 화면에서 패스키 미지원/백업에 포함된 데이터 보존을 명시한다.
+- 실제 iPhone/서명/App Store, 실제 Face ID 성공·재등록, OS native password save 및 third-party app association은 검증되지 않았으므로 지원을 주장하지 않는다. 이번 범위는 simulator 개발 검증용이며 Android에서 기존 OS 패스키 동작/암호 포맷은 변경하지 않는다.

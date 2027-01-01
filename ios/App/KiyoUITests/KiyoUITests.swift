@@ -342,6 +342,7 @@ final class KiyoProviderUITests: XCTestCase {
     }
     private func activateProvider(_ app: XCUIApplication) {
         tap(button(app, "설정"))
+        XCTAssertFalse(app.links["패스키"].exists, "iOS system passkey settings must not be advertised")
         let autofill = app.links.matching(NSPredicate(format: "label BEGINSWITH %@", "비밀번호 자동완성")).firstMatch
         tap(autofill)
         let ready = app.staticTexts["Simulator 개발 검증 전용입니다. 실제 기기 지원은 제공하지 않습니다."]
@@ -358,6 +359,7 @@ final class KiyoProviderUITests: XCTestCase {
         }
         XCTAssertTrue(ready.waitForExistence(timeout: 25),
             "Actual simulator provider capability must be available: \(app.debugDescription)")
+        XCTAssertTrue(app.staticTexts["iOS에서는 패스키를 사용할 수 없습니다. 백업에 포함된 패스키는 그대로 보존됩니다."].waitForExistence(timeout: 10), "Unsupported native passkeys must be explicit")
         tap(button(app, "사용"))
         let pinConfirmation = app.secureTextFields.firstMatch
         tap(pinConfirmation)

@@ -24,6 +24,10 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSFaceIDUsageDescription</key>
     <string>볼트의 잠금 해제에 Face ID를 사용합니다.</string>
+    <key>KiyoSimulatorPasskeysEnabled</key>
+    <false/>
+    <key>ASCredentialProviderExtensionCapabilities</key>
+    <dict><key>ProvidesPasskeys</key><false/><key>ProvidesPasswords</key><false/></dict>
     <key>KiyoSharedVaultEnabled</key>
     <false/>
     <key>LSRequiresIPhoneOS</key>

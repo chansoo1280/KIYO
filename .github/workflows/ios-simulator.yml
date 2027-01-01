@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       suite:
-        description: "Full iOS simulator suite, focused Safari all, or isolated OS passkey diagnosis"
+        description: "Supported password-only full suite, Safari password/clipboard, or explicit unsupported OS passkey diagnostic"
         type: choice
         options: [full, safari, passkey]
         default: full
@@ -67,6 +67,16 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:VaultCoreTests -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 240 -resultBundlePath "$RUNNER_TEMP/KiyoCore.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test-without-building | tee "$RUNNER_TEMP/kiyo-core.log"
+      - name: Verify installed default private iOS app does not advertise credentials
+        if: ${{ !cancelled() && steps.native_core.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          app="$(xcrun simctl get_app_container "$SIMULATOR_ID" io.github.chansoo1280.kiyo app)"
+          test "$(plutil -extract KiyoSimulatorPasskeysEnabled raw "$app/Info.plist")" = false
+          test "$(plutil -extract ASCredentialProviderExtensionCapabilities.ProvidesPasskeys raw "$app/Info.plist")" = false
+          test "$(plutil -extract ASCredentialProviderExtensionCapabilities.ProvidesPasswords raw "$app/Info.plist")" = false
+          test ! -d "$app/PlugIns/CredentialProvider.appex"
+          echo "Default private iOS build advertises neither passwords nor passkeys"
       - name: Verify native-generated portable passkey with WebCrypto
         if: ${{ !cancelled() && steps.native_core.outcome == 'success' }}
         run: |
@@ -131,7 +141,9 @@ jobs:
       - name: Configure simulator-only real provider (no provisioning profile)
         id: provider_config
         if: ${{ !cancelled() && steps.native_build.outcome == 'success' }}
-        run: KIYO_SIMULATOR_TEST_PASSKEYS=1 ruby scripts/ios/configure-provider-simulator.rb
+        env:
+          KIYO_SIMULATOR_TEST_PASSKEYS: ${{ inputs.suite == 'passkey' && '1' || '0' }}
+        run: ruby scripts/ios/configure-provider-simulator.rb
       - name: Build isolated provider app and XCTest targets for passkey diagnosis
         id: isolated_provider_build
         if: ${{ !cancelled() && steps.provider_config.outcome == 'success' && inputs.suite == 'passkey' }}
@@ -146,7 +158,7 @@ jobs:
           set -o pipefail
           xcrun simctl uninstall "$SIMULATOR_ID" io.github.chansoo1280.kiyo || true
           xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:KiyoUITests/KiyoProviderUITests/testActualSystemProviderActivationAndRevoke -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 420 -resultBundlePath "$RUNNER_TEMP/KiyoProvider.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test | tee "$RUNNER_TEMP/kiyo-provider.log"
-      - name: Actual Safari password AutoFill and passkey using loopback fixtures
+      - name: ${{ inputs.suite == 'passkey' && 'Experimental actual OS passkey diagnostic (unsupported)' || 'Supported actual Safari password AutoFill and clipboard' }}
         if: ${{ !cancelled() && (steps.provider_ui.outcome == 'success' || steps.isolated_provider_build.outcome == 'success') }}
         env:
           KIYO_DIAGNOSTIC_SUITE: ${{ inputs.suite || 'full' }}
@@ -171,24 +183,37 @@ jobs:
             "$OPENSSL_BIN" s_client -connect 127.0.0.1:18765 -CAfile "$tls/ca.pem" -verify_return_error -verify_ip 127.0.0.1 </dev/null
             exit 1
           fi
-          # Both real Safari journeys run independently; a failing password test
-          # must not suppress the WebAuthn registration and signed assertion test.
+          # Normal full/safari runs verify password-only installed capabilities.
+          # Native OS passkeys are explicitly deferred and not part of supported
+          # E2E. The separate manual diagnostic remains an honest failing test
+          # until OS acceptance is solved, never a skipped or passing substitute.
           password_status=0
           passkey_status=0
           clipboard_status=0
-          if [ "$KIYO_DIAGNOSTIC_SUITE" != passkey ]; then
-            xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:KiyoUITests/KiyoProviderUITests/testActualSafariPasswordAutoFill -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 420 -resultBundlePath "$RUNNER_TEMP/KiyoSafari.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test-without-building | tee "$RUNNER_TEMP/kiyo-safari.log" || password_status=$?
-            xcrun simctl uninstall "$SIMULATOR_ID" io.github.chansoo1280.kiyo || true
-          fi
-          xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:KiyoUITests/KiyoProviderUITests/testActualSafariPasskeyRegistrationAndAssertion -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 420 -resultBundlePath "$RUNNER_TEMP/KiyoPasskey.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test-without-building | tee "$RUNNER_TEMP/kiyo-passkey.log" || passkey_status=$?
-          # Verify the actual installed app and embedded extension advertised passkeys.
-          if installed="$(xcrun simctl get_app_container "$SIMULATOR_ID" io.github.chansoo1280.kiyo app)" &&
-             [ "$(plutil -extract ASCredentialProviderExtensionCapabilities.ProvidesPasskeys raw "$installed/Info.plist")" = true ] &&
-             [ "$(plutil -extract NSExtension.NSExtensionAttributes.ASCredentialProviderExtensionCapabilities.ProvidesPasskeys raw "$installed/PlugIns/CredentialProvider.appex/Info.plist")" = true ]; then
-            echo "Installed simulator App and CredentialProvider both advertise ProvidesPasskeys=true"
+          capability_status=0
+          if [ "$KIYO_DIAGNOSTIC_SUITE" = passkey ]; then
+            expected_passkeys=true
+            echo "::notice::Explicit experimental OS passkey diagnostic; not supported in product builds."
+            xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:KiyoUITests/KiyoProviderUITests/testActualSafariPasskeyRegistrationAndAssertion -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 420 -resultBundlePath "$RUNNER_TEMP/KiyoPasskey.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test-without-building | tee "$RUNNER_TEMP/kiyo-passkey.log" || passkey_status=$?
           else
-            echo "Installed simulator App/extension passkey capability missing or inaccessible"
-            passkey_status=1
+            expected_passkeys=false
+            echo "::notice::Supported iOS suite: native passkeys are explicitly deferred; normal OS provider must not advertise them."
+            xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:KiyoUITests/KiyoProviderUITests/testActualSafariPasswordAutoFill -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 420 -resultBundlePath "$RUNNER_TEMP/KiyoSafari.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test-without-building | tee "$RUNNER_TEMP/kiyo-safari.log" || password_status=$?
+          fi
+          # Inspect the actual installed app and embedded extension, not just
+          # source plists. Both feature flag and capability must match the suite.
+          if installed="$(xcrun simctl get_app_container "$SIMULATOR_ID" io.github.chansoo1280.kiyo app)" &&
+             [ "$(plutil -extract KiyoSimulatorPasskeysEnabled raw "$installed/Info.plist")" = "$expected_passkeys" ] &&
+             [ "$(plutil -extract KiyoSimulatorPasskeysEnabled raw "$installed/PlugIns/CredentialProvider.appex/Info.plist")" = "$expected_passkeys" ] &&
+             [ "$(plutil -extract ASCredentialProviderExtensionCapabilities.ProvidesPasskeys raw "$installed/Info.plist")" = "$expected_passkeys" ] &&
+             [ "$(plutil -extract ASCredentialProviderExtensionCapabilities.ProvidesPasskeys raw "$installed/PlugIns/CredentialProvider.appex/Info.plist")" = "$expected_passkeys" ] &&
+             [ "$(plutil -extract NSExtension.NSExtensionAttributes.ASCredentialProviderExtensionCapabilities.ProvidesPasskeys raw "$installed/PlugIns/CredentialProvider.appex/Info.plist")" = "$expected_passkeys" ] &&
+             [ "$(plutil -extract ASCredentialProviderExtensionCapabilities.ProvidesPasswords raw "$installed/Info.plist")" = true ] &&
+             [ "$(plutil -extract NSExtension.NSExtensionAttributes.ASCredentialProviderExtensionCapabilities.ProvidesPasswords raw "$installed/PlugIns/CredentialProvider.appex/Info.plist")" = true ]; then
+            echo "Installed simulator App and CredentialProvider both advertise ProvidesPasskeys=$expected_passkeys and ProvidesPasswords=true"
+          else
+            echo "Installed simulator App/extension capabilities do not match requested suite"
+            capability_status=1
           fi
           if [ "$KIYO_DIAGNOSTIC_SUITE" != passkey ]; then
             xcrun simctl uninstall "$SIMULATOR_ID" io.github.chansoo1280.kiyo || true
@@ -198,10 +223,19 @@ jobs:
           # extension. Do not collect general OS or real-user data.
           xcrun simctl spawn "$SIMULATOR_ID" log show --last 30m --style compact --predicate 'subsystem == "io.github.chansoo1280.kiyo.simulator-provider"' > "$RUNNER_TEMP/kiyo-provider-events.log" || true
           cat "$RUNNER_TEMP/kiyo-provider-events.log"
+          # Apple DTS recommends AuthenticationServices Authorization diagnostics.
+          # Disposable simulator only. Extract only predetermined, non-sensitive
+          # validation message classifications; do not upload raw system logs,
+          # domains, identities, hashes, or credential metadata.
+          if [ "$KIYO_DIAGNOSTIC_SUITE" = passkey ] && [ "$passkey_status" -ne 0 ]; then
+            xcrun simctl spawn "$SIMULATOR_ID" log show --last 15m --info --style compact --predicate 'category == "Authorization" AND subsystem CONTAINS "com.apple.AuthenticationServices" AND (eventMessage CONTAINS[c] "AuthData is missing a required flag" OR eventMessage CONTAINS[c] "Returned credential failed validation" OR eventMessage CONTAINS[c] "AuthorizationError Code=14" OR eventMessage CONTAINS[c] "attestation object" OR eventMessage CONTAINS[c] "client data hash")' |
+              grep -Eio 'AuthData is missing a required flag|Returned credential failed validation|AuthorizationError Code=14|attestation object|client data hash' |
+              sort | uniq -c | tee "$RUNNER_TEMP/kiyo-passkey-validation-classifications.log" || true
+          fi
           # Never claim real passkey success based on a different system
           # provider's WebAuthn response. Require our actual OS callbacks in
           # addition to the independent fixture's cryptographic verification.
-          if [ "$passkey_status" -eq 0 ] && {
+          if [ "$KIYO_DIAGNOSTIC_SUITE" = passkey ] && [ "$passkey_status" -eq 0 ] && {
             ! grep -q 'passkey-registration' "$RUNNER_TEMP/kiyo-provider-events.log" ||
             ! grep -Eq 'passkey-list|passkey-identity-request' "$RUNNER_TEMP/kiyo-provider-events.log" ||
             ! grep -q 'show-pin' "$RUNNER_TEMP/kiyo-provider-events.log";
@@ -209,7 +243,7 @@ jobs:
             echo "KIYO real OS passkey registration/assertion callbacks not observed"
             passkey_status=1
           fi
-          test "$password_status" -eq 0 && test "$passkey_status" -eq 0 && test "$clipboard_status" -eq 0
+          test "$capability_status" -eq 0 && test "$password_status" -eq 0 && test "$passkey_status" -eq 0 && test "$clipboard_status" -eq 0
       - name: Upload failure evidence
         if: failure()
         uses: actions/upload-artifact@v4
@@ -232,5 +266,6 @@ jobs:
             ${{ runner.temp }}/kiyo-clipboard.log
             ${{ runner.temp }}/kiyo-loopback.log
             ${{ runner.temp }}/kiyo-provider-events.log
+            ${{ runner.temp }}/kiyo-passkey-validation-classifications.log
           retention-days: 3
           if-no-files-found: ignore

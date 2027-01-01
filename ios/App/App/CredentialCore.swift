@@ -61,6 +61,24 @@ struct ProviderPINLimiter {
 }
 
 
+// Default-deny: distribution builds and password-only simulator builds cannot
+// register or return OS passkeys. A dedicated simulator diagnostic must opt in
+// through every flag, including the actual extension capability declaration.
+struct NativePasskeyAvailability {
+    static func isEnabled(simulator: Bool, info: [String: Any]) -> Bool {
+        guard simulator,
+              info["KiyoSimulatorPasskeysEnabled"] as? Bool == true,
+              info["KiyoProviderSimulatorOnly"] as? Bool == true,
+              info["KiyoSharedVaultEnabled"] as? Bool == true,
+              let appCapabilities = info["ASCredentialProviderExtensionCapabilities"] as? [String: Any],
+              appCapabilities["ProvidesPasskeys"] as? Bool == true,
+              let extensionInfo = info["NSExtension"] as? [String: Any],
+              let attributes = extensionInfo["NSExtensionAttributes"] as? [String: Any],
+              let capabilities = attributes["ASCredentialProviderExtensionCapabilities"] as? [String: Any] else { return false }
+        return capabilities["ProvidesPasskeys"] as? Bool == true
+    }
+}
+
 struct NativePasskeyCore {
     struct Assertion {
         let authenticatorData: Data
@@ -106,8 +124,8 @@ struct NativePasskeyCore {
         return der(0x30, Data([0x02, 0x01, 0x00]) + der(0x30, algorithm) + der(0x04, inner))
     }
 
-    // Called only after explicit user verification in eventual provider wiring.
-    // In this stage this core is tested but the OS passkey capability is not advertised.
+    // Called only after explicit user verification in the provider.
+    // Simulator-only OS passkey capability; device distribution remains off.
     static func registration(verifiedRP: String, userHandle: Data, clientDataHash: Data, supportsES256: Bool) throws -> Registration {
         guard supportsES256, PasswordCredentialLookup.domain(verifiedRP, isURL: false) == verifiedRP,
               (1...64).contains(userHandle.count), clientDataHash.count == 32 else { throw VaultCoreError.invalidCredential }
@@ -123,6 +141,10 @@ struct NativePasskeyCore {
         let product = UUID(uuidString: "3a662a79-e250-47d2-bfc5-6c27cfbc3956")!
         let productBytes = withUnsafeBytes(of: product.uuid) { Data($0) }
         var auth = Data(SHA256.hash(data: Data(verifiedRP.utf8)))
+        // UP, UV, BE, AT set; BS intentionally clear. KIYO supports portable
+        // encrypted exports but a freshly generated credential is not
+        // guaranteed to have an actual independent backup. Never fabricate BS
+        // merely to satisfy an OS validator (WebAuthn 3 §6.1.3).
         auth += Data([0x4d, 0, 0, 0, 0]) + productBytes + Data([0, 32]) + credentialID
         var cose = Data([0xa5, 0x01, 0x02, 0x03, 0x26, 0x20, 0x01, 0x21, 0x58, 0x20])
         cose.append(point.subdata(in: 1..<33))

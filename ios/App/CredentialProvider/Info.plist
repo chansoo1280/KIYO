@@ -8,11 +8,14 @@
 <key>CFBundlePackageType</key><string>XPC!</string>
 <key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
 <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
+<key>KiyoSimulatorPasskeysEnabled</key><false/>
+<key>ASCredentialProviderExtensionCapabilities</key><dict><key>ProvidesPasskeys</key><false/><key>ProvidesPasswords</key><false/></dict>
 <key>KiyoSharedVaultEnabled</key><false/>
 <key>KiyoAppGroup</key><string>group.io.github.chansoo1280.kiyo</string>
 <key>KiyoKeychainGroup</key><string>$(AppIdentifierPrefix)io.github.chansoo1280.kiyo.shared</string>
 <key>NSExtension</key><dict>
 <key>NSExtensionPointIdentifier</key><string>com.apple.authentication-services-credential-provider-ui</string>
+<key>NSExtensionAttributes</key><dict><key>ASCredentialProviderExtensionCapabilities</key><dict><key>ProvidesPasskeys</key><false/><key>ProvidesPasswords</key><false/></dict></dict>
 <key>NSExtensionPrincipalClass</key><string>$(PRODUCT_MODULE_NAME).CredentialProviderViewController</string>
 </dict>
 </dict></plist>

@@ -8,6 +8,7 @@ import Button from "@/components/Button";
 import { PinConfirmDialog } from "./PinConfirmDialog";
 
 const unavailable: IOSProviderStatus = { available: false, enabled: false, osEnabled: false };
+const passkeyNotice = "iOS에서는 패스키를 사용할 수 없습니다. 백업에 포함된 패스키는 그대로 보존됩니다.";
 export function IOSProviderSection() {
   const { activeFileName, cryptoKey } = useSessionStore();
   const [status, setStatus] = useState(unavailable);
@@ -32,10 +33,11 @@ export function IOSProviderSection() {
     catch { setError("자동완성을 해제하지 못했습니다."); }
     finally { setBusy(false); }
   };
-  if (!status.available) return <SettingsSection><SettingsRow label="자동완성 서비스"><span className="text-xs text-[var(--color-text-muted)]">iOS 시스템 자동완성은 개발 검증 중입니다.</span></SettingsRow></SettingsSection>;
+  if (!status.available) return <SettingsSection><SettingsRow label="자동완성 서비스"><span className="text-xs text-[var(--color-text-muted)]">iOS 시스템 자동완성은 개발 검증 중입니다.</span></SettingsRow><p className="text-xs text-[var(--color-text)]">{passkeyNotice}</p></SettingsSection>;
   return <>
     <SettingsSection>
       <p className="text-sm text-[var(--color-text)]">Simulator 개발 검증 전용입니다. 실제 기기 지원은 제공하지 않습니다.</p>
+      <p className="text-xs text-[var(--color-text)]">{passkeyNotice}</p>
       <SettingsRow label="현재 암호화 볼트 사용"><Button label={status.enabled ? "해제" : "사용"} disabled={busy || !cryptoKey} onClick={() => status.enabled ? void disable() : setConfirm(true)} /></SettingsRow>
       <SettingsRow label="OS 자동완성 공급자"><span role="status">{status.osEnabled ? "시스템 활성화됨" : "시스템 비활성화됨"}</span></SettingsRow>
       <SettingsRow label="시스템 활성화"><Button label="시스템 공급자 활성화" disabled={!status.enabled || status.osEnabled} onClick={() => void KiyoIOSProvider.requestSystemEnable().then(refresh, () => setError("시스템 활성화 요청에 실패했습니다."))} /></SettingsRow>

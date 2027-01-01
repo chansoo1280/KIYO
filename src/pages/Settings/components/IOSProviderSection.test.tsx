@@ -20,6 +20,7 @@ describe("iOS Simulator provider configuration UI (mock bridge only)", () => {
   test("private build keeps provider unavailable and does not request system permissions", async () => {
     render(<IOSProviderSection />);
     expect(await screen.findByText("iOS 시스템 자동완성은 개발 검증 중입니다.")).toBeInTheDocument();
+    expect(screen.getByText("iOS에서는 패스키를 사용할 수 없습니다. 백업에 포함된 패스키는 그대로 보존됩니다.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "사용" })).not.toBeInTheDocument();
     expect(KiyoIOSProvider.enable).not.toHaveBeenCalled();
     expect(KiyoIOSProvider.requestSystemEnable).not.toHaveBeenCalled();
@@ -38,6 +39,8 @@ describe("iOS Simulator provider configuration UI (mock bridge only)", () => {
     await waitFor(() => expect(KiyoIOSProvider.enable).toHaveBeenCalledWith({ name: "synthetic.json", pin: "184726" }));
     expect(await screen.findByRole("button", { name: "해제" })).toBeInTheDocument();
     expect(screen.getByText("시스템 비활성화됨")).toBeInTheDocument();
+    expect(screen.getByText("iOS에서는 패스키를 사용할 수 없습니다. 백업에 포함된 패스키는 그대로 보존됩니다.")).toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: /패스키/ })).not.toBeInTheDocument();
     expect(KiyoIOSProvider.requestSystemEnable).not.toHaveBeenCalled();
   });
 });

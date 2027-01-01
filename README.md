@@ -21,7 +21,7 @@ KIYO는 비밀번호와 로그인 계정을 기기 안에만 저장하는 Androi
 ## 지원 환경
 
 - Android 8.0(API 26) 이상 (패스키는 Android 14 이상)
-- iOS 17 이상 개발 검증용 작업 브랜치가 있습니다. 공식 지원 및 App Store 출시는 아직 하지 않습니다. [iOS 개발 검증 스펙](docs/specs/021-ios-development/spec.md)
+- iOS 17 이상 개발 검증용 작업 브랜치가 있습니다. Simulator 비밀번호 자동완성을 검증하며, iOS 시스템 패스키·실기기 공식 지원 및 App Store 출시는 보류합니다. [iOS 개발 검증 스펙](docs/specs/021-ios-development/spec.md)
 
 ## 사용법
 
