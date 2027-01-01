@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { APPROVED_BASE, approvalFor, activeApprovalStates, matchesPair, sha256, acceptApprovedComparison, validateApprovalAudits } from "./visual-approval.mjs";
@@ -76,4 +76,50 @@ test("an additional approval record is rejected instead of silently extending th
   const outcome = validateApprovalAudits(root, APPROVED_BASE);
   assert.equal(outcome.records.length,0);
   assert.match(outcome.errors.join(" "),/Unexpected approval audit/);
+}));
+
+test("PR #187 approves only the exact two reviewed licenses states for its own base", () => {
+  const base = "1fdb5b637125906637c0576e908ee6bb6d6ab275";
+  const folder = new URL("../docs/reviews/2027-01-02-oss-license-visual/", import.meta.url);
+  const states = ["compact/all-pages.spec.ts/licenses.png", "phone/all-pages.spec.ts/licenses.png"];
+  assert.deepEqual(activeApprovalStates(base), states);
+  assert.equal(approvalFor(base, phone), undefined);
+  assert.equal(approvalFor(base, "constructor"), undefined);
+  assert.equal(approvalFor("constructor", states[0]), undefined);
+  for (const state of states) {
+    const device = state.split("/")[0];
+    const before = readFileSync(new URL(device + "-expected.png", folder));
+    const after = readFileSync(new URL(device + "-actual.png", folder));
+    assert.equal(matchesPair(approvalFor(base, state), before, after), true);
+    assert.equal(matchesPair(approvalFor(base, state), before, Buffer.concat([after, Buffer.from([0])])), false);
+    assert.equal(approvalFor(APPROVED_BASE, state), undefined);
+    assert.equal(approvalFor(otherBase, state), undefined);
+  }
+});
+
+test("PR #187 audits both exact image pairs and rejects wrong source or bytes", () => fixture((root, file) => {
+  const base = "1fdb5b637125906637c0576e908ee6bb6d6ab275";
+  const folder = new URL("../docs/reviews/2027-01-02-oss-license-visual/", import.meta.url);
+  for (const device of ["compact", "phone"]) {
+    const state = device + "/all-pages.spec.ts/licenses.png";
+    const before = readFileSync(new URL(device + "-expected.png", folder));
+    const after = readFileSync(new URL(device + "-actual.png", folder));
+    const diffBytes = readFileSync(new URL(device + "-diff.png", folder));
+    file("expected/" + state, before);
+    const output = "candidate-results/licenses-" + device + "/licenses";
+    const actual = file(output + "-actual.png", after);
+    const expected = file(output + "-expected.png", before);
+    const diff = file(output + "-diff.png", diffBytes);
+    acceptApprovedComparison({results: root, base, state, actual, expected, diff});
+  }
+  const outcome = validateApprovalAudits(root, base);
+  assert.equal(outcome.records.length, 2);
+  assert.deepEqual(outcome.errors, []);
+  const audit = "approved/compact/all-pages.spec.ts/licenses.png.json";
+  const record = JSON.parse(readFileSync(path.join(root, audit), "utf8"));
+  file(audit, JSON.stringify({...record, source: "not-reviewed"}));
+  assert.match(validateApprovalAudits(root, base).errors.join(" "), /identity mismatch/);
+  file(audit, JSON.stringify(record));
+  file("candidate-results/licenses-compact/licenses-actual.png", "wrong bytes");
+  assert.match(validateApprovalAudits(root, base).errors.join(" "), /SHA256 did not match/);
 }));

@@ -16,9 +16,30 @@ const approved = Object.freeze({
     after: "37aa433637675ea7c22bbb003726032b243fee3b5a63b0ba8c6824583c90c3bd",
   }),
 });
-export const approvalFor = (base, state) =>
-  base === APPROVED_BASE && Object.hasOwn(approved, state) ? approved[state] : undefined;
-export const activeApprovalStates = (base) => base === APPROVED_BASE ? Object.keys(approved).sort() : [];
+// PR #187: owner approved exact two CI screenshot pairs on 2027-01-02 07:49 KST.
+const licenseBase = "1fdb5b637125906637c0576e908ee6bb6d6ab275";
+const licenseSource = "https://github.com/chansoo1280/KIYO/actions/runs/53209997430/artifacts/18429218662";
+const licenseApproved = Object.freeze({
+  "phone/all-pages.spec.ts/licenses.png": Object.freeze({
+    before: "d7cbc81142f2a36d5fdf025e0c381ae074b80ac971789b8f53842dd1d28f469b",
+    after: "6173874c2988d871c4743a572750bb342a95cdf6c1cc3fc0d857126ce412707a",
+  }),
+  "compact/all-pages.spec.ts/licenses.png": Object.freeze({
+    before: "1953926397349cd15595a0d8ec046123183c36a6548768409a57b879a6740184",
+    after: "3fde4d89074730f89562c512bc9e4d4a10113069eaf4bc7249a2744dbb8f8c11",
+  }),
+});
+const approvalsByBase = Object.freeze({
+  [APPROVED_BASE]: Object.freeze({ source: APPROVAL_SOURCE, states: approved }),
+  [licenseBase]: Object.freeze({ source: licenseSource, states: licenseApproved }),
+});
+const approvalSetFor = (base) => Object.hasOwn(approvalsByBase, base) ? approvalsByBase[base] : undefined;
+const approvalSourceFor = (base) => approvalSetFor(base)?.source;
+export const approvalFor = (base, state) => {
+  const states = approvalSetFor(base)?.states;
+  return states && Object.hasOwn(states, state) ? states[state] : undefined;
+};
+export const activeApprovalStates = (base) => Object.keys(approvalSetFor(base)?.states ?? {}).sort();
 export const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 export const matchesPair = (pair, before, after) => Boolean(pair &&
   sha256(before) === pair.before && sha256(after) === pair.after);
@@ -82,7 +103,7 @@ export function acceptApprovedComparison({ results, base, state, actual, expecte
   if (existsSync(capture) && sha256(readFileSync(fileInside(root, capture))) !== pair.after) throw new Error("Conflicting approved candidate capture");
   if (!existsSync(capture)) copyFileSync(files.actual, capture);
   const audit = {
-    base, state, before: pair.before, after: pair.after, source: APPROVAL_SOURCE,
+    base, state, before: pair.before, after: pair.after, source: approvalSourceFor(base),
     actual: within(root, files.actual), expected: within(root, files.expected), diff: within(root, files.diff),
   };
   const filename = auditFilename(root, state);
@@ -115,13 +136,13 @@ export function validateApprovalAudits(results, base) {
       const filename = fileInside(root, auditFilename(root, state));
       if (lstatSync(filename).size > 4096) throw new Error("Approval audit exceeded limit");
       const record = JSON.parse(readFileSync(filename, "utf8"));
-      if (record.base !== base || record.state !== state || record.source !== APPROVAL_SOURCE) throw new Error("Approval audit identity mismatch");
+      if (record.base !== base || record.state !== state || record.source !== approvalSourceFor(base)) throw new Error("Approval audit identity mismatch");
       const { pair, files } = verifyPair(root, base, state, record);
       const capture = fileInside(root, path.join("candidate-captures", state));
       if (record.before !== pair.before || record.after !== pair.after ||
           sha256(readFileSync(capture)) !== pair.after) throw new Error("Approval audit capture hash mismatch");
       records.push({
-        state, before: pair.before, after: pair.after, source: APPROVAL_SOURCE,
+        state, before: pair.before, after: pair.after, source: approvalSourceFor(base),
         actual: within(root, files.actual), expected: within(root, files.expected), diff: within(root, files.diff),
       });
     } catch (error) { errors.push(state + ": " + (error instanceof Error ? error.message : "invalid evidence")); }
