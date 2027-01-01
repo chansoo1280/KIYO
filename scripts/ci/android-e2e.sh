@@ -146,6 +146,7 @@ if [ "$GROUP" = "b" ] || [ "$GROUP" = "all" ]; then
   run "navigation" android/ps1/run-app-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.navigation.NavigationE2ETest
   run "keyboard-bars" android/ps1/run-app-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.keyboard.KeyboardBottomBarE2ETest
   run "error-log" android/ps1/run-app-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.errorlog.ErrorLogReportE2ETest
+  run "sponsor-link" android/ps1/run-app-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.settings.SponsorLinkE2ETest
   run "onboarding" android/ps1/run-app-e2e.ps1 -SkipBuild -TestClass io.github.chansoo1280.kiyo.onboarding.OnboardingIntroE2ETest
   run_cmd "flag-secure" ./scripts/ci/check-flag-secure.sh
 fi

@@ -34,12 +34,30 @@ describe("Settings 목록 페이지", () => {
     vi.spyOn(Capacitor, "getPlatform").mockReturnValue("android");
   });
 
-  it("7개 설정 행만 링크로 표시된다", () => {
+  it("기존 7개 설정 행과 개발 후원 링크 한 개를 표시한다", () => {
     renderSettings();
 
     const nav = screen.getByRole("navigation", { name: "설정 목록" });
     const links = Array.from(nav.querySelectorAll("a"));
-    expect(links.map((link) => link.textContent)).toEqual(ROWS.map(([label]) => label));
+    expect(links.map((link) => link.textContent)).toEqual([...ROWS.map(([label]) => label), "개발 후원"]);
+  });
+
+  it.each(["android", "web"])("%s에서 개발 후원은 정확한 외부 주소를 열고 추적 정보를 담지 않는다", (platform) => {
+    vi.mocked(Capacitor.getPlatform).mockReturnValue(platform);
+    renderSettings();
+    const link = screen.getByRole("link", { name: "개발 후원" });
+    expect(link).toHaveAttribute("href", "https://github.com/sponsors/chansoo1280");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(link.querySelector("button")).toBeNull();
+    expect(link.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(2);
+  });
+
+  it("iOS 개발판은 스토어 정책 검토 전 후원 링크를 표시하지 않는다", () => {
+    vi.mocked(Capacitor.getPlatform).mockReturnValue("ios");
+    renderSettings();
+    expect(screen.queryByRole("link", { name: "개발 후원" })).toBeNull();
+    expect(screen.getByRole("link", { name: "앱 정보" })).toBeVisible();
   });
 
   it("Android에서는 자동완성 행에 지원 안내가 없다", () => {
