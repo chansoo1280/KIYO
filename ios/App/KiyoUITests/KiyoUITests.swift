@@ -344,7 +344,20 @@ final class KiyoProviderUITests: XCTestCase {
         tap(button(app, "설정"))
         let autofill = app.links.matching(NSPredicate(format: "label BEGINSWITH %@", "비밀번호 자동완성")).firstMatch
         tap(autofill)
-        XCTAssertTrue(app.staticTexts["Simulator 개발 검증 전용입니다. 실제 기기 지원은 제공하지 않습니다."].waitForExistence(timeout: 15))
+        let ready = app.staticTexts["Simulator 개발 검증 전용입니다. 실제 기기 지원은 제공하지 않습니다."]
+        // A fresh simulator reinstall may initially report not-yet-loaded
+        // OS state. One actual back/re-open forces the same user-facing
+        // status read; never bypass the availability and OS enabled checks.
+        if !ready.waitForExistence(timeout: 20) {
+            print("Provider settings did not become available on first open:\n\(app.debugDescription)")
+            let back = button(app, "뒤로 가기")
+            if back.exists && back.isHittable {
+                back.tap()
+                tap(autofill)
+            }
+        }
+        XCTAssertTrue(ready.waitForExistence(timeout: 25),
+            "Actual simulator provider capability must be available: \(app.debugDescription)")
         tap(button(app, "사용"))
         let pinConfirmation = app.secureTextFields.firstMatch
         tap(pinConfirmation)
