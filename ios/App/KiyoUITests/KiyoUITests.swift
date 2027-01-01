@@ -635,15 +635,41 @@ final class KiyoFilesUITests: XCTestCase {
         return nil
     }
     private func localFolder(_ app: XCUIApplication) throws {
-        // Apple's picker may initially show Recents or Browse; follow visible location controls only.
-        if visibleFileNode(app, "On My iPhone", timeout: 5) == nil {
-            if let browse = visibleFileNode(app, "Browse", timeout: 5) { browse.tap() }
-            else if let locations = visibleFileNode(app, "Locations", timeout: 5) { locations.tap() }
+        // Files remembers its previous location. The save picker can open
+        // directly in KIYO while its BackButton changes Browse -> On My iPhone.
+        // Inspect the current folder heading before choosing a new location,
+        // and query visible controls dynamically rather than holding an AX
+        // index from an asynchronously changing navigation stack.
+        let current = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "KIYO, Actions Menu")).firstMatch
+        let currentNavigation = app.navigationBars["KIYO"].firstMatch
+        let deadline = Date().addingTimeInterval(35)
+        while Date() < deadline {
+            if current.exists || currentNavigation.exists { return }
+            let local = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "On My iPhone")).firstMatch
+            if local.exists && local.isHittable {
+                // If already viewing the local root, the folder is a
+                // visible collection cell rather than a hidden app title.
+                let folder = app.collectionViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", "KIYO", "KIYO,")).firstMatch
+                if folder.exists && folder.isHittable {
+                    folder.tap()
+                } else {
+                    local.tap()
+                }
+                Thread.sleep(forTimeInterval: 0.7)
+                continue
+            }
+            let browse = app.buttons["Browse"].firstMatch
+            let locations = app.buttons["Locations"].firstMatch
+            if browse.exists && browse.isHittable { browse.tap() }
+            else if locations.exists && locations.isHittable { locations.tap() }
+            else if let folder = visibleFileNode(app, "KIYO", timeout: 1),
+                    folder.elementType == .cell {
+                folder.tap()
+            }
+            Thread.sleep(forTimeInterval: 0.7)
         }
-        let local = try XCTUnwrap(visibleFileNode(app, "On My iPhone"), "Local Files provider not visible")
-        local.tap()
-        let folder = try XCTUnwrap(visibleFileNode(app, "KIYO"), "Simulator local document folder missing")
-        folder.tap()
+        XCTFail("Actual local KIYO folder must be shown: \(app.debugDescription)")
+        throw NSError(domain: "KiyoFilesUITests", code: 1)
     }
     private func text(_ app: XCUIApplication, _ label: String, secure: Bool = false) -> XCUIElement {
         let query = secure ? app.secureTextFields : app.textFields

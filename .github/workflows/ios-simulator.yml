@@ -1,6 +1,13 @@
 name: iOS Simulator
+run-name: iOS Simulator (${{ inputs.suite || 'full' }})
 on:
   workflow_dispatch:
+    inputs:
+      suite:
+        description: "Full iOS simulator suite or focused actual Safari/OS provider diagnosis"
+        type: choice
+        options: [full, safari]
+        default: full
   push:
     branches: [feat/ios-development]
     paths:
@@ -13,10 +20,11 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: kiyo-ios-${{ github.ref }}
+  group: kiyo-ios-${{ github.ref }}${{ inputs.suite == 'safari' && '-safari' || '' }}
   cancel-in-progress: false
 jobs:
   simulator:
+    name: ${{ inputs.suite == 'safari' && 'simulator-safari-diagnostic' || 'simulator' }}
     if: github.event.repository.private == false
     runs-on: macos-15
     timeout-minutes: 65
@@ -79,7 +87,7 @@ jobs:
           retention-days: 3
       - name: Application user-visible XCUITest
         id: app_ui
-        if: ${{ !cancelled() && steps.native_build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.native_build.outcome == 'success' && inputs.suite != 'safari' }}
         run: |
           set -o pipefail
           xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:KiyoUITests/KiyoUITests/testEncryptedVaultCreationAccountAndRelaunchPIN -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 480 -maximum-test-execution-time-allowance 600 -resultBundlePath "$RUNNER_TEMP/Kiyo.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test-without-building | tee "$RUNNER_TEMP/kiyo-ios.log"
@@ -94,7 +102,7 @@ jobs:
           retention-days: 3
       - name: Actual local Files encrypted export and restore
         id: files_ui
-        if: ${{ !cancelled() && steps.native_build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.native_build.outcome == 'success' && inputs.suite != 'safari' }}
         run: |
           set -o pipefail
           xcrun simctl uninstall "$SIMULATOR_ID" io.github.chansoo1280.kiyo || true
@@ -109,13 +117,13 @@ jobs:
             ${{ runner.temp }}/kiyo-files.log
           retention-days: 3
       - name: Actual automatic backup folders, generations and restore
-        if: ${{ !cancelled() && steps.native_build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.native_build.outcome == 'success' && inputs.suite != 'safari' }}
         run: |
           set -o pipefail
           xcrun simctl uninstall "$SIMULATOR_ID" io.github.chansoo1280.kiyo || true
           xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:KiyoUITests/KiyoFilesUITests/testAutomaticBackupCreatesThreeActualFileGenerations -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 480 -maximum-test-execution-time-allowance 600 -resultBundlePath "$RUNNER_TEMP/KiyoAutoBackup.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test-without-building | tee "$RUNNER_TEMP/kiyo-auto-backup.log"
       - name: Actual biometric unavailable or native cancellation fails closed
-        if: ${{ !cancelled() && steps.native_build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.native_build.outcome == 'success' && inputs.suite != 'safari' }}
         run: |
           set -o pipefail
           xcrun simctl uninstall "$SIMULATOR_ID" io.github.chansoo1280.kiyo || true
