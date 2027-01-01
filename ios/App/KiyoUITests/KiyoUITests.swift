@@ -616,92 +616,78 @@ final class KiyoProviderUITests: XCTestCase {
         address.tap()
         address.typeText("https://localhost:18765/passkey.html\n")
         XCTAssertTrue(safari.staticTexts["Local WebAuthn fixture"].waitForExistence(timeout: 30), "Trusted loopback must load")
-        let apps = [safari, springboard]
-        func visible(_ labels: [String], type: XCUIElement.ElementType) -> XCUIElement? {
-            for surface in apps {
-                for label in labels {
-                    let match = surface.descendants(matching: type).matching(NSPredicate(format: "label ==[c] %@", label)).firstMatch
-                    if match.exists && match.isHittable { return match }
-                    if type == .button {
-                        let candidateTypes: [XCUIElement.ElementType] = [.cell, .menuItem]
-                        for candidateType in candidateTypes {
-                            let option = surface.descendants(matching: candidateType).matching(NSPredicate(format: "label ==[c] %@", label)).firstMatch
-                            if option.exists && option.isHittable { return option }
-                        }
-                        if label == "KIYO" {
-                            let providerLabel = surface.staticTexts.matching(NSPredicate(format: "label == %@", label)).firstMatch
-                            if providerLabel.exists && providerLabel.isHittable { return providerLabel }
-                        }
-                    }
-                }
-            }
-            return nil
+        func recordPicker(_ title: String) {
+            let snapshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            snapshot.name = title
+            snapshot.lifetime = .keepAlways
+            add(snapshot)
+            print("\(title):\n\(springboard.debugDescription)")
+        }
+        // Resolve system controls in the foreground system app first.
+        // Safari's background remote accessibility hierarchy was repeatedly
+        // unavailable and caused XCTest's automatic 31s snapshot retries.
+        func systemChoice(_ predicate: NSPredicate) -> XCUIElement? {
+            let candidates = [springboard.buttons.matching(predicate).firstMatch,
+                              springboard.cells.matching(predicate).firstMatch,
+                              springboard.staticTexts.matching(predicate).firstMatch]
+            return candidates.first { $0.exists && $0.isHittable }
         }
         func unlockProvider(register: Bool) throws {
-            let deadline = Date().addingTimeInterval(50)
+            Thread.sleep(forTimeInterval: 2)
+            recordPicker(register ? "Native registration picker initial" : "Native assertion picker initial")
+            let deadline = Date().addingTimeInterval(30)
             var input: XCUIElement?
             var selectedProvider = false
-            var selectedAlternatives = false
+            var openedAlternatives = false
             var continuedProvider = false
-            var loggedRoot = false
             repeat {
-                input = visible(["PIN 번호"], type: .secureTextField)
-                if input != nil { break }
-
-                // SpringBoard hosts the actual native passkey picker. Never
-                // choose the OS default, QR code or hardware key as a substitute.
+                let systemPIN = springboard.secureTextFields["PIN 번호"].firstMatch
+                if systemPIN.exists && systemPIN.isHittable { input = systemPIN; break }
                 let otherDevices = springboard.staticTexts["Other Devices"].firstMatch
                 let back = springboard.navigationBars.buttons["Back"].firstMatch
                 if otherDevices.exists && back.exists && back.isHittable {
-                    // The previous run entered this alternate-device screen.
-                    // Return to the actual local provider choices and do not
-                    // repeat this branch.
-                    selectedAlternatives = true
+                    openedAlternatives = true
                     back.tap()
                     Thread.sleep(forTimeInterval: 0.7)
-                    print("Passkey root picker after Back:\n\(springboard.debugDescription)")
-                    loggedRoot = true
+                    recordPicker("Native picker after Other Devices Back")
                     continue
                 }
-                let picker = springboard.navigationBars.matching(NSPredicate(format: "identifier CONTAINS %@", "PMCredentialPickerView")).firstMatch
-                if picker.exists && !loggedRoot {
-                    print("Passkey root picker:\n\(springboard.debugDescription)")
-                    loggedRoot = true
-                }
                 if !selectedProvider {
-                    let provider = visible(["KIYO"], type: .button)
-                        ?? springboard.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "KIYO")).firstMatch
-                    let providerCell = springboard.cells.matching(NSPredicate(format: "label CONTAINS[c] %@", "KIYO")).firstMatch
-                    let providerText = springboard.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "KIYO")).firstMatch
-                    if provider.exists && provider.isHittable {
+                    if let provider = systemChoice(NSPredicate(format: "label CONTAINS[c] %@", "KIYO")) {
                         provider.tap()
                         selectedProvider = true
-                    } else if providerCell.exists && providerCell.isHittable {
-                        providerCell.tap()
-                        selectedProvider = true
-                    } else if providerText.exists && providerText.isHittable {
-                        providerText.tap()
-                        selectedProvider = true
-                    } else if !selectedAlternatives,
-                              let alternatives = visible(["Other Options", "More Options", "Other Passwords", "Use Another Passkey", "Other Passkeys", "Other Sign-In Options"], type: .button) {
+                        Thread.sleep(forTimeInterval: 0.7)
+                        recordPicker("Native picker after selecting KIYO")
+                    } else if !openedAlternatives,
+                              let alternatives = systemChoice(NSPredicate(format: "label IN %@", ["Other Options", "More Options", "Other Passwords", "Use Another Passkey", "Other Passkeys", "Other Sign-In Options"])) {
                         alternatives.tap()
-                        selectedAlternatives = true
+                        openedAlternatives = true
+                        Thread.sleep(forTimeInterval: 0.7)
+                        recordPicker("Native picker alternatives")
                     }
-                } else if !continuedProvider {
-                    // Some OS versions present a radio choice then Continue.
-                    // Only use Continue after explicit local KIYO selection.
-                    let next = visible(["Continue"], type: .button) ?? springboard.staticTexts["Continue"].firstMatch
-                    if next.exists && next.isHittable {
-                        next.tap()
-                        continuedProvider = true
-                    }
+                } else if !continuedProvider,
+                          let next = systemChoice(NSPredicate(format: "label == %@", "Continue")) {
+                    next.tap()
+                    continuedProvider = true
+                    Thread.sleep(forTimeInterval: 0.7)
+                    recordPicker("Native picker after continuing KIYO")
+                }
+                // Only query Safari's view after the explicit KIYO selection.
+                // It may host the extension's remote UI rather than SpringBoard.
+                if selectedProvider && safari.state == .runningForeground {
+                    let safariPIN = safari.secureTextFields["PIN 번호"].firstMatch
+                    if safariPIN.exists && safariPIN.isHittable { input = safariPIN; break }
                 }
                 Thread.sleep(forTimeInterval: 0.5)
             } while Date() < deadline
-            let pin = try XCTUnwrap(input, "KIYO native provider PIN prompt required: \(safari.debugDescription)\nSpringBoard: \(springboard.debugDescription)")
+            if input == nil { recordPicker("Native picker without KIYO PIN") }
+            let pin = try XCTUnwrap(input, "KIYO native provider PIN prompt required. See native picker screenshot and SpringBoard hierarchy.")
             pin.tap()
             pin.typeText("184726")
-            let confirm = try XCTUnwrap(visible([register ? "등록" : "확인"], type: .button), "Credential provider PIN action required")
+            let label = register ? "등록" : "확인"
+            let confirm = systemChoice(NSPredicate(format: "label == %@", label))
+                ?? safari.buttons[label].firstMatch
+            XCTAssertTrue(confirm.waitForExistence(timeout: 10), "Credential provider PIN action required")
             confirm.tap()
         }
         tap(safari.buttons["Create synthetic passkey"], timeout: 15)
