@@ -5,6 +5,7 @@ import type { OssLicenseData, OssLicenseEntry } from "../../src/models/ossLicens
 
 interface AndroidLibrary {
   name: string;
+  version?: string;
   artifacts: string[];
   license: string;
   notice?: string;
@@ -125,6 +126,7 @@ export const collectOssLicenses = (root: string): OssLicenseData => {
   for (const lib of android) {
     entries.push({
       name: lib.name,
+      version: lib.version,
       license: lib.license,
       group: "android",
       notice: lib.notice,
