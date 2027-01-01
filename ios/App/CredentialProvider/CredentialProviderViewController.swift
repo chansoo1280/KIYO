@@ -1,8 +1,18 @@
 import AuthenticationServices
 import UIKit
 import LocalAuthentication
+import OSLog
 
 final class CredentialProviderViewController: ASCredentialProviderViewController {
+    // Simulator-only diagnostics are constant event names; never log any
+    // request identity, domain, account name, PIN, signature, or key.
+    private func simulatorEvent(_ event: String) {
+        #if targetEnvironment(simulator)
+        if Bundle.main.object(forInfoDictionaryKey: "KiyoProviderSimulatorOnly") as? Bool == true {
+            Logger(subsystem: "io.github.chansoo1280.kiyo.simulator-provider", category: "request").notice("\(event, privacy: .public)")
+        }
+        #endif
+    }
     private var pendingServices: Set<String> = []
     private var requestedIdentity: ASPasswordCredentialIdentity?
     private var requestGeneration = UUID()
@@ -46,6 +56,7 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
     }
 
     override func prepareInterfaceToProvideCredential(for credentialRequest: any ASCredentialRequest) {
+        simulatorEvent("credential-request")
         if let request = credentialRequest as? ASPasskeyCredentialRequest,
            let identity = request.credentialIdentity as? ASPasskeyCredentialIdentity {
             guard !identity.credentialID.isEmpty, !identity.userHandle.isEmpty else { finishError(.credentialIdentityNotFound); return }
@@ -62,16 +73,19 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
     }
 
     override func prepareCredentialList(for serviceIdentifiers: [ASCredentialServiceIdentifier]) {
+        simulatorEvent("password-list")
         requestedIdentity = nil
         prepareList(for: serviceIdentifiers)
     }
 
     override func prepareCredentialList(for serviceIdentifiers: [ASCredentialServiceIdentifier], requestParameters: ASPasskeyCredentialRequestParameters) {
+        simulatorEvent("passkey-list")
         preparePasskey(.assert(rp: requestParameters.relyingPartyIdentifier, hash: requestParameters.clientDataHash,
                                allowed: Set(requestParameters.allowedCredentials), requiredHandle: nil))
     }
 
     override func prepareInterface(forPasskeyRegistration registrationRequest: any ASCredentialRequest) {
+        simulatorEvent("passkey-registration")
         // Only the disposable iOS 26+ simulator build advertises this feature.
         // Exclusion IDs must be processed rather than silently ignored.
         guard #available(iOS 26.0, *), let request = registrationRequest as? ASPasskeyCredentialRequest,
@@ -108,6 +122,7 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
     }
 
     override func prepareInterfaceForExtensionConfiguration() {
+        simulatorEvent("extension-configuration")
         requestGeneration = UUID()
         passkeyOperation = nil
         guard Bundle.main.object(forInfoDictionaryKey: "KiyoSharedVaultEnabled") as? Bool == true else { finishError(.failed); return }
@@ -134,6 +149,7 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
         ])
     }
     private func showPIN() {
+        simulatorEvent("show-pin")
         let stack = UIStackView()
         stack.axis = .vertical
         stack.spacing = 16
@@ -380,6 +396,7 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
     }
 
     private func finishError(_ error: ASExtensionError.Code) {
+        simulatorEvent("request-failed")
         passkeyOperation = nil
         requestGeneration = UUID()
         view.subviews.forEach { $0.removeFromSuperview() }

@@ -79,6 +79,7 @@ final class KiyoUITests: XCTestCase {
         lockedPIN.typeText("000000")
         waitTap(button(app, "확인"))
         XCTAssertTrue(app.staticTexts["PIN 번호가 올바르지 않습니다."].waitForExistence(timeout: 10))
+        assertRejectedPINIsEmpty(lockedPIN)
         XCTAssertFalse(account(app, "Native simulator account").exists)
         fill(lockedPIN, "184726")
         waitTap(button(app, "확인"))
@@ -110,6 +111,7 @@ final class KiyoUITests: XCTestCase {
         fill(pinAfterChange, "184726")
         waitTap(button(app, "확인"))
         XCTAssertTrue(app.staticTexts["PIN 번호가 올바르지 않습니다."].waitForExistence(timeout: 10))
+        assertRejectedPINIsEmpty(pinAfterChange)
         XCTAssertFalse(account(app, "Edited simulator account").exists)
         fill(pinAfterChange, "295837")
         waitTap(button(app, "확인"))
@@ -258,32 +260,25 @@ final class KiyoUITests: XCTestCase {
             let expectation = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in dismissed() }, object: app)
             return XCTWaiter.wait(for: [expectation], timeout: timeout) == .completed
         }
-        let deadline = Date().addingTimeInterval(20)
-        while Date() < deadline {
-            // Scope Cancel to the actual native navigation bar; never tap
-            // the background Korean web dialog's Cancel.
-            if nativeCancel.exists && nativeCancel.isHittable {
-                nativeCancel.tap()
-                if waitDismissed(4) { return }
-                break
+        // Both export and import are actual UIKit sheets. The native AX
+        // remote navigation sometimes publishes a transient Cancel button
+        // that disappears while the query is re-resolved for tap. Prefer
+        // the real, already-observed sheet dismissal gesture, supported by
+        // the product presentation delegate, and prove the sheet is gone.
+        let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.085))
+        let bottom = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.82))
+        top.press(forDuration: 0.15, thenDragTo: bottom)
+        if waitDismissed(8) { return }
+        // Fallback to the visible system Cancel, never the covered web
+        // dialog. Resolve its actual frame first to avoid a stale query.
+        if nativeCancel.exists && nativeCancel.isHittable {
+            let frame = nativeCancel.frame
+            if !frame.isEmpty && app.frame.contains(CGPoint(x: frame.midX, y: frame.midY)) {
+                let coordinate = app.coordinate(withNormalizedOffset: CGVector(
+                    dx: (frame.midX - app.frame.minX) / app.frame.width,
+                    dy: (frame.midY - app.frame.minY) / app.frame.height))
+                coordinate.tap()
             }
-            let labels = ["On My iPhone", "Locations", "Browse", "Back"]
-            if let back = labels.map({ app.navigationBars.buttons[$0].firstMatch }).first(where: { $0.exists && $0.isHittable }) {
-                back.tap()
-                Thread.sleep(forTimeInterval: 0.7)
-                continue
-            }
-            break
-        }
-        // Native Files export can expose only the visible sheet grabber.
-        // Exercise its actual UIKit swipe dismissal and verify the native
-        // modal disappears before touching the covered web dialog.
-        if presented() {
-            let top = (grabber.exists && grabber.isHittable)
-                ? grabber.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-                : app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.085))
-            let bottom = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.82))
-            top.press(forDuration: 0.15, thenDragTo: bottom)
         }
         XCTAssertTrue(waitDismissed(15), "The actual Files picker must be dismissed: \(app.debugDescription)")
     }
@@ -293,6 +288,16 @@ final class KiyoUITests: XCTestCase {
         let item = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
         if item.exists { return item }
         return app.staticTexts[title].firstMatch
+    }
+    private func assertRejectedPINIsEmpty(_ field: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        // Accessibility exposes nil, an empty value, or the placeholder when
+        // a secure input is cleared. Do not inspect or print the entered PIN.
+        let empty = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            let value = field.value as? String
+            return value == nil || value == "" || value == field.placeholderValue
+        }, object: field)
+        XCTAssertEqual(XCTWaiter.wait(for: [empty], timeout: 5), .completed,
+            "Rejected secure PIN must be empty before re-entry", file: file, line: line)
     }
     private func fill(_ element: XCUIElement, _ text: String) {
         waitTap(element)
@@ -380,8 +385,14 @@ final class KiyoProviderUITests: XCTestCase {
         tap(button(app, "계정 추가"))
         tap(button(app, "로그인"))
         func fill(_ query: XCUIElementQuery, label: String, value: String) {
+            // The next field can initially be underneath the previous
+            // keyboard (actual clipboard test focus failure). Dismiss the
+            // real keyboard with its visible Done, then focus the next input.
+            let done = app.toolbars.buttons["Done"].firstMatch
+            if app.keyboards.firstMatch.exists && done.exists && done.isHittable { done.tap() }
             let field = query.matching(NSPredicate(format: "label == %@", label)).firstMatch
             tap(field)
+            XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "Actual keyboard required for \(label)")
             field.typeText(value)
         }
         // Enter visible standard fields before expanding the optional site section.
@@ -426,6 +437,12 @@ final class KiyoProviderUITests: XCTestCase {
                     if candidate.exists && candidate.isHittable { return candidate }
                     let menu = target.menuItems.matching(NSPredicate(format: "label ==[c] %@", label)).firstMatch
                     if menu.exists && menu.isHittable { return menu }
+                    let cell = target.cells.matching(NSPredicate(format: "label ==[c] %@", label)).firstMatch
+                    if cell.exists && cell.isHittable { return cell }
+                    if label == "KIYO" {
+                        let providerLabel = target.staticTexts.matching(NSPredicate(format: "label == %@", label)).firstMatch
+                        if providerLabel.exists && providerLabel.isHittable { return providerLabel }
+                    }
                 }
             }
             return nil
@@ -441,15 +458,30 @@ final class KiyoProviderUITests: XCTestCase {
             menu = findSystemControl(systemLabels)
         }
         try XCTUnwrap(menu, "Native password AutoFill menu unavailable: \(safari.debugDescription)").tap()
-        if let passwords = findSystemControl(["Passwords", "Other Passwords"]) { passwords.tap() }
-        let provider = findSystemControl(["KIYO"])
-        if let provider { provider.tap() }
-        let providerPIN = safari.secureTextFields.matching(NSPredicate(format: "label == %@", "PIN 번호")).firstMatch
-        let systemPIN = springboard.secureTextFields.matching(NSPredicate(format: "label == %@", "PIN 번호")).firstMatch
-        let visiblePIN: XCUIElement
-        if providerPIN.waitForExistence(timeout: 12) { visiblePIN = providerPIN }
-        else { visiblePIN = systemPIN }
-        XCTAssertTrue(visiblePIN.waitForExistence(timeout: 15), "Actual provider PIN prompt missing: \(safari.debugDescription)")
+        // The previous failure tapped the same keyboard Passwords button
+        // twice in quick succession. Wait for the actual provider chooser
+        // instead; never reopen/dismiss it by replaying the keyboard button.
+        var selectedProvider = false
+        var selectedAlternatives = false
+        var pin: XCUIElement?
+        let providerDeadline = Date().addingTimeInterval(40)
+        repeat {
+            for target in [safari, springboard] {
+                let input = target.secureTextFields.matching(NSPredicate(format: "label == %@", "PIN 번호")).firstMatch
+                if input.exists && input.isHittable { pin = input; break }
+            }
+            if pin != nil { break }
+            if !selectedProvider, let provider = findSystemControl(["KIYO"]) {
+                provider.tap()
+                selectedProvider = true
+            } else if !selectedAlternatives,
+                      let alternatives = findSystemControl(["Other Passwords", "Other Options", "More Options", "Choose Password Manager"]) {
+                alternatives.tap()
+                selectedAlternatives = true
+            }
+            Thread.sleep(forTimeInterval: 0.5)
+        } while Date() < providerDeadline
+        let visiblePIN = try XCTUnwrap(pin, "Actual provider PIN prompt missing: \(safari.debugDescription)\nSpringBoard: \(springboard.debugDescription)")
         visiblePIN.tap()
         visiblePIN.typeText("184726")
         let confirm = try XCTUnwrap(findSystemControl(["확인"]), "Provider PIN confirmation missing")
@@ -477,8 +509,14 @@ final class KiyoProviderUITests: XCTestCase {
         tap(button(app, "계정 추가"))
         tap(button(app, "로그인"))
         func fill(_ query: XCUIElementQuery, label: String, value: String) {
+            // The next field can initially be underneath the previous
+            // keyboard (actual clipboard test focus failure). Dismiss the
+            // real keyboard with its visible Done, then focus the next input.
+            let done = app.toolbars.buttons["Done"].firstMatch
+            if app.keyboards.firstMatch.exists && done.exists && done.isHittable { done.tap() }
             let field = query.matching(NSPredicate(format: "label == %@", label)).firstMatch
             tap(field)
+            XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "Actual keyboard required for \(label)")
             field.typeText(value)
         }
         fill(app.textFields, label: "제목", value: "Clipboard synthetic fixture")
@@ -564,6 +602,17 @@ final class KiyoProviderUITests: XCTestCase {
                 for label in labels {
                     let match = surface.descendants(matching: type).matching(NSPredicate(format: "label ==[c] %@", label)).firstMatch
                     if match.exists && match.isHittable { return match }
+                    if type == .button {
+                        let candidateTypes: [XCUIElement.ElementType] = [.cell, .menuItem]
+                        for candidateType in candidateTypes {
+                            let option = surface.descendants(matching: candidateType).matching(NSPredicate(format: "label ==[c] %@", label)).firstMatch
+                            if option.exists && option.isHittable { return option }
+                        }
+                        if label == "KIYO" {
+                            let providerLabel = surface.staticTexts.matching(NSPredicate(format: "label == %@", label)).firstMatch
+                            if providerLabel.exists && providerLabel.isHittable { return providerLabel }
+                        }
+                    }
                 }
             }
             return nil
@@ -571,14 +620,22 @@ final class KiyoProviderUITests: XCTestCase {
         func unlockProvider(register: Bool) throws {
             let deadline = Date().addingTimeInterval(40)
             var input: XCUIElement?
+            var selectedProvider = false
+            var selectedAlternatives = false
             repeat {
                 input = visible(["PIN 번호"], type: .secureTextField)
                 if input != nil { break }
-                if let provider = visible(["KIYO"], type: .button) { provider.tap() }
-                else if let alternatives = visible(["Other Options", "More Options", "Other Passwords", "Use Another Passkey", "Other Passkeys"], type: .button) { alternatives.tap() }
+                if !selectedProvider, let provider = visible(["KIYO"], type: .button) {
+                    provider.tap()
+                    selectedProvider = true
+                } else if !selectedAlternatives,
+                          let alternatives = visible(["Other Options", "More Options", "Other Passwords", "Use Another Passkey", "Other Passkeys", "Other Sign-In Options"], type: .button) {
+                    alternatives.tap()
+                    selectedAlternatives = true
+                }
                 Thread.sleep(forTimeInterval: 0.5)
             } while Date() < deadline
-            let pin = try XCTUnwrap(input, "KIYO native provider PIN prompt required: \(safari.debugDescription)")
+            let pin = try XCTUnwrap(input, "KIYO native provider PIN prompt required: \(safari.debugDescription)\nSpringBoard: \(springboard.debugDescription)")
             pin.tap()
             pin.typeText("184726")
             let confirm = try XCTUnwrap(visible([register ? "등록" : "확인"], type: .button), "Credential provider PIN action required")

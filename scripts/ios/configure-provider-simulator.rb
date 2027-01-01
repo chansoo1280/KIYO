@@ -21,10 +21,10 @@ entitlements = {
   if ENV["KIYO_SIMULATOR_TEST_PASSKEYS"] == "1"
     plist["KiyoSimulatorPasskeysEnabled"] = true
     # Apple requires capabilities in both app and extension Info.plist.
-    plist["ASCredentialProviderExtensionCapabilities"] = { "ProvidesPasskeys" => true }
+    plist["ASCredentialProviderExtensionCapabilities"] = { "ProvidesPasskeys" => true, "ProvidesPasswords" => true, "ShowsConfigurationUI" => true }
     if folder == "CredentialProvider"
       plist["NSExtension"]["NSExtensionAttributes"] ||= {}
-      plist["NSExtension"]["NSExtensionAttributes"]["ASCredentialProviderExtensionCapabilities"] = { "ProvidesPasskeys" => true }
+      plist["NSExtension"]["NSExtensionAttributes"]["ASCredentialProviderExtensionCapabilities"] = { "ProvidesPasskeys" => true, "ProvidesPasswords" => true, "ShowsConfigurationUI" => true }
     end
   end
   Xcodeproj::Plist.write_to_path(plist, info)

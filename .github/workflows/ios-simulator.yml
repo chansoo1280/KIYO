@@ -172,6 +172,10 @@ jobs:
           xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:KiyoUITests/KiyoProviderUITests/testActualSafariPasskeyRegistrationAndAssertion -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 420 -resultBundlePath "$RUNNER_TEMP/KiyoPasskey.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test-without-building | tee "$RUNNER_TEMP/kiyo-passkey.log" || passkey_status=$?
           xcrun simctl uninstall "$SIMULATOR_ID" io.github.chansoo1280.kiyo || true
           xcodebuild -project ios/App/App.xcodeproj -scheme KiyoSimulator -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:KiyoUITests/KiyoProviderUITests/testActualClipboardExpiresAcrossAppsAndPreservesOtherAppValue -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 420 -maximum-test-execution-time-allowance 540 -resultBundlePath "$RUNNER_TEMP/KiyoClipboard.xcresult" CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" test-without-building | tee "$RUNNER_TEMP/kiyo-clipboard.log" || clipboard_status=$?
+          # Diagnostic events are constant names from our simulator-only
+          # extension. Do not collect general OS or real-user data.
+          xcrun simctl spawn "$SIMULATOR_ID" log show --last 30m --style compact --predicate 'subsystem == "io.github.chansoo1280.kiyo.simulator-provider"' > "$RUNNER_TEMP/kiyo-provider-events.log" || true
+          cat "$RUNNER_TEMP/kiyo-provider-events.log"
           test "$password_status" -eq 0 && test "$passkey_status" -eq 0 && test "$clipboard_status" -eq 0
       - name: Upload failure evidence
         if: failure()
@@ -193,5 +197,6 @@ jobs:
             ${{ runner.temp }}/KiyoClipboard.xcresult
             ${{ runner.temp }}/kiyo-clipboard.log
             ${{ runner.temp }}/kiyo-loopback.log
+            ${{ runner.temp }}/kiyo-provider-events.log
           retention-days: 3
           if-no-files-found: ignore
