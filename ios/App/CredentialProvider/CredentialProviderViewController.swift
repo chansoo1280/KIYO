@@ -59,6 +59,7 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
         simulatorEvent("credential-request")
         if let request = credentialRequest as? ASPasskeyCredentialRequest,
            let identity = request.credentialIdentity as? ASPasskeyCredentialIdentity {
+            simulatorEvent("passkey-identity-request")
             guard !identity.credentialID.isEmpty, !identity.userHandle.isEmpty else { finishError(.credentialIdentityNotFound); return }
             preparePasskey(.assert(rp: identity.relyingPartyIdentifier, hash: request.clientDataHash,
                                    allowed: [identity.credentialID], requiredHandle: identity.userHandle))

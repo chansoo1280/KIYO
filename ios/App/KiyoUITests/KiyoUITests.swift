@@ -660,6 +660,25 @@ final class KiyoProviderUITests: XCTestCase {
                     recordPicker("Native picker after Other Devices Back")
                     continue
                 }
+                // The OS can preselect KIYO. Actual b0c full CI showed
+                // "A passkey for ... will be saved in “KIYO”" and Add
+                // Passkey. This is the local provider choice, not the
+                // separate More Options / Other Devices route.
+                if register && !continuedProvider {
+                    let destination = springboard.staticTexts.matching(NSPredicate(
+                        format: "label CONTAINS %@ AND label CONTAINS %@ AND label CONTAINS %@",
+                        "kiyo-fixture@example.invalid", "will be saved in", "“KIYO”")).firstMatch
+                    let addPasskey = springboard.staticTexts["Add Passkey"].firstMatch
+                    if destination.exists && addPasskey.exists && addPasskey.isHittable {
+                        recordPicker("OS names KIYO as registration destination")
+                        addPasskey.tap()
+                        selectedProvider = true
+                        continuedProvider = true
+                        Thread.sleep(forTimeInterval: 0.7)
+                        recordPicker("Native picker after Add Passkey in KIYO")
+                        continue
+                    }
+                }
                 if !selectedProvider {
                     if let provider = systemChoice(NSPredicate(format: "label ==[c] %@", "KIYO")) {
                         provider.tap()

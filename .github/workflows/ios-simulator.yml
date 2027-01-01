@@ -198,6 +198,17 @@ jobs:
           # extension. Do not collect general OS or real-user data.
           xcrun simctl spawn "$SIMULATOR_ID" log show --last 30m --style compact --predicate 'subsystem == "io.github.chansoo1280.kiyo.simulator-provider"' > "$RUNNER_TEMP/kiyo-provider-events.log" || true
           cat "$RUNNER_TEMP/kiyo-provider-events.log"
+          # Never claim real passkey success based on a different system
+          # provider's WebAuthn response. Require our actual OS callbacks in
+          # addition to the independent fixture's cryptographic verification.
+          if [ "$passkey_status" -eq 0 ] && {
+            ! grep -q 'passkey-registration' "$RUNNER_TEMP/kiyo-provider-events.log" ||
+            ! grep -Eq 'passkey-list|passkey-identity-request' "$RUNNER_TEMP/kiyo-provider-events.log" ||
+            ! grep -q 'show-pin' "$RUNNER_TEMP/kiyo-provider-events.log";
+          }; then
+            echo "KIYO real OS passkey registration/assertion callbacks not observed"
+            passkey_status=1
+          fi
           test "$password_status" -eq 0 && test "$passkey_status" -eq 0 && test "$clipboard_status" -eq 0
       - name: Upload failure evidence
         if: failure()
