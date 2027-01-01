@@ -7,6 +7,9 @@ const config: CapacitorConfig = {
   android: {
     loggingBehavior: "none",
   },
+  ios: {
+    loggingBehavior: "none",
+  },
   plugins: {
     KiyoAutofill: {},
   },

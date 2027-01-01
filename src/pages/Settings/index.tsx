@@ -44,7 +44,7 @@ const SettingsGroup = ({ title, children }: { title: string; children: ReactNode
 const Settings = () => {
   useFileAuthGuard();
   const passkeyStatus = usePasskeyStatus();
-  const autofillHint = Capacitor.getPlatform() === "android" ? undefined : "Android에서만 사용 가능";
+  const autofillHint = Capacitor.getPlatform() === "android" ? undefined : (Capacitor.getPlatform() === "ios" ? "iOS 시스템 연동 검증 전" : "Android에서만 사용 가능");
 
   return (
     <PageShell maxWidth="lg" withBottomTabs>

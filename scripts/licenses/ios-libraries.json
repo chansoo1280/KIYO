@@ -1,0 +1,44 @@
+[
+  {
+    "name": "@capacitor/ios",
+    "npmPackage": "@capacitor/ios",
+    "artifacts": ["@capacitor/ios"],
+    "source": "https://github.com/ionic-team/capacitor"
+  },
+  {
+    "name": "Capacitor Swift PM / Cordova",
+    "version": "8.7.1",
+    "license": "MIT",
+    "artifacts": ["Capacitor", "Cordova"],
+    "source": "https://github.com/ionic-team/capacitor-swift-pm/blob/8.7.1/LICENSE.md",
+    "textFile": "scripts/licenses/texts/capacitor-swift-pm-8.7.1.txt"
+  },
+  {
+    "name": "Apache Cordova iOS compatibility sources",
+    "license": "Apache-2.0",
+    "artifacts": ["Cordova"],
+    "notice": "Contains Apache Cordova iOS sources licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0.",
+    "source": "https://github.com/ionic-team/capacitor/tree/8.7.1/ios/CapacitorCordova",
+    "textFile": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "Capacitor App (iOS)",
+    "npmPackage": "@capacitor/app",
+    "artifacts": ["CapacitorApp"],
+    "source": "https://github.com/ionic-team/capacitor-plugins"
+  },
+  {
+    "name": "Capacitor Filesystem (iOS)",
+    "npmPackage": "@capacitor/filesystem",
+    "artifacts": ["CapacitorFilesystem"],
+    "source": "https://github.com/ionic-team/capacitor-filesystem"
+  },
+  {
+    "name": "IONFilesystemLib",
+    "version": "2.0.1",
+    "license": "MIT",
+    "artifacts": ["IONFilesystemLib"],
+    "source": "https://github.com/ionic-team/ion-ios-filesystem/blob/2.0.1/LICENSE",
+    "textFile": "scripts/licenses/texts/ion-ios-filesystem-2.0.1.txt"
+  }
+]

@@ -1,3 +1,4 @@
+import { IOSProviderSection } from "./IOSProviderSection";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Capacitor } from "@capacitor/core";
 import { Link } from "react-router-dom";
@@ -143,6 +144,7 @@ export const AutofillSection: React.FC = () => {
 
   useAppResume(checkStatus);
 
+  if (Capacitor.getPlatform() === "ios") return <IOSProviderSection />;
   if (Capacitor.getPlatform() !== "android") {
     return (
       <SettingsSection>

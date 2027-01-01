@@ -11,7 +11,16 @@ interface AndroidLibrary {
   textFile: string;
 }
 
-const NOT_BUNDLED_AS_WEB = new Set(["@capacitor/cli", "@capacitor/android"]);
+interface IOSLibrary {
+  name: string;
+  npmPackage?: string;
+  version?: string;
+  license?: string;
+  notice?: string;
+  textFile?: string;
+}
+
+const NOT_BUNDLED_AS_WEB = new Set(["@capacitor/cli", "@capacitor/android", "@capacitor/ios"]);
 const LICENSE_FILE = /^(licen[cs]e|copying)(\.(md|txt))?$/i;
 
 const readJson = <T>(file: string): T => JSON.parse(fs.readFileSync(file, "utf8")) as T;
@@ -68,6 +77,7 @@ const collectWebPackages = (root: string): Map<string, { dir: string; pkg: Packa
   const rootPkg = readJson<PackageJson>(path.join(root, "package.json"));
   const found = new Map<string, { dir: string; pkg: PackageJson }>();
   const visit = (name: string, fromDir: string) => {
+    if (NOT_BUNDLED_AS_WEB.has(name)) return;
     const dir = resolvePackageDir(root, name, fromDir);
     const pkg = readJson<PackageJson>(path.join(dir, "package.json"));
     const key = `${pkg.name}@${pkg.version}`;
@@ -120,6 +130,30 @@ export const collectOssLicenses = (root: string): OssLicenseData => {
       notice: lib.notice,
       textId: store.add(fs.readFileSync(path.join(root, lib.textFile), "utf8")),
     });
+  }
+
+  // Native iOS dependencies are not web libraries. Include the exact shipped
+  // Swift products, NPM licenses and transitive native library attribution.
+  const ios = readJson<IOSLibrary[]>(
+    path.join(root, "scripts", "licenses", "ios-libraries.json"),
+  );
+  for (const lib of ios) {
+    if (lib.npmPackage) {
+      const dir = resolvePackageDir(root, lib.npmPackage, root);
+      const pkg = readJson<PackageJson>(path.join(dir, "package.json"));
+      const { text, notice } = readLicenseText(dir, pkg.name);
+      entries.push({
+        name: lib.name, version: pkg.version, license: pkg.license ?? "UNKNOWN",
+        group: "ios", notice, textId: store.add(text),
+      });
+    } else {
+      if (!lib.license || !lib.textFile) throw new Error("oss-licenses: missing iOS license " + lib.name);
+      entries.push({
+        name: lib.name, version: lib.version, license: lib.license,
+        group: "ios", notice: lib.notice,
+        textId: store.add(fs.readFileSync(path.join(root, lib.textFile), "utf8")),
+      });
+    }
   }
 
   return { entries, texts: store.texts };

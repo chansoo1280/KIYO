@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import path from "node:path";
+import { approvalFor, acceptApprovedComparison } from "../../scripts/visual-approval.mjs";
 
 const now = new Date("2027-01-01T00:00:00Z");
 const stamp = now.getTime();
@@ -21,9 +22,32 @@ async function shot(page: Page, name: string, fullPage = false, pointerActive = 
     await Promise.allSettled(inFlight.map(animation => animation.finished));
     for (let frame = 0; frame < 4; frame++) await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
   });
+  const state = [test.info().project.name, path.basename(test.info().file), `${name}.png`].join("/");
+  const base = process.env.VISUAL_BASE_COMMIT;
+  if (process.env.VISUAL_PHASE === "candidate" && base && approvalFor(base, state)) {
+    // Run the unchanged strict matcher. Only this explicitly approved state may
+    // catch its assertion; exact hashes of its current comparator evidence must
+    // match the owner's reviewed pair. An unexpected pass is also stale approval.
+    try {
+      await expect(page).toHaveScreenshot(`${name}.png`, { fullPage });
+    } catch (error) {
+      try {
+        acceptApprovedComparison({
+          results: process.env.VISUAL_RESULTS_DIR!, base, state,
+          actual: test.info().outputPath(`${name}-actual.png`),
+          expected: test.info().outputPath(`${name}-expected.png`),
+          diff: test.info().outputPath(`${name}-diff.png`),
+        });
+      } catch (approvalError) {
+        throw new AggregateError([error, approvalError], `Exact approved visual comparison rejected: ${state}`, { cause: approvalError });
+      }
+      return;
+    }
+    throw new Error(`Expected an explicitly approved visual difference, but the comparison matched: ${state}`);
+  }
   await expect.soft(page).toHaveScreenshot(`${name}.png`, { fullPage });
   if (process.env.VISUAL_PHASE === "candidate") {
-    const output = path.join(process.env.VISUAL_RESULTS_DIR!, "candidate-captures", test.info().project.name, path.basename(test.info().file), `${name}.png`);
+    const output = path.join(process.env.VISUAL_RESULTS_DIR!, "candidate-captures", state);
     await page.screenshot({ path: output, animations: "disabled", caret: "hide", scale: "css", fullPage });
   }
 }

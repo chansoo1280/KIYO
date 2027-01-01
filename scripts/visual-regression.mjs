@@ -5,6 +5,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { buildVisualGallery } from "./visual-report.mjs";
+import { validateApprovalAudits } from "./visual-approval.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const baseArg = process.argv.indexOf("--base");
@@ -36,7 +37,7 @@ try {
   const cli = path.join(root, "node_modules", "@playwright", "test", "cli.js");
   const run = (phase, appRoot, update) => {
     const result = spawnSync(process.execPath, [cli, "test", "--config=playwright.visual.config.ts", `--update-snapshots=${update}`], {
-      cwd: root, stdio: "inherit", env: { ...process.env, VISUAL_APP_ROOT: appRoot, VISUAL_PHASE: phase, VISUAL_RESULTS_DIR: results },
+      cwd: root, stdio: "inherit", env: { ...process.env, VISUAL_APP_ROOT: appRoot, VISUAL_PHASE: phase, VISUAL_RESULTS_DIR: results, VISUAL_BASE_COMMIT: base },
     });
     return result.status ?? 1;
   };
@@ -54,7 +55,16 @@ try {
   manifest.missingCandidateStates = expected.filter(file => !actual.includes(file));
   manifest.unexpectedCandidateStates = actual.filter(file => !expected.includes(file));
   if (manifest.missingCandidateStates.length || manifest.unexpectedCandidateStates.length) manifest.candidateResult = 1;
-  manifest.status = manifest.candidateResult === 0 ? "equal" : "different-or-test-failed";
+  const approval = validateApprovalAudits(results, base);
+  manifest.approvedRecords = approval.records;
+  manifest.approvalErrors = approval.errors;
+  if (approval.errors.length) {
+    console.error("Approved visual comparisons were not fully verified", approval.errors);
+    manifest.candidateResult = 1;
+  }
+  manifest.status = manifest.candidateResult === 0
+    ? (approval.records.length ? "equal-with-approved-changes" : "equal")
+    : "different-or-test-failed";
   process.exitCode = manifest.candidateResult;
 } catch (error) {
   manifest.status = "failed";
@@ -63,8 +73,8 @@ try {
 } finally {
   try {
     manifest.gallery = buildVisualGallery(results, manifest);
-    if (manifest.status === "equal" && manifest.gallery.changedCount !== 0) {
-      throw new Error("Equal result unexpectedly contains changed states");
+    if ((manifest.status === "equal" || manifest.status === "equal-with-approved-changes") && (manifest.gallery.status !== manifest.status || manifest.gallery.changedCount !== 0 || manifest.gallery.approvedCount !== (manifest.approvedRecords ?? []).length)) {
+      throw new Error("Successful result unexpectedly contains unapproved changed states");
     }
   } catch (error) {
     manifest.galleryError = "Visual gallery generation failed";

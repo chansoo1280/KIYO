@@ -71,6 +71,7 @@
 - 잠글 때(`lockVault`): 볼트 키 삭제, 자동백업 키 캐시 비움, 백업 세대 순환 기록 초기화, 클립보드 삭제, 복호화된 계정·템플릿·메타데이터 store 비움. 다시 열면 파일을 복호화해 채운다([vault-session.md](vault-session.md)).
 - 잠긴 동안에는 암호화된 볼트를 저장하지 않는다. 키 없이 평문으로 덮어쓰지 않기 위해서다.
 - 볼트 닫기(`closeDataFile`): 위에 더해 store 비움, Autofill DB 비움, 생체 키 삭제.
+- PIN 오입력: Web/Android/iOS 공통 잠금 해제 화면에서 복호화 결과가 잘못된 PIN으로 판정되면 이전 입력값만 즉시 비운다. 오류 안내·실패 횟수·잠금 상태를 그대로 유지한다. 사용자는 삭제 동작 없이 새 PIN을 입력한다. 일반 저장소/파일 오류에는 오입력 실패 횟수 증가나 PIN 초기화를 적용하지 않는다.
 - PIN 실패 대기: 잠금 해제 화면에서 PIN을 연속 5번 틀리면 30초를 기다려야 하고, 그 뒤로 틀릴 때마다 대기가 두 배로 늘어 최대 15분이다. 실패 횟수는 앱을 다시 켜도 이어지며(기기에 횟수와 대기 끝 시각만 저장), PIN이나 생체인증으로 열면 초기화한다. 데이터를 지우지는 않는다. 볼트 파일을 가진 공격자의 오프라인 대입은 막지 못하며, 이는 앱 안에서의 대입을 늦추기 위한 것이다.
 - 생체 잠금 해제: 설정에서 켜면 현재 볼트 키를 감싸 저장한다. 저장 데이터가 현재 Keystore 키와 맞지 않으면 다시 등록하게 한다. PIN을 바꾸면 옛 키를 지우고 생체인증을 다시 받아 새 볼트 키를 저장하며, 취소하면 꺼진 채로 둔다([biometric-unlock.md](biometric-unlock.md) 3.1).
 - Autofill: 메인 DB를 열 때 인증 필요 키가 만료됐으면 `AutofillAuthActivity`에서 기기 인증을 받는다. 매칭은 비인증 인덱스 DB로 먼저 해서 인증 프롬프트를 줄인다.
@@ -109,6 +110,7 @@
 | S-14 | 손상되거나 변조된 볼트 파일과 설정 값은 받아들이지 않는다. 자동백업(v2)·내보내기(v3) 파일의 KDF 횟수가 100,000~10,000,000회를 벗어나면 손상된 파일로 본다(구현됨). 그 밖의 항목은 미구현 | `kdf.test.ts`, `exportEncryption.test.ts`, [data-structure.md](data-structure.md) 7장 |
 | S-15 | 비밀이나 난수가 필요한 값(생성 비밀번호, 키, salt, IV)은 모두 보안 난수(`crypto.getRandomValues`, Android는 Keystore·`SecureRandom`)로 만든다. `Math.random`은 쓰지 않고, 범위를 줄일 때는 나머지 편향이 없게 뽑는다 | `npm run lint`(`src`에서 `Math.random` 금지), `passwordGenerator.test.ts` |
 | S-16 | 잠금 해제 화면의 PIN 실패 대기(5장): 5번 연속 실패 후 30초, 이후 두 배씩, 최대 15분. 성공하면 초기화 | `pinAttemptLimiter.test.ts`, `Auth.test.tsx` |
+| S-16a | Web/Android/iOS 잠금 해제에서 오입력 PIN만 즉시 비우고 오류·시도 횟수·잠금 유지. 새 PIN 재입력 검증 | Auth.test.tsx, e2e/specs/functional/02-unlock.spec.ts, Android AutoLockE2ETest, KiyoUITests |
 | S-17 | 외부에 열린 컴포넌트는 다른 앱이 넣은 extra로 동작을 바꾸지 않는다(`MainActivity`는 extra를 읽지 않는다). 테스트용 브리지 메서드(`getAccounts`, `updateAccount`, `deleteAccount`, `toggleFavorite`, `syncAccountsForTest`)는 디버그 빌드에서만 동작한다. 웹의 `window.__KIYO_DEBUG__`(스토어 상태, 시드·저장 헬퍼, Dexie 인스턴스)는 `import.meta.env.DEV`에서만 만들고 프로덕션 번들에 들어가지 않는다. 릴리스 WebView는 CSP(`script-src 'self'`, 외부 연결 없음)를 건다 | 코드 리뷰, `vite.config.ts` |
 | S-18 | 오류 기록은 기기 안(localStorage `kiyo_error_log`)에만 두고 허용 목록 값(오류 코드·이름, 정해진 작업 이름, 경로 틀, 스택의 파일:줄:칸, 앱 버전, 시각, 횟수)만 담는다. 오류 메시지 문장, 계정·템플릿 값, 볼트 파일 이름, 폴더 경로, PIN·키·암호문은 남기지 않는다. 사용자가 오류 기록 화면에서 내용을 보고 메일 앱으로 직접 보낼 때만 기기 밖으로 나간다([009-error-log](009-error-log/spec.md)) | `sanitize.test.ts`, `errorLog.test.ts`, `errorLog.integration.test.ts` |
 

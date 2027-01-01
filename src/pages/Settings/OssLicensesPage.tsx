@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { Capacitor } from "@capacitor/core";
 import ossLicenses from "virtual:oss-licenses";
 import { BackButton } from "@/components/BackButton";
 import { PageShell } from "@/components/PageShell";
@@ -11,6 +12,7 @@ const GROUPS: { group: OssLicenseEntry["group"]; title: string }[] = [
   { group: "app", title: "KIYO" },
   { group: "web", title: "앱 화면 라이브러리" },
   { group: "android", title: "Android 라이브러리" },
+  { group: "ios", title: "iOS 라이브러리" },
 ];
 
 interface OssLicensesPageProps {
@@ -19,6 +21,7 @@ interface OssLicensesPageProps {
 
 export function OssLicensesPage({ data = ossLicenses }: OssLicensesPageProps) {
   const navigate = useNavigate();
+  const isIOS = Capacitor.getPlatform() === "ios";
 
   useFileAuthGuard();
 
@@ -34,6 +37,7 @@ export function OssLicensesPage({ data = ossLicenses }: OssLicensesPageProps) {
       </p>
 
       {GROUPS.map(({ group, title }) => {
+        if ((group === "ios" && !isIOS) || (group === "android" && isIOS)) return null;
         const entries = data.entries.filter((entry) => entry.group === group);
         if (entries.length === 0) return null;
         return (

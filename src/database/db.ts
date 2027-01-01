@@ -8,6 +8,7 @@ export interface FileRecord {
   salt?: string;
   createdAt: number;
   updatedAt: number;
+  revision?: string;
 }
 
 export class KiyoDatabase extends Dexie {

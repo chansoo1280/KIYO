@@ -1,3 +1,4 @@
+import { KiyoIOSProvider } from "@/plugins/kiyoiosprovider";
 import { withoutPasskeys } from "@/models/passkey";
 import { enqueueBackup, invalidatePasskeyRequests, vaultEpoch, withVaultWrite, type VaultWrite } from "./vaultWriteQueue";
 import { Capacitor } from "@capacitor/core";
@@ -12,6 +13,7 @@ import { fromBase64, toBase64 } from "@/crypto/crypto.utils";
 import { registerSaveHandler } from "@/persistence/persistencePort";
 import { decryptVaultData, createEncryptedVault, isKiyoFile } from "@/persistence/vaultEnvelope";
 import { fileTable } from "@/database/fileTable";
+import { adoptIOSVaultRevision, clearIOSVaultRevisions } from "@/database/iosFileTable";
 import {
   exportBackupFile,
   normalizeDataFileName,
@@ -322,6 +324,7 @@ async function activatePlaintextInside(fileName: string): Promise<void> {
   activeLineage++;
   useSessionStore.setState({ cryptoKey: null, salt: null });
   await setupInside({ fileName });
+  adoptIOSVaultRevision(fileName, info.revision);
   await loadVaultToStores(info.fileData);
 }
 
@@ -346,9 +349,11 @@ export const closeDataFile = (): Promise<void> => {
 };
 
 const closeInside = async (): Promise<void> => {
+  if (Capacitor.getPlatform() === "ios") await KiyoIOSProvider.disable();
   activeLineage++;
   useUnsavedChangesStore.getState().reset();
   await useSessionStore.getState().clearSession();
+  clearIOSVaultRevisions();
   clearBackupKeyCache();
   resetBackupRotation();
   try {
@@ -359,7 +364,7 @@ const closeInside = async (): Promise<void> => {
   useTemplateStore.getState().clearTemplates();
   useMetadataStore.getState().clearMetadata();
   await clearAutofillOnClose();
-  if (Capacitor.getPlatform() === "android") {
+  if (Capacitor.getPlatform() === "android" || Capacitor.getPlatform() === "ios") {
     try { await deleteBiometricKey(); } catch {}
   }
 };
@@ -391,6 +396,7 @@ export function unlockVaultWithBiometric(
       bytes.fill(0);
     }
     const decrypted = await decryptData(info.fileData, key);
+    adoptIOSVaultRevision(fileName, info.revision);
     check();
     activeLineage++;
     useSessionStore.setState({ cryptoKey: key, salt: info.salt, lockReason: null });
@@ -412,7 +418,7 @@ async function unlockInside(
   if (!fileName) {
     throw new Error("File name is required for unlock");
   }
-  const { encrypted, fileData, salt } = await fileTable.getFileInfo(fileName);
+  const { encrypted, fileData, salt, revision } = await fileTable.getFileInfo(fileName);
   if (!fileData) {
     throw new Error(`File not found: ${fileName}`);
   }
@@ -426,6 +432,7 @@ async function unlockInside(
       salt
     );
     activeLineage++;
+    adoptIOSVaultRevision(fileName, revision);
     await setupInside({ fileName, cryptoKey, salt });
     await loadVaultToStores(decrypted);
     ensureBackupKeyAndBackup(fileName, pin);
@@ -434,6 +441,7 @@ async function unlockInside(
   } else {
     activeLineage++;
     useSessionStore.setState({ cryptoKey: null, salt: null });
+    adoptIOSVaultRevision(fileName, revision);
     await setupInside({ fileName });
     const plain = { ...fileData, accounts: fileData.accounts.map(withoutPasskeys) };
     await loadVaultToStores(plain);

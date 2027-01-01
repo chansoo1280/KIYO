@@ -21,7 +21,7 @@ KIYO는 비밀번호와 로그인 계정을 기기 안에만 저장하는 Androi
 ## 지원 환경
 
 - Android 8.0(API 26) 이상 (패스키는 Android 14 이상)
-- iOS는 지원하지 않습니다
+- iOS 17 이상 개발 검증용 작업 브랜치가 있습니다. Simulator 비밀번호 자동완성을 검증하며, iOS 시스템 패스키·실기기 공식 지원 및 App Store 출시는 보류합니다. [iOS 개발 검증 스펙](docs/specs/021-ios-development/spec.md)
 
 ## 사용법
 
@@ -76,6 +76,8 @@ npm run android:build         # 웹 빌드 + Capacitor 동기화 + 디버그 APK
 npm run android:run           # 디버그 APK를 기기에 설치·실행
 npm run android:open          # Android Studio 열기
 ```
+
+iOS 개발: macOS + Xcode 26 이상에서 `npm run ios:build` → `npm run ios:open`. 무료 Simulator 테스트와 시스템 기능의 별도 실기기·서명 제한은 [iOS 개발 검증 스펙](docs/specs/021-ios-development/spec.md)을 참고합니다.
 
 Android 코드를 바꾼 뒤에는 `npx cap sync android`가 필요합니다(위 명령은 자동으로 실행).
 

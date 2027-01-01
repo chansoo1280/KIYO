@@ -12,7 +12,7 @@ KIYO는 오프라인 우선, 프라이버시 중심의 안드로이드 비밀번
 ### 비목표 (명시적으로 하지 않는 것)
 - 네트워크 권한 사용 및 클라우드 동기화 (모든 데이터는 기기 로컬에만 저장)
 - PIN 저장, 볼트 키를 평문으로 디스크에 저장 (볼트 키는 메모리 상의 SecuritySession에만 보관. Keystore로 감싼 허용 목록은 §5)
-- iOS / 데스크톱 / 웹 단독 실행 (타겟 플랫폼: Android만)
+- 데스크톱 / 웹 단독 실행 (출시 타겟: Android. iOS는 별도 개발·검증 대상으로 승인, 공식 지원·배포는 미승인)
 
 ---
 
@@ -98,6 +98,11 @@ React App (WebView) ◄──Capacitor Bridge──► Android Native (AutofillS
 - 앱 설정(테마, 폰트, 자동 잠금 등)은 `zustand persist`로 **localStorage**에 평문 저장 (`src/store/settingsStore.ts`)
 
 ---
+
+## 4.1. iOS 개발 검증 범위
+
+- iOS 개발 브랜치에서는 기존 Android 보안 원칙을 유지하고 새 native 저장 포트를 사용한다. iOS의 별도 기기 한정 Keychain 키로 디스크 records를 감싸며 실제 credential provider 공유/서명은 별도 검증 전 금지한다. iOS에서 PIN·패스키 비밀키 사본을 추가하지 않는다.
+- iOS 구현의 구체적 범위, 보안 한계 및 시험 기준은 [021 iOS 개발 검증](docs/specs/021-ios-development/spec.md)에 따른다.
 
 ## 5. 보안 규칙 (절대 준수)
 

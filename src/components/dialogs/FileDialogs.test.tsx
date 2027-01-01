@@ -114,6 +114,23 @@ describe("FileOpenDialog - 파일 형식 판정 (docs/specs/auto-backup.md 미�
     expect(onConfirm.mock.calls[0][0]).toMatchObject({ pin: "a".repeat(12), backupPassword: undefined });
   });
 
+  it("실패한 백업 비밀번호를 지우고 같은 파일을 다시 열 수 있다", async () => {
+    const onConfirm = vi.fn().mockRejectedValueOnce(new Error("비밀번호 불일치")).mockResolvedValueOnce(undefined);
+    const { container } = render(<FileOpenDialog open={true} onConfirm={onConfirm} onClose={vi.fn()} />);
+    pick(container, "v.json", autoBackupFile);
+    const pin = await screen.findByLabelText("PIN 번호");
+    const password = screen.getByLabelText("자동백업 비밀번호");
+    fireEvent.change(pin, { target: { value: "1234" } });
+    fireEvent.change(password, { target: { value: "wrong-secret" } });
+    fireEvent.click(screen.getByRole("button", { name: "열기" }));
+    await waitFor(() => expect(pin).toHaveValue(""));
+    expect(password).toHaveValue("");
+    fireEvent.change(pin, { target: { value: "1234" } });
+    fireEvent.change(password, { target: { value: "good-secret" } });
+    fireEvent.click(screen.getByRole("button", { name: "열기" }));
+    await waitFor(() => expect(onConfirm).toHaveBeenCalledTimes(2));
+  });
+
   it("평문 볼트는 아무것도 묻지 않고 바로 열 수 있다", async () => {
     const { container } = render(<FileOpenDialog open={true} onConfirm={vi.fn()} onClose={vi.fn()} />);
     pick(container, "v.json", {

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { ChevronDown, Globe, Plus, X } from "lucide-react";
 import type { WebsitePreset } from "@/models/websitePreset";
 import PresetIcon from "@/components/PresetIcon";
@@ -46,6 +47,7 @@ export function AccountTitleSection({
   onAutofillEnabledChange,
   showAutofillSyncHint,
 }: AccountTitleSectionProps) {
+  const isIOS = Capacitor.getPlatform() === "ios";
   const [expanded, setExpanded] = useState(false);
   const [tagsExpanded, setTagsExpanded] = useState(false);
   const addTagRef = useRef<HTMLButtonElement>(null);
@@ -97,7 +99,7 @@ export function AccountTitleSection({
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-semibold leading-snug text-[var(--color-text-h)]">자동완성 설정</span>
             <span className="block text-xs text-[var(--color-text-muted)]">
-              {autofillEnabled ? "켜짐" : "꺼짐"} · 웹사이트 URL / Android 패키지명
+              {autofillEnabled ? "켜짐" : "꺼짐"} · 웹사이트 URL{!isIOS && " / Android 패키지명"}
             </span>
           </span>
           <ChevronDown size={16} className={expanded ? "shrink-0 rotate-180 text-[var(--color-text-muted)]" : "shrink-0 text-[var(--color-text-muted)]"} aria-hidden="true" />
@@ -117,7 +119,7 @@ export function AccountTitleSection({
                 onChange={onAutofillEnabledChange}
               />
             </div>
-            {showAutofillSyncHint && (
+            {showAutofillSyncHint && !isIOS && (
               <p className="mt-1 text-left text-xs text-[var(--color-text-muted)]">
                 저장한 뒤 설정 &gt; 비밀번호 자동완성에서 '동기화'를 눌러야 자동완성에 반영됩니다
               </p>
@@ -173,7 +175,7 @@ export function AccountTitleSection({
                     placeholder="https://www.example.com/login"
                     data-field-value="true"
                   />
-                  <Input
+                  {!isIOS && <Input
                     label="안드로이드 패키지명 (자동완성용)"
                     id="account-package-name"
                     value={packageName}
@@ -185,7 +187,7 @@ export function AccountTitleSection({
                         : "쉼표(,)로 구분하여 여러 개 입력 가능"
                     }
                     data-field-value="true"
-                  />
+                  />}
                 </div>
               </>
             )}

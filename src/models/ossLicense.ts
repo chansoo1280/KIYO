@@ -2,7 +2,7 @@ export interface OssLicenseEntry {
   name: string;
   version?: string;
   license: string;
-  group: "app" | "web" | "android";
+  group: "app" | "web" | "android" | "ios";
   notice?: string;
   textId: string;
 }

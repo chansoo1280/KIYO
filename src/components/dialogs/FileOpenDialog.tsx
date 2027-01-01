@@ -1,4 +1,6 @@
 import { useRef, useState } from "react";
+import { Capacitor } from "@capacitor/core";
+import { KiyoFile } from "@/plugins/kiyofile";
 import { FormDialog } from "./FormDialog";
 import { MIN_PIN_LENGTH } from "@/crypto/pinStrength";
 import { Input } from "@/components/inputs";
@@ -88,17 +90,23 @@ const FileOpenDialog = ({
       );
     }
 
-    await onConfirm({
-      file,
-      pin,
-      backupPassword: isAutoBackupFile ? backupPassword : undefined,
-    });
+    try {
+      await onConfirm({
+        file,
+        pin,
+        backupPassword: isAutoBackupFile ? backupPassword : undefined,
+      });
+    } catch (error) {
+      // Never retain rejected secret input; users can retry without selecting or trimming it.
+      setPin("");
+      setBackupPassword("");
+      throw error;
+    }
 
     handleClose();
   };
 
-  const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const selected = event.target.files?.[0];
+  const acceptFile = async (selected: File | undefined) => {
 
     if (!selected) return;
 
@@ -128,6 +136,21 @@ const FileOpenDialog = ({
     }
   };
 
+  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    void acceptFile(event.target.files?.[0]);
+  };
+  const openPicker = async () => {
+    if (Capacitor.getPlatform() !== "ios") { inputRef.current?.click(); return; }
+    try {
+      const result = await KiyoFile.openFile({ mimeType: "application/json" });
+      if (result.cancelled) return;
+      if (!result.success) throw new Error("FILE_OPEN_FAILED");
+      await acceptFile(new File([result.data], result.uri, { type: "application/json" }));
+    } catch {
+      setFileError("파일을 읽을 수 없습니다.");
+    }
+  };
+
   return (
     <FormDialog
       open={open}
@@ -148,7 +171,7 @@ const FileOpenDialog = ({
 
       <button
         type="button"
-        onClick={() => inputRef.current?.click()}
+        onClick={() => void openPicker()}
         className="mt-3 min-h-[44px] w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-utility-bg)] px-3 py-2 text-sm font-semibold text-[var(--color-text)] hover:bg-[var(--color-code-bg)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
       >
         파일 선택

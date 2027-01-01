@@ -46,9 +46,11 @@ jobs:
       visual_expected_count: ${{ steps.visual_compare.outputs.visual_expected_count }}
       visual_candidate_count: ${{ steps.visual_compare.outputs.visual_candidate_count }}
       visual_changed_count: ${{ steps.visual_compare.outputs.visual_changed_count }}
+      visual_approved_count: ${{ steps.visual_compare.outputs.visual_approved_count }}
       visual_missing_count: ${{ steps.visual_compare.outputs.visual_missing_count }}
       visual_added_count: ${{ steps.visual_compare.outputs.visual_added_count }}
       visual_changed_names: ${{ steps.visual_compare.outputs.visual_changed_names }}
+      visual_approved_names: ${{ steps.visual_compare.outputs.visual_approved_names }}
 
     steps:
       - name: Checkout
@@ -77,7 +79,7 @@ jobs:
 
       - name: Test changed-only visual gallery report
         if: github.event_name == 'pull_request'
-        run: node --test scripts/visual-report.test.mjs scripts/visual-pr-comment.test.mjs
+        run: node --test scripts/visual-report.test.mjs scripts/visual-pr-comment.test.mjs scripts/visual-approval.test.mjs
 
       - name: Compare all web UI states with the PR base
         id: visual_compare
@@ -132,9 +134,11 @@ jobs:
           EXPECTED_COUNT: ${{ needs.e2e-web.outputs.visual_expected_count }}
           CANDIDATE_COUNT: ${{ needs.e2e-web.outputs.visual_candidate_count }}
           CHANGED_COUNT: ${{ needs.e2e-web.outputs.visual_changed_count }}
+          APPROVED_COUNT: ${{ needs.e2e-web.outputs.visual_approved_count }}
           MISSING_COUNT: ${{ needs.e2e-web.outputs.visual_missing_count }}
           ADDED_COUNT: ${{ needs.e2e-web.outputs.visual_added_count }}
           CHANGED_NAMES: ${{ needs.e2e-web.outputs.visual_changed_names }}
+          APPROVED_NAMES: ${{ needs.e2e-web.outputs.visual_approved_names }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           CANDIDATE_SHA: ${{ github.sha }}
         with:
@@ -149,27 +153,31 @@ jobs:
             if (process.env.ARTIFACT_URL !== artifactUrl) return core.warning('Visual artifact URL did not match the current official GitHub run.');
             const sha = value => /^[a-f0-9]{40}$/i.test(value || '') ? value.slice(0, 10) : '?';
             const count = value => /^\d{1,4}$/.test(value || '') && Number(value) <= 1000 ? Number(value) : null;
-            const status = ['equal', 'different-or-test-failed', 'failed'].includes(process.env.STATUS) ? process.env.STATUS : 'failed';
+            const status = ['equal', 'equal-with-approved-changes', 'different-or-test-failed', 'failed'].includes(process.env.STATUS) ? process.env.STATUS : 'failed';
             const expected = count(process.env.EXPECTED_COUNT);
             const candidate = count(process.env.CANDIDATE_COUNT);
             const changed = count(process.env.CHANGED_COUNT);
+            const approved = count(process.env.APPROVED_COUNT);
             const missing = count(process.env.MISSING_COUNT);
             const added = count(process.env.ADDED_COUNT);
-            const rawNames = process.env.CHANGED_NAMES || '[]';
-            let names = [];
-            if (rawNames.length <= 4600) {
+            const safeNames = rawNames => {
+              if (!rawNames || rawNames.length > 4600) return [];
               try {
                 const parsed = JSON.parse(rawNames);
-                if (Array.isArray(parsed)) names = parsed.slice(0, 12).filter(name => typeof name === 'string' && name.length <= 400 && /^[A-Za-z0-9][A-Za-z0-9_.-]{0,119}(\/[A-Za-z0-9][A-Za-z0-9_.-]{0,119}){1,3}$/.test(name) && !name.split('/').includes('..'));
+                if (Array.isArray(parsed)) return parsed.slice(0, 12).filter(name => typeof name === 'string' && name.length <= 400 && /^[A-Za-z0-9][A-Za-z0-9_.-]{0,119}(\/[A-Za-z0-9][A-Za-z0-9_.-]{0,119}){1,3}$/.test(name) && !name.split('/').includes('..'));
               } catch { /* Ignore malformed untrusted output. */ }
-            }
+              return [];
+            };
+            const names = safeNames(process.env.CHANGED_NAMES);
+            const approvedNames = safeNames(process.env.APPROVED_NAMES);
             // Actions outputs are candidate-controlled; never use them as code or links.
             const number = value => value === null ? '?' : String(value);
             const body = [marker, '### KIYO visual regression', '',
               'Base: `' + sha(process.env.BASE_SHA) + '` · Candidate: `' + sha(process.env.CANDIDATE_SHA) + '`',
-              'Status: **' + status + '** · Before ' + number(expected) + ' · After ' + number(candidate) + ' · Changed ' + number(changed) + ' · Missing ' + number(missing) + ' · New ' + number(added),
-              status === 'equal' && changed === 0 ? 'No changed screens.' : 'Review changed states (if data are unavailable, see the full reports).',
-              ...names.map(name => '- `' + name + '`'),
+              'Status: **' + status + '** · Before ' + number(expected) + ' · After ' + number(candidate) + ' · Changed ' + number(changed) + ' · Approved ' + number(approved) + ' · Missing ' + number(missing) + ' · New ' + number(added),
+              status === 'equal' && changed === 0 ? 'No changed screens.' : status === 'equal-with-approved-changes' && changed === 0 ? 'No unapproved changes; exact reviewed changes only.' : 'Review changed states (if data are unavailable, see the full reports).',
+              ...names.map(name => '- Unapproved: `' + name + '`'),
+              ...approvedNames.map(name => '- Approved exact pair: `' + name + '`'),
               changed !== null && changed > names.length ? 'Additional states are listed in the gallery.' : '',
               '[Download the comparison artifact](' + artifactUrl + ') and open `gallery/index.html` for before / after / diff.'
             ].filter(Boolean).join('\n');

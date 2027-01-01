@@ -109,6 +109,15 @@ describe("Auth PIN 실패 대기", () => {
     expect(screen.getByRole("button", { name: "확인" })).toBeDisabled();
   });
 
+  it("틀린 PIN만 초기화하여 새 PIN을 안전하게 다시 입력할 수 있다", async () => {
+    unlockVaultMock.mockRejectedValueOnce(FileStorageError.create(FileStorageErrorCode.PIN_MISMATCH, "PIN 불일치"));
+    unlockVaultMock.mockResolvedValueOnce({ accounts: [] });
+    renderAuth();
+    await submitPin("0000");
+    await waitFor(() => expect(screen.getByLabelText("PIN 번호")).toHaveValue(""));
+    await submitPin("1111");
+    await waitFor(() => expect(unlockVaultMock).toHaveBeenLastCalledWith("vault.json", "1111"));
+  });
   it("PIN이 틀린 게 아닌 오류는 실패로 세지 않는다", async () => {
     unlockVaultMock.mockRejectedValue(new Error("File not found"));
     renderAuth();

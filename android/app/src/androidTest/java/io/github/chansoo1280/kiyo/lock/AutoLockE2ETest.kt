@@ -104,7 +104,17 @@ class AutoLockE2ETest {
         }
         assertFalse("Account title is still shown on the lock screen", helper.isTextPresent(account.title))
 
-        AuthPage(helper).unlockWithPin(TestDataFactory.TEST_PIN)
+        val auth = AuthPage(helper)
+        auth.submitPin("4321")
+        assertTrue("Wrong PIN error must remain visible", helper.waitForText("PIN 번호가 올바르지 않습니다.", 10000))
+        assertTrue("Wrong PIN must keep the vault locked", auth.isCurrent())
+        assertFalse("Account must remain hidden after wrong PIN", helper.isTextPresent(account.title))
+        // Inspect only the input's empty boolean; never retrieve or log a PIN.
+        val cleared = helper.evaluateJavascript(
+            "document.querySelector('input[type=password]')?.value === ''"
+        )
+        assertTrue("Rejected PIN input must clear", cleared == "true")
+        auth.unlockWithPin(TestDataFactory.TEST_PIN)
         assertTrue("Account is missing after unlocking again", helper.waitForText(account.title, 10000))
         Log.i(TAG, "vaultLocksOnlyAfterTheTimeoutPassesInBackground PASS")
     }

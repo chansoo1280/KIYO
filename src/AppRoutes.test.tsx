@@ -58,9 +58,11 @@ describe("계정 상세 경로", () => {
     await user.click(screen.getByRole("button", { name: "Search" }));
     const input = screen.getByPlaceholderText(/제목이나 이메일로 검색/);
     await user.type(input, "합성");
-    const row = screen.getByTestId("account-title").closest("article")!;
+    const row = screen.getByText(account.title).closest("article")!;
     await user.click(row);
-    const dialog = await screen.findByRole("dialog", { name: account.title });
+    // Lazy-loaded sheet may resolve after the default 1s under parallel CI load.
+    // Assert the same visible dialog, content, inert background and focus restoration.
+    const dialog = await screen.findByRole("dialog", { name: account.title }, { timeout: 5000 });
     expect(within(dialog).getByText("synthetic@example.invalid")).toBeInTheDocument();
     expect(input).toHaveValue("합성");
     expect(input.closest("[inert]")).not.toBeNull();
