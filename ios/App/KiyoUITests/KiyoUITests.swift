@@ -522,8 +522,15 @@ final class KiyoProviderUITests: XCTestCase {
         fill(app.textFields, label: "제목", value: "Clipboard synthetic fixture")
         fill(app.secureTextFields, label: "비밀번호 내용", value: "KiyoSimulatorSecret2027!")
         tap(button(app, "저장"))
-        let account = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Clipboard synthetic fixture")).firstMatch
-        if !button(app, "비밀번호 복사").exists { tap(account) }
+        // Saving opens the actual account detail asynchronously; do not
+        // infer a missing detail from an immediate exists() snapshot.
+        let copy = button(app, "비밀번호 복사")
+        if !copy.waitForExistence(timeout: 15) {
+            let account = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Clipboard synthetic fixture")).firstMatch
+            tap(account)
+        }
+        XCTAssertTrue(copy.waitForExistence(timeout: 20) && copy.isHittable,
+            "Actual saved-account detail must expose the password copy control: \(app.debugDescription)")
 
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
@@ -618,20 +625,63 @@ final class KiyoProviderUITests: XCTestCase {
             return nil
         }
         func unlockProvider(register: Bool) throws {
-            let deadline = Date().addingTimeInterval(40)
+            let deadline = Date().addingTimeInterval(50)
             var input: XCUIElement?
             var selectedProvider = false
             var selectedAlternatives = false
+            var continuedProvider = false
+            var loggedRoot = false
             repeat {
                 input = visible(["PIN 번호"], type: .secureTextField)
                 if input != nil { break }
-                if !selectedProvider, let provider = visible(["KIYO"], type: .button) {
-                    provider.tap()
-                    selectedProvider = true
-                } else if !selectedAlternatives,
-                          let alternatives = visible(["Other Options", "More Options", "Other Passwords", "Use Another Passkey", "Other Passkeys", "Other Sign-In Options"], type: .button) {
-                    alternatives.tap()
+
+                // SpringBoard hosts the actual native passkey picker. Never
+                // choose the OS default, QR code or hardware key as a substitute.
+                let otherDevices = springboard.staticTexts["Other Devices"].firstMatch
+                let back = springboard.navigationBars.buttons["Back"].firstMatch
+                if otherDevices.exists && back.exists && back.isHittable {
+                    // The previous run entered this alternate-device screen.
+                    // Return to the actual local provider choices and do not
+                    // repeat this branch.
                     selectedAlternatives = true
+                    back.tap()
+                    Thread.sleep(forTimeInterval: 0.7)
+                    print("Passkey root picker after Back:\n\(springboard.debugDescription)")
+                    loggedRoot = true
+                    continue
+                }
+                let picker = springboard.navigationBars.matching(NSPredicate(format: "identifier CONTAINS %@", "PMCredentialPickerView")).firstMatch
+                if picker.exists && !loggedRoot {
+                    print("Passkey root picker:\n\(springboard.debugDescription)")
+                    loggedRoot = true
+                }
+                if !selectedProvider {
+                    let provider = visible(["KIYO"], type: .button)
+                        ?? springboard.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "KIYO")).firstMatch
+                    let providerCell = springboard.cells.matching(NSPredicate(format: "label CONTAINS[c] %@", "KIYO")).firstMatch
+                    let providerText = springboard.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "KIYO")).firstMatch
+                    if provider.exists && provider.isHittable {
+                        provider.tap()
+                        selectedProvider = true
+                    } else if providerCell.exists && providerCell.isHittable {
+                        providerCell.tap()
+                        selectedProvider = true
+                    } else if providerText.exists && providerText.isHittable {
+                        providerText.tap()
+                        selectedProvider = true
+                    } else if !selectedAlternatives,
+                              let alternatives = visible(["Other Options", "More Options", "Other Passwords", "Use Another Passkey", "Other Passkeys", "Other Sign-In Options"], type: .button) {
+                        alternatives.tap()
+                        selectedAlternatives = true
+                    }
+                } else if !continuedProvider {
+                    // Some OS versions present a radio choice then Continue.
+                    // Only use Continue after explicit local KIYO selection.
+                    let next = visible(["Continue"], type: .button) ?? springboard.staticTexts["Continue"].firstMatch
+                    if next.exists && next.isHittable {
+                        next.tap()
+                        continuedProvider = true
+                    }
                 }
                 Thread.sleep(forTimeInterval: 0.5)
             } while Date() < deadline
