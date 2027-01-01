@@ -1,6 +1,6 @@
 # iOS 개발 검증 스펙 (021)
 
-- 상태: iOS 실제 Xcode/Simulator 기본 앱·비밀번호 자동완성·파일·클립보드 등 실제 E2E 통과 증거 확보, 지원 범위 최종 CI 재검증 중. 실기기 및 iOS OS 패스키 미지원.
+- 상태: 사용자 승인 범위의 실제 iOS Simulator full CI 통과, dev 병합 완료(2027-01-01). 실기기 및 iOS OS 패스키 미지원. 최종 증거는 아래에 기록한다.
 - 사용자 결정: App Store 출시·실기기 서명은 보류하고 iOS 개발/Simulator E2E를 진행한다. 2027-01-01 사용자는 iOS 시스템 패스키를 보류하고 실제 비밀번호 자동완성까지 마무리하기로 결정했다.
 - 원칙: `docs/reviews/2026-12-31-ios-support-feasibility.md` 조사, 기존 Android 보안 정책 유지. 별도 iOS 작업 브랜치에서만 변경.
 
@@ -168,3 +168,11 @@ iOS 네이티브 라이선스: @capacitor/ios가 앱 화면 그룹에 섞이지 
 - 일반 지원 범위 full suite는 실제 앱 CRUD/PIN/자동잠금, 수동 Files/자동 backup, 생체 실패·취소, native core/portable WebCrypto, 실제 OS provider 활성·해제, Safari 비밀번호 자동완성, clipboard 양성대조/만료/다른 앱 값 보존을 유지한다. OS passkey는 이 suite의 성공 판정에 포함하지 않고, 별도의 수동 suite=passkey만 명시적 실험 광고/실제 registration+assertion 및 실제 KIYO callback gate를 유지한다. diagnostic failure를 성공/skip으로 바꾸지 않는다.
 - 실제 31d77cb0의 registration 요청·PIN·key material·CAS commit·OS response 호출에 이어 발생한 Safari NotAllowedError와 Apple/W3C backup state 근거를 위에 기록했다. 저장된 합성 credential가 RP 등록에 성공한 것으로 간주하지 않으며 사용자 실제 credential rollback/overwrite를 하지 않는다. 기본 앱의 내보내기와 가져오기에 포함된 portable passkey 자료는 유지한다. iOS 설정의 패스키 메뉴 및 Android 전용 기능은 제공하지 않고 iOS 비밀번호 자동완성 화면에서 패스키 미지원/백업에 포함된 데이터 보존을 명시한다.
 - 실제 iPhone/서명/App Store, 실제 Face ID 성공·재등록, OS native password save 및 third-party app association은 검증되지 않았으므로 지원을 주장하지 않는다. 이번 범위는 simulator 개발 검증용이며 Android에서 기존 OS 패스키 동작/암호 포맷은 변경하지 않는다.
+
+## 최종 지원 범위 검증 및 병합 증거 (2027-01-01)
+- 실제 검증 head bc8ef728e70a1cba1cf9f4dc8de96fe1608fe43a, base dev 33a3995303a4b39541a893d38762984fe10d6ba0. [iOS Simulator full CI 53083630300](https://github.com/chansoo1280/KIYO/actions/runs/53083630300) 전부 통과.
+- Native VaultCoreTests 14/14, 0 failures, 실제 설치 기본 private 앱의 password/passkey 미광고·runtime deny, 기존 v1 envelope/PKCS#8/WebCrypto 서명·RP/COSE/AAGUID/attestation 상호운용 검증 통과.
+- 실제 iOS 사용자 동선 7/7: 앱 CRUD/PIN 오류 초기화·변경·재실행·자동잠금/Files 취소 366.290초, 수동 Files 암호화 백업/복원 220.374초, 자동백업 3세대/복원 205.257초, 생체 미지원·취소 fail-closed 57.067초, OS 비밀번호 provider 활성·해제 및 iOS 미지원 안내 66.144초, Safari 비밀번호 자동완성 125.559초(실제 password-list/show-pin/pin-action), 다른 앱 Clipboard 양성대조·만료·새 값 보존 204.630초.
+- 실제 설치 App와 embedded CredentialProvider 모두 ProvidesPasskeys=false 및 simulator passkey runtime flag=false, password-only simulator ProvidesPasswords=true 확인. 별도 opt-in manual passkey diagnostic은 미지원이며 실제 실패 증거를 보존한다. 53080778594의 RP NotAllowedError를 성공/skip 처리하지 않는다.
+- [공통 CI 53083634987](https://github.com/chansoo1280/KIYO/actions/runs/53083634987) 4/4 jobs 통과: 단위 1,257/1,257, 타입·빌드, Web E2E 164/164, Android 및 엄격 158 화면 시각 회귀(사용자 승인 PIN 초기화 2개만 허용).
+- [PR #221](https://github.com/chansoo1280/KIYO/pull/221) 사용자 승인 후 정상 병합: dev 4eb3a95340262d1cd35c152e2c607aefb5b3fa6f, 검증 head와 병합 tree SHA 8984101de3e7bd6063515914eb14adec99e4da6e 완전 동일. post-merge 공통 CI 53087938340 별도 실행. 실기기/서명/App Store, 양성 Face ID 및 native OS 비밀번호 저장·외부 앱 연동은 미검증/미지원이고 지원 완료로 표시하지 않는다.
