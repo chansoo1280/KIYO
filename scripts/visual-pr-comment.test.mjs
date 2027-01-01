@@ -18,7 +18,7 @@ const marker = "<!-- kiyo-visual-comparison-v1 -->";
 const url = "https://github.com/example/KIYO/actions/runs/88/artifacts/123";
 const normalEnv = {
   ARTIFACT_ID: "123", ARTIFACT_URL: url, STATUS: "equal", EXPECTED_COUNT: "158", CANDIDATE_COUNT: "158",
-  CHANGED_COUNT: "0", MISSING_COUNT: "0", ADDED_COUNT: "0", CHANGED_NAMES: "[]",
+  CHANGED_COUNT: "0", APPROVED_COUNT: "0", APPROVED_NAMES: "[]", MISSING_COUNT: "0", ADDED_COUNT: "0", CHANGED_NAMES: "[]",
   BASE_SHA: base, CANDIDATE_SHA: head,
 };
 
@@ -85,4 +85,14 @@ test("permission-denied PR comment safely leaves the artifact available",async()
   await s.run();
   assert.equal(s.calls.filter(([kind])=>kind==="create"||kind==="update").length,0);
   assert.match(s.warnings.join(" "),/unavailable/);
+});
+
+test("reviewed exact differences are explicitly separate from unapproved changes",async()=>{
+  const s=scenario({overrides:{STATUS:"equal-with-approved-changes",APPROVED_COUNT:"2",APPROVED_NAMES:JSON.stringify(["phone/all-pages.spec.ts/auth-wrong-pin.png","compact/all-pages.spec.ts/auth-wrong-pin.png"])}});
+  await s.run();
+  const comment=s.calls.find(([kind])=>kind==="create")[1].body;
+  assert.match(comment,/Changed 0 · Approved 2/);
+  assert.match(comment,/No unapproved changes/);
+  assert.match(comment,/Approved exact pair: `phone\/all-pages\.spec\.ts\/auth-wrong-pin\.png`/);
+  assert.doesNotMatch(comment,/No changed screens/);
 });

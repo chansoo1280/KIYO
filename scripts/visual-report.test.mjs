@@ -4,6 +4,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import os from "node:os";
 import path from "node:path";
 import { buildVisualGallery } from "./visual-report.mjs";
+import { APPROVED_BASE } from "./visual-approval.mjs";
 
 const base = "0".repeat(40);
 const candidate = "f".repeat(40);
@@ -79,4 +80,25 @@ test("an early failure with no files does not claim equality", () => fixture(({r
   assert.equal(summary.changedCount,0);
   assert.match(read("gallery/index.html"),/failed or did not finish/);
   assert.doesNotMatch(read("gallery/index.html"),/All compared screens matched/);
+}));
+
+test("a fabricated approval record in the manifest cannot hide a real comparison failure", () => fixture(({root,file,env,read}) => {
+  for (const dir of ["expected","candidate-captures"]) file(dir + "/" + state);
+  const directory = "candidate-results/accounts-phone/";
+  file(directory + "account-search-expected.png","before");
+  file(directory + "account-search-actual.png","after");
+  file(directory + "account-search-diff.png","diff");
+  const summary = buildVisualGallery(root,{base:APPROVED_BASE,candidate,status:"different-or-test-failed",approvedRecords:[{state,diff:directory + "account-search-diff.png"}]},env);
+  assert.equal(summary.changedCount,1);
+  assert.equal(summary.approvedCount,0);
+  assert.match(read("gallery/index.html"),/Unapproved differences/);
+  assert.match(read("gallery/index.html"),/Approval verification failed/);
+}));
+test("success status cannot conceal a missing exact approval", () => fixture(({root,file,env,read}) => {
+  file("expected/" + state);
+  file("candidate-captures/" + state);
+  const summary = buildVisualGallery(root,{base:APPROVED_BASE,candidate,status:"equal-with-approved-changes"},env);
+  assert.equal(summary.status,"different-or-test-failed");
+  assert.match(read("gallery/index.html"),/Approval verification failed/);
+  assert.doesNotMatch(read("output"),/visual_status=equal-with-approved-changes/);
 }));
