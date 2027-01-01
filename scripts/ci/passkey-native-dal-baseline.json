@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-30",
+  "untrustedPublishedFingerprints": {
+    "com.naverfin.payapp": {
+      "naver.com": [
+        "89665e8ddb5a9b270c527fdea90d2a7071affa6624c3cd341f144d15c4f49647"
+      ],
+      "nid.naver.com": [
+        "89665e8ddb5a9b270c527fdea90d2a7071affa6624c3cd341f144d15c4f49647"
+      ]
+    },
+    "com.nhn.android.webtoon": {
+      "naver.com": [
+        "4f1ad50c1f3ef5d0da93b25163834aab6b04198aff42df662ae0e3d7f1636be1"
+      ],
+      "nid.naver.com": [
+        "4f1ad50c1f3ef5d0da93b25163834aab6b04198aff42df662ae0e3d7f1636be1"
+      ]
+    },
+    "com.kakao.talk": {
+      "kakao.com": [
+        "7ee77879cc5b62355fbb0619e9c1b2727b9a98406b3fb33431d3e6544ccac763"
+      ],
+      "accounts.kakao.com": [
+        "7ee77879cc5b62355fbb0619e9c1b2727b9a98406b3fb33431d3e6544ccac763"
+      ],
+      "www.kakao.com": [
+        "7ee77879cc5b62355fbb0619e9c1b2727b9a98406b3fb33431d3e6544ccac763"
+      ]
+    },
+    "com.discord": {
+      "discord.com": [
+        "9903caadd39cb40b6a3ecb33c42cb885651dc4a8eaae27cc66569de86bddfc62"
+      ]
+    },
+    "com.amazon.mShop.android.shopping": {
+      "www.amazon.com": [
+        "7cac391937981b6134bdce1fd9834c253181f5abf91ded6078210d0f91ace360"
+      ]
+    },
+    "com.dropbox.android": {
+      "dropbox.com": [
+        "411ed676c21d988419eb5e5fbf49d828195bb9b24319d06788b89db8cd3a54a4",
+        "66687ef69a75a274626399fdf5ff0ab28c40bd110a8b00472a8440c1052e982a"
+      ],
+      "www.dropbox.com": [
+        "411ed676c21d988419eb5e5fbf49d828195bb9b24319d06788b89db8cd3a54a4",
+        "66687ef69a75a274626399fdf5ff0ab28c40bd110a8b00472a8440c1052e982a"
+      ]
+    }
+  },
+  "untrustedSingleRelationFingerprints": {}
+}
