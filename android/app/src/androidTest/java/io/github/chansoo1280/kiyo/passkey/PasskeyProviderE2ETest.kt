@@ -27,6 +27,8 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Configurator
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.UiScrollable
+import androidx.test.uiautomator.UiSelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import io.github.chansoo1280.kiyo.e2e.pageobjects.AccountEditPage
@@ -322,13 +324,22 @@ class PasskeyProviderE2ETest {
 
     private fun hostClick(label: String) {
         require(label in setOf("Create fixture A", "Create fixture B", "Create unsupported",
-            "Get fixture A", "Get fixture B", "Get unknown", "Create native A", "Get native A", "Create native untrusted"))
+            "Get fixture A", "Get fixture B", "Get unknown", "Create native A", "Get native A", "Create native untrusted",
+            "Create renamed A", "Get renamed A"))
         launchHost()
         waitForVaultIndex(expectedVaultStatus, expectedVaultOpen)
         if (createProbeArmed) PasskeyCreateProbe.disarm()
         createProbeArmed = label.startsWith("Create ")
         if (createProbeArmed) PasskeyCreateProbe.arm(instrumentation)
-        fixtureSelection = if (label.endsWith(" B")) "fixture-b" else "fixture-a"
+        fixtureSelection = when {
+            label.contains("renamed") -> "fixture-a-renamed"
+            label.endsWith(" B") -> "fixture-b"
+            else -> "fixture-a"
+        }
+        if (device.findObject(By.pkg(host).text(label)) == null) {
+            UiScrollable(UiSelector().packageName(host).scrollable(true))
+                .scrollIntoView(UiSelector().packageName(host).text(label))
+        }
         val button = requireNotNull(device.wait(Until.findObject(By.pkg(host).text(label)), 10000)) { "Test caller button missing" }
         button.click()
         observe("FIXTURE_CALLER_REQUEST OBSERVATION: action=$label")
@@ -864,6 +875,12 @@ class PasskeyProviderE2ETest {
         expectError("CREATE ERROR")
         mark("NATIVE_WRONG_RP_REJECTED")
         requestsWhileEditing()
+        create(true, "Create renamed A")
+        openGet("Get renamed A", "fixture-a-renamed")
+        launchKiyo()
+        assertTrue("Stable RP user handle must keep the existing account", helper.waitForText("계정 1개", 10000))
+        assertTrue("Existing edited account must remain", helper.waitForText(EDITED_TITLE, 10000))
+        mark("STABLE_HANDLE_RENAMED")
 
         hostClick("Get unknown")
         expectError("GET ERROR")

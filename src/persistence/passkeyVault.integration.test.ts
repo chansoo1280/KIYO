@@ -294,6 +294,86 @@ describe("018 확인된 패스키 쓰기", () => {
   });
 });
 
+describe("018 패스키 계정 식별 보존", () => {
+  it.each([
+    ["fixture-id", "fixture-id@naver.com"],
+    ["fixture-id@naver.com", "fixture-id"],
+  ])("네이버 별칭 %s → %s는 암호화 볼트에서 같은 계정에만 저장한다", async (saved, incoming) => {
+    const { key, owner, other } = await openSeed();
+    const original = { ...owner, domain: "naver.com", fields: owner.fields.map((field, i) =>
+      i === 0 ? { ...field, value: saved } : field) };
+    await useAccountStore.getState().updateAccount(original);
+    const candidate = { ...await credential(incoming), rpId: "nid.naver.com" };
+    const deliver = vi.fn(async () => true);
+    await commitPasskey(req(candidate, { deliver }));
+    expect(deliver).toHaveBeenCalledTimes(1);
+    for (const rows of [memory(), (await read(FILE, key)).accounts]) {
+      expect(rows.length).toBe(2);
+      expect(owners(rows, candidate.id).map((a) => a.id)).toEqual([owner.id]);
+      expect(rows.find((a) => a.id === owner.id)?.fields).toEqual(original.fields);
+      expect(rows.find((a) => a.id === other.id)).toEqual(other);
+    }
+  });
+
+  it("이름 변경 후 동일 RP의 기존 handle은 원래 계정과 이전 키를 보존한다", async () => {
+    const { key, owner } = await openSeed();
+    const first = await credential();
+    await commitPasskey(req(first));
+    const second = { ...await credential("renamed"), userHandle: first.userHandle };
+    await commitPasskey(req(second));
+    for (const rows of [memory(), (await read(FILE, key)).accounts]) {
+      expect(rows.length).toBe(2);
+      expect(owners(rows, first.id).map((a) => a.id)).toEqual([owner.id]);
+      expect(owners(rows, second.id).map((a) => a.id)).toEqual([owner.id]);
+      expect(rows.find((a) => a.id === owner.id)?.fields).toEqual(owner.fields);
+      expect(rows.find((a) => a.id === owner.id)?.passkeys).toEqual([first, second]);
+    }
+  });
+
+  it("저장 후보가 쓰는 도중 다른 계정의 별칭과 충돌하면 성공 전달 없이 롤백한다", async () => {
+    const { key, owner, other } = await openSeed();
+    const current = { ...owner, domain: "naver.com", fields: owner.fields.map((f, i) => i === 0 ? { ...f, value: "fixture-id" } : f) };
+    await useAccountStore.getState().updateAccount(current);
+    const candidate = { ...await credential("fixture-id@naver.com"), rpId: "naver.com" };
+    const deliver = vi.fn(async () => true);
+    const barrier = pauseFirstWrite();
+    const registration = observed(commitPasskey(req(candidate, { deliver })));
+    await barrier.entered;
+    const edit = observed(useAccountStore.getState().updateAccount({
+      ...other, domain: "naver.com", fields: other.fields.map((f, i) => i === 0 ? { ...f, value: "fixture-id@naver.com" } : f),
+    }));
+    barrier.release();
+    expect(await Promise.all([registration, edit])).toEqual(["rejected", "saved"]);
+    expect(deliver).not.toHaveBeenCalled();
+    for (const rows of [memory(), (await read(FILE, key)).accounts]) {
+      expect(rows.length).toBe(2);
+      expect(owners(rows, candidate.id)).toEqual([]);
+      expect(rows.find((a) => a.id === owner.id)?.fields).toEqual(current.fields);
+      expect(rows.find((a) => a.id === other.id)?.fields[0].value).toBe("fixture-id@naver.com");
+    }
+  });
+
+  it("새 계정 예약 후 유일한 후보가 생기면 중복 계정을 만들지 않고 롤백한다", async () => {
+    const { key, other } = await openSeed();
+    const candidate = { ...await credential("fixture-id@naver.com"), rpId: "naver.com" };
+    const deliver = vi.fn(async () => true);
+    const barrier = pauseFirstWrite();
+    const registration = observed(commitPasskey(req(candidate, { deliver })));
+    await barrier.entered;
+    const edit = observed(useAccountStore.getState().updateAccount({
+      ...other, domain: "naver.com", fields: other.fields.map((f, i) => i === 0 ? { ...f, value: "fixture-id" } : f),
+    }));
+    barrier.release();
+    expect(await Promise.all([registration, edit])).toEqual(["rejected", "saved"]);
+    expect(deliver).not.toHaveBeenCalled();
+    for (const rows of [memory(), (await read(FILE, key)).accounts]) {
+      expect(rows.length).toBe(2);
+      expect(owners(rows, candidate.id)).toEqual([]);
+      expect(rows.find((a) => a.id === other.id)?.fields[0].value).toBe("fixture-id");
+    }
+  });
+});
+
 describe("018 파일 쓰기 순서와 세션 전환", () => {
   it.each(["ordinary-first", "candidate-first"] as const)(
     "겹친 저장(%s): 새 일반 계정과 새 패스키 계정이 서로 다른 ID와 소유자를 유지한다",
