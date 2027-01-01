@@ -714,8 +714,11 @@ final class KiyoProviderUITests: XCTestCase {
             let label = register ? "등록" : "확인"
             let confirm = systemChoice(NSPredicate(format: "label == %@", label))
                 ?? safari.buttons[label].firstMatch
-            XCTAssertTrue(confirm.waitForExistence(timeout: 10), "Credential provider PIN action required")
+            XCTAssertTrue(confirm.waitForExistence(timeout: 10) && confirm.isHittable, "Credential provider PIN action required")
+            recordPicker("Native PIN filled before confirming")
             confirm.tap()
+            Thread.sleep(forTimeInterval: 1)
+            recordPicker("Native PIN action result")
         }
         let registration = safari.buttons["Create synthetic passkey"]
         XCTAssertTrue(registration.waitForExistence(timeout: 15) && registration.isHittable)
@@ -728,7 +731,16 @@ final class KiyoProviderUITests: XCTestCase {
             registration.tap()
         }
         try unlockProvider(register: true)
-        XCTAssertTrue(safari.staticTexts["Registration verified"].waitForExistence(timeout: 30), "Actual WebAuthn registration must return a verified RP bound public key")
+        // Match the RP request's 90s bound, so an OS rejection is captured
+        // rather than being masked by an earlier 30s test timeout.
+        let registrationResult = safari.staticTexts.matching(NSPredicate(
+            format: "label == %@ OR label BEGINSWITH %@", "Registration verified", "Registration failed:")).firstMatch
+        let registrationFinished = registrationResult.waitForExistence(timeout: 95)
+        if !registrationFinished || registrationResult.label != "Registration verified" {
+            recordPicker("Safari registration result missing or rejected")
+        }
+        XCTAssertTrue(registrationFinished, "Real WebAuthn registration did not return before the RP timeout")
+        XCTAssertEqual(registrationResult.label, "Registration verified", "Actual WebAuthn registration must return a verified RP bound public key")
         let assertion = safari.buttons["Use synthetic passkey"]
         XCTAssertTrue(assertion.waitForExistence(timeout: 15) && assertion.isHittable)
         assertion.tap()

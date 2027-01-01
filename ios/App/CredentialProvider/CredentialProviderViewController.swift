@@ -182,6 +182,7 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
             guard let value = pin?.text else { return }
             pin?.text = nil
             unlock?.isEnabled = false
+            self?.simulatorEvent("pin-action")
             self?.unlockPIN(value)
         }, for: .touchUpInside)
         let cancel = UIButton(type: .system)
@@ -244,6 +245,7 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
                                defaults: UserDefaults, name: String, selected: VersionedVault,
                                store: VaultStore, limiter: ProviderPINLimiter) {
         guard passkeyAvailable, limiter.canAttempt() else { finishError(.failed); return }
+        simulatorEvent("passkey-pin-processing")
         let valid: () -> Bool = { [weak self] in
             guard let self else { return false }
             return generation == self.requestGeneration && self.passkeyAvailable &&
@@ -258,6 +260,7 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
                 DispatchQueue.main.async { guard valid() else { return }; limiter.failed(); self.finishError(.failed) }
                 return
             }
+            self.simulatorEvent("passkey-pin-authenticated")
             defer { plain.resetBytes(in: 0..<plain.count) }
             guard DispatchQueue.main.sync(execute: { valid() }) else { return }
             limiter.reset()
@@ -265,9 +268,11 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
                 switch operation {
                 case let .register(rp, userName, handle, hash, excluded):
                     let material = try NativePasskeyCore.registration(verifiedRP: rp, userHandle: handle, clientDataHash: hash, supportsES256: true)
+                    self.simulatorEvent("passkey-registration-material-created")
                     let saved = try NativePasskeyVault.commitRegistration(store: store, selected: selected, pin: pin, rp: rp,
                         userName: userName, registration: material, excluded: excluded, now: Date().timeIntervalSince1970 * 1000,
                         stillAuthorized: { DispatchQueue.main.sync(execute: { valid() }) })
+                    self.simulatorEvent("passkey-registration-committed")
                     DispatchQueue.main.async {
                         guard valid(), (try? store.get(name))?.revision == saved.revision else { self.finishError(.failed); return }
                         self.requestGeneration = UUID()
@@ -275,6 +280,7 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
                         self.view.subviews.forEach { $0.removeFromSuperview() }
                         let credential = ASPasskeyRegistrationCredential(relyingParty: rp, clientDataHash: hash,
                             credentialID: material.credentialID, attestationObject: material.attestationObject)
+                        self.simulatorEvent("passkey-registration-response")
                         self.extensionContext.completeRegistrationRequest(using: credential, completionHandler: nil)
                     }
                 case let .assert(rp, hash, allowed, requiredHandle):
