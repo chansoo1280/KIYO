@@ -19,6 +19,17 @@
 - 웹 E2E는 사용자 중심 셀렉터(`getByRole`, `getByLabel`, `data-testid`)만 쓴다. 클래스 조합 셀렉터는 lint로 막는다.
 - 시간에 따라 달라지는 동작(자동 잠금, 클립보드 지우기)은 가짜 시계로 테스트한다(Vitest `vi.useFakeTimers`, Playwright `page.clock.install()`).
 
+## 브라우저 시각 회귀 (성능·UI 변경 전후)
+
+- `npm run test:visual -- --base <기준 커밋>`: 기준 코드를 별도 임시 Git worktree에 체크아웃·lockfile로 설치하고, **현재 테스트 코드의 동일 사용자 동선**을 기준 앱과 변경 앱에 각각 실행한다. 앱 서버는 서로 동시에 사용하지 않는다. 실제 기준 코드를 먼저 캡처하며 candidate에서 `--update-snapshots=none`을 강제해 자동 기준 갱신하지 않는다.
+- `playwright.visual.config.ts`의 Chromium, 동일 실행 환경·한국어 locale·Asia/Seoul·DPR 1·고정된 시각·감소된 모션과 384×796 / 320×568 뷰포트를 사용한다. 별도 wide drag 표본은 820×1100이다. 동일 브라우저가 두 버전 모두의 렌더링을 담당한다. CI는 한국어 글꼴을 설치한다. 네이티브에서만 보이는 웹 설정은 합성 플러그인 응답으로 그리되 실제 Android/iOS 기능 검증이라 표시하지 않는다.
+- `e2e/visual/all-pages.spec.ts`: 모든 AppRoutes 화면 템플릿과 대표 변형·폼/모달/상세 패널을 검사한다. 비밀번호 생성기 무작위 값은 RNG를 바꾸거나 덮지 않고 실제 모든 문자 옵션을 끈 결정론적 오류 상태를 캡처한다. 테스트 전용 합성 볼트 이외의 실제 계정·패스키·PIN·클립보드에 접근하지 않는다. 화면에 보이는 문구·역할·입력값으로 조작하고 실제 드래그 슬롯 상태만 계측에 사용한다.
+- 실제 픽셀 차이 허용 수 0, 비교 임계값 0.01(YIQ의 미세 색상 반올림 오차만 허용; 측정 근거는 시각 회귀 리뷰), 화면 마스크 없음. 각 캡처 전 visible 검사 및 폰트·프레임 안정화를 사용한다. 기준/변경 상태 파일 목록 불일치도 실패한다. 의도한 디자인 변경은 diff로 검토 대상에 남겨 승인 없이 기준을 바꾸지 않는다. 새로운 화면이 추가되어 기준 코드에 없는 경우 기준 시나리오 실패를 숨기지 않고 별도 리뷰한다.
+- `e2e-results/visual/<run>/`: `manifest.json`에 기준/변경 커밋, 작업트리 미커밋 여부, 상태와 캡처 개수가 기록된다. `expected` 원본 기준 이미지, `candidate-captures` 변경 이미지, 각 단계 HTML report·trace 및 실패 시 Playwright actual/expected/diff를 보관한다. 이미지는 git에 넣지 않는다.
+- PR CI의 필수 `e2e-web` 잡은 기능 E2E 이후 PR base SHA를 지정하여 동일 비교를 수행한다. 실제 baseline 실패·missing state·픽셀 차이는 잡을 실패시킨다. `visual-regression` GitHub Actions artifact로 7일간 확인한다. push 이벤트에서는 PR 기준이 없으므로 기존 기능 E2E만 수행한다. CI remote 검증 및 리뷰는 push 이후 확인한다.
+
+- 결과의 `gallery/index.html`은 비교기의 실제 실패 상태와 누락/신규 상태만 전/후/diff로 나열한다. 비교 기준을 통과한 상태는 갤러리에서 제외하되 전체 원본은 별도 보관한다. 무변경은 0개로 표시하고, 검사가 완료되지 않았는데 diff가 없으면 같다고 안내하지 않는다. PR CI 요약에서 기준/후보 SHA와 상태 개수 및 공식 GitHub Actions artifact 다운로드 링크를 제공한다. 동일 저장소 PR에서는 별도 최소 권한 댓글 작업이 한 개의 봇 댓글을 신규 작성 또는 갱신한다. 후보 체크아웃/코드 또는 artifact 실행은 하지 않으며 fork, 오래된 SHA 및 글쓰기 권한 부족은 건너뛴다. 이미지 바이너리는 커밋하지 않는다.
+
 ## 변경별로 필요한 테스트
 
 | 변경 | 필요한 테스트 |

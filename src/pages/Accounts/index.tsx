@@ -112,35 +112,25 @@ const AccountList = ({ openAccountId }: { openAccountId?: number }) => {
     );
   };
 
+  const sortedAccounts = useMemo(() => [...accounts].sort((a, b) => {
+    if (a.favorite && !b.favorite) return -1;
+    if (!a.favorite && b.favorite) return 1;
+    if (sortOrder === "asc") return a.title.localeCompare(b.title);
+    if (sortOrder === "desc") return b.title.localeCompare(a.title);
+    return 0;
+  }), [accounts, sortOrder]);
+
   const filteredAccounts = useMemo(() => {
-    const filtered = accounts.filter((account) => {
-      const tagMatch =
-        selectedTags.length === 0 ||
-        selectedTags.every((tag) => account.tags.includes(tag));
+    const hasSearch = searchQuery.trim().length > 0;
+    const needle = searchQuery.toLowerCase();
+    if (selectedTags.length === 0 && !hasSearch) return sortedAccounts;
 
-      const searchMatch =
-        !searchQuery.trim() ||
-        account.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        findEmailField(account.fields)
-          ?.value.toLowerCase()
-          .includes(searchQuery.toLowerCase());
-
-      return tagMatch && searchMatch;
-    });
-
-    return filtered.sort((a, b) => {
-      if (a.favorite && !b.favorite) return -1;
-      if (!a.favorite && b.favorite) return 1;
-
-      if (sortOrder === "asc") {
-        return a.title.localeCompare(b.title);
-      } else if (sortOrder === "desc") {
-        return b.title.localeCompare(a.title);
-      }
-
-      return 0;
-    });
-  }, [accounts, selectedTags, searchQuery, sortOrder]);
+    return sortedAccounts.filter((account) =>
+      selectedTags.every((tag) => account.tags.includes(tag)) &&
+      (!hasSearch || account.title.toLowerCase().includes(needle) ||
+        findEmailField(account.fields)?.value.toLowerCase().includes(needle)),
+    );
+  }, [sortedAccounts, selectedTags, searchQuery]);
 
   if (openAccountId !== filterCheckedId) {
     setFilterCheckedId(openAccountId);

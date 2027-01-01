@@ -25,6 +25,9 @@ export class CryptoUnavailableError extends Error {
 }
 
 export const toBase64 = (bytes: Uint8Array) => {
+  const native = (bytes as Uint8Array & { toBase64?: () => string }).toBase64;
+  if (typeof native === "function") return native.call(bytes);
+
   let binary = "";
 
   for (let i = 0; i < bytes.length; i++) {
