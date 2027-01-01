@@ -232,6 +232,87 @@ describe("AutofillSaveHandler", () => {
     expect([passwordOf(7), passwordOf(8)]).toEqual(["old-pw", "marker-pw"]);
   });
 
+  const naverAccount = (id: number, username: string, password = "old-pw"): Account => ({
+    ...existing(id, `네이버 계정 ${id}`, password),
+    domain: "naver.com", websiteUrl: "https://naver.com", packageNames: [],
+    fields: existing(id, "", password).fields.map((field, i) => i === 0 ? { ...field, value: username } : field),
+  });
+  const naverRequest = (username: string): Partial<AutofillSaveRequest> => ({ webDomain: "nid.naver.com", packageName: null, username });
+
+  it.each([["fixture-id", "fixture-id@naver.com"], ["fixture-id@naver.com", "fixture-id"]])(
+    "네이버 %s → %s 같은 비밀번호는 이미 저장됨 안내로 끝난다", async (saved, incoming) => {
+      const prior = naverAccount(7, saved, "marker-pw");
+      useAccountStore.setState({ accounts: [prior] });
+      arrive("r1", naverRequest(incoming));
+      await renderAt("/accounts");
+      await screen.findByText("이미 저장된 계정입니다.");
+      expect(accounts()).toEqual([prior]);
+      expect(save).not.toHaveBeenCalled();
+    },
+  );
+
+  it("네이버 별칭으로 여러 후보가 있으면 고른 계정의 비밀번호만 변경한다", async () => {
+    const a = naverAccount(7, "fixture-id");
+    const b = naverAccount(8, "fixture-id@naver.com");
+    useAccountStore.setState({ accounts: [a, b] });
+    arrive("r1", naverRequest("fixture-id@naver.com"));
+    await renderAt("/accounts");
+    const replace = (await screen.findByText("비밀번호 바꾸기")).closest("button")!;
+    expect(replace).toBeDisabled();
+    expect(save).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByLabelText(/네이버 계정 7/));
+    await act(async () => fireEvent.click(replace));
+    expect(passwordOf(7)).toBe("marker-pw");
+    expect(accounts().find((account) => account.id === 8)).toEqual(b);
+    expect(accounts().find((account) => account.id === 7)?.fields[0].value).toBe("fixture-id");
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("선택 중 다른 계정의 별칭 후보가 추가되면 기존 비밀번호를 바꾸지 않는다", async () => {
+    const a = naverAccount(7, "fixture-id");
+    useAccountStore.setState({ accounts: [a] });
+    arrive("r1", naverRequest("fixture-id@naver.com"));
+    await renderAt("/accounts");
+    const replace = await screen.findByText("비밀번호 바꾸기");
+    await act(() => useAccountStore.setState({ accounts: [a, naverAccount(8, "fixture-id@naver.com")] }));
+    await act(async () => fireEvent.click(replace));
+    expect([passwordOf(7), passwordOf(8)]).toEqual(["old-pw", "old-pw"]);
+    expect(save).not.toHaveBeenCalled();
+    expect(notice()).toContain("계정이 변경되어");
+  });
+
+  it("선택 중 동일 ID의 계정이 변경되거나 다른 파일로 넘어가면 덮어쓰지 않는다", async () => {
+    useAccountStore.setState({ accounts: [naverAccount(7, "fixture-id")] });
+    arrive("r1", naverRequest("fixture-id@naver.com"));
+    await renderAt("/accounts");
+    const replace = await screen.findByText("비밀번호 바꾸기");
+    await act(() => useAccountStore.setState({ accounts: [naverAccount(7, "different-id")] }));
+    await act(async () => fireEvent.click(replace));
+    expect(passwordOf(7)).toBe("old-pw");
+    expect(save).not.toHaveBeenCalled();
+    useAccountStore.setState({ accounts: [naverAccount(7, "fixture-id")] });
+    arrive("r2", naverRequest("fixture-id@naver.com"));
+    await fireRequest();
+    await screen.findByText("비밀번호 바꾸기");
+    await act(() => useSessionStore.setState({ activeFileName: "b.json" }));
+    expect(screen.queryByText("비밀번호 바꾸기")).toBeNull();
+    expect(notice()).toContain("다른 파일로 바꿔서");
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("선택 중 이미 같은 비밀번호가 저장되면 새 계정 버튼으로도 중복 저장하지 않는다", async () => {
+    useAccountStore.setState({ accounts: [naverAccount(7, "fixture-id")] });
+    arrive("r1", naverRequest("fixture-id@naver.com"));
+    await renderAt("/accounts");
+    const add = await screen.findByText("새 계정으로 저장");
+    const prior = naverAccount(7, "fixture-id", "marker-pw");
+    await act(() => useAccountStore.setState({ accounts: [prior] }));
+    await act(async () => fireEvent.click(add));
+    expect(accounts()).toEqual([prior]);
+    expect(save).not.toHaveBeenCalled();
+    expect(notice()).toContain("이미 저장된 계정입니다.");
+  });
+
   it("새 계정으로 저장하면 기존 계정은 그대로다", async () => {
     useAccountStore.setState({ accounts: [existing(7, "쇼핑")] });
     arrive("r1");

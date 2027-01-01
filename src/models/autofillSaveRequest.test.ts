@@ -104,6 +104,36 @@ describe("findSaveMatches", () => {
     }
   });
 
+  it.each([["fixture-id", "fixture-id@naver.com"], ["fixture-id@naver.com", "fixture-id"]])(
+    "공식 네이버 사이트에서 %s와 %s를 동일 계정 후보로 찾고 같은 비밀번호면 중복 저장하지 않는다", (saved, incoming) => {
+      const prior = makeAccount({ domain: "mail.naver.com", websiteUrl: "https://mail.naver.com", fields: makeAccount().fields.map((field, i) => i === 0 ? { ...field, value: saved } : field) });
+      const request = { ...webRequest, webDomain: "nid.naver.com", username: incoming };
+      expect(findSaveMatches([prior], request)).toEqual({ alreadySaved: null, sameUsername: [prior] });
+      expect(findSaveMatches([prior], { ...request, password: "old-pw" }).alreadySaved).toBe(prior);
+      expect(prior.fields[0].value).toBe(saved);
+    },
+  );
+
+  it.each([
+    ["other.test", "other.test", "fixture-id@naver.com", null],
+    ["naver.com.other.test", "naver.com", "fixture-id@naver.com", null],
+    ["evilnaver.com", "naver.com", "fixture-id@naver.com", null],
+    ["naver.com", "naver.com", "fixture-id@other.test", null],
+    ["naver.com", "naver.com", "fixture-id+tag@naver.com", null],
+    ["naver.com", "blog.naver.com", "fixture-id@naver.com", null],
+    ["naver.com", null, "fixture-id@naver.com", "com.nhn.android.search"],
+    ["naver.com", "naver.com", "fixture-id@naver.com", "com.nhn.android.search"],
+  ])("검증되지 않은 서비스 또는 package-only 요청은 별칭을 쓰지 않는다: %s %s %s %s", (domain, webDomain, username, packageName) => {
+    const prior = makeAccount({ domain, packageNames: ["com.nhn.android.search"], fields: makeAccount().fields.map((field, i) => i === 0 ? { ...field, value: "fixture-id" } : field) });
+    expect(findSaveMatches([prior], { ...webRequest, webDomain, username, packageName, password: "old-pw" })).toEqual({ alreadySaved: null, sameUsername: [] });
+  });
+
+  it("상충하는 웹사이트 정보는 별칭을 쓰지 않고 패키지의 기존 exact 규칙은 보존한다", () => {
+    const prior = makeAccount({ domain: "naver.com", websiteUrl: "https://other.test", fields: makeAccount().fields.map((field, i) => i === 0 ? { ...field, value: "fixture-id" } : field) });
+    expect(findSaveMatches([prior], { ...webRequest, webDomain: "naver.com", username: "fixture-id@naver.com" }).sameUsername).toEqual([]);
+    expect(findSaveMatches([prior], { ...appRequest, username: "fixture-id" }).sameUsername).toEqual([prior]);
+  });
+
   it("비밀번호까지 같으면 이미 저장된 계정이다", () => {
     const matches = findSaveMatches([makeAccount()], { ...appRequest, password: "old-pw" });
     expect(matches.alreadySaved?.id).toBe(1);

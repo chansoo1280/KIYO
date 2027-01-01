@@ -119,12 +119,12 @@ describe("패스키 전용 계정 식별", () => {
     expect(findPasskeyAccount([{ ...prior, domain: undefined, websiteUrl: "https://nid.naver.com/login" }], incoming)?.id).toBe(5);
   });
 
-  it("기존 Autofill 비밀번호 저장의 아이디 규칙은 그대로다", () => {
+  it("Autofill 비밀번호 저장도 같은 검증된 네이버 별칭 후보를 찾는다", () => {
     const prior = account(5, "naver.com", "fixture-id");
     expect(findSaveMatches([prior], {
       webDomain: "naver.com", username: "fixture-id@naver.com", password: "new-password",
       appName: "NAVER", packageName: null,
-    }).sameUsername).toEqual([]);
+    }).sameUsername).toEqual([prior]);
   });
 
   it("기존 패스키와 동일 RP의 유효한 handle이면 이름이 바뀌어도 하나의 계정에 붙인다", () => {
