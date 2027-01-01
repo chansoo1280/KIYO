@@ -1,0 +1,67 @@
+{
+  "base": "22c40efc2aac97135ce75a1c77c015b88f81975b",
+  "candidate": "fed07e96836e57bf6d44e4590322af3bece42c0d",
+  "reviewSource": "https://github.com/chansoo1280/KIYO/actions/runs/53214071176/artifacts/18432410395",
+  "pairs": [
+    {
+      "state": "compact/all-pages.spec.ts/settings-android-fixture.png",
+      "stem": "compact-settings-android-fixture",
+      "before": "bd512ae56f81196dd9430961f6723b0efcb784ee97bf4f00792c54586d985b3f",
+      "after": "0877e09f8efbf8dd92f39558241d18052e5a3434608010a50e0e9d24415f7c91",
+      "beforeSize": "320x716",
+      "afterSize": "320x769",
+      "overlapPixels": 1952,
+      "bounds": "18,578..301,664"
+    },
+    {
+      "state": "compact/all-pages.spec.ts/settings-dark-large.png",
+      "stem": "compact-settings-dark-large",
+      "before": "3fccd0c42b08ee652a1e3f5cc44ba06a14d2964b90231e77931428783dadefed",
+      "after": "9a5752953da5b57bc4db3cee96b12f48230e5f537a597eaa33a0fa2c5a612a54",
+      "beforeSize": "320x692",
+      "afterSize": "320x745",
+      "overlapPixels": 1740,
+      "bounds": "18,568..301,640"
+    },
+    {
+      "state": "compact/all-pages.spec.ts/settings.png",
+      "stem": "compact-settings",
+      "before": "817cc7af48a08476123f01d80c88e3ee7356d66d6e09f000b2e665ef2c113efc",
+      "after": "190370e3b99c5f7ab26cb2285784b485c57d5222933d7e4c555403cfdceb612f",
+      "beforeSize": "320x666",
+      "afterSize": "320x719",
+      "overlapPixels": 997,
+      "bounds": "18,568..301,614"
+    },
+    {
+      "state": "phone/all-pages.spec.ts/settings-android-fixture.png",
+      "stem": "phone-settings-android-fixture",
+      "before": "6721f09ab08d14ab9be5fb8300da5a484b93bf9ab89b4e2e2908067258a264b0",
+      "after": "feee48ce52f862da6c73bf66ba374c8c41f980ebe1c15cc70ec448b89301bfe0",
+      "beforeSize": "384x796",
+      "afterSize": "384x796",
+      "overlapPixels": 2144,
+      "bounds": "18,578..365,664"
+    },
+    {
+      "state": "phone/all-pages.spec.ts/settings-dark-large.png",
+      "stem": "phone-settings-dark-large",
+      "before": "c06da23912a29ad1f629cc6a6ec2c454fe8ec5b16f91d401935d86fd301ad1f0",
+      "after": "1bf714d0e59394b44abe315db66b14b2c778942c32a2033ce3f8e195e440e266",
+      "beforeSize": "384x796",
+      "afterSize": "384x796",
+      "overlapPixels": 2328,
+      "bounds": "18,554..365,640"
+    },
+    {
+      "state": "phone/all-pages.spec.ts/settings.png",
+      "stem": "phone-settings",
+      "before": "a9386b1ec8db0dab6b9ebbcd5c870ba7343e1c190c94cf759d4fadc4b41c6471",
+      "after": "1ce628983fb83de44d2e08072bfbff35185b3c73e7d66b384f105ad8af5bd764",
+      "beforeSize": "384x796",
+      "afterSize": "384x796",
+      "overlapPixels": 2144,
+      "bounds": "18,528..365,614"
+    }
+  ]
+}
