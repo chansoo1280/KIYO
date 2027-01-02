@@ -169,3 +169,35 @@ test("PR #227 exact six comparator audits pass and tampered evidence fails close
   file("candidate-results/sponsor-phone/settings-actual.png", "tampered");
   assert.match(validateApprovalAudits(root, base).errors.join(" "), /SHA256 did not match/);
 }));
+
+test("PR #229 approves only eight explicitly reviewed byte-exact pairs for its own base", () => {
+  const base = "c9cec922197c117da65da9d74accf3c4b26c1fc2";
+  const data = JSON.parse(readFileSync(new URL("../docs/reviews/2027-01-02-sponsor-app-info-visual/pairs.json", import.meta.url), "utf8"));
+  const states = [
+    "compact/all-pages.spec.ts/about.png",
+    "compact/all-pages.spec.ts/settings-android-fixture.png",
+    "compact/all-pages.spec.ts/settings-dark-large.png",
+    "compact/all-pages.spec.ts/settings.png",
+    "phone/all-pages.spec.ts/about.png",
+    "phone/all-pages.spec.ts/settings-android-fixture.png",
+    "phone/all-pages.spec.ts/settings-dark-large.png",
+    "phone/all-pages.spec.ts/settings.png",
+  ];
+  assert.equal(data.base, base);
+  assert.equal(data.artifactId, 18439315663);
+  assert.deepEqual(activeApprovalStates(base), states);
+  assert.deepEqual(data.records.map(pair => pair.state), states);
+  for (const pair of data.records) {
+    assert.deepEqual(approvalFor(base, pair.state), {before: pair.baseSha256, after: pair.candidateSha256});
+    assert.equal(matchesPair(approvalFor(base, pair.state), Buffer.from("tampered before"), Buffer.from("tampered after")), false);
+    assert.equal(approvalFor(otherBase, pair.state), undefined);
+    assert.equal(approvalFor(APPROVED_BASE, pair.state), undefined);
+  }
+  assert.equal(approvalFor(base, "phone/all-pages.spec.ts/licenses.png"), undefined);
+  assert.equal(approvalFor(base, "constructor"), undefined);
+  fixture(root => {
+    const missing = validateApprovalAudits(root, base);
+    assert.equal(missing.records.length, 0);
+    assert.equal(missing.errors.length, 8);
+  });
+});

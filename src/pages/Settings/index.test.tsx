@@ -34,29 +34,18 @@ describe("Settings 목록 페이지", () => {
     vi.spyOn(Capacitor, "getPlatform").mockReturnValue("android");
   });
 
-  it("기존 7개 설정 행과 개발 후원 링크 한 개를 표시한다", () => {
+  it("기존 7개 설정 행을 표시한다", () => {
     renderSettings();
 
     const nav = screen.getByRole("navigation", { name: "설정 목록" });
     const links = Array.from(nav.querySelectorAll("a"));
-    expect(links.map((link) => link.textContent)).toEqual([...ROWS.map(([label]) => label), "개발 후원"]);
+    expect(links.map((link) => link.textContent)).toEqual(ROWS.map(([label]) => label));
   });
 
-  it.each(["android", "web"])("%s에서 개발 후원은 정확한 외부 주소를 열고 추적 정보를 담지 않는다", (platform) => {
+  it.each(["android", "web", "ios"])("%s에서 개발 후원은 설정 목록에 직접 노출되지 않는다", (platform) => {
     vi.mocked(Capacitor.getPlatform).mockReturnValue(platform);
     renderSettings();
-    const link = screen.getByRole("link", { name: "개발 후원" });
-    expect(link).toHaveAttribute("href", "https://github.com/sponsors/chansoo1280");
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(link).toHaveAttribute("rel", "noopener noreferrer");
-    expect(link.querySelector("button")).toBeNull();
-    expect(link.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(2);
-  });
-
-  it("iOS 개발판은 스토어 정책 검토 전 후원 링크를 표시하지 않는다", () => {
-    vi.mocked(Capacitor.getPlatform).mockReturnValue("ios");
-    renderSettings();
-    expect(screen.queryByRole("link", { name: "개발 후원" })).toBeNull();
+    expect(screen.queryByText("개발 후원", { exact: true })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "앱 정보" })).toBeVisible();
   });
 
