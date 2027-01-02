@@ -3,6 +3,7 @@ import { act, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import AppInfo from "./AppInfo";
+import { Capacitor } from "@capacitor/core";
 import { APP_VERSION } from "@/constants/appVersion";
 import { clearErrorLog, recordError } from "@/errorLog";
 
@@ -17,6 +18,7 @@ vi.mock("@/components/BottomTabs", () => ({
 describe("AppInfo 페이지", () => {
   beforeEach(() => {
     localStorage.clear();
+    vi.restoreAllMocks();
   });
 
   it("버전과 개인정보처리방침 보기 버튼을 보여 준다", () => {
@@ -42,6 +44,27 @@ describe("AppInfo 페이지", () => {
       "href",
       "mailto:chansoo1280@gmail.com",
     );
+  });
+
+  it.each(["android", "web"])("%s에서 앱 정보에만 개발 후원 링크와 모금 목적을 표시한다", (platform) => {
+    vi.spyOn(Capacitor, "getPlatform").mockReturnValue(platform);
+    render(<MemoryRouter><AppInfo /></MemoryRouter>);
+    expect(screen.getByText("개발 후원", { exact: true })).toBeVisible();
+    expect(screen.getByText("iOS 앱 출시를 위해 후원을 받고 있습니다.", { exact: true })).toBeVisible();
+    const link = screen.getByRole("link", { name: "개발 후원하기" });
+    expect(link).toHaveTextContent("후원하기");
+    expect(link).toHaveAttribute("href", "https://github.com/sponsors/chansoo1280");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(link.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("iOS에서는 정책 검토 전 후원 행과 모금 목적을 표시하지 않는다", () => {
+    vi.spyOn(Capacitor, "getPlatform").mockReturnValue("ios");
+    render(<MemoryRouter><AppInfo /></MemoryRouter>);
+    expect(screen.queryByText("개발 후원", { exact: true })).not.toBeInTheDocument();
+    expect(screen.queryByText("iOS 앱 출시를 위해 후원을 받고 있습니다.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "개발 후원하기" })).not.toBeInTheDocument();
   });
 
   it("오픈소스 라이선스 보기 버튼으로 라이선스 화면에 간다", async () => {
