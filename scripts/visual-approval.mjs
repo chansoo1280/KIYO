@@ -59,10 +59,50 @@ const sponsorApproved = Object.freeze({
     after: "1ce628983fb83de44d2e08072bfbff35185b3c73e7d66b384f105ad8af5bd764",
   }),
 });
+// PR #229: owner approved these exact eight CI screenshot pairs at 11:04 KST, 2027-01-02.
+// Permanent evidence commit: fbc689929b2ccb1831e542218cab87c05314f489.
+// Reviewed PR head: fab713142f71af9c5b50f8a4965997934b7d51e8; CI candidate: 3c8f847c701efa6a1f493e0fe05263f24325b0fe.
+const sponsorAppInfoBase = "c9cec922197c117da65da9d74accf3c4b26c1fc2";
+const sponsorAppInfoSource = "https://github.com/chansoo1280/KIYO/actions/runs/53231363565/artifacts/18439315663";
+const sponsorAppInfoApproved = Object.freeze({
+  "compact/all-pages.spec.ts/about.png": Object.freeze({
+    before: "9bffc84d502541f2ae5e208bea540d484d2a2d42e5712216629b1b3ac82f64ec",
+    after: "633b8d132684b031dedd241c245d0b9ce5585896d9464d30341e9500e84525e6",
+  }),
+  "compact/all-pages.spec.ts/settings-android-fixture.png": Object.freeze({
+    before: "0877e09f8efbf8dd92f39558241d18052e5a3434608010a50e0e9d24415f7c91",
+    after: "bd512ae56f81196dd9430961f6723b0efcb784ee97bf4f00792c54586d985b3f",
+  }),
+  "compact/all-pages.spec.ts/settings-dark-large.png": Object.freeze({
+    before: "9a5752953da5b57bc4db3cee96b12f48230e5f537a597eaa33a0fa2c5a612a54",
+    after: "3fccd0c42b08ee652a1e3f5cc44ba06a14d2964b90231e77931428783dadefed",
+  }),
+  "compact/all-pages.spec.ts/settings.png": Object.freeze({
+    before: "190370e3b99c5f7ab26cb2285784b485c57d5222933d7e4c555403cfdceb612f",
+    after: "817cc7af48a08476123f01d80c88e3ee7356d66d6e09f000b2e665ef2c113efc",
+  }),
+  "phone/all-pages.spec.ts/about.png": Object.freeze({
+    before: "da9840f371ab38d135bd22f9e657d4f02bd0faaebd4f1c044d78fa4e39e60525",
+    after: "08448d6ee72df4884fba4cc0656831f885ee3a89557c84908973dc18be0bc1a2",
+  }),
+  "phone/all-pages.spec.ts/settings-android-fixture.png": Object.freeze({
+    before: "feee48ce52f862da6c73bf66ba374c8c41f980ebe1c15cc70ec448b89301bfe0",
+    after: "6721f09ab08d14ab9be5fb8300da5a484b93bf9ab89b4e2e2908067258a264b0",
+  }),
+  "phone/all-pages.spec.ts/settings-dark-large.png": Object.freeze({
+    before: "1bf714d0e59394b44abe315db66b14b2c778942c32a2033ce3f8e195e440e266",
+    after: "c06da23912a29ad1f629cc6a6ec2c454fe8ec5b16f91d401935d86fd301ad1f0",
+  }),
+  "phone/all-pages.spec.ts/settings.png": Object.freeze({
+    before: "1ce628983fb83de44d2e08072bfbff35185b3c73e7d66b384f105ad8af5bd764",
+    after: "a9386b1ec8db0dab6b9ebbcd5c870ba7343e1c190c94cf759d4fadc4b41c6471",
+  }),
+});
 const approvalsByBase = Object.freeze({
   [APPROVED_BASE]: Object.freeze({ source: APPROVAL_SOURCE, states: approved }),
   [licenseBase]: Object.freeze({ source: licenseSource, states: licenseApproved }),
   [sponsorBase]: Object.freeze({ source: sponsorSource, states: sponsorApproved }),
+  [sponsorAppInfoBase]: Object.freeze({ source: sponsorAppInfoSource, states: sponsorAppInfoApproved }),
 });
 const approvalSetFor = (base) => Object.hasOwn(approvalsByBase, base) ? approvalsByBase[base] : undefined;
 const approvalSourceFor = (base) => approvalSetFor(base)?.source;
