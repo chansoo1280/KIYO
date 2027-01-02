@@ -1,0 +1,120 @@
+{
+  "base": "c9cec922197c117da65da9d74accf3c4b26c1fc2",
+  "candidate": "3c8f847c701efa6a1f493e0fe05263f24325b0fe",
+  "head": "fab713142f71af9c5b50f8a4965997934b7d51e8",
+  "artifactId": 18439315663,
+  "records": [
+    {
+      "state": "compact/all-pages.spec.ts/about.png",
+      "baseSha256": "9bffc84d502541f2ae5e208bea540d484d2a2d42e5712216629b1b3ac82f64ec",
+      "candidateSha256": "633b8d132684b031dedd241c245d0b9ce5585896d9464d30341e9500e84525e6",
+      "diffSha256": "a94f5ddd00b86d794e6c047d9bdc241f73acfe8c6cc2df2b1150efbb8ec79dbc",
+      "beforeSize": [
+        320,
+        568
+      ],
+      "afterSize": [
+        320,
+        568
+      ]
+    },
+    {
+      "state": "compact/all-pages.spec.ts/settings-android-fixture.png",
+      "baseSha256": "0877e09f8efbf8dd92f39558241d18052e5a3434608010a50e0e9d24415f7c91",
+      "candidateSha256": "bd512ae56f81196dd9430961f6723b0efcb784ee97bf4f00792c54586d985b3f",
+      "diffSha256": "8a1808f904d882222d8220d4bc0f0a4fb250a7ecb957eff043b2412d2fb10ded",
+      "beforeSize": [
+        320,
+        769
+      ],
+      "afterSize": [
+        320,
+        716
+      ]
+    },
+    {
+      "state": "compact/all-pages.spec.ts/settings-dark-large.png",
+      "baseSha256": "9a5752953da5b57bc4db3cee96b12f48230e5f537a597eaa33a0fa2c5a612a54",
+      "candidateSha256": "3fccd0c42b08ee652a1e3f5cc44ba06a14d2964b90231e77931428783dadefed",
+      "diffSha256": "0d65f46d009c2ddd31ebe38fcae347a83f18b6a852717ee5520ac56371e6ef06",
+      "beforeSize": [
+        320,
+        745
+      ],
+      "afterSize": [
+        320,
+        692
+      ]
+    },
+    {
+      "state": "compact/all-pages.spec.ts/settings.png",
+      "baseSha256": "190370e3b99c5f7ab26cb2285784b485c57d5222933d7e4c555403cfdceb612f",
+      "candidateSha256": "817cc7af48a08476123f01d80c88e3ee7356d66d6e09f000b2e665ef2c113efc",
+      "diffSha256": "1961bdeacda146b58974404ba3032cf7c0aba51ea232c0f88f9eacca93224247",
+      "beforeSize": [
+        320,
+        719
+      ],
+      "afterSize": [
+        320,
+        666
+      ]
+    },
+    {
+      "state": "phone/all-pages.spec.ts/about.png",
+      "baseSha256": "da9840f371ab38d135bd22f9e657d4f02bd0faaebd4f1c044d78fa4e39e60525",
+      "candidateSha256": "08448d6ee72df4884fba4cc0656831f885ee3a89557c84908973dc18be0bc1a2",
+      "diffSha256": "49973e218dbae0754785c669a75728a778777000e989adc4be93ad0e6192d7a2",
+      "beforeSize": [
+        384,
+        796
+      ],
+      "afterSize": [
+        384,
+        796
+      ]
+    },
+    {
+      "state": "phone/all-pages.spec.ts/settings-android-fixture.png",
+      "baseSha256": "feee48ce52f862da6c73bf66ba374c8c41f980ebe1c15cc70ec448b89301bfe0",
+      "candidateSha256": "6721f09ab08d14ab9be5fb8300da5a484b93bf9ab89b4e2e2908067258a264b0",
+      "diffSha256": "2312b49bbefb5e78015018b5cff18ec012b2b1a59ae4c5a46e2e2d3cfcf11675",
+      "beforeSize": [
+        384,
+        796
+      ],
+      "afterSize": [
+        384,
+        796
+      ]
+    },
+    {
+      "state": "phone/all-pages.spec.ts/settings-dark-large.png",
+      "baseSha256": "1bf714d0e59394b44abe315db66b14b2c778942c32a2033ce3f8e195e440e266",
+      "candidateSha256": "c06da23912a29ad1f629cc6a6ec2c454fe8ec5b16f91d401935d86fd301ad1f0",
+      "diffSha256": "0d04e7f1166d9554766b2483c71bfec683f13d7e5041af9b7a1ad0ca85c2c06e",
+      "beforeSize": [
+        384,
+        796
+      ],
+      "afterSize": [
+        384,
+        796
+      ]
+    },
+    {
+      "state": "phone/all-pages.spec.ts/settings.png",
+      "baseSha256": "1ce628983fb83de44d2e08072bfbff35185b3c73e7d66b384f105ad8af5bd764",
+      "candidateSha256": "a9386b1ec8db0dab6b9ebbcd5c870ba7343e1c190c94cf759d4fadc4b41c6471",
+      "diffSha256": "1c5e11be63136ab90b5524039af575227cf7feb690b760a21c2a49e4345f0317",
+      "beforeSize": [
+        384,
+        796
+      ],
+      "afterSize": [
+        384,
+        796
+      ]
+    }
+  ]
+}
